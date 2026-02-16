@@ -2760,6 +2760,12 @@ async function renderBookTab() {
     // 3. Tạo khung HTML cho sách
     container.innerHTML = `
         <div class="book-controls" style="text-align:center; margin-bottom:10px; display:flex; justify-content:center; align-items:center; gap:4px; flex-wrap:wrap;">
+            <!-- Search Box for Book -->
+            <div class="book-search-wrapper" style="position:relative; margin-right:5px;">
+                <input type="text" id="book-search-input" placeholder="🔍 Tìm người..." style="padding:6px 10px; border-radius:8px; border:1px solid #ccc; width:160px; font-size:13px;">
+                <div id="book-search-results" class="search-results" style="text-align:left; width:250px; left:50%; transform:translateX(-50%);"></div>
+            </div>
+
             <button class="btn-control" id="btn-book-prev"><i class="fas fa-chevron-left"></i><span class="btn-text"> Trang trước</span></button>
             
             <!-- Pagination Input (Phân trang) -->
@@ -2928,6 +2934,81 @@ async function renderBookTab() {
 
     bookInstance.on('flip', updateInfo);
     updateInfo();
+
+    // --- LOGIC TÌM KIẾM TRONG SỔ ---
+    const searchInput = document.getElementById('book-search-input');
+    const searchResults = document.getElementById('book-search-results');
+
+    if (searchInput && searchResults) {
+        // Ẩn kết quả khi click ra ngoài
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                searchResults.style.display = 'none';
+            }
+        });
+
+        searchInput.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase().trim();
+            searchResults.innerHTML = '';
+            
+            if (!term) {
+                searchResults.style.display = 'none';
+                return;
+            }
+
+            // Tìm trong toàn bộ thành viên
+            const matched = allMembers.filter(m => m.full_name.toLowerCase().includes(term));
+            
+            if (matched.length === 0) {
+                searchResults.innerHTML = '<div class="search-item" style="cursor:default; color:#999;">Không tìm thấy kết quả</div>';
+            } else {
+                matched.slice(0, 10).forEach(m => {
+                    const div = document.createElement('div');
+                    div.className = 'search-item';
+                    div.innerHTML = `<strong>${m.full_name}</strong> <small>(Đời ${m.generation})</small>`;
+                    div.onclick = () => {
+                        // Logic xác định trang chứa thông tin thành viên này
+                        let pageIndex = -1;
+
+                        // 1. Kiểm tra xem người này có trang riêng không (là chủ hộ trong pagesData)
+                        pageIndex = pagesData.findIndex(p => String(p.id) === String(m.id));
+
+                        // 2. Nếu không, tìm cha (fid) để đến trang của cha
+                        if (pageIndex === -1 && m.fid) pageIndex = pagesData.findIndex(p => String(p.id) === String(m.fid));
+
+                        // 3. Nếu không, tìm mẹ (mid) -> tìm chồng của mẹ (cha dượng/cha ruột)
+                        if (pageIndex === -1 && m.mid) {
+                            const mother = allMembers.find(x => String(x.id) === String(m.mid));
+                            if (mother && mother.pid) pageIndex = pagesData.findIndex(p => String(p.id) === String(mother.pid));
+                        }
+
+                        // 4. Nếu là vợ, tìm chồng (pid)
+                        if (pageIndex === -1 && m.pid) pageIndex = pagesData.findIndex(p => String(p.id) === String(m.pid));
+
+                        if (pageIndex !== -1) {
+                            // Tính toán index trang thực tế trong PageFlip
+                            // PC: Bìa(0), Lót(1), [Member0(2), Trắng(3)], [Member1(4), Trắng(5)]...
+                            // Mobile: Bìa(0), Member0(1), Member1(2)...
+                            const coverCount = isMobile ? 1 : 2; 
+                            const multiplier = isMobile ? 1 : 2; 
+                            const targetFlipIndex = coverCount + (pageIndex * multiplier);
+                            
+                            bookInstance.flip(targetFlipIndex);
+                            handleBookPageChange();
+                            showToast(`Đã chuyển đến trang của gia đình: ${pagesData[pageIndex].full_name}`);
+                        } else {
+                            alert(`Không tìm thấy trang thông tin chi tiết cho thành viên này trong sổ.`);
+                        }
+                        
+                        searchInput.value = '';
+                        searchResults.style.display = 'none';
+                    };
+                    searchResults.appendChild(div);
+                });
+            }
+            searchResults.style.display = 'block';
+        });
+    }
 }
 
 // --- BỔ SUNG: Hàm lấy danh sách các trang sách theo thứ tự tuyến tính ---
