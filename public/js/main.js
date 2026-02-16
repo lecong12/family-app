@@ -2822,7 +2822,7 @@ async function renderBookTab() {
         pagesHTML += `
             <div class="page">
                 <div class="page-content notebook-page">
-                    <div style="position:absolute; top:15px; right:20px; font-size:12px; color:#8d6e63; font-family:serif; font-style:italic;">Trang ${index + 1}</div>
+                    <div style="position:absolute; top:15px; right:20px; font-size:12px; color:#8d6e63; font-family:serif; font-style:italic;">Trang ${index + 1}/${pagesData.length}</div>
                     ${content}
                 </div>
             </div>
@@ -3257,7 +3257,7 @@ async function printGenealogyBook() {
         const content = generatePageContent(member);
         htmlContent += `
             <div class="print-page">
-                <div class="page-number">Trang ${index + 1}</div>
+                <div class="page-number">Trang ${index + 1}/${pagesData.length}</div>
                 ${content}
             </div>
         `;
