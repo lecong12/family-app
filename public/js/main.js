@@ -2761,21 +2761,21 @@ async function renderBookTab() {
     container.innerHTML = `
         <div class="book-controls" style="text-align:center; margin-bottom:10px; display:flex; justify-content:center; align-items:center; gap:4px; flex-wrap:wrap;">
             <!-- Search Box for Book -->
-            <div class="book-search-wrapper" style="position:relative; margin-right:5px;">
-                <input type="text" id="book-search-input" placeholder="🔍 Tìm người..." style="padding:6px 10px; border-radius:8px; border:1px solid #ccc; width:160px; font-size:13px;">
+            <div class="book-search-wrapper" style="position:relative; margin-right:2px;">
+                <input type="text" id="book-search-input" placeholder="🔍 Tìm..." style="padding:6px 8px; border-radius:8px; border:1px solid #ccc; width:110px; font-size:13px;">
                 <div id="book-search-results" class="search-results" style="text-align:left; width:250px; left:50%; transform:translateX(-50%);"></div>
             </div>
 
-            <button class="btn-control" id="btn-book-prev"><i class="fas fa-chevron-left"></i><span class="btn-text"> Trước</span></button>
+            <button class="btn-control" id="btn-book-prev" title="Trang trước" style="padding: 0 12px;"><i class="fas fa-chevron-left"></i></button>
             
             <!-- Pagination Input (Phân trang) -->
             <div class="book-pagination" style="display:flex; align-items:center; gap:2px; background:white; padding:2px 5px; border-radius:8px; border:1px solid #ddd;">
-                <input type="number" id="book-page-input" min="1" style="width:50px; text-align:center; padding:4px; border:1px solid #ccc; border-radius:4px; font-weight:bold;">
-                <span id="book-total-pages" style="font-size:13px; font-weight:bold; color:#555;">/ ...</span>
+                <input type="number" id="book-page-input" min="1" style="width:40px; text-align:center; padding:4px; border:1px solid #ccc; border-radius:4px; font-weight:bold;">
+                <span id="book-total-pages" style="font-size:13px; font-weight:bold; color:#555;">/..</span>
                 <button id="btn-book-goto" class="btn-control" style="padding:4px 8px; min-width:auto; height:28px;" title="Đi đến trang"><i class="fas fa-level-down-alt" style="transform: rotate(90deg);"></i></button>
             </div>
 
-            <button class="btn-control" id="btn-book-next"><span class="btn-text">Sau </span><i class="fas fa-chevron-right"></i></button>
+            <button class="btn-control" id="btn-book-next" title="Trang sau" style="padding: 0 12px;"><i class="fas fa-chevron-right"></i></button>
             ${adminControls}
         </div>
         <div class="book-stage" id="so-gia-pha-content" style="display:flex; justify-content:center; align-items:center; overflow:hidden;">
