@@ -2766,17 +2766,16 @@ async function renderBookTab() {
                 <div id="book-search-results" class="search-results" style="text-align:left; width:250px; left:50%; transform:translateX(-50%);"></div>
             </div>
 
-            <button class="btn-control" id="btn-book-prev"><i class="fas fa-chevron-left"></i><span class="btn-text"> Trang trước</span></button>
+            <button class="btn-control" id="btn-book-prev"><i class="fas fa-chevron-left"></i><span class="btn-text"> Trước</span></button>
             
             <!-- Pagination Input (Phân trang) -->
             <div class="book-pagination" style="display:flex; align-items:center; gap:2px; background:white; padding:2px 5px; border-radius:8px; border:1px solid #ddd;">
-                <span style="font-size:13px; color:#666;">Trang</span>
                 <input type="number" id="book-page-input" min="1" style="width:50px; text-align:center; padding:4px; border:1px solid #ccc; border-radius:4px; font-weight:bold;">
                 <span id="book-total-pages" style="font-size:13px; font-weight:bold; color:#555;">/ ...</span>
                 <button id="btn-book-goto" class="btn-control" style="padding:4px 8px; min-width:auto; height:28px;" title="Đi đến trang"><i class="fas fa-level-down-alt" style="transform: rotate(90deg);"></i></button>
             </div>
 
-            <button class="btn-control" id="btn-book-next"><span class="btn-text">Trang sau </span><i class="fas fa-chevron-right"></i></button>
+            <button class="btn-control" id="btn-book-next"><span class="btn-text">Sau </span><i class="fas fa-chevron-right"></i></button>
             ${adminControls}
         </div>
         <div class="book-stage" id="so-gia-pha-content" style="display:flex; justify-content:center; align-items:center; overflow:hidden;">
