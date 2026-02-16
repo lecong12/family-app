@@ -2994,7 +2994,7 @@ async function renderBookTab() {
                             
                             bookInstance.flip(targetFlipIndex);
                             handleBookPageChange();
-                            showToast(`Đã chuyển đến trang của gia đình: ${pagesData[pageIndex].full_name}`);
+                            showToast(`Đã chuyển đến trang gia phả của gia đình: ${pagesData[pageIndex].full_name}`);
                         } else {
                             alert(`Không tìm thấy trang thông tin chi tiết cho thành viên này trong sổ.`);
                         }
