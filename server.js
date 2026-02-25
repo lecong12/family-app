@@ -138,6 +138,9 @@ app.get('*', (req, res) => {
     res.sendFile(path.join(publicPath, 'index.html'));
 });
 
+// Gọi kết nối DB ngay lập tức (quan trọng cho môi trường Serverless như Vercel)
+connectDB();
+
 // 1. Khởi động Server NGAY LẬP TỨC (Để Render không bị timeout)
 const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 Server đang chạy tại cổng ${PORT}`);
@@ -155,8 +158,6 @@ const server = app.listen(PORT, '0.0.0.0', () => {
     } else {
         console.warn('⚠️ CẢNH BÁO: Chưa tìm thấy cấu hình Google Sheets trong .env (Hãy kiểm tra lại tên file hoặc khởi động lại Server)');
     }
-    
-    connectDB();
 });
 
 // Bắt các lỗi không mong muốn để tránh sập server
@@ -195,3 +196,6 @@ const gracefulShutdown = () => {
 
 process.on('SIGTERM', gracefulShutdown);
 process.on('SIGINT', gracefulShutdown);
+
+// Xuất app để Vercel có thể chạy dưới dạng Serverless Function
+module.exports = app;
