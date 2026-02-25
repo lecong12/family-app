@@ -125,7 +125,12 @@ const checkDBConnected = async (req, res, next) => {
     try {
         console.log("⏳ Đang chờ kết nối Database (Cold Start)...");
         await connectDB();
-        next();
+        
+        if (mongoose.connection.readyState === 1) {
+            next();
+        } else {
+            res.status(503).json({ message: 'Lỗi kết nối Database: Server chưa sẵn sàng. Vui lòng thử lại.' });
+        }
     } catch (error) {
         res.status(503).json({ message: 'Lỗi kết nối Database', error: error.message });
     }
@@ -195,7 +200,4 @@ const gracefulShutdown = () => {
 };
 
 // Xuất app để Vercel sử dụng
-module.exports = app;
-
-// Xuất app để Vercel có thể chạy dưới dạng Serverless Function
 module.exports = app;
