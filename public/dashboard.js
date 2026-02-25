@@ -198,7 +198,11 @@ async function apiGet(url) {
     return { success: false, message: "Chưa đăng nhập" };
   }
 
-  const res = await fetch(API_URL + url, {
+  // FIX: Thêm timestamp để tránh cache trình duyệt (Vercel/CDN)
+  const separator = url.includes('?') ? '&' : '?';
+  const finalUrl = `${API_URL}${url}${separator}t=${new Date().getTime()}`;
+
+  const res = await fetch(finalUrl, {
     method: 'GET',
     headers: {
       'Content-Type': 'application/json',
