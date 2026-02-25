@@ -582,11 +582,12 @@ function renderRecentActivities(list) {
 async function loadMembers() {
     try {
         const data = await apiGet('/api/members');
-        if (data && data.success) {
-            allMembers = data.members;
+        // FIX: API trả về mảng trực tiếp, không phải object { success: true, members: [] }
+        if (Array.isArray(data)) {
+            allMembers = data;
             renderMembers(allMembers);
         } else {
-            throw new Error(data.message || "Dữ liệu không đúng định dạng");
+            throw new Error(data.message || "Dữ liệu thành viên không đúng định dạng");
         }
     } catch (err) {
         console.error('Error loading members:', err);
@@ -1092,10 +1093,13 @@ async function deleteMember(id) {
     
     try {
         const res = await apiDelete(`/api/members/${id}`);
-        if (res.success) {
+        // FIX: API delete trả về { message: "..." }, không có success: true
+        if (res && !res.error) {
             alert("Đã xóa thành công");
             closeMemberModal();
-            loadMembers();
+            // Cập nhật local
+            allMembers = allMembers.filter(m => m.id !== id);
+            renderMembers(allMembers);
         } else {
             alert("Lỗi: " + res.message);
         }
@@ -1143,10 +1147,20 @@ async function submitMemberForm(e) {
             result = await apiPost('/api/members', data);
         }
 
-        if(result.success) {
+        // FIX: API trả về object member (có id), không phải { success: true }
+        if (result && (result.id || result._id)) {
             alert(editingMemberId ? 'Cập nhật thành công' : 'Thêm thành công');
             closeAddMemberModal();
-            loadMembers();
+            
+            // FIX: Cập nhật local state ngay lập tức (tránh độ trễ loadMembers)
+            if (editingMemberId) {
+                const index = allMembers.findIndex(m => String(m.id) === String(editingMemberId));
+                if (index !== -1) allMembers[index] = result;
+            } else {
+                allMembers.push(result);
+            }
+            renderMembers(allMembers);
+            
             form.reset();
         } else {
             alert('Lỗi: ' + result.message);
