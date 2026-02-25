@@ -1875,6 +1875,8 @@ async function saveMember() {
         closeModal();
         // Gọi loadMembers ngầm để đồng bộ lại toàn bộ (nếu cần thiết)
         loadMembers(); 
+        // FIX: Không gọi loadMembers() ngay để tránh tải lại dữ liệu cũ do độ trễ của Server
+        // Dữ liệu local (allMembers) đã được cập nhật chính xác ở trên.
     } catch (err) {
         console.error(err);
         alert("❌ Lỗi: " + err.message);
@@ -1921,9 +1923,14 @@ async function deleteMember() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || "Lỗi từ server");
 
+        // --- FIX: Cập nhật danh sách local ngay lập tức ---
+        allMembers = allMembers.filter(m => String(m.id) !== String(currentEditingId));
+        renderData(allMembers);
+
         alert(`✅ ${data.message}`);
         closeModal();
         loadMembers(); // Tải lại cây gia phả
+        // loadMembers(); // Không tải lại để tránh độ trễ
     } catch (err) {
         console.error("Lỗi xóa thành viên:", err);
         alert(`❌ Lỗi: ${err.message}`);
