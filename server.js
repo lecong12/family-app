@@ -17,9 +17,15 @@ const cors = require('cors'); // Thêm CORS để tránh lỗi kết nối từ 
 const connectDB = async () => {
     // Ưu tiên lấy từ .env, nếu không có thì dùng chuỗi mặc định trỏ vào 'family-app'
     const MONGO_URI = process.env.MONGO_URI;
+    
+    // Nếu đã kết nối rồi thì bỏ qua
+    if (mongoose.connection.readyState === 1) return;
+
     console.log(`🔌 Đang kết nối tới Database...`);
     try { 
-        await mongoose.connect(MONGO_URI); 
+        await mongoose.connect(MONGO_URI, {
+            serverSelectionTimeoutMS: 5000 // Timeout sau 5s nếu không kết nối được
+        }); 
         console.log('✅ MongoDB Connected'); 
         console.log(`💽 Đang sử dụng Database: "${mongoose.connection.name}"`);
 
@@ -50,8 +56,8 @@ const connectDB = async () => {
     }
     catch (e) { 
         console.error('❌ Lỗi kết nối DB:', e.message); 
-        console.warn('⚠️ Server vẫn chạy nhưng chưa kết nối được Database (Kiểm tra lại MONGO_URI).');
-        // process.exit(1); // Tạm thời không tắt server để bạn có thể đăng nhập và debug
+        // Ném lỗi ra ngoài để checkDBConnected bắt được và báo về client
+        throw e;
     }
 };
 
@@ -79,6 +85,16 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json({ limit: '50mb' })); // Tăng giới hạn upload JSON
 app.use(express.urlencoded({ extended: true, limit: '50mb' })); // Tăng giới hạn form data
 app.use(cors());
+
+// --- FIX: Middleware chống Cache cho Vercel (Quan trọng) ---
+// Bắt buộc Vercel và Trình duyệt không được lưu cache các API lấy dữ liệu
+app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+    res.set('Surrogate-Control', 'no-store');
+    next();
+});
 
 const publicPath = path.resolve(__dirname, 'public');
 console.log('📂 Đang phục vụ file tĩnh từ:', publicPath); // Log đường dẫn để debug
@@ -125,14 +141,13 @@ const checkDBConnected = async (req, res, next) => {
     try {
         console.log("⏳ Đang chờ kết nối Database (Cold Start)...");
         await connectDB();
-        
-        if (mongoose.connection.readyState === 1) {
-            next();
-        } else {
-            res.status(503).json({ message: 'Lỗi kết nối Database: Server chưa sẵn sàng. Vui lòng thử lại.' });
-        }
+        next();
     } catch (error) {
-        res.status(503).json({ message: 'Lỗi kết nối Database', error: error.message });
+        res.status(503).json({ 
+            message: 'Lỗi kết nối Database. Hãy kiểm tra IP Whitelist trên MongoDB Atlas.', 
+            error: error.message,
+            hint: 'Vào MongoDB Atlas > Network Access > Add IP Address > Allow Access from Anywhere (0.0.0.0/0)'
+        });
     }
 };
 
