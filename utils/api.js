@@ -53,12 +53,17 @@ try {
 }
 
 // Xử lý riêng cho Middleware
-let upload, auth;
-try { upload = require('../middleware/upload'); } 
-catch (e) { upload = { single: () => (req, res, next) => next() }; console.error('Lỗi upload:', e.message); }
+let upload;
+try { 
+    upload = require('../middleware/upload'); 
+} catch (e) { 
+    console.error('⚠️ Lỗi nạp middleware upload (sẽ dùng dummy):', e.message);
+    // Dummy middleware để không crash nếu thiếu file
+    upload = { single: () => (req, res, next) => next() }; 
+}
 
-try { auth = require('../middleware/auth'); } 
-catch (e) { auth = (req, res, next) => next(); console.error('Lỗi auth:', e.message); }
+// Bắt buộc phải có Auth để phân quyền
+const auth = require('../middleware/auth');
 
 // --- Activity Model & Helper (Thêm mới) ---
 const ActivitySchema = new mongoose.Schema({
