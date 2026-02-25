@@ -1808,46 +1808,73 @@ async function saveMember() {
         }
     }
 
-    // Chuyển sang dùng FormData để gửi file
-    const formData = new FormData();
-    formData.append('full_name', nameInput.value.trim());
-    formData.append('gender', genderInput ? genderInput.value : 'Nam');
-    formData.append('birth_date', birthInput ? birthInput.value.trim() : '');
-    formData.append('death_date', deathInput ? deathInput.value.trim() : '');
-    formData.append('job', jobInput ? jobInput.value.trim() : '');
-    formData.append('phone', phoneInput ? phoneInput.value.trim() : '');
-    formData.append('address', addressInput ? addressInput.value.trim() : '');
-    formData.append('branch', branchInput ? branchInput.value.trim() : '');
-    if (fid) formData.append('fid', fid);
-    if (mid) formData.append('mid', mid);
-    if (pid) formData.append('pid', pid);
-    formData.append('generation', generation);
     const orderVal = (orderInput && orderInput.value) ? parseInt(orderInput.value) : 1;
-    formData.append('order', isNaN(orderVal) ? 1 : orderVal);
-    formData.append('note', noteInput ? noteInput.value.trim() : '');
-    formData.append('is_live', isLiveInput ? isLiveInput.value : '1');
+    const finalOrder = isNaN(orderVal) ? 1 : orderVal;
 
-    // Nếu có file ảnh được chọn
-    if (compressedAvatarBlob) {
-        formData.append('image', compressedAvatarBlob, 'avatar.jpg');
-    } else if (avatarInput && avatarInput.files[0]) {
-        formData.append('image', avatarInput.files[0]);
+    // --- FIX: Kiểm tra xem có ảnh mới không để chọn phương thức gửi (FormData vs JSON) ---
+    const hasNewImage = compressedAvatarBlob || (avatarInput && avatarInput.files[0]);
+    
+    const token = localStorage.getItem('token');
+    const url = currentEditingId ? `/api/members/${currentEditingId}` : '/api/members';
+    const method = currentEditingId ? 'PUT' : 'POST';
+    
+    let body;
+    let headers = { 'Authorization': `Bearer ${token}` };
+
+    if (hasNewImage) {
+        // Có ảnh -> Bắt buộc dùng FormData (Multipart)
+        const formData = new FormData();
+        formData.append('full_name', nameInput.value.trim());
+        formData.append('gender', genderInput ? genderInput.value : 'Nam');
+        formData.append('birth_date', birthInput ? birthInput.value.trim() : '');
+        formData.append('death_date', deathInput ? deathInput.value.trim() : '');
+        formData.append('job', jobInput ? jobInput.value.trim() : '');
+        formData.append('phone', phoneInput ? phoneInput.value.trim() : '');
+        formData.append('address', addressInput ? addressInput.value.trim() : '');
+        formData.append('branch', branchInput ? branchInput.value.trim() : '');
+        if (fid) formData.append('fid', fid);
+        if (mid) formData.append('mid', mid);
+        if (pid) formData.append('pid', pid);
+        formData.append('generation', generation);
+        formData.append('order', finalOrder);
+        formData.append('note', noteInput ? noteInput.value.trim() : '');
+        formData.append('is_live', isLiveInput ? isLiveInput.value : '1');
+
+        if (compressedAvatarBlob) {
+            formData.append('image', compressedAvatarBlob, 'avatar.jpg');
+        } else {
+            formData.append('image', avatarInput.files[0]);
+        }
+        body = formData;
+    } else {
+        // Không có ảnh -> Dùng JSON (An toàn hơn, tránh lỗi upload server)
+        const data = {
+            full_name: nameInput.value.trim(),
+            gender: genderInput ? genderInput.value : 'Nam',
+            birth_date: birthInput ? birthInput.value.trim() : '',
+            death_date: deathInput ? deathInput.value.trim() : '',
+            job: jobInput ? jobInput.value.trim() : '',
+            phone: phoneInput ? phoneInput.value.trim() : '',
+            address: addressInput ? addressInput.value.trim() : '',
+            branch: branchInput ? branchInput.value.trim() : '',
+            generation: generation,
+            order: finalOrder,
+            note: noteInput ? noteInput.value.trim() : '',
+            is_live: isLiveInput ? isLiveInput.value : '1'
+        };
+        if (fid) data.fid = fid;
+        if (mid) data.mid = mid;
+        if (pid) data.pid = pid;
+        
+        body = JSON.stringify(data);
+        headers['Content-Type'] = 'application/json';
     }
 
     try {
-        const token = localStorage.getItem('token');
-        
-        // Quyết định URL và Method dựa trên việc đang Thêm hay Sửa
-        const url = currentEditingId ? `/api/members/${currentEditingId}` : '/api/members';
-        const method = currentEditingId ? 'PUT' : 'POST';
-
         const res = await fetch(url, {
             method: method,
-            headers: { 
-                // Không set Content-Type để browser tự set multipart/form-data boundary
-                'Authorization': `Bearer ${token}` 
-            },
-            body: formData
+            headers: headers,
+            body: body
         });
 
         if (!res.ok) {
