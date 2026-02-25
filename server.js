@@ -116,12 +116,19 @@ app.get('/status', (req, res) => {
 });
 
 // --- CẢI TIẾN: Middleware kiểm tra kết nối DB trước khi xử lý API ---
-const checkDBConnected = (req, res, next) => {
-    if (mongoose && mongoose.connection && mongoose.connection.readyState === 1) { // 1 = Connected
+const checkDBConnected = async (req, res, next) => {
+    // Nếu đã kết nối (1), đi tiếp
+    if (mongoose.connection.readyState === 1) {
         return next();
     }
-    // Trả về lỗi 503 Service Unavailable nếu DB chưa sẵn sàng
-    res.status(503).json({ message: 'Hệ thống đang khởi động, database chưa sẵn sàng. Vui lòng thử lại sau giây lát.' });
+    // Nếu chưa, thử chờ kết nối lại
+    try {
+        console.log("⏳ Đang chờ kết nối Database (Cold Start)...");
+        await connectDB();
+        next();
+    } catch (error) {
+        res.status(503).json({ message: 'Lỗi kết nối Database', error: error.message });
+    }
 };
 
 // 4. API Routes
@@ -141,24 +148,26 @@ app.get('*', (req, res) => {
 // Gọi kết nối DB ngay lập tức (quan trọng cho môi trường Serverless như Vercel)
 connectDB();
 
-// 1. Khởi động Server NGAY LẬP TỨC (Để Render không bị timeout)
-const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`🚀 Server đang chạy tại cổng ${PORT}`);
-    
-    // 2. Sau đó mới thực hiện kết nối Database
-    if (!process.env.MONGO_URI) {
-        console.warn('⚠️ CẢNH BÁO: Chưa tìm thấy biến MONGO_URI. Server có thể không kết nối được DB trên Cloud.');
-    } else {
-        console.log('✅ Tìm thấy biến môi trường MONGO_URI');
-    }
+// Chỉ chạy app.listen khi chạy Local (Vercel sẽ tự quản lý qua module.exports)
+if (require.main === module) {
+    const server = app.listen(PORT, '0.0.0.0', () => {
+        console.log(`🚀 Server đang chạy tại cổng ${PORT}`);
+        
+        if (!process.env.MONGO_URI) {
+            console.warn('⚠️ CẢNH BÁO: Chưa tìm thấy biến MONGO_URI.');
+        } else {
+            console.log('✅ Tìm thấy biến môi trường MONGO_URI');
+        }
 
-    // --- KIỂM TRA CẤU HÌNH GOOGLE SHEETS ---
-    if (process.env.GOOGLE_SHEET_ID && process.env.GOOGLE_CLIENT_EMAIL && process.env.GOOGLE_PRIVATE_KEY) {
-        console.log('✅ Tìm thấy cấu hình Google Sheets (SHEET_ID, EMAIL, KEY)');
-    } else {
-        console.warn('⚠️ CẢNH BÁO: Chưa tìm thấy cấu hình Google Sheets trong .env (Hãy kiểm tra lại tên file hoặc khởi động lại Server)');
-    }
-});
+        if (process.env.GOOGLE_SHEET_ID) {
+            console.log('✅ Tìm thấy cấu hình Google Sheets');
+        }
+    });
+
+    // Xử lý đóng server an toàn
+    process.on('SIGTERM', gracefulShutdown);
+    process.on('SIGINT', gracefulShutdown);
+}
 
 // Bắt các lỗi không mong muốn để tránh sập server
 process.on('uncaughtException', (err) => {
@@ -176,26 +185,17 @@ process.on('unhandledRejection', (reason, promise) => {
 // Giúp tránh lỗi "npm error signal SIGTERM" khi Railway redeploy
 const gracefulShutdown = () => {
     console.log('🛑 Đang dừng server (SIGTERM/SIGINT)...');
-    
     const closeDB = () => {
         if (mongoose && mongoose.connection && mongoose.connection.readyState === 1) {
              return mongoose.connection.close(false).then(() => console.log('✅ MongoDB connection closed.'));
         }
         return Promise.resolve();
     };
-
-    if (server) {
-        server.close(() => {
-            console.log('✅ HTTP Server đã đóng.');
-            closeDB().then(() => process.exit(0));
-        });
-    } else {
-        closeDB().then(() => process.exit(0));
-    }
+    closeDB().then(() => process.exit(0));
 };
 
-process.on('SIGTERM', gracefulShutdown);
-process.on('SIGINT', gracefulShutdown);
+// Xuất app để Vercel sử dụng
+module.exports = app;
 
 // Xuất app để Vercel có thể chạy dưới dạng Serverless Function
 module.exports = app;
