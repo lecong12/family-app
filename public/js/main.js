@@ -1873,8 +1873,6 @@ async function saveMember() {
         showToast(currentEditingId ? "Cập nhật thành công!" : "Thêm thành viên thành công!");
         
         closeModal();
-        // Gọi loadMembers ngầm để đồng bộ lại toàn bộ (nếu cần thiết)
-        loadMembers(); 
         // FIX: Không gọi loadMembers() ngay để tránh tải lại dữ liệu cũ do độ trễ của Server
         // Dữ liệu local (allMembers) đã được cập nhật chính xác ở trên.
     } catch (err) {
@@ -1929,7 +1927,6 @@ async function deleteMember() {
 
         alert(`✅ ${data.message}`);
         closeModal();
-        loadMembers(); // Tải lại cây gia phả
         // loadMembers(); // Không tải lại để tránh độ trễ
     } catch (err) {
         console.error("Lỗi xóa thành viên:", err);

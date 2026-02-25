@@ -29,30 +29,6 @@ const connectDB = async () => {
         console.log('✅ MongoDB Connected'); 
         console.log(`💽 Đang sử dụng Database: "${mongoose.connection.name}"`);
 
-        // --- DEBUG: Kiểm tra dữ liệu thực tế trong DB ---
-        const collections = await mongoose.connection.db.listCollections().toArray();
-        console.log('📂 Danh sách Collection trong Database:');
-        
-        let memberCount = 0;
-        const memberCol = collections.find(c => c.name === 'members');
-
-        for (const col of collections) {
-            const count = await mongoose.connection.db.collection(col.name).countDocuments();
-            console.log(`   👉 Collection "${col.name}": ${count} bản ghi`);
-        }
-
-        if (memberCol) {
-            memberCount = await mongoose.connection.db.collection('members').countDocuments();
-            if (memberCount === 0) {
-                console.warn(`⚠️ CẢNH BÁO: Có collection 'members' nhưng TRỐNG (0 bản ghi).`);
-                console.warn(`👉 Hãy kiểm tra xem bạn có đang kết nối nhầm Database không? (Hiện tại: "${mongoose.connection.name}")`);
-            } else {
-                console.log(`✅ Đã tìm thấy dữ liệu! Collection 'members' có ${memberCount} thành viên.`);
-            }
-        } else {
-            console.error(`❌ LỖI: Không tìm thấy collection 'members' trong database "${mongoose.connection.name}".`);
-        }
-        // ------------------------------------------------
     }
     catch (e) { 
         console.error('❌ Lỗi kết nối DB:', e.message); 
@@ -166,7 +142,7 @@ app.get('*', (req, res) => {
 });
 
 // Gọi kết nối DB ngay lập tức (quan trọng cho môi trường Serverless như Vercel)
-connectDB();
+connectDB().catch(e => console.log("⚠️ Lỗi kết nối ban đầu (Server vẫn chạy):", e.message));
 
 // Chỉ chạy app.listen khi chạy Local (Vercel sẽ tự quản lý qua module.exports)
 if (require.main === module) {
