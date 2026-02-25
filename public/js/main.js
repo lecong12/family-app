@@ -234,7 +234,8 @@ async function loadMembers() {
         if (statusEl) statusEl.style.display = 'block';
 
         const token = localStorage.getItem('token');
-        const res = await fetch('/api/members', {
+        // FIX: Thêm timestamp để tránh cache trình duyệt (lỗi không cập nhật dữ liệu sau khi sửa)
+        const res = await fetch(`/api/members?t=${new Date().getTime()}`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         
@@ -1854,10 +1855,26 @@ async function saveMember() {
             throw new Error(errData.message || "Lỗi khi lưu thành viên");
         }
 
+        // --- FIX: Cập nhật giao diện ngay lập tức bằng dữ liệu Server trả về ---
+        const savedMember = await res.json();
+        
+        if (currentEditingId) {
+            // Nếu đang sửa: Tìm và thay thế thành viên cũ trong danh sách
+            const index = allMembers.findIndex(m => String(m.id) === String(currentEditingId));
+            if (index !== -1) allMembers[index] = savedMember;
+        } else {
+            // Nếu thêm mới: Thêm vào danh sách
+            allMembers.push(savedMember);
+        }
+        
+        // Render lại ngay lập tức để người dùng thấy thay đổi
+        renderData(allMembers);
+
         showToast(currentEditingId ? "Cập nhật thành công!" : "Thêm thành viên thành công!");
         
         closeModal();
-        loadMembers(); // Tải lại dữ liệu để cập nhật cây
+        // Gọi loadMembers ngầm để đồng bộ lại toàn bộ (nếu cần thiết)
+        loadMembers(); 
     } catch (err) {
         console.error(err);
         alert("❌ Lỗi: " + err.message);
@@ -2059,7 +2076,8 @@ async function loadPosts() {
     const container = document.getElementById('posts-list-container');
     try {
         const token = localStorage.getItem('token');
-        const res = await fetch('/api/posts', {
+        // FIX: Thêm timestamp để tránh cache trình duyệt (lỗi không cập nhật bài viết sau khi sửa)
+        const res = await fetch(`/api/posts?t=${new Date().getTime()}`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res.json();
@@ -2177,30 +2195,38 @@ async function savePost() {
     const is_pinned = document.getElementById('post-pinned').checked;
     const imageInput = document.getElementById('post-image');
 
-    const formData = new FormData();
-    formData.append('title', title);
-    formData.append('content', content);
-    formData.append('category', category);
-    formData.append('is_pinned', is_pinned);
-    if (imageInput && imageInput.files[0]) {
-        try {
-            // Nén ảnh bài viết: Max 800px, chất lượng 80%, KHÔNG CẮT VUÔNG (false)
-            const compressedPostBlob = await compressImage(imageInput.files[0], 800, 0.8, false);
-            formData.append('image', compressedPostBlob, 'post-image.jpg');
-        } catch (e) {
-            formData.append('image', imageInput.files[0]); // Fallback nếu lỗi
-        }
-    }
-
     const method = currentPostId ? 'PUT' : 'POST';
     const url = currentPostId ? `/api/posts/${currentPostId}` : '/api/posts';
     const token = localStorage.getItem('token');
 
+    let body;
+    let headers = { 'Authorization': `Bearer ${token}` };
+
+    // FIX: Chỉ dùng FormData nếu có ảnh, còn lại dùng JSON để đảm bảo Server đọc được dữ liệu text
+    if (imageInput && imageInput.files[0]) {
+        const formData = new FormData();
+        formData.append('title', title);
+        formData.append('content', content);
+        formData.append('category', category);
+        formData.append('is_pinned', is_pinned);
+        try {
+            const compressedPostBlob = await compressImage(imageInput.files[0], 800, 0.8, false);
+            formData.append('image', compressedPostBlob, 'post-image.jpg');
+        } catch (e) {
+            formData.append('image', imageInput.files[0]);
+        }
+        body = formData;
+        // Không set Content-Type để browser tự set boundary
+    } else {
+        body = JSON.stringify({ title, content, category, is_pinned });
+        headers['Content-Type'] = 'application/json';
+    }
+
     try {
         const res = await fetch(url, {
             method: method,
-            headers: { 'Authorization': `Bearer ${token}` }, // Không set Content-Type để browser tự set multipart/form-data
-            body: formData
+            headers: headers,
+            body: body
         });
         const data = await res.json();
         if (data.success) {
@@ -3856,7 +3882,8 @@ async function loadRecentActivities() {
 
     try {
         const token = localStorage.getItem('token');
-        const res = await fetch('/api/activities', {
+        // FIX: Thêm timestamp để luôn tải hoạt động mới nhất
+        const res = await fetch(`/api/activities?t=${new Date().getTime()}`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res.json();
