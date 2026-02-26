@@ -233,6 +233,7 @@ async function loadMembers() {
         const statusEl = document.getElementById('loading-status');
         if (statusEl) statusEl.style.display = 'block';
 
+console.log("API KEY"+`/api/members?t=${new Date().getTime()}`)
         const token = localStorage.getItem('token');
         // FIX: Thêm timestamp để tránh cache trình duyệt (lỗi không cập nhật dữ liệu sau khi sửa)
         const res = await fetch(`/api/members?t=${new Date().getTime()}`, {
