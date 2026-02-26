@@ -1663,13 +1663,13 @@ function previewAvatarFile(src) {
 
 // Hàm thiết lập Smart Search cho các ô input
 function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
-    const searchInput = document.getElementById(inputId);
-    const hiddenInput = document.getElementById(hiddenId);
-    const resultsDiv = document.getElementById(resultId);
+   const searchInput = document.getElementById(inputId);
+   const hiddenInput = document.getElementById(hiddenId);
+   const resultsDiv = document.getElementById(resultId);
 
-    if (!searchInput || !resultsDiv) return;
+   if (!searchInput || !resultsDiv) return;
 
-    searchInput.addEventListener('input', () => {
+   searchInput.addEventListener('input', () => {
         const query = searchInput.value.toLowerCase();
         resultsDiv.innerHTML = '';
         

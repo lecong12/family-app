@@ -809,6 +809,7 @@ async function populatePersonDropdown() {
         try {
             const data = await apiGet('/api/members');
             if (data.success && Array.isArray(data.members)) {
+                console.log("success")
                 members = data.members;
             }
         } catch (e) { console.error("Lỗi load dropdown cây", e); }
