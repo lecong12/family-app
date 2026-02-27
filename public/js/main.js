@@ -17,21 +17,19 @@ let pagination = {
 // --- THÊM MỚI: CẤU HÌNH API URL TỰ ĐỘNG (FIX LỖI KẾT NỐI) ---
 let API_URL = '';
 {
-    const hostname = window.location.hostname;
     const protocol = window.location.protocol;
     const port = window.location.port;
-    const SERVER_PORT = '3000'; // Port mặc định của server.js
-    
-    // Danh sách các host được coi là Local/Dev
-    const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(hostname) || hostname.startsWith('192.168.') || hostname.startsWith('10.');
 
-    if (protocol === 'file:') {
-        API_URL = `http://localhost:${SERVER_PORT}`;
-        console.log('🔧 Main: File Mode. API URL:', API_URL);
-    } else if (isLocal && port !== SERVER_PORT) {
-        // Nếu là localhost/LAN và port khác 3000 (bao gồm cả port 80/empty), trỏ về 3000
-        API_URL = `${protocol}//${hostname}:${SERVER_PORT}`;
-        console.log('🔧 Main: Dev/LAN Mode. API URL:', API_URL);
+    // LOGIC ĐƠN GIẢN HÓA:
+    // Nếu chạy file trực tiếp (file:) HOẶC chạy trên cổng Live Server (5500, 5501...)
+    // Thì ép buộc trỏ về localhost:3000
+    if (protocol === 'file:' || (port && port !== '3000')) {
+        API_URL = 'http://localhost:3000';
+        console.log('🔧 DEV MODE: Đang kết nối tới ' + API_URL);
+    } else {
+        // Trường hợp Production hoặc chạy đúng port 3000 (cùng nguồn)
+        API_URL = ''; 
+        console.log('🌍 PROD MODE: Kết nối cùng nguồn (Same Origin)');
     }
 }
 

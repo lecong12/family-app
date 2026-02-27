@@ -1,22 +1,15 @@
 // --- CẤU HÌNH API URL TỰ ĐỘNG (Đồng bộ với auth.js) ---
 let API_URL = '';
-const hostname = window.location.hostname;
 const protocol = window.location.protocol;
 const port = window.location.port;
-const SERVER_PORT = '3000'; // Port mặc định của server
 
-// Danh sách các host được coi là Local/Dev
-const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(hostname) || hostname.startsWith('192.168.') || hostname.startsWith('10.');
-
-if (protocol === 'file:') {
-    API_URL = `http://localhost:${SERVER_PORT}`;
-    console.log('🔧 Dashboard: File Mode. API URL:', API_URL);
-} else if (isLocal && port !== SERVER_PORT) {
-    // Nếu là localhost/LAN và port khác 3000 (bao gồm cả port 80/empty), trỏ về 3000
-    API_URL = `${protocol}//${hostname}:${SERVER_PORT}`;
-    console.log('🔧 Dashboard: Dev/LAN Mode. API URL:', API_URL);
+// LOGIC ĐƠN GIẢN HÓA (Đồng bộ với main.js)
+if (protocol === 'file:' || (port && port !== '3000')) {
+    API_URL = 'http://localhost:3000';
+    console.log('🔧 DEV MODE (Dashboard): Đang kết nối tới ' + API_URL);
 } else {
-    console.log('🌍 Dashboard: Production Mode.');
+    API_URL = '';
+    console.log('🌍 PROD MODE (Dashboard): Kết nối cùng nguồn.');
 }
 
 // --- HÀM KIỂM TRA KẾT NỐI SERVER ---

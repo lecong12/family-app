@@ -159,6 +159,7 @@ connectDB().catch(e => console.log("⚠️ Lỗi kết nối ban đầu (Server 
 if (require.main === module) {
     const server = app.listen(PORT, '0.0.0.0', () => {
         console.log(`🚀 Server đang chạy tại cổng ${PORT}`);
+        console.log(`👉 Truy cập web tại: http://localhost:${PORT}`);
         
         if (!process.env.MONGO_URI) {
             console.warn('⚠️ CẢNH BÁO: Chưa tìm thấy biến MONGO_URI.');
