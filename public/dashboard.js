@@ -5,11 +5,11 @@ const protocol = window.location.protocol;
 const port = window.location.port;
 
 if (protocol === 'file:') {
-    API_URL = 'http://localhost:8060';
+    API_URL = 'http://localhost:3000';
     console.log('🔧 Dashboard: File Mode. API URL:', API_URL);
-} else if (port && port !== '8060') {
+} else if (port && port !== '3000') {
     // Hỗ trợ cả Localhost và IP LAN (192.168.x.x)
-    API_URL = `${protocol}//${hostname}:8060`;
+    API_URL = `${protocol}//${hostname}:3000`;
     console.log('🔧 Dashboard: Dev/LAN Mode. API URL:', API_URL);
 } else {
     console.log('🌍 Dashboard: Production Mode.');

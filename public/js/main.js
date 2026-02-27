@@ -14,6 +14,23 @@ let pagination = {
     data: []
 };
 
+// --- THÊM MỚI: CẤU HÌNH API URL TỰ ĐỘNG (FIX LỖI KẾT NỐI) ---
+let API_URL = '';
+{
+    const hostname = window.location.hostname;
+    const protocol = window.location.protocol;
+    const port = window.location.port;
+    const SERVER_PORT = '3000'; // Port mặc định của server.js
+
+    if (protocol === 'file:') {
+        API_URL = `http://localhost:${SERVER_PORT}`;
+        console.log('🔧 Main: File Mode. API URL:', API_URL);
+    } else if (port && port !== SERVER_PORT && (hostname === 'localhost' || hostname.startsWith('192.168.'))) {
+        API_URL = `${protocol}//${hostname}:${SERVER_PORT}`;
+        console.log('🔧 Main: Dev/LAN Mode. API URL:', API_URL);
+    }
+}
+
 // --- Bổ sung: Hàm giải mã Token để lấy quyền chính xác từ Server ---
 function parseJwt(token) {
     try {
@@ -220,7 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPostForm();
 
     // Tăng lượt truy cập hệ thống
-    fetch('/api/stats/visit?increment=true', {
+    fetch(`${API_URL}/api/stats/visit?increment=true`, {
         headers: { 'Authorization': `Bearer ${token}` }
     }).catch(e => console.error("Lỗi tăng visit:", e));
 
@@ -233,10 +250,9 @@ async function loadMembers() {
         const statusEl = document.getElementById('loading-status');
         if (statusEl) statusEl.style.display = 'block';
 
-console.log("API KEY"+`/api/members?t=${new Date().getTime()}`)
         const token = localStorage.getItem('token');
         // FIX: Thêm timestamp để tránh cache trình duyệt (lỗi không cập nhật dữ liệu sau khi sửa)
-        const res = await fetch(`/api/members?t=${new Date().getTime()}`, {
+        const res = await fetch(`${API_URL}/api/members?t=${new Date().getTime()}`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         
@@ -1816,7 +1832,7 @@ async function saveMember() {
     const hasNewImage = compressedAvatarBlob || (avatarInput && avatarInput.files[0]);
     
     const token = localStorage.getItem('token');
-    const url = currentEditingId ? `/api/members/${currentEditingId}` : '/api/members';
+    const url = currentEditingId ? `${API_URL}/api/members/${currentEditingId}` : `${API_URL}/api/members`;
     const method = currentEditingId ? 'PUT' : 'POST';
     
     let body;
@@ -1941,7 +1957,7 @@ async function deleteMember() {
 
     try {
         const token = localStorage.getItem('token');
-        const res = await fetch(`/api/members/${currentEditingId}`, {
+        const res = await fetch(`${API_URL}/api/members/${currentEditingId}`, {
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -1983,7 +1999,7 @@ async function syncGoogleSheets() {
 
     try {
         const token = localStorage.getItem('token');
-        const response = await fetch('/api/import-sheets', {
+        const response = await fetch(`${API_URL}/api/import-sheets`, {
             method: 'POST',
             headers: { 
                 'Content-Type': 'application/json',
@@ -2030,7 +2046,7 @@ async function syncToGoogleSheets() {
 
     try {
         const token = localStorage.getItem('token');
-        const response = await fetch('/api/export-sheets', {
+        const response = await fetch(`${API_URL}/api/export-sheets`, {
             method: 'POST',
             headers: { 
                 'Content-Type': 'application/json',
@@ -2109,7 +2125,7 @@ async function loadPosts() {
     try {
         const token = localStorage.getItem('token');
         // FIX: Thêm timestamp để tránh cache trình duyệt (lỗi không cập nhật bài viết sau khi sửa)
-        const res = await fetch(`/api/posts?t=${new Date().getTime()}`, {
+        const res = await fetch(`${API_URL}/api/posts?t=${new Date().getTime()}`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res.json();
@@ -2197,7 +2213,7 @@ function closePostModal() {
 async function openEditPostModal(id) {
     const token = localStorage.getItem('token');
     try {
-        const res = await fetch(`/api/posts/${id}`, { headers: { 'Authorization': `Bearer ${token}` } });
+        const res = await fetch(`${API_URL}/api/posts/${id}`, { headers: { 'Authorization': `Bearer ${token}` } });
         const data = await res.json();
         if (data.success) {
             const post = data.post;
@@ -2228,7 +2244,7 @@ async function savePost() {
     const imageInput = document.getElementById('post-image');
 
     const method = currentPostId ? 'PUT' : 'POST';
-    const url = currentPostId ? `/api/posts/${currentPostId}` : '/api/posts';
+    const url = currentPostId ? `${API_URL}/api/posts/${currentPostId}` : `${API_URL}/api/posts`;
     const token = localStorage.getItem('token');
 
     let body;
@@ -2279,7 +2295,7 @@ async function deletePost(id) {
     if (!confirm('Bạn có chắc chắn muốn xóa bài viết này?')) return;
     const token = localStorage.getItem('token');
     try {
-        const res = await fetch(`/api/posts/${id}`, {
+        const res = await fetch(`${API_URL}/api/posts/${id}`, {
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -2631,7 +2647,7 @@ async function handleFileUpload() {
 
     try {
         const token = localStorage.getItem('token');
-        const response = await fetch('/api/import-csv', {
+        const response = await fetch(`${API_URL}/api/import-csv`, {
             method: 'POST',
             headers: {
                 // 'Content-Type': 'multipart/form-data' được trình duyệt tự động thêm vào khi dùng FormData
@@ -2691,7 +2707,7 @@ async function exportToCSV() {
 
     try {
         const token = localStorage.getItem('token');
-        const response = await fetch('/api/export-csv', {
+        const response = await fetch(`${API_URL}/api/export-csv`, {
             method: 'GET',
             headers: {
                 'Authorization': `Bearer ${token}`
@@ -2740,7 +2756,7 @@ async function exportToGEDCOM() {
 
     try {
         const token = localStorage.getItem('token');
-        const response = await fetch('/api/export-gedcom', {
+        const response = await fetch(`${API_URL}/api/export-gedcom`, {
             method: 'GET',
             headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -3915,7 +3931,7 @@ async function loadRecentActivities() {
     try {
         const token = localStorage.getItem('token');
         // FIX: Thêm timestamp để luôn tải hoạt động mới nhất
-        const res = await fetch(`/api/activities?t=${new Date().getTime()}`, {
+        const res = await fetch(`${API_URL}/api/activities?t=${new Date().getTime()}`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res.json();
@@ -3973,7 +3989,7 @@ async function loadVisitCount() {
     if (!el) return;
     try {
         const token = localStorage.getItem('token');
-        const res = await fetch('/api/stats/visit', { headers: { 'Authorization': `Bearer ${token}` } });
+        const res = await fetch(`${API_URL}/api/stats/visit`, { headers: { 'Authorization': `Bearer ${token}` } });
         const data = await res.json();
         if (data.success) el.innerText = data.count.toLocaleString('vi-VN');
     } catch (e) {
@@ -3987,7 +4003,7 @@ async function clearActivities() {
 
     try {
         const token = localStorage.getItem('token');
-        const res = await fetch('/api/activities', {
+        const res = await fetch(`${API_URL}/api/activities`, {
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -4189,7 +4205,7 @@ async function openViewPostModal(postId) {
 
     const token = localStorage.getItem('token');
     try {
-        const res = await fetch(`/api/posts/${postId}`, { headers: { 'Authorization': `Bearer ${token}` } });
+        const res = await fetch(`${API_URL}/api/posts/${postId}`, { headers: { 'Authorization': `Bearer ${token}` } });
         const data = await res.json();
         
         if (data.success) {
