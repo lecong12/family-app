@@ -5,11 +5,14 @@ const protocol = window.location.protocol;
 const port = window.location.port;
 const SERVER_PORT = '3000'; // Port mặc định của server
 
+// Danh sách các host được coi là Local/Dev
+const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(hostname) || hostname.startsWith('192.168.') || hostname.startsWith('10.');
+
 if (protocol === 'file:') {
     API_URL = `http://localhost:${SERVER_PORT}`;
     console.log('🔧 Dashboard: File Mode. API URL:', API_URL);
-} else if (port && port !== SERVER_PORT) {
-    // Tự động trỏ về port 3000 trên cùng hostname (bất kể IP nào)
+} else if (isLocal && port !== SERVER_PORT) {
+    // Nếu là localhost/LAN và port khác 3000 (bao gồm cả port 80/empty), trỏ về 3000
     API_URL = `${protocol}//${hostname}:${SERVER_PORT}`;
     console.log('🔧 Dashboard: Dev/LAN Mode. API URL:', API_URL);
 } else {

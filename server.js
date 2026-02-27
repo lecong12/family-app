@@ -67,6 +67,12 @@ app.use(cors({
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
 }));
 
+// --- DEBUG: Log tất cả request đến Server ---
+app.use((req, res, next) => {
+    console.log(`📡 Request: ${req.method} ${req.url}`);
+    next();
+});
+
 // --- FIX: Middleware chống Cache cho Vercel (Quan trọng) ---
 // Bắt buộc Vercel và Trình duyệt không được lưu cache các API lấy dữ liệu
 app.use('/api', (req, res, next) => {

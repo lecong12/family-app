@@ -21,12 +21,15 @@ let API_URL = '';
     const protocol = window.location.protocol;
     const port = window.location.port;
     const SERVER_PORT = '3000'; // Port mặc định của server.js
+    
+    // Danh sách các host được coi là Local/Dev
+    const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(hostname) || hostname.startsWith('192.168.') || hostname.startsWith('10.');
 
     if (protocol === 'file:') {
         API_URL = `http://localhost:${SERVER_PORT}`;
         console.log('🔧 Main: File Mode. API URL:', API_URL);
-    } else if (port && port !== SERVER_PORT) {
-        // Chấp nhận mọi hostname (127.0.0.1, 192.168.x.x, 10.x.x.x,...) miễn là khác port server
+    } else if (isLocal && port !== SERVER_PORT) {
+        // Nếu là localhost/LAN và port khác 3000 (bao gồm cả port 80/empty), trỏ về 3000
         API_URL = `${protocol}//${hostname}:${SERVER_PORT}`;
         console.log('🔧 Main: Dev/LAN Mode. API URL:', API_URL);
     }
