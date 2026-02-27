@@ -293,8 +293,8 @@ async function loadMembers() {
 
 async function loadAndRenderAll() {
     await loadMembers();
-    // Render tab mặc định (Dashboard) sau khi có dữ liệu
-    renderDashboardTab();
+    // Dữ liệu đã được render bên trong hàm loadMembers() thông qua renderData().
+    // Không cần gọi lại hàm render ở đây để tránh lặp lại các lệnh gọi API không cần thiết.
 }
 
 function initTabs() {

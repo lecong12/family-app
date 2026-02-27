@@ -155,6 +155,19 @@ app.get('*', (req, res) => {
 // Gọi kết nối DB ngay lập tức (quan trọng cho môi trường Serverless như Vercel)
 connectDB().catch(e => console.log("⚠️ Lỗi kết nối ban đầu (Server vẫn chạy):", e.message));
 
+// --- FIX: Xử lý đóng server an toàn (Graceful Shutdown) ---
+// Giúp tránh lỗi "npm error signal SIGTERM" khi Railway redeploy
+const gracefulShutdown = () => {
+    console.log('🛑 Đang dừng server (SIGTERM/SIGINT)...');
+    const closeDB = () => {
+        if (mongoose && mongoose.connection && mongoose.connection.readyState === 1) {
+             return mongoose.connection.close(false).then(() => console.log('✅ MongoDB connection closed.'));
+        }
+        return Promise.resolve();
+    };
+    closeDB().then(() => process.exit(0));
+};
+
 // Chỉ chạy app.listen khi chạy Local (Vercel sẽ tự quản lý qua module.exports)
 if (require.main === module) {
     const server = app.listen(PORT, '0.0.0.0', () => {
@@ -188,19 +201,6 @@ process.on('unhandledRejection', (reason, promise) => {
   console.error('❌ Lỗi không được xử lý (Unhandled Rejection):', reason);
   process.exit(1); // Thoát tiến trình
 });
-
-// --- FIX: Xử lý đóng server an toàn (Graceful Shutdown) ---
-// Giúp tránh lỗi "npm error signal SIGTERM" khi Railway redeploy
-const gracefulShutdown = () => {
-    console.log('🛑 Đang dừng server (SIGTERM/SIGINT)...');
-    const closeDB = () => {
-        if (mongoose && mongoose.connection && mongoose.connection.readyState === 1) {
-             return mongoose.connection.close(false).then(() => console.log('✅ MongoDB connection closed.'));
-        }
-        return Promise.resolve();
-    };
-    closeDB().then(() => process.exit(0));
-};
 
 // Xuất app để Vercel sử dụng
 module.exports = app;
