@@ -25,7 +25,8 @@ let API_URL = '';
     if (protocol === 'file:') {
         API_URL = `http://localhost:${SERVER_PORT}`;
         console.log('🔧 Main: File Mode. API URL:', API_URL);
-    } else if (port && port !== SERVER_PORT && (hostname === 'localhost' || hostname.startsWith('192.168.'))) {
+    } else if (port && port !== SERVER_PORT) {
+        // Chấp nhận mọi hostname (127.0.0.1, 192.168.x.x, 10.x.x.x,...) miễn là khác port server
         API_URL = `${protocol}//${hostname}:${SERVER_PORT}`;
         console.log('🔧 Main: Dev/LAN Mode. API URL:', API_URL);
     }

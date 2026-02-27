@@ -3,13 +3,14 @@ let API_URL = '';
 const hostname = window.location.hostname;
 const protocol = window.location.protocol;
 const port = window.location.port;
+const SERVER_PORT = '3000'; // Port mặc định của server
 
 if (protocol === 'file:') {
-    API_URL = 'http://localhost:3000';
+    API_URL = `http://localhost:${SERVER_PORT}`;
     console.log('🔧 Dashboard: File Mode. API URL:', API_URL);
-} else if (port && port !== '3000') {
-    // Hỗ trợ cả Localhost và IP LAN (192.168.x.x)
-    API_URL = `${protocol}//${hostname}:3000`;
+} else if (port && port !== SERVER_PORT) {
+    // Tự động trỏ về port 3000 trên cùng hostname (bất kể IP nào)
+    API_URL = `${protocol}//${hostname}:${SERVER_PORT}`;
     console.log('🔧 Dashboard: Dev/LAN Mode. API URL:', API_URL);
 } else {
     console.log('🌍 Dashboard: Production Mode.');

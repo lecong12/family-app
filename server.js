@@ -60,7 +60,12 @@ const PORT = process.env.PORT || 3000;
 // Middleware xử lý JSON (quan trọng cho Login)
 app.use(express.json({ limit: '50mb' })); // Tăng giới hạn upload JSON
 app.use(express.urlencoded({ extended: true, limit: '50mb' })); // Tăng giới hạn form data
-app.use(cors());
+
+// Cấu hình CORS cho phép mọi nguồn (để Dev thoải mái)
+app.use(cors({
+    origin: '*',
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
+}));
 
 // --- FIX: Middleware chống Cache cho Vercel (Quan trọng) ---
 // Bắt buộc Vercel và Trình duyệt không được lưu cache các API lấy dữ liệu
