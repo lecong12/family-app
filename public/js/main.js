@@ -70,6 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (!token) {
+        console.log("🔒 Chưa đăng nhập, chuyển hướng về Login...");
         window.location.href = '/login.html';
         return;
     }
@@ -115,6 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (btn) {
             e.preventDefault();
             e.stopPropagation(); // Ngăn chặn các sự kiện khác
+            console.log("👋 Đang đăng xuất...");
             logout();
         }
     });
@@ -268,6 +270,7 @@ async function loadMembers() {
         if (!res.ok) {
             const errData = await res.json();
             if (res.status === 401) {
+                console.warn("🔒 Token hết hạn hoặc không hợp lệ.");
                 logout(); // Gọi hàm đăng xuất chuẩn
                 return;
             }
@@ -499,6 +502,7 @@ function renderTreeTab() {
 // Hàm Đăng xuất: Xóa Token và Xóa Dữ liệu Cache
 function logout() {
     localStorage.removeItem('token');
+    localStorage.removeItem('authToken'); // Xóa cả key cũ nếu còn sót
     localStorage.removeItem('familyData'); // Xóa sạch dữ liệu gia phả đã lưu
     window.location.href = '/login.html';
 }

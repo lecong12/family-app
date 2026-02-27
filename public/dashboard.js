@@ -46,7 +46,7 @@ async function checkServerConnection() {
    CHECK AUTHENTICATION - Hỗ trợ cả Owner và Viewer
 ============================================================ */
 function ensureAuth() {
-    const token = localStorage.getItem('authToken');
+    const token = localStorage.getItem('token');
     if (!token) {
         window.location.href = "/login";
         return false;
@@ -185,7 +185,7 @@ function handleTabSwitch(event) {
 ========================================================== */
 
 function getAuthToken() {
-  return localStorage.getItem('authToken') || '';
+  return localStorage.getItem('token') || '';
 }
 
 async function apiGet(url) {
@@ -216,7 +216,7 @@ async function apiGet(url) {
 
   if (res.status === 401) {
     // Token sai/hết hạn -> xóa và quay lại login
-    localStorage.removeItem('authToken');
+    localStorage.removeItem('token');
     localStorage.removeItem('userName');
     localStorage.removeItem('userRole');
     window.location.href = "/login";
@@ -287,7 +287,7 @@ async function importData() {
  
         if (!confirm(`Bạn muốn import file: ${file.name}?\n\nHành động này sẽ thay thế danh sách thành viên hiện tại.`)) return;
  
-        const token = localStorage.getItem('authToken');
+        const token = localStorage.getItem('token');
         if (!token) {
             alert("Vui lòng đăng nhập lại.");
             window.location.href = "/login";
@@ -363,7 +363,7 @@ function downloadSampleCSV() {
 }
 
 async function backupData() {
-    const token = localStorage.getItem('authToken');
+    const token = localStorage.getItem('token');
     if (!token) return alert("Vui lòng đăng nhập lại");
 
     const btn = document.getElementById('btnBackup'); // Giả sử bạn có nút này
@@ -409,7 +409,7 @@ async function exportPDF() {
 async function deleteAllMembers() {
     if (!confirm("⚠️ CẢNH BÁO: Bạn có chắc chắn muốn XÓA TOÀN BỘ thành viên?\nHành động này không thể hoàn tác!")) return;
     
-    const token = localStorage.getItem('authToken');
+    const token = localStorage.getItem('token');
     if (!token) return;
 
     try {
@@ -436,7 +436,7 @@ async function deleteAllMembers() {
 async function resetData() {
     if (!confirm("⚠️ CẢNH BÁO: Reset dữ liệu sẽ xóa hết và tạo lại dữ liệu mẫu.\nBạn có chắc chắn không?")) return;
 
-    const token = localStorage.getItem('authToken');
+    const token = localStorage.getItem('token');
     try {
         const response = await fetch(API_URL + '/api/settings/reset-data', {
             method: 'POST',
@@ -461,7 +461,7 @@ async function resetData() {
 4. KHỞI TẠO SỰ KIỆN
 ========================================================== */
 function handleLogout() {
-  localStorage.removeItem('authToken');
+  localStorage.removeItem('token');
   localStorage.removeItem('userName');
   localStorage.removeItem('userRole');
 
@@ -704,7 +704,7 @@ function renderPosts(posts) {
     // ✅ FIX: Lấy ID và Role từ Token nếu localStorage bị thiếu
     let finalUserId = localStorage.getItem('userId');
     let finalUserRole = localStorage.getItem('userRole');
-    const token = localStorage.getItem('authToken');
+    const token = localStorage.getItem('token');
     
     // Nếu thiếu thông tin nhưng có token, thử giải mã JWT
     if ((!finalUserId || !finalUserRole) && token) {
@@ -1179,7 +1179,7 @@ async function submitPostForm(e) {
             method: method,
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+                'Authorization': `Bearer ${localStorage.getItem('token')}`
             },
             body: JSON.stringify({ title, content })
         });
