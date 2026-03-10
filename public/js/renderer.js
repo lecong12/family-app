@@ -146,12 +146,54 @@ function drawTree(data) {
         .enter().append("path").attr("class", "link").attr("fill", "none")
         .attr("stroke", "#8b4513").attr("stroke-width", 1.2)
         .attr("d", d => {
-            const sX = d.source.x + treeOffsetX, sY = d.source.y + treeStartY;
-            const tX = d.target.x + treeOffsetX, tY = d.target.y + treeStartY;
             if (currentLayout === 'vertical') {
+                const sX = d.source.x + treeOffsetX, sY = d.source.y + treeStartY;
+                const tX = d.target.x + treeOffsetX, tY = d.target.y + treeStartY;
                 return `M${sX + 20},${sY + CONFIG.nodeHeight} V${tY + CONFIG.nodeHeight/2} H${tX}`;
             } else {
-                return `M${sX},${sY + CONFIG.nodeHeight/2} V${sY + (tY - sY)/2} H${tX} V${tY}`;
+                const boxWidth = CONFIG.nodeWidth;
+                const boxHeight = CONFIG.nodeHeight;
+                const gap = 10;
+
+                const parentMembers = d.source.data.members;
+                const childMembers = d.target.data.members;
+                
+                const bioChild = childMembers.find(c => 
+                    parentMembers.some(p => String(p.id) === String(c.fid) || String(p.id) === String(c.mid))
+                ) || childMembers[0];
+
+                const actualChildIndex = Math.max(0, childMembers.findIndex(c => String(c.id) === String(bioChild.id)));
+                
+                const childTotalW = childMembers.length * boxWidth + (childMembers.length - 1) * gap;
+                const childStartX = -(childTotalW / 2);
+                const childOffset = childStartX + actualChildIndex * (boxWidth + gap) + (boxWidth / 2);
+                
+                const targetX = d.target.x + treeOffsetX + childOffset;
+                const targetY = d.target.y + treeStartY;
+
+                let sourceX, sourceY;
+                const parentTotalW = parentMembers.length * boxWidth + (parentMembers.length - 1) * gap;
+                const parentStartX = -(parentTotalW / 2);
+
+                const father = parentMembers.find(p => String(p.id) === String(bioChild.fid));
+                const mother = parentMembers.find(p => String(p.id) === String(bioChild.mid));
+
+                if (father && mother) {
+                    const fatherIndex = parentMembers.findIndex(p => String(p.id) === String(father.id));
+                    const motherIndex = parentMembers.findIndex(p => String(p.id) === String(mother.id));
+                    const fatherCenterX = parentStartX + fatherIndex * (boxWidth + gap) + (boxWidth / 2);
+                    const motherCenterX = parentStartX + motherIndex * (boxWidth + gap) + (boxWidth / 2);
+                    sourceX = d.source.x + treeOffsetX + (fatherCenterX + motherCenterX) / 2;
+                    sourceY = d.source.y + treeStartY + boxHeight / 2;
+                } else {
+                    const parent = father || mother;
+                    const parentIndex = parent ? Math.max(0, parentMembers.findIndex(p => String(p.id) === String(parent.id))) : 0;
+                    sourceX = d.source.x + treeOffsetX + (parentStartX + parentIndex * (boxWidth + gap) + (boxWidth / 2));
+                    sourceY = d.source.y + treeStartY + boxHeight;
+                }
+                
+                const midY = sourceY + (targetY - sourceY) / 2;
+                return `M${sourceX},${sourceY} V${midY} H${targetX} V${targetY}`;
             }
         });
 
