@@ -5,7 +5,7 @@
 
 let zoom, svg, g;
 let globalRootD3 = null;
-let currentLayout = 'vertical'; 
+let currentLayout = 'horizontal'; 
 let treeOffsetX = 0;
 let treeStartY = 0;
 
@@ -42,8 +42,8 @@ function createControls() {
     const btnStyle = "padding: 6px 10px; cursor: pointer; border-radius: 4px; border: 1px solid #8b4513; background: #fff; font-size: 12px; font-weight: bold; transition: all 0.2s ease;";
 
     // Nút chuyển Layout
-    controls.append("button").attr("id", "btn-layout-vertical").attr("style", btnStyle).text("Sơ đồ Dọc").on("click", () => switchLayout('vertical'));
     controls.append("button").attr("id", "btn-layout-horizontal").attr("style", btnStyle).text("Sơ đồ Ngang").on("click", () => switchLayout('horizontal'));
+    controls.append("button").attr("id", "btn-layout-vertical").attr("style", btnStyle).text("Sơ đồ Dọc").on("click", () => switchLayout('vertical'));
 
     // Menu Lọc theo Đời
     const selectGen = controls.append("select")
