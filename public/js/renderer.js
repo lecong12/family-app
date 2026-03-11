@@ -42,8 +42,8 @@ function createControls() {
     const btnStyle = "padding: 6px 10px; cursor: pointer; border-radius: 4px; border: 1px solid #8b4513; background: #fff; font-size: 12px; font-weight: bold; transition: all 0.2s ease;";
 
     // Nút chuyển Layout
-    controls.append("button").attr("id", "btn-layout-horizontal").attr("style", btnStyle).text("Sơ đồ Ngang").on("click", () => switchLayout('horizontal'));
-    controls.append("button").attr("id", "btn-layout-vertical").attr("style", btnStyle).text("Sơ đồ Dọc").on("click", () => switchLayout('vertical'));
+    controls.append("button").attr("id", "btn-layout-horizontal").attr("style", btnStyle).text("Cây ngang").on("click", () => switchLayout('horizontal'));
+    controls.append("button").attr("id", "btn-layout-vertical").attr("style", btnStyle).text("Cây dọc").on("click", () => switchLayout('vertical'));
 
     // Menu Lọc theo Đời
     const selectGen = controls.append("select")
@@ -237,17 +237,24 @@ function drawTree(data) {
                 .style("cursor", "pointer").on("click", (e) => { e.stopPropagation(); focusOnMember(m.id); });
 
  
-            // --- FIX: Phân biệt màu cho Vợ (Dâu) và Con gái (Huyết thống) ---
-            let fillColor;
+            // --- NEW: Phân biệt màu ĐẬM HƠN cho Vợ (Dâu) và Con gái (Huyết thống) ---
+            let fillColor, strokeColor;
+            const isWife = !!m.pid && !m.fid && !m.mid;
+
             if (m.gender === 'Nam') {
-                fillColor = '#f0f7ff'; // Màu xanh dương cho Nam giới
+                fillColor = '#dbeafe';   // blue-100
+                strokeColor = '#60a5fa'; // blue-400
             } else {
-                // Nếu là Nữ, kiểm tra là Dâu hay Con gái
-                const isWife = !!m.pid && !m.fid && !m.mid;
-                fillColor = isWife ? '#faf5ff' : '#fff0f0'; // Màu tím nhạt cho Dâu, màu hồng cho Con gái
+                if (isWife) {
+                    fillColor = '#f5f3ff';   // violet-100
+                    strokeColor = '#a78bfa'; // violet-400
+                } else { // Con gái
+                    fillColor = '#fce7f3';   // pink-100
+                    strokeColor = '#f472b6'; // pink-400
+                }
             }
             box.append("rect").attr("id", `rect-${m.id}`).attr("width", CONFIG.nodeWidth).attr("height", CONFIG.nodeHeight)
-                .attr("rx", 5).attr("fill", fillColor).attr("stroke", "#8b4513").attr("class", "m-rect gen-" + m.generation);
+                .attr("rx", 5).attr("fill", fillColor).attr("stroke", strokeColor).attr("stroke-width", 1.5).attr("class", "m-rect gen-" + m.generation);
 
             // FIX: Canh giữa chữ trong node bằng cách đặt x = 1/2 chiều rộng và dùng text-anchor
             box.append("text").text(m.full_name)
@@ -255,7 +262,36 @@ function drawTree(data) {
                 .attr("y", 22)
                 .attr("text-anchor", "middle")
                 .attr("font-size", "13px").attr("font-weight", "bold");
-            box.append("text").text(`Đời ${m.generation} - ${m.birth_date || '?'}`)
+            
+            // --- NEW: Hiển thị thông tin đời, năm sinh, năm mất ---
+            let metaText = `Đời thứ ${m.generation}`;
+            const getYear = (dateStr) => {
+                if (!dateStr || dateStr === 'unknown' || String(dateStr).trim() === '') return null;
+                const parts = String(dateStr).split(/[\/\-]/);
+                if (parts.length === 1 && parts[0].length === 4) return parts[0]; // YYYY
+                if (parts.length === 3) {
+                    if (parts[2] && parts[2].length === 4) return parts[2]; // DD/MM/YYYY
+                    if (parts[0] && parts[0].length === 4) return parts[0]; // YYYY-MM-DD
+                }
+                return null;
+            }
+            const birthYear = getYear(m.birth_date);
+            const deathYear = getYear(m.death_date);
+
+            let lifeSpanInfo = "";
+            if (birthYear && deathYear) {
+                lifeSpanInfo = `(${birthYear} - ${deathYear})`;
+            } else if (birthYear) {
+                lifeSpanInfo = `(s. ${birthYear})`;
+            } else if (deathYear) {
+                lifeSpanInfo = `(m. ${deathYear})`;
+            }
+
+            if (lifeSpanInfo) {
+                metaText += ` ${lifeSpanInfo}`;
+            }
+
+            box.append("text").text(metaText)
                 .attr("x", CONFIG.nodeWidth / 2)
                 .attr("y", 40)
                 .attr("text-anchor", "middle")
