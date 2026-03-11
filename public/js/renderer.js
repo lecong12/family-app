@@ -220,7 +220,7 @@ function drawTree(data) {
         const members = d.data.members;
         let cX = (currentLayout === 'vertical') ? 0 : -(members.length * CONFIG.nodeWidth + (members.length-1)*10)/2;
 
-        members.forEach((m) => {
+        members.forEach((m, index) => {
             const box = group.append("g").attr("transform", `translate(${cX},0)`)
                 .style("cursor", "pointer").on("click", (e) => { e.stopPropagation(); focusOnMember(m.id); });
 
@@ -229,6 +229,17 @@ function drawTree(data) {
 
             box.append("text").text(m.full_name).attr("x", 10).attr("y", 22).attr("font-size", "13px").attr("font-weight", "bold");
             box.append("text").text(`Đời ${m.generation} - ${m.birth_date || '?'}`).attr("x", 10).attr("y", 40).attr("font-size", "10px").attr("fill", "#666");
+
+            // Vẽ đường nối ngang giữa vợ và chồng (chỉ ở layout ngang)
+            if (currentLayout === 'horizontal' && index < members.length - 1) {
+                group.append("line")
+                    .attr("class", "marriage-link")
+                    .attr("stroke", "#e74c3c") // Màu đỏ cho quan hệ hôn nhân
+                    .attr("stroke-width", 2)
+                    .attr("x1", cX + CONFIG.nodeWidth).attr("y1", CONFIG.nodeHeight / 2)
+                    .attr("x2", cX + CONFIG.nodeWidth + 10).attr("y2", CONFIG.nodeHeight / 2);
+            }
+
             cX += CONFIG.nodeWidth + 10;
         });
     });
