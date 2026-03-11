@@ -295,9 +295,23 @@ async function loadMembers() {
 }
 
 async function loadAndRenderAll() {
+    // --- TỐI ƯU HÓA TỐC ĐỘ TẢI TRANG ---
+    // 1. Thử tải dữ liệu từ cache (localStorage) trước
+    try {
+        const cachedData = localStorage.getItem('familyData');
+        if (cachedData) {
+            console.log('⚡️ Tìm thấy dữ liệu trong cache, đang render...');
+            allMembers = JSON.parse(cachedData);
+            renderData(allMembers); // Render ngay lập tức với dữ liệu cũ
+        }
+    } catch (e) {
+        console.warn('Lỗi đọc cache:', e);
+        localStorage.removeItem('familyData'); // Xóa cache nếu bị lỗi
+    }
+
+    // 2. Luôn luôn gọi API để lấy dữ liệu mới nhất ở chế độ nền.
+    // Hàm loadMembers() sẽ tự động render lại khi có dữ liệu mới.
     await loadMembers();
-    // Dữ liệu đã được render bên trong hàm loadMembers() thông qua renderData().
-    // Không cần gọi lại hàm render ở đây để tránh lặp lại các lệnh gọi API không cần thiết.
 }
 
 function initTabs() {

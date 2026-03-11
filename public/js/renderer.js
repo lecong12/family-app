@@ -147,7 +147,19 @@ function drawTree(data) {
         });
         treeOffsetX = 40; treeStartY = 20;
     } else {
-        const treeLayout = d3.tree().nodeSize([CONFIG.horizontalStep.nodeSep, CONFIG.horizontalStep.levelSep]);
+        // FIX: Sử dụng .separation() để cấp phát thêm không gian cho các nút có vợ/chồng,
+        // giải quyết triệt để vấn đề các nút chồng chéo lên nhau.
+        const treeLayout = d3.tree()
+            .nodeSize([CONFIG.horizontalStep.nodeSep, CONFIG.horizontalStep.levelSep])
+            .separation((a, b) => {
+                const aIsCouple = a.data.members && a.data.members.length > 1;
+                const bIsCouple = b.data.members && b.data.members.length > 1;
+                let sep = 1;
+                // Thêm không gian cho mỗi nút "gia đình"
+                if (aIsCouple) sep += 0.6;
+                if (bIsCouple) sep += 0.6;
+                return (a.parent === b.parent) ? sep : sep + 0.2;
+            });
         treeLayout(rootD3);
         rootD3.each(d => { 
             if (d.data.data?.generation) d.y = (d.data.data.generation - 1) * CONFIG.horizontalStep.levelSep;
@@ -227,8 +239,17 @@ function drawTree(data) {
             box.append("rect").attr("id", `rect-${m.id}`).attr("width", CONFIG.nodeWidth).attr("height", CONFIG.nodeHeight)
                 .attr("rx", 5).attr("fill", m.gender === 'Nam' ? "#f0f7ff" : "#fff0f0").attr("stroke", "#8b4513").attr("class", "m-rect gen-" + m.generation);
 
-            box.append("text").text(m.full_name).attr("x", 10).attr("y", 22).attr("font-size", "13px").attr("font-weight", "bold");
-            box.append("text").text(`Đời ${m.generation} - ${m.birth_date || '?'}`).attr("x", 10).attr("y", 40).attr("font-size", "10px").attr("fill", "#666");
+            // FIX: Canh giữa chữ trong node bằng cách đặt x = 1/2 chiều rộng và dùng text-anchor
+            box.append("text").text(m.full_name)
+                .attr("x", CONFIG.nodeWidth / 2)
+                .attr("y", 22)
+                .attr("text-anchor", "middle")
+                .attr("font-size", "13px").attr("font-weight", "bold");
+            box.append("text").text(`Đời ${m.generation} - ${m.birth_date || '?'}`)
+                .attr("x", CONFIG.nodeWidth / 2)
+                .attr("y", 40)
+                .attr("text-anchor", "middle")
+                .attr("font-size", "10px").attr("fill", "#666");
 
             // Vẽ đường nối ngang giữa vợ và chồng (chỉ ở layout ngang)
             if (currentLayout === 'horizontal' && index < members.length - 1) {
