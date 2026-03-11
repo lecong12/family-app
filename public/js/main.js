@@ -1800,6 +1800,9 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
 }
 
 async function saveMember() {
+    // --- FIX: Chụp lại ID hiện tại vào một biến cục bộ ---
+    // Điều này tránh các lỗi liên quan đến race condition hoặc state bị thay đổi bất ngờ.
+    const memberIdForSave = currentEditingId;
     const nameInput = document.getElementById('m-name');
     const genderInput = document.getElementById('m-gender');
     const birthInput = document.getElementById('m-birth');
@@ -1852,8 +1855,8 @@ async function saveMember() {
     const hasNewImage = compressedAvatarBlob || (avatarInput && avatarInput.files[0]);
     
     const token = localStorage.getItem('token');
-    const url = currentEditingId ? `${API_URL}/api/members/${currentEditingId}` : `${API_URL}/api/members`;
-    const method = currentEditingId ? 'PUT' : 'POST';
+    const url = memberIdForSave ? `${API_URL}/api/members/${memberIdForSave}` : `${API_URL}/api/members`;
+    const method = memberIdForSave ? 'PUT' : 'POST';
     
     let body;
     let headers = { 'Authorization': `Bearer ${token}` };
@@ -1922,9 +1925,9 @@ async function saveMember() {
         // --- FIX: Cập nhật giao diện ngay lập tức bằng dữ liệu Server trả về ---
         const savedMember = await res.json();
         
-        if (currentEditingId) {
+        if (memberIdForSave) {
             // Nếu đang sửa: Tìm và thay thế thành viên cũ trong danh sách
-            const index = allMembers.findIndex(m => String(m.id) === String(currentEditingId));
+            const index = allMembers.findIndex(m => String(m.id) === String(memberIdForSave));
             if (index !== -1) allMembers[index] = savedMember;
         } else {
             // Nếu thêm mới: Thêm vào danh sách
@@ -1934,7 +1937,7 @@ async function saveMember() {
         // Render lại ngay lập tức để người dùng thấy thay đổi
         renderData(allMembers);
 
-        showToast(currentEditingId ? "Cập nhật thành công!" : "Thêm thành viên thành công!");
+        showToast(memberIdForSave ? "Cập nhật thành công!" : "Thêm thành viên thành công!");
         
         closeModal();
         // FIX: Không gọi loadMembers() ngay để tránh tải lại dữ liệu cũ do độ trễ của Server
