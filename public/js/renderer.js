@@ -12,7 +12,7 @@ let treeStartY = 0;
 const CONFIG = {
     nodeWidth: 160,
     nodeHeight: 50,
-    verticalStep: { hStep: 60, vGap: 15 },
+    verticalStep: { hStep: 350, vGap: 15 },
     horizontalStep: { levelSep: 180, nodeSep: 220 }
 };
 
@@ -42,8 +42,6 @@ function createControls() {
     const btnStyle = "padding: 6px 10px; cursor: pointer; border-radius: 4px; border: 1px solid #8b4513; background: #fff; font-size: 12px; font-weight: bold; transition: all 0.2s ease;";
 
     // Nút chuyển Layout
-    controls.append("button").attr("id", "btn-layout-horizontal").attr("style", btnStyle).text("Cây ngang").on("click", () => switchLayout('horizontal'));
-    controls.append("button").attr("id", "btn-layout-vertical").attr("style", btnStyle).text("Cây dọc").on("click", () => switchLayout('vertical'));
     controls.append("button").attr("id", "btn-layout-horizontal").attr("style", btnStyle).text("Sơ đồ Ngang").on("click", () => switchLayout('horizontal'));
     controls.append("button").attr("id", "btn-layout-vertical").attr("style", btnStyle).text("Sơ đồ Dọc").on("click", () => switchLayout('vertical'));
 
@@ -249,7 +247,6 @@ function drawTree(data) {
                 fillColor = isWife ? '#faf5ff' : '#fff0f0'; // Màu tím nhạt cho Dâu, màu hồng cho Con gái
             }
             box.append("rect").attr("id", `rect-${m.id}`).attr("width", CONFIG.nodeWidth).attr("height", CONFIG.nodeHeight)
-                .attr("rx", 5).attr("fill", m.gender === 'Nam' ? "#f0f7ff" : "#fff0f0").attr("stroke", "#8b4513").attr("class", "m-rect gen-" + m.generation);
                 .attr("rx", 5).attr("fill", fillColor).attr("stroke", "#8b4513").attr("class", "m-rect gen-" + m.generation);
 
             // FIX: Canh giữa chữ trong node bằng cách đặt x = 1/2 chiều rộng và dùng text-anchor
