@@ -210,7 +210,7 @@ function drawTree(data) {
                     const fatherCenterX = parentStartX + fatherIndex * (boxWidth + gap) + (boxWidth / 2);
                     const motherCenterX = parentStartX + motherIndex * (boxWidth + gap) + (boxWidth / 2);
                     sourceX = d.source.x + treeOffsetX + (fatherCenterX + motherCenterX) / 2;
-                    sourceY = d.source.y + treeStartY + boxHeight / 2;
+                    sourceY = d.source.y + treeStartY + boxHeight; // FIX: Bắt đầu đường nối từ bên dưới của cặp cha mẹ để rõ ràng hơn
                 } else {
                     const parent = father || mother;
                     const parentIndex = parent ? Math.max(0, parentMembers.findIndex(p => String(p.id) === String(parent.id))) : 0;
@@ -297,8 +297,8 @@ function drawTree(data) {
                 .attr("text-anchor", "middle")
                 .attr("font-size", "10px").attr("fill", "#666");
 
-            // Vẽ đường nối ngang giữa vợ và chồng (chỉ ở layout ngang)
-            if (currentLayout === 'horizontal' && index < members.length - 1) {
+            // Vẽ đường nối ngang giữa vợ và chồng (áp dụng cho cả 2 layout)
+            if (index < members.length - 1) {
                 group.append("line")
                     .attr("class", "marriage-link")
                     .attr("stroke", "#e74c3c") // Màu đỏ cho quan hệ hôn nhân
