@@ -39,11 +39,11 @@ function createControls() {
         .style("display", "flex").style("gap", "10px").style("z-index", "1000")
         .style("background", "rgba(255,255,255,0.8)").style("padding", "10px").style("border-radius", "8px");
 
-    const btnStyle = "padding: 6px 10px; cursor: pointer; border-radius: 4px; border: 1px solid #8b4513; background: #fff; font-size: 12px; font-weight: bold;";
+    const btnStyle = "padding: 6px 10px; cursor: pointer; border-radius: 4px; border: 1px solid #8b4513; background: #fff; font-size: 12px; font-weight: bold; transition: all 0.2s ease;";
 
     // Nút chuyển Layout
-    controls.append("button").attr("style", btnStyle).text("Sơ đồ Dọc").on("click", () => switchLayout('vertical'));
-    controls.append("button").attr("style", btnStyle).text("Sơ đồ Ngang").on("click", () => switchLayout('horizontal'));
+    controls.append("button").attr("id", "btn-layout-vertical").attr("style", btnStyle).text("Sơ đồ Dọc").on("click", () => switchLayout('vertical'));
+    controls.append("button").attr("id", "btn-layout-horizontal").attr("style", btnStyle).text("Sơ đồ Ngang").on("click", () => switchLayout('horizontal'));
 
     // Menu Lọc theo Đời
     const selectGen = controls.append("select")
@@ -57,10 +57,24 @@ function createControls() {
     for(let i=1; i<=13; i++) {
         selectGen.append("option").attr("value", i).text("Đời thứ " + i);
     }
+
+    // Đặt trạng thái active ban đầu
+    updateLayoutButtons(currentLayout);
+}
+
+function updateLayoutButtons(activeType) {
+    d3.select("#btn-layout-vertical")
+        .style("background-color", activeType === 'vertical' ? '#8b4513' : '#fff')
+        .style("color", activeType === 'vertical' ? '#fff' : '#000');
+
+    d3.select("#btn-layout-horizontal")
+        .style("background-color", activeType === 'horizontal' ? '#8b4513' : '#fff')
+        .style("color", activeType === 'horizontal' ? '#fff' : '#000');
 }
 
 function switchLayout(type) {
     currentLayout = type;
+    updateLayoutButtons(type);
     if (window.currentFamilyData) drawTree(window.currentFamilyData);
 }
 
