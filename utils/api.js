@@ -48,18 +48,25 @@ try {
     importGedcom = importers.importGedcom;
 } catch (e) {
     console.error('❌ Lỗi nạp importers:', e.message);
-    const dummyImporter = async () => { throw new Error('Module importers lỗi: ' + e.message); };
+    const dummyImporter = async () => {
+        throw new Error('Module importers lỗi: ' + e.message);
+    };
     importCSV = importExcel = importGedcom = dummyImporter;
 }
 
 // Xử lý riêng cho Middleware
-let upload;
-try { 
-    upload = require('../middleware/upload'); 
-} catch (e) { 
+let uploadMemberPhoto, uploadPostPhoto;
+try {
+    ({
+        uploadMemberPhoto,
+        uploadPostPhoto
+    } = require('../middleware/upload'));
+} catch (e) {
     console.error('⚠️ Lỗi nạp middleware upload (sẽ dùng dummy):', e.message);
     // Dummy middleware để không crash nếu thiếu file
-    upload = { single: () => (req, res, next) => next() }; 
+    const dummyUpload = { single: () => (req, res, next) => next() };
+    uploadMemberPhoto = dummyUpload;
+    uploadPostPhoto = dummyUpload;
 }
 
 // Bắt buộc phải có Auth để phân quyền
@@ -74,6 +81,9 @@ const ActivitySchema = new mongoose.Schema({
     created_at: { type: Date, default: Date.now }
 });
 const Activity = mongoose.models.Activity || mongoose.model('Activity', ActivitySchema);
+
+// --- NÂNG CẤP: Import cloudinary instance để dùng cho việc xóa ảnh ---
+const { cloudinary } = require('../middleware/cloudinary');
 
 // --- Visit Model (Thống kê truy cập) ---
 const VisitSchema = new mongoose.Schema({
@@ -274,21 +284,16 @@ const createMember = async (req, res) => {
         const newId = await generateMemberId(isDauReInput);
         const newPid = req.body.pid || null;
 
-        // --- FIX: Xử lý ảnh upload ---
+        // --- NÂNG CẤP: Lấy URL ảnh từ Cloudinary ---
         let imagePath = '';
         if (req.file) {
-            // CÁCH MỚI: Lưu trực tiếp Base64 vào MongoDB (Do ảnh đã được nén ở Client còn ~20KB)
-            // Giải quyết triệt để vấn đề mất ảnh trên Render/Heroku
-            const imgBuffer = fs.readFileSync(req.file.path);
-            imagePath = `data:${req.file.mimetype};base64,${imgBuffer.toString('base64')}`;
-            
-            // Xóa file tạm trong thư mục uploads ngay lập tức
-            fs.unlink(req.file.path, (err) => { if (err) console.error("Lỗi xóa file tạm:", err); });
+            // req.file.path bây giờ là URL của ảnh đã upload lên Cloudinary
+            imagePath = req.file.path;
         }
 
         const newMember = new Member({
             ...req.body,
-            image: imagePath, // Lưu đường dẫn ảnh
+            image: imagePath, // Lưu URL ảnh từ Cloudinary
             id: newId
         });
         await newMember.save();
@@ -320,19 +325,28 @@ const updateMember = async (req, res) => {
         const { id } = req.params; // ID của member đang sửa (M)
         const newPid = req.body.pid || null; // ID của vợ/chồng mới (S_new)
 
-        // --- FIX: Xử lý ảnh upload (nếu có) ---
-        let updateData = { ...req.body };
-        if (req.file) {
-            // CÁCH MỚI: Lưu Base64 vào DB
-            const imgBuffer = fs.readFileSync(req.file.path);
-            updateData.image = `data:${req.file.mimetype};base64,${imgBuffer.toString('base64')}`;
-            fs.unlink(req.file.path, (err) => { if (err) console.error("Lỗi xóa file tạm:", err); });
-        }
-
-        // Lấy trạng thái cũ của M để biết vợ/chồng cũ (S_old)
+        // Lấy trạng thái cũ của M để biết vợ/chồng cũ (S_old) và ảnh cũ
         const memberM_before = await Member.findOne({ id: id });
         if (!memberM_before) return res.status(404).json({ message: "Không tìm thấy thành viên" });
         const oldPid = memberM_before.pid || null;
+
+        // --- NÂNG CẤP: Xử lý ảnh upload (nếu có) ---
+        let updateData = { ...req.body };
+        if (req.file) {
+            // Lấy URL ảnh mới từ Cloudinary
+            updateData.image = req.file.path;
+
+            // Nếu có ảnh mới và thành viên này đã có ảnh cũ trên Cloudinary -> Xóa ảnh cũ
+            if (memberM_before.image && memberM_before.image.includes('cloudinary')) {
+                // public_id có dạng: family-app/members/xxxxxxxx
+                const publicId = memberM_before.image.substring(memberM_before.image.indexOf('family-app'), memberM_before.image.lastIndexOf('.'));
+                cloudinary.uploader.destroy(publicId, (error, result) => {
+                    if (error) console.error('Lỗi xóa ảnh cũ trên Cloudinary:', error);
+                    else console.log('✅ Đã xóa ảnh cũ trên Cloudinary:', result);
+                });
+            }
+        }
+
 
         // --- PHÂN QUYỀN PHÁI: Kiểm tra quyền sửa ---
         if (req.user.role.startsWith('branch_')) {
@@ -407,6 +421,16 @@ const deleteMember = async (req, res) => {
             if (String(memberToDelete.branch) !== allowedBranch) {
                 return res.status(403).json({ message: `Bạn chỉ được xóa thành viên thuộc Phái ${allowedBranch}.` });
             }
+        }
+
+        // --- NÂNG CẤP: Xóa ảnh trên Cloudinary khi xóa thành viên ---
+        if (memberToDelete.image && memberToDelete.image.includes('cloudinary')) {
+            // public_id có dạng: family-app/members/xxxxxxxx
+            const publicId = memberToDelete.image.substring(memberToDelete.image.indexOf('family-app'), memberToDelete.image.lastIndexOf('.'));
+            cloudinary.uploader.destroy(publicId, (error, result) => {
+                if (error) console.error('Lỗi xóa ảnh trên Cloudinary:', error);
+                else console.log('✅ Đã xóa ảnh trên Cloudinary:', result);
+            });
         }
 
         // Xóa thành viên khỏi database
@@ -935,17 +959,22 @@ const createPost = async (req, res) => {
         let imagePath = '';
         
         if (req.file) {
-            const imgBuffer = fs.readFileSync(req.file.path);
-            imagePath = `data:${req.file.mimetype};base64,${imgBuffer.toString('base64')}`;
-            fs.unlink(req.file.path, (err) => { if (err) console.error("Lỗi xóa file tạm:", err); });
+            // --- NÂNG CẤP: Lấy URL ảnh từ Cloudinary ---
+            imagePath = req.file.path;
         }
+
+        // Lấy thông tin người đăng
+        const author_name = req.user ? req.user.username : 'Unknown';
+        const author_id = req.user ? req.user.id : null;
 
         const newPost = new Post({
             title,
             content,
             category,
             is_pinned: is_pinned === 'true' || is_pinned === true,
-            image: imagePath
+            image: imagePath,
+            author_name: author_name,
+            author_id: author_id
         });
 
         await newPost.save();
@@ -958,6 +987,9 @@ const createPost = async (req, res) => {
 
 const updatePost = async (req, res) => {
     try {
+        const postToUpdate = await Post.findById(req.params.id);
+        if (!postToUpdate) return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
+
         const { title, content, category, is_pinned } = req.body;
         const updateData = { 
             title, 
@@ -968,9 +1000,17 @@ const updatePost = async (req, res) => {
         };
 
         if (req.file) {
-            const imgBuffer = fs.readFileSync(req.file.path);
-            updateData.image = `data:${req.file.mimetype};base64,${imgBuffer.toString('base64')}`;
-            fs.unlink(req.file.path, (err) => { if (err) console.error("Lỗi xóa file tạm:", err); });
+            // --- NÂNG CẤP: Lấy URL ảnh từ Cloudinary ---
+            updateData.image = req.file.path;
+
+            // Xóa ảnh cũ trên Cloudinary nếu có
+            if (postToUpdate.image && postToUpdate.image.includes('cloudinary')) {
+                const publicId = postToUpdate.image.substring(postToUpdate.image.indexOf('family-app'), postToUpdate.image.lastIndexOf('.'));
+                cloudinary.uploader.destroy(publicId, (error, result) => {
+                    if (error) console.error('Lỗi xóa ảnh bài viết cũ trên Cloudinary:', error);
+                    else console.log('✅ Đã xóa ảnh bài viết cũ trên Cloudinary:', result);
+                });
+            }
         }
 
         const updatedPost = await Post.findByIdAndUpdate(req.params.id, updateData, { new: true });
@@ -983,7 +1023,19 @@ const updatePost = async (req, res) => {
 
 const deletePost = async (req, res) => {
     try {
-        await Post.findByIdAndDelete(req.params.id);
+        const postToDelete = await Post.findById(req.params.id);
+        if (!postToDelete) return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
+
+        // --- NÂNG CẤP: Xóa ảnh trên Cloudinary khi xóa bài viết ---
+        if (postToDelete.image && postToDelete.image.includes('cloudinary')) {
+            const publicId = postToDelete.image.substring(postToDelete.image.indexOf('family-app'), postToDelete.image.lastIndexOf('.'));
+            cloudinary.uploader.destroy(publicId, (error, result) => {
+                if (error) console.error('Lỗi xóa ảnh bài viết trên Cloudinary:', error);
+                else console.log('✅ Đã xóa ảnh bài viết trên Cloudinary:', result);
+            });
+        }
+
+        await Post.deleteOne({ _id: req.params.id });
         await logToDB(req, 'delete', `Xóa bài viết ID: ${req.params.id}`);
         res.json({ success: true, message: 'Đã xóa bài viết' });
     } catch (err) {
@@ -1017,13 +1069,13 @@ const getVisitCount = async (req, res) => {
 router.get('/members', auth, getMembers);
 
 // Thêm thành viên mới (Cần đăng nhập)
-router.post('/members', auth, editorOnly, upload.single('image'), createMember);
+router.post('/members', auth, editorOnly, uploadMemberPhoto.single('image'), createMember);
 
 // Cập nhật thành viên (Sửa)
-router.put('/members/:id', auth, editorOnly, upload.single('image'), updateMember);
+router.put('/members/:id', auth, editorOnly, uploadMemberPhoto.single('image'), updateMember);
 
 // Xóa thành viên
-router.delete('/members/:id', auth, editorOnly, deleteMember);
+router.delete('/members/:id', auth, adminOnly, deleteMember);
 
 // Import Google Sheets
 router.post('/import-sheets', auth, adminOnly, importSheets);
@@ -1061,7 +1113,7 @@ router.get('/export-csv', auth, exportToCSV);
 router.get('/export-gedcom', auth, adminOnly, exportToGEDCOM);
 
 // THÊM MỚI: Route để import từ file CSV do người dùng tải lên
-router.post('/import-csv', auth, adminOnly, upload.single('csvfile'), async (req, res) => {
+router.post('/import-csv', auth, adminOnly, uploadMemberPhoto.single('csvfile'), async (req, res) => {
     // 'csvfile' phải khớp với tên field trong FormData ở frontend
     if (!req.file) {
         return res.status(400).json({ message: 'Vui lòng tải lên một file CSV.' });
@@ -1155,8 +1207,8 @@ router.post('/import-csv', auth, adminOnly, upload.single('csvfile'), async (req
 // --- Routes cho Bài viết ---
 router.get('/posts', auth, getPosts);
 router.get('/posts/:id', auth, getPostById);
-router.post('/posts', auth, editorOnly, upload.single('image'), createPost); // Cho phép Trưởng phái đăng bài
-router.put('/posts/:id', auth, editorOnly, upload.single('image'), updatePost);
-router.delete('/posts/:id', auth, editorOnly, deletePost);
+router.post('/posts', auth, editorOnly, uploadPostPhoto.single('image'), createPost); // Cho phép Trưởng phái đăng bài
+router.put('/posts/:id', auth, editorOnly, uploadPostPhoto.single('image'), updatePost);
+router.delete('/posts/:id', auth, adminOnly, deletePost);
 
 module.exports = router;

@@ -87,9 +87,6 @@ const publicPath = path.resolve(__dirname, 'public');
 console.log('📂 Đang phục vụ file tĩnh từ:', publicPath); // Log đường dẫn để debug
 // Phục vụ file tĩnh chuẩn xác
 app.use(express.static(publicPath));
-// --- FIX: Phục vụ thư mục uploads để hiển thị ảnh thành viên ---
-// Cho phép truy cập đường dẫn dạng /uploads/ten-file.jpg
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Health Check: Để Render biết server vẫn đang chạy tốt
 app.get('/health', (req, res) => {
