@@ -288,17 +288,22 @@ const createMember = async (req, res) => {
         let imagePath = '';
         if (req.file && req.file.public_id) {
             try {
-                // Helper function: Chuyển "Họ Tên" -> "hoten" (không dấu, viết liền)
+                // Helper function: Chuyển "Họ Tên" -> "hoten"
                 const slugify = (str) => {
                     if (!str) return 'unknown';
                     const s = str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
                     return s.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
                 };
 
-                const appName = 'family-app'; // Folder name as requested
+                const appName = 'family-app';
                 const baseName = slugify(req.body.full_name);
-                // Tên file theo format: hoten_id (VD: lecongbien_295)
-                const newFileName = `${baseName}_${newId}`;
+                
+                // --- LOGIC ĐẶT TÊN MỚI ---
+                // Lấy đời và phái từ form, nếu không có thì dùng ký tự thay thế để tránh lỗi
+                const generation = req.body.generation || 'g';
+                const branch = req.body.branch || 'b';
+                const newFileName = `${baseName}_${generation}_${branch}`;
+
                 // Public ID bao gồm cả thư mục, giữ nguyên cấu trúc 'members'
                 const newPublicId = `${appName}/members/${newFileName}`;
 
@@ -306,7 +311,7 @@ const createMember = async (req, res) => {
                 const renameResult = await cloudinary.uploader.rename(req.file.public_id, newPublicId, { overwrite: true, invalidate: true });
                 imagePath = renameResult.secure_url;
                 console.log(`✅ Đã đổi tên avatar thành công: ${newPublicId}`);
-            } catch (renameError) {
+            } catch (renameError) { // Lỗi này thường xảy ra nếu tên file mới đã tồn tại và không cho ghi đè.
                 console.error("❌ Lỗi đổi tên file trên Cloudinary, sử dụng URL tạm thời:", renameError);
                 imagePath = req.file.path; // Fallback to the temporary URL
             }
@@ -354,12 +359,20 @@ const updateMember = async (req, res) => {
         let updateData = { ...req.body };
         const appName = 'family-app';
 
-        // Helper to slugify names
-        const slugify = (str) => { // Giống hệt hàm trên
+        // Helper function: Chuyển "Họ Tên" -> "hoten"
+        const slugify = (str) => {
             if (!str) return 'unknown';
             const s = str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
             return s.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
         };
+
+        // --- LOGIC ĐẶT TÊN MỚI ---
+        const baseName = slugify(req.body.full_name || memberM_before.full_name);
+        const generation = req.body.generation || memberM_before.generation || 'g';
+        const branch = req.body.branch || memberM_before.branch || 'b';
+        // Cảnh báo: Tên file này có thể không duy nhất nếu có nhiều người trùng tên, đời, phái.
+        const newFileName = `${baseName}_${generation}_${branch}`;
+        const newPublicId = `${appName}/members/${newFileName}`;
 
         if (req.file && req.file.public_id) { // Case 1: New file is uploaded
             // Delete old image from Cloudinary
@@ -373,9 +386,6 @@ const updateMember = async (req, res) => {
 
             // Rename the newly uploaded temp file
             try {
-                const baseName = slugify(req.body.full_name);
-                const newFileName = `${baseName}_${id}`;
-                const newPublicId = `${appName}/members/${newFileName}`;
                 // QUAN TRỌNG: overwrite:true cho phép ghi đè
                 const renameResult = await cloudinary.uploader.rename(req.file.public_id, newPublicId, { overwrite: true, invalidate: true });
                 updateData.image = renameResult.secure_url;
@@ -386,19 +396,16 @@ const updateMember = async (req, res) => {
             }
         } else if (req.file) {
             updateData.image = req.file.path; // Fallback if public_id is not available
-        } else if (req.body.full_name !== memberM_before.full_name && memberM_before.image && memberM_before.image.includes('cloudinary')) {
-            // Case 2: No new file, but name changed -> Rename existing image
+        } else if (memberM_before.image && memberM_before.image.includes('cloudinary')) {
+            // Case 2: No new file, but name/đời/phái changed -> Rename existing image
             try {
                 const oldPublicId = memberM_before.image.substring(memberM_before.image.indexOf(appName), memberM_before.image.lastIndexOf('.'));
-                const baseName = slugify(req.body.full_name);
-                const newFileName = `${baseName}_${id}`;
-                const newPublicId = `${appName}/members/${newFileName}`;
 
                 if (oldPublicId !== newPublicId) {
                     // QUAN TRỌNG: overwrite:true cho phép ghi đè
                     const renameResult = await cloudinary.uploader.rename(oldPublicId, newPublicId, { overwrite: true, invalidate: true });
                     updateData.image = renameResult.secure_url;
-                    console.log(`✅ Tên thay đổi, đã cập nhật tên file ảnh: ${newPublicId}`);
+                    console.log(`✅ Thông tin thay đổi, đã cập nhật tên file ảnh: ${newPublicId}`);
                 }
             } catch (renameError) {
                 console.error("❌ Lỗi đổi tên file ảnh cũ trên Cloudinary:", renameError);
