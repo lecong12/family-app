@@ -280,33 +280,50 @@ const createMember = async (req, res) => {
         }
 
         // 1. Xác định loại thành viên để tạo ID (Dâu/Rể nếu có pid mà ko có fid/mid)
-        const isDauReInput = (req.body.pid && !req.body.fid && !req.body.mid); 
+        const isDauReInput = (req.body.pid && !req.body.fid && !req.body.mid);
         const newId = await generateMemberId(isDauReInput);
         const newPid = req.body.pid || null;
 
-        // --- NÂNG CẤP: Lấy URL ảnh từ Cloudinary ---
+        // --- NÂNG CẤP: Lấy URL ảnh từ Cloudinary và đổi tên file ---
         let imagePath = '';
-        if (req.file) {
-            // req.file.path bây giờ là URL của ảnh đã upload lên Cloudinary
-            imagePath = req.file.path;
+        if (req.file && req.file.public_id) {
+            try {
+                // Helper function to remove diacritics and create a slug
+                const slugify = (str) => {
+                    if (!str) return 'unknown';
+                    const s = str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+                    return s.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+                };
+
+                const appName = 'family-app'; // Folder name as requested
+                const baseName = slugify(req.body.full_name);
+                const newPublicId = `${appName}/${baseName}_${newId}`;
+
+                // Rename the file on Cloudinary
+                const renameResult = await cloudinary.uploader.rename(req.file.public_id, newPublicId);
+                imagePath = renameResult.secure_url;
+                console.log(`✅ Đã đổi tên avatar thành công: ${newPublicId}`);
+            } catch (renameError) {
+                console.error("❌ Lỗi đổi tên file trên Cloudinary, sử dụng URL tạm thời:", renameError);
+                imagePath = req.file.path; // Fallback to the temporary URL
+            }
+        } else if (req.file) {
+            imagePath = req.file.path; // Fallback if public_id is not available
         }
 
         const newMember = new Member({
             ...req.body,
-            image: imagePath, // Lưu URL ảnh từ Cloudinary
+            image: imagePath, // Lưu URL ảnh (mới hoặc tạm thời)
             id: newId
         });
         await newMember.save();
 
         // Nếu có gán vợ/chồng, xử lý quan hệ 2 chiều và ngắt các liên kết cũ
         if (newPid) {
-            // Tìm người vợ/chồng mới được gán
             const spouse = await Member.findOne({ id: newPid });
-            // Nếu người đó đang có vợ/chồng khác, ngắt liên kết đó trước
             if (spouse && spouse.pid) {
                 await Member.updateOne({ id: spouse.pid }, { $set: { pid: null } });
             }
-            // Tạo liên kết 2 chiều mới
             await Member.updateOne({ id: newPid }, { $set: { pid: newId } });
         }
 
@@ -330,23 +347,57 @@ const updateMember = async (req, res) => {
         if (!memberM_before) return res.status(404).json({ message: "Không tìm thấy thành viên" });
         const oldPid = memberM_before.pid || null;
 
-        // --- NÂNG CẤP: Xử lý ảnh upload (nếu có) ---
+        // --- NÂNG CẤP: Xử lý ảnh upload và đổi tên file ---
         let updateData = { ...req.body };
-        if (req.file) {
-            // Lấy URL ảnh mới từ Cloudinary
-            updateData.image = req.file.path;
+        const appName = 'family-app';
 
-            // Nếu có ảnh mới và thành viên này đã có ảnh cũ trên Cloudinary -> Xóa ảnh cũ
+        // Helper to slugify names
+        const slugify = (str) => {
+            if (!str) return 'unknown';
+            const s = str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+            return s.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+        };
+
+        if (req.file && req.file.public_id) { // Case 1: New file is uploaded
+            // Delete old image from Cloudinary
             if (memberM_before.image && memberM_before.image.includes('cloudinary')) {
-                // public_id có dạng: family-app/members/xxxxxxxx
                 const publicId = memberM_before.image.substring(memberM_before.image.indexOf('family-app'), memberM_before.image.lastIndexOf('.'));
-                cloudinary.uploader.destroy(publicId, (error, result) => {
+                cloudinary.uploader.destroy(publicId, (error) => {
                     if (error) console.error('Lỗi xóa ảnh cũ trên Cloudinary:', error);
-                    else console.log('✅ Đã xóa ảnh cũ trên Cloudinary:', result);
+                    else console.log(`✅ Đã xóa ảnh cũ trên Cloudinary: ${publicId}`);
                 });
             }
-        }
 
+            // Rename the newly uploaded temp file
+            try {
+                const baseName = slugify(req.body.full_name);
+                const newPublicId = `${appName}/${baseName}_${id}`;
+                const renameResult = await cloudinary.uploader.rename(req.file.public_id, newPublicId);
+                updateData.image = renameResult.secure_url;
+                console.log(`✅ Đã đổi tên avatar thành công: ${newPublicId}`);
+            } catch (renameError) {
+                console.error("❌ Lỗi đổi tên file mới trên Cloudinary, sử dụng URL tạm thời:", renameError);
+                updateData.image = req.file.path; // Fallback
+            }
+        } else if (req.file) {
+            updateData.image = req.file.path; // Fallback if public_id is not available
+        } else if (req.body.full_name !== memberM_before.full_name && memberM_before.image && memberM_before.image.includes('cloudinary')) {
+            // Case 2: No new file, but name changed -> Rename existing image
+            try {
+                const oldPublicId = memberM_before.image.substring(memberM_before.image.indexOf(appName), memberM_before.image.lastIndexOf('.'));
+                const baseName = slugify(req.body.full_name);
+                const newPublicId = `${appName}/${baseName}_${id}`;
+
+                if (oldPublicId !== newPublicId) {
+                    const renameResult = await cloudinary.uploader.rename(oldPublicId, newPublicId);
+                    updateData.image = renameResult.secure_url;
+                    console.log(`✅ Tên thay đổi, đã cập nhật tên file ảnh: ${newPublicId}`);
+                }
+            } catch (renameError) {
+                console.error("❌ Lỗi đổi tên file ảnh cũ trên Cloudinary:", renameError);
+                // If rename fails, do nothing, keep the old image URL
+            }
+        }
 
         // --- PHÂN QUYỀN PHÁI: Kiểm tra quyền sửa ---
         if (req.user.role.startsWith('branch_')) {
