@@ -288,19 +288,16 @@ const createMember = async (req, res) => {
         let imagePath = '';
         if (req.file && req.file.public_id) {
             try {
-                // Helper function to remove diacritics and create a slug
                 // Helper function to remove diacritics and spaces
                 const slugify = (str) => {
                     if (!str) return 'unknown';
                     const s = str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
-                    return s.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
                     // Xóa khoảng trắng, không thay bằng gạch dưới
                     return s.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
                 };
 
                 const appName = 'family-app'; // Folder name as requested
                 const baseName = slugify(req.body.full_name);
-                const newPublicId = `${appName}/${baseName}_${newId}`;
                 // Tên file theo format: hotenkhongdau_id
                 const newFileName = `${baseName}_${newId}`;
                 // Public ID bao gồm cả thư mục
@@ -362,25 +359,20 @@ const updateMember = async (req, res) => {
         const slugify = (str) => {
             if (!str) return 'unknown';
             const s = str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
-            return s.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
             // Xóa khoảng trắng, không thay bằng gạch dưới
             return s.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
         };
 
         if (req.file && req.file.public_id) { // Case 1: New file is uploaded
             // Delete old image from Cloudinary
-            if (memberM_before.image && memberM_before.image.includes('cloudinary')) {
-                const publicId = memberM_before.image.substring(memberM_before.image.indexOf('family-app'), memberM_before.image.lastIndexOf('.'));
-                cloudinary.uploader.destroy(publicId, (error) => {
-                    if (error) console.error('Lỗi xóa ảnh cũ trên Cloudinary:', error);
+            if (memberM_before.image && memberM_before.image.includes('cloudinary')) {                const publicId = memberM_before.image.substring(memberM_before.image.indexOf('family-app'), memberM_before.image.lastIndexOf('.'));
+                cloudinary.uploader.destroy(publicId, (error) => {                    if (error) console.error('Lỗi xóa ảnh cũ trên Cloudinary:', error);
                     else console.log(`✅ Đã xóa ảnh cũ trên Cloudinary: ${publicId}`);
-                });
-            }
+                });            }
 
             // Rename the newly uploaded temp file
             try {
                 const baseName = slugify(req.body.full_name);
-                const newPublicId = `${appName}/${baseName}_${id}`;
                 const newFileName = `${baseName}_${id}`;
                 const newPublicId = `${appName}/${newFileName}`;
                 const renameResult = await cloudinary.uploader.rename(req.file.public_id, newPublicId);
@@ -397,7 +389,6 @@ const updateMember = async (req, res) => {
             try {
                 const oldPublicId = memberM_before.image.substring(memberM_before.image.indexOf(appName), memberM_before.image.lastIndexOf('.'));
                 const baseName = slugify(req.body.full_name);
-                const newPublicId = `${appName}/${baseName}_${id}`;
                 const newFileName = `${baseName}_${id}`;
                 const newPublicId = `${appName}/${newFileName}`;
 
