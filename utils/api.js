@@ -406,6 +406,17 @@ const updateMember = async (req, res) => {
             }
         }
 
+        // --- LOGIC GHI NHẬN THAY ĐỔI TÌNH TRẠNG SỐNG (Chuyển lên trên để dùng chung) ---
+        let logMsg = `Cập nhật thông tin: ${memberM_before.full_name}`;
+        if (req.body.is_live !== undefined) {
+            const oldStatus = !!memberM_before.is_live;
+            const newStatus = req.body.is_live == '1' || req.body.is_live === true;
+            
+            if (oldStatus !== newStatus) {
+                logMsg = `Đổi trạng thái: ${memberM_before.full_name} sang ${newStatus ? 'Còn sống' : 'Đã mất'}`;
+            }
+        }
+
         // --- PHÂN QUYỀN PHÁI: Kiểm tra quyền sửa ---
         if (req.user.role.startsWith('branch_')) {
             const allowedBranch = req.user.role.split('_')[1];
@@ -422,7 +433,16 @@ const updateMember = async (req, res) => {
         // Nếu quan hệ vợ/chồng không đổi, chỉ cần cập nhật và thoát
         if (oldPid === newPid) {
             const updatedMember = await Member.findOneAndUpdate({ id: id }, updateData, { new: true });
-            syncToSheetRealtime(updatedMember); // Đồng bộ ngay
+            
+            // --- FIX: Kiểm tra thành viên tồn tại trước khi đồng bộ ---
+            if (!updatedMember) {
+                return res.status(404).json({ message: "Lỗi: Không tìm thấy thành viên để cập nhật." });
+            }
+
+            syncToSheetRealtime(updatedMember);
+            // --- FIX: Thêm log cho trường hợp này ---
+            await logToDB(req, 'update', logMsg);
+
             return res.json(updatedMember);
         }
 
@@ -440,24 +460,18 @@ const updateMember = async (req, res) => {
             await Member.updateOne({ id: newPid }, { $set: { pid: id } }); // Gán S_new trỏ về M
         }
 
-        // --- LOGIC GHI NHẬN THAY ĐỔI TÌNH TRẠNG SỐNG ---
-        let logMsg = `Cập nhật thông tin: ${memberM_before.full_name}`;
-        if (req.body.is_live !== undefined) {
-            const oldStatus = !!memberM_before.is_live;
-            const newStatus = req.body.is_live == '1' || req.body.is_live === true;
-            
-            if (oldStatus !== newStatus) {
-                logMsg = `Đổi trạng thái: ${memberM_before.full_name} sang ${newStatus ? 'Còn sống' : 'Đã mất'}`;
-            }
-        }
-
         // Cập nhật M với pid mới và các thông tin khác
         const updatedMember = await Member.findOneAndUpdate(
             { id: id }, 
             updateData, 
             { new: true } // Trả về dữ liệu mới sau khi update
         );
-        syncToSheetRealtime(updatedMember); // Đồng bộ ngay
+        // --- FIX: Kiểm tra thành viên tồn tại trước khi đồng bộ ---
+        if (!updatedMember) {
+            return res.status(404).json({ message: "Lỗi: Không tìm thấy thành viên sau khi cập nhật." });
+        }
+
+        syncToSheetRealtime(updatedMember);
         await logToDB(req, 'update', logMsg);
         res.json(updatedMember);
     } catch (err) {
