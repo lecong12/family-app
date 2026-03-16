@@ -300,8 +300,10 @@ const createMember = async (req, res) => {
                 const baseName = slugify(req.body.full_name);
                 // Tên file theo format: hotenkhongdau_id
                 const newFileName = `${baseName}_${newId}`;
-                // Public ID bao gồm cả thư mục
-                const newPublicId = `${appName}/${newFileName}`;
+                // Public ID bao gồm cả thư mục, giữ nguyên cấu trúc 'members'
+                const newPublicId = `${appName}/members/${newFileName}`;
+                // Public ID bao gồm cả thư mục, giữ nguyên cấu trúc 'members'
+                const newPublicId = `${appName}/members/${newFileName}`;
 
                 // Rename the file on Cloudinary
                 const renameResult = await cloudinary.uploader.rename(req.file.public_id, newPublicId);
@@ -372,9 +374,10 @@ const updateMember = async (req, res) => {
 
             // Rename the newly uploaded temp file
             try {
-                const baseName = slugify(req.body.full_name);
+                const baseName = slugify(req.bo/membersdy.full_name);
                 const newFileName = `${baseName}_${id}`;
                 const newPublicId = `${appName}/${newFileName}`;
+                const newPublicId = `${appName}/members/${newFileName}`;
                 const renameResult = await cloudinary.uploader.rename(req.file.public_id, newPublicId);
                 updateData.image = renameResult.secure_url;
                 console.log(`✅ Đã đổi tên avatar thành công: ${newPublicId}`);
@@ -387,10 +390,11 @@ const updateMember = async (req, res) => {
         } else if (req.body.full_name !== memberM_before.full_name && memberM_before.image && memberM_before.image.includes('cloudinary')) {
             // Case 2: No new file, but name changed -> Rename existing image
             try {
-                const oldPublicId = memberM_before.image.substring(memberM_before.image.indexOf(appName), memberM_before.image.lastIndexOf('.'));
+                const oldPublicId = memberM_bef/membersore.image.substring(memberM_before.image.indexOf(appName), memberM_before.image.lastIndexOf('.'));
                 const baseName = slugify(req.body.full_name);
                 const newFileName = `${baseName}_${id}`;
                 const newPublicId = `${appName}/${newFileName}`;
+                const newPublicId = `${appName}/members/${newFileName}`;
 
                 if (oldPublicId !== newPublicId) {
                     const renameResult = await cloudinary.uploader.rename(oldPublicId, newPublicId);
