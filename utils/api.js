@@ -289,15 +289,22 @@ const createMember = async (req, res) => {
         if (req.file && req.file.public_id) {
             try {
                 // Helper function to remove diacritics and create a slug
+                // Helper function to remove diacritics and spaces
                 const slugify = (str) => {
                     if (!str) return 'unknown';
                     const s = str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
                     return s.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+                    // Xóa khoảng trắng, không thay bằng gạch dưới
+                    return s.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
                 };
 
                 const appName = 'family-app'; // Folder name as requested
                 const baseName = slugify(req.body.full_name);
                 const newPublicId = `${appName}/${baseName}_${newId}`;
+                // Tên file theo format: hotenkhongdau_id
+                const newFileName = `${baseName}_${newId}`;
+                // Public ID bao gồm cả thư mục
+                const newPublicId = `${appName}/${newFileName}`;
 
                 // Rename the file on Cloudinary
                 const renameResult = await cloudinary.uploader.rename(req.file.public_id, newPublicId);
@@ -356,6 +363,8 @@ const updateMember = async (req, res) => {
             if (!str) return 'unknown';
             const s = str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
             return s.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+            // Xóa khoảng trắng, không thay bằng gạch dưới
+            return s.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
         };
 
         if (req.file && req.file.public_id) { // Case 1: New file is uploaded
@@ -372,6 +381,8 @@ const updateMember = async (req, res) => {
             try {
                 const baseName = slugify(req.body.full_name);
                 const newPublicId = `${appName}/${baseName}_${id}`;
+                const newFileName = `${baseName}_${id}`;
+                const newPublicId = `${appName}/${newFileName}`;
                 const renameResult = await cloudinary.uploader.rename(req.file.public_id, newPublicId);
                 updateData.image = renameResult.secure_url;
                 console.log(`✅ Đã đổi tên avatar thành công: ${newPublicId}`);
@@ -387,6 +398,8 @@ const updateMember = async (req, res) => {
                 const oldPublicId = memberM_before.image.substring(memberM_before.image.indexOf(appName), memberM_before.image.lastIndexOf('.'));
                 const baseName = slugify(req.body.full_name);
                 const newPublicId = `${appName}/${baseName}_${id}`;
+                const newFileName = `${baseName}_${id}`;
+                const newPublicId = `${appName}/${newFileName}`;
 
                 if (oldPublicId !== newPublicId) {
                     const renameResult = await cloudinary.uploader.rename(oldPublicId, newPublicId);
