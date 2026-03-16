@@ -304,7 +304,7 @@ const createMember = async (req, res) => {
                 const newPublicId = `${appName}/members/${newFileName}`;
 
                 // Rename the file on Cloudinary
-                const renameResult = await cloudinary.uploader.rename(req.file.public_id, newPublicId);
+                const renameResult = await cloudinary.uploader.rename(req.file.public_id, newPublicId, { overwrite: true, invalidate: true });
                 imagePath = renameResult.secure_url;
                 console.log(`✅ Đã đổi tên avatar thành công: ${newPublicId}`);
             } catch (renameError) {
@@ -378,7 +378,7 @@ const updateMember = async (req, res) => {
                 const baseName = slugify(req.body.full_name);
                 const newFileName = `${baseName}_${id}`;
                 const newPublicId = `${appName}/members/${newFileName}`;
-                const renameResult = await cloudinary.uploader.rename(req.file.public_id, newPublicId);
+                const renameResult = await cloudinary.uploader.rename(req.file.public_id, newPublicId, { overwrite: true, invalidate: true });
                 updateData.image = renameResult.secure_url;
                 console.log(`✅ Đã đổi tên avatar thành công: ${newPublicId}`);
             } catch (renameError) {
@@ -396,7 +396,7 @@ const updateMember = async (req, res) => {
                 const newPublicId = `${appName}/members/${newFileName}`;
 
                 if (oldPublicId !== newPublicId) {
-                    const renameResult = await cloudinary.uploader.rename(oldPublicId, newPublicId);
+                    const renameResult = await cloudinary.uploader.rename(oldPublicId, newPublicId, { overwrite: true, invalidate: true });
                     updateData.image = renameResult.secure_url;
                     console.log(`✅ Tên thay đổi, đã cập nhật tên file ảnh: ${newPublicId}`);
                 }
