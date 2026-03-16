@@ -284,39 +284,11 @@ const createMember = async (req, res) => {
         const newId = await generateMemberId(isDauReInput);
         const newPid = req.body.pid || null;
 
-        // --- NÂNG CẤP: Lấy URL ảnh từ Cloudinary và đổi tên file ---
+        // --- LOGIC MỚI: Lấy URL ảnh trực tiếp từ Cloudinary (tên file đã được đặt trong middleware) ---
         let imagePath = '';
-        if (req.file && req.file.public_id) {
-            try {
-                // Helper function: Chuyển "Họ Tên" -> "hoten"
-                const slugify = (str) => {
-                    if (!str) return 'unknown';
-                    const s = str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
-                    return s.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
-                };
-
-                const appName = 'family-app';
-                const baseName = slugify(req.body.full_name);
-                
-                // --- LOGIC ĐẶT TÊN MỚI ---
-                // Lấy đời và phái từ form, nếu không có thì dùng ký tự thay thế để tránh lỗi
-                const generation = req.body.generation || 'g';
-                const branch = req.body.branch || 'b';
-                const newFileName = `${baseName}_${generation}_${branch}`;
-
-                // Public ID bao gồm cả thư mục, giữ nguyên cấu trúc 'members'
-                const newPublicId = `${appName}/members/${newFileName}`;
-
-                // QUAN TRỌNG: overwrite:true cho phép ghi đè nếu file đã tồn tại
-                const renameResult = await cloudinary.uploader.rename(req.file.public_id, newPublicId, { overwrite: true, invalidate: true });
-                imagePath = renameResult.secure_url;
-                console.log(`✅ Đã đổi tên avatar thành công: ${newPublicId}`);
-            } catch (renameError) { // Lỗi này thường xảy ra nếu tên file mới đã tồn tại và không cho ghi đè.
-                console.error("❌ Lỗi đổi tên file trên Cloudinary, sử dụng URL tạm thời:", renameError);
-                imagePath = req.file.path; // Fallback to the temporary URL
-            }
-        } else if (req.file) {
-            imagePath = req.file.path; // Fallback if public_id is not available
+        if (req.file) {
+            imagePath = req.file.path; // URL đã có tên đúng
+            console.log(`✅ Đã upload ảnh lên Cloudinary: ${imagePath}`);
         }
 
         const newMember = new Member({
@@ -357,59 +329,18 @@ const updateMember = async (req, res) => {
 
         // --- NÂNG CẤP: Xử lý ảnh upload và đổi tên file ---
         let updateData = { ...req.body };
-        const appName = 'family-app';
 
-        // Helper function: Chuyển "Họ Tên" -> "hoten"
-        const slugify = (str) => {
-            if (!str) return 'unknown';
-            const s = str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
-            return s.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
-        };
+        if (req.file) { // Case 1: Có file mới được tải lên
+            updateData.image = req.file.path; // Lấy URL mới
+            console.log(`✅ Đã upload ảnh mới: ${updateData.image}`);
 
-        // --- LOGIC ĐẶT TÊN MỚI ---
-        const baseName = slugify(req.body.full_name || memberM_before.full_name);
-        const generation = req.body.generation || memberM_before.generation || 'g';
-        const branch = req.body.branch || memberM_before.branch || 'b';
-        // Cảnh báo: Tên file này có thể không duy nhất nếu có nhiều người trùng tên, đời, phái.
-        const newFileName = `${baseName}_${generation}_${branch}`;
-        const newPublicId = `${appName}/members/${newFileName}`;
-
-        if (req.file && req.file.public_id) { // Case 1: New file is uploaded
-            // Delete old image from Cloudinary
+            // Xóa ảnh cũ trên Cloudinary nếu có và không phải là ảnh mặc định
             if (memberM_before.image && memberM_before.image.includes('cloudinary')) {
                 const publicId = memberM_before.image.substring(memberM_before.image.indexOf('family-app'), memberM_before.image.lastIndexOf('.'));
                 cloudinary.uploader.destroy(publicId, (error) => {
                     if (error) console.error('Lỗi xóa ảnh cũ trên Cloudinary:', error);
                     else console.log(`✅ Đã xóa ảnh cũ trên Cloudinary: ${publicId}`);
                 });
-            }
-
-            // Rename the newly uploaded temp file
-            try {
-                // QUAN TRỌNG: overwrite:true cho phép ghi đè
-                const renameResult = await cloudinary.uploader.rename(req.file.public_id, newPublicId, { overwrite: true, invalidate: true });
-                updateData.image = renameResult.secure_url;
-                console.log(`✅ Đã đổi tên avatar thành công: ${newPublicId}`);
-            } catch (renameError) {
-                console.error("❌ Lỗi đổi tên file mới trên Cloudinary, sử dụng URL tạm thời:", renameError);
-                updateData.image = req.file.path; // Fallback
-            }
-        } else if (req.file) {
-            updateData.image = req.file.path; // Fallback if public_id is not available
-        } else if (memberM_before.image && memberM_before.image.includes('cloudinary')) {
-            // Case 2: No new file, but name/đời/phái changed -> Rename existing image
-            try {
-                const oldPublicId = memberM_before.image.substring(memberM_before.image.indexOf(appName), memberM_before.image.lastIndexOf('.'));
-
-                if (oldPublicId !== newPublicId) {
-                    // QUAN TRỌNG: overwrite:true cho phép ghi đè
-                    const renameResult = await cloudinary.uploader.rename(oldPublicId, newPublicId, { overwrite: true, invalidate: true });
-                    updateData.image = renameResult.secure_url;
-                    console.log(`✅ Thông tin thay đổi, đã cập nhật tên file ảnh: ${newPublicId}`);
-                }
-            } catch (renameError) {
-                console.error("❌ Lỗi đổi tên file ảnh cũ trên Cloudinary:", renameError);
-                // If rename fails, do nothing, keep the old image URL
             }
         }
 
@@ -1230,6 +1161,189 @@ router.post('/import-csv', auth, adminOnly, uploadMemberPhoto.single('csvfile'),
                 if (row[searchKey] !== undefined && row[searchKey] !== null && String(row[searchKey]).trim() !== '') {
                     return String(row[searchKey]).trim();
                 }
+            }
+            return null;
+        };
+
+        // Map dữ liệu CSV sang Model Member
+        const members = records.map(r => ({
+            id: getCol(r, ['id', 'mã', 'ma']) || ('M' + Date.now() + Math.random().toString(36).substr(2, 5)),
+            full_name: getCol(r, ['fullname', 'họ tên', 'tên', 'hoten', 'name']) || 'Chưa có tên',
+            gender: normalizeGender(getCol(r, ['gender', 'sex', 'giới tính', 'phái'])),
+            fid: getCol(r, ['fid', 'father_id', 'cha', 'id cha']),
+            mid: getCol(r, ['mid', 'mother_id', 'mẹ', 'id mẹ']),
+            pid: getCol(r, ['pid', 'partner_id', 'vợ/chồng', 'id vợ/chồng']),
+            birth_date: getCol(r, ['birthdate', 'birth', 'ngày sinh', 'dob'], ''),
+            death_date: getCol(r, ['deathdate', 'death', 'ngày mất', 'dod'], ''),
+            is_live: getCol(r, ['islive', 'alive', 'còn sống'], '1') !== '0',
+            branch: getCol(r, ['branch', 'nhánh', 'chi'], 'Gốc'),
+            generation: parseInt(getCol(r, ['generation', 'gen', 'đời'], 1)) || 1,
+            order: parseInt(getCol(r, ['order', 'stt', 'thứ tự'], 1)) || 1,
+            phone: getCol(r, ['phone', 'mobile', 'sđt'], ''),
+            address: getCol(r, ['address', 'địa chỉ'], ''),
+            job: getCol(r, ['job', 'nghề nghiệp'], ''),
+            note: getCol(r, ['note', 'ghi chú'], ''),
+            image: getCol(r, ['image', 'photo', 'avatar', 'ảnh'], '')
+        }));
+
+        // Xử lý Database
+        if (replaceData) {
+            await Member.deleteMany({}); // Xóa sạch cũ nếu chọn thay thế
+            await Member.insertMany(members);
+        } else {
+            // Upsert (Cập nhật nếu có, Thêm nếu chưa)
+            const bulkOps = members.map(m => ({
+                updateOne: { filter: { id: m.id }, update: { $set: m }, upsert: true }
+            }));
+            await Member.bulkWrite(bulkOps);
+        }
+
+        let message = `Nhập dữ liệu thành công! Đã xử lý ${members.length} thành viên.`;
+        if (replaceData) message += ' (Đã xóa dữ liệu cũ)';
+        
+        logToDB(req, 'create', `Import file CSV: ${members.length} thành viên ${replaceData ? '(Thay thế)' : ''}`);
+        res.json({ message });
+    } catch (error) {
+        console.error('Lỗi khi import CSV:', error);
+        res.status(500).json({ message: 'Lỗi xử lý file CSV: ' + error.message });
+    } finally {
+        // Xóa file tạm sau khi xử lý xong để dọn dẹp server
+        fs.unlink(filePath, (err) => {
+            if (err) console.error("Lỗi xóa file tạm:", err);
+        });
+    }
+});
+
+// --- Routes cho Bài viết ---
+router.get('/posts', auth, getPosts);
+router.get('/posts/:id', auth, getPostById);
+router.post('/posts', auth, editorOnly, uploadPostPhoto.single('image'), createPost); // Cho phép Trưởng phái đăng bài
+router.put('/posts/:id', auth, editorOnly, uploadPostPhoto.single('image'), updatePost);
+router.delete('/posts/:id', auth, adminOnly, deletePost);
+
+module.exports = router;
+            }
+            return null;
+        };
+
+        // Map dữ liệu CSV sang Model Member
+        const members = records.map(r => ({
+            id: getCol(r, ['id', 'mã', 'ma']) || ('M' + Date.now() + Math.random().toString(36).substr(2, 5)),
+            full_name: getCol(r, ['fullname', 'họ tên', 'tên', 'hoten', 'name']) || 'Chưa có tên',
+            gender: normalizeGender(getCol(r, ['gender', 'sex', 'giới tính', 'phái'])),
+            fid: getCol(r, ['fid', 'father_id', 'cha', 'id cha']),
+            mid: getCol(r, ['mid', 'mother_id', 'mẹ', 'id mẹ']),
+            pid: getCol(r, ['pid', 'partner_id', 'vợ/chồng', 'id vợ/chồng']),
+            birth_date: getCol(r, ['birthdate', 'birth', 'ngày sinh', 'dob'], ''),
+            death_date: getCol(r, ['deathdate', 'death', 'ngày mất', 'dod'], ''),
+            is_live: getCol(r, ['islive', 'alive', 'còn sống'], '1') !== '0',
+            branch: getCol(r, ['branch', 'nhánh', 'chi'], 'Gốc'),
+            generation: parseInt(getCol(r, ['generation', 'gen', 'đời'], 1)) || 1,
+            order: parseInt(getCol(r, ['order', 'stt', 'thứ tự'], 1)) || 1,
+            phone: getCol(r, ['phone', 'mobile', 'sđt'], ''),
+            address: getCol(r, ['address', 'địa chỉ'], ''),
+            job: getCol(r, ['job', 'nghề nghiệp'], ''),
+            note: getCol(r, ['note', 'ghi chú'], ''),
+            image: getCol(r, ['image', 'photo', 'avatar', 'ảnh'], '')
+        }));
+
+        // Xử lý Database
+        if (replaceData) {
+            await Member.deleteMany({}); // Xóa sạch cũ nếu chọn thay thế
+            await Member.insertMany(members);
+        } else {
+            // Upsert (Cập nhật nếu có, Thêm nếu chưa)
+            const bulkOps = members.map(m => ({
+                updateOne: { filter: { id: m.id }, update: { $set: m }, upsert: true }
+            }));
+            await Member.bulkWrite(bulkOps);
+        }
+
+        let message = `Nhập dữ liệu thành công! Đã xử lý ${members.length} thành viên.`;
+        if (replaceData) message += ' (Đã xóa dữ liệu cũ)';
+        
+        logToDB(req, 'create', `Import file CSV: ${members.length} thành viên ${replaceData ? '(Thay thế)' : ''}`);
+        res.json({ message });
+    } catch (error) {
+        console.error('Lỗi khi import CSV:', error);
+        res.status(500).json({ message: 'Lỗi xử lý file CSV: ' + error.message });
+    } finally {
+        // Xóa file tạm sau khi xử lý xong để dọn dẹp server
+        fs.unlink(filePath, (err) => {
+            if (err) console.error("Lỗi xóa file tạm:", err);
+        });
+    }
+});
+
+// --- Routes cho Bài viết ---
+router.get('/posts', auth, getPosts);
+router.get('/posts/:id', auth, getPostById);
+router.post('/posts', auth, editorOnly, uploadPostPhoto.single('image'), createPost); // Cho phép Trưởng phái đăng bài
+router.put('/posts/:id', auth, editorOnly, uploadPostPhoto.single('image'), updatePost);
+router.delete('/posts/:id', auth, adminOnly, deletePost);
+
+module.exports = router;
+            }
+            return null;
+        };
+
+        // Map dữ liệu CSV sang Model Member
+        const members = records.map(r => ({
+            id: getCol(r, ['id', 'mã', 'ma']) || ('M' + Date.now() + Math.random().toString(36).substr(2, 5)),
+            full_name: getCol(r, ['fullname', 'họ tên', 'tên', 'hoten', 'name']) || 'Chưa có tên',
+            gender: normalizeGender(getCol(r, ['gender', 'sex', 'giới tính', 'phái'])),
+            fid: getCol(r, ['fid', 'father_id', 'cha', 'id cha']),
+            mid: getCol(r, ['mid', 'mother_id', 'mẹ', 'id mẹ']),
+            pid: getCol(r, ['pid', 'partner_id', 'vợ/chồng', 'id vợ/chồng']),
+            birth_date: getCol(r, ['birthdate', 'birth', 'ngày sinh', 'dob'], ''),
+            death_date: getCol(r, ['deathdate', 'death', 'ngày mất', 'dod'], ''),
+            is_live: getCol(r, ['islive', 'alive', 'còn sống'], '1') !== '0',
+            branch: getCol(r, ['branch', 'nhánh', 'chi'], 'Gốc'),
+            generation: parseInt(getCol(r, ['generation', 'gen', 'đời'], 1)) || 1,
+            order: parseInt(getCol(r, ['order', 'stt', 'thứ tự'], 1)) || 1,
+            phone: getCol(r, ['phone', 'mobile', 'sđt'], ''),
+            address: getCol(r, ['address', 'địa chỉ'], ''),
+            job: getCol(r, ['job', 'nghề nghiệp'], ''),
+            note: getCol(r, ['note', 'ghi chú'], ''),
+            image: getCol(r, ['image', 'photo', 'avatar', 'ảnh'], '')
+        }));
+
+        // Xử lý Database
+        if (replaceData) {
+            await Member.deleteMany({}); // Xóa sạch cũ nếu chọn thay thế
+            await Member.insertMany(members);
+        } else {
+            // Upsert (Cập nhật nếu có, Thêm nếu chưa)
+            const bulkOps = members.map(m => ({
+                updateOne: { filter: { id: m.id }, update: { $set: m }, upsert: true }
+            }));
+            await Member.bulkWrite(bulkOps);
+        }
+
+        let message = `Nhập dữ liệu thành công! Đã xử lý ${members.length} thành viên.`;
+        if (replaceData) message += ' (Đã xóa dữ liệu cũ)';
+        
+        logToDB(req, 'create', `Import file CSV: ${members.length} thành viên ${replaceData ? '(Thay thế)' : ''}`);
+        res.json({ message });
+    } catch (error) {
+        console.error('Lỗi khi import CSV:', error);
+        res.status(500).json({ message: 'Lỗi xử lý file CSV: ' + error.message });
+    } finally {
+        // Xóa file tạm sau khi xử lý xong để dọn dẹp server
+        fs.unlink(filePath, (err) => {
+            if (err) console.error("Lỗi xóa file tạm:", err);
+        });
+    }
+});
+
+// --- Routes cho Bài viết ---
+router.get('/posts', auth, getPosts);
+router.get('/posts/:id', auth, getPostById);
+router.post('/posts', auth, editorOnly, uploadPostPhoto.single('image'), createPost); // Cho phép Trưởng phái đăng bài
+router.put('/posts/:id', auth, editorOnly, uploadPostPhoto.single('image'), updatePost);
+router.delete('/posts/:id', auth, adminOnly, deletePost);
+
+module.exports = router;
             }
             return null;
         };
