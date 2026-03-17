@@ -144,6 +144,28 @@ app.use('/api/*', (req, res) => {
     res.status(404).json({ message: 'API Route not found', error: 'API Route not found', path: req.originalUrl });
 });
 
+// --- BỔ SUNG: BỘ XỬ LÝ LỖI TOÀN CỤC (GLOBAL ERROR HANDLER) ---
+// Middleware này sẽ bắt tất cả các lỗi xảy ra trong các route API
+app.use((err, req, res, next) => {
+    console.error('💥 Lỗi Server Toàn Cục:', err);
+
+    // Kiểm tra các lỗi phổ biến và trả về thông báo thân thiện
+    if (err.name === 'MulterError') {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+            return res.status(413).json({ message: 'Lỗi: File quá lớn. Giới hạn cho phép là 10MB.', error: err.message });
+        }
+        return res.status(400).json({ message: `Lỗi tải file: ${err.message}`, error: err.code });
+    }
+
+    // Đối với các lỗi server khác
+    if (!res.headersSent) {
+        res.status(500).json({ 
+            message: 'Đã có lỗi không mong muốn xảy ra ở phía server.', 
+            error: err.message 
+        });
+    }
+});
+
 // Fallback Route: Bất kỳ route nào không phải API sẽ trả về index.html
 app.get('*', (req, res) => {
     res.sendFile(path.join(publicPath, 'index.html'));
