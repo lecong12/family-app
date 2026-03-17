@@ -1329,6 +1329,15 @@ function renderAddMemberFormHTML() {
                 <span style="font-size: 12px; color: #6b7280;">Nhấn vào hình tròn để tải ảnh</span>
             </div>
 
+            <!-- BỔ SUNG: Nút xóa ảnh -->
+            <div class="form-group" style="text-align: center; margin-top: -10px; margin-bottom: 20px;">
+                <label style="display:inline-flex; align-items:center; gap: 6px; cursor:pointer; font-size:13px; color:#dc2626; font-weight:500;">
+                    <input type="checkbox" id="m-remove-avatar">
+                    Xóa ảnh đại diện hiện tại
+                </label>
+            </div>
+
+
             <!-- Hàng 1: Họ tên + Giới tính -->
             <div class="form-row-compact">
                 <div class="form-group" style="flex: 2;">
@@ -1820,6 +1829,7 @@ async function saveMember() {
     const noteInput = document.getElementById('m-note');
     const isLiveInput = document.querySelector('input[name="m-is-live"]:checked');
     const avatarInput = document.getElementById('m-avatar');
+    const shouldRemoveAvatar = document.getElementById('m-remove-avatar')?.checked || false;
 
     // Validate cơ bản
     if (!nameInput || !nameInput.value.trim()) { alert("Vui lòng nhập họ tên!"); return; }
@@ -1852,7 +1862,7 @@ async function saveMember() {
     const finalOrder = isNaN(orderVal) ? 1 : orderVal;
 
     // --- FIX: Kiểm tra xem có ảnh mới không để chọn phương thức gửi (FormData vs JSON) ---
-    const hasNewImage = compressedAvatarBlob || (avatarInput && avatarInput.files[0]);
+    const hasNewImage = !shouldRemoveAvatar && (compressedAvatarBlob || (avatarInput && avatarInput.files[0]));
     
     const token = localStorage.getItem('token');
     const url = memberIdForSave ? `${API_URL}/api/members/${memberIdForSave}` : `${API_URL}/api/members`;
@@ -1906,6 +1916,11 @@ async function saveMember() {
         if (mid) data.mid = mid;
         if (pid) data.pid = pid;
         
+        // Gửi cờ yêu cầu xóa ảnh nếu được chọn và không có ảnh mới nào được tải lên
+        if (shouldRemoveAvatar) {
+            data.remove_image = true;
+        }
+
         body = JSON.stringify(data);
         headers['Content-Type'] = 'application/json';
     }

@@ -330,7 +330,19 @@ const updateMember = async (req, res) => {
         // --- NÂNG CẤP: Xử lý ảnh upload và đổi tên file ---
         let updateData = { ...req.body };
 
-        if (req.file) { // Case 1: Có file mới được tải lên
+        // Ưu tiên 1: Kiểm tra nếu người dùng muốn xóa ảnh
+        if (req.body.remove_image === true || req.body.remove_image === 'true') {
+            // Xóa ảnh cũ trên Cloudinary nếu có
+            if (memberM_before.image && memberM_before.image.includes('cloudinary')) {
+                const publicId = memberM_before.image.substring(memberM_before.image.indexOf('family-app'), memberM_before.image.lastIndexOf('.'));
+                cloudinary.uploader.destroy(publicId, { invalidate: true }, (error) => {
+                    if (error) console.error('Lỗi xóa ảnh cũ trên Cloudinary:', error);
+                    else console.log(`✅ Đã gửi yêu cầu xóa ảnh theo yêu cầu: ${publicId}`);
+                });
+            }
+            // Cập nhật lại trường image trong DB thành rỗng
+            updateData.image = '';
+        } else if (req.file) { // Ưu tiên 2: Nếu không xóa, kiểm tra có file mới không
             updateData.image = req.file.path; // Lấy URL mới
             console.log(`✅ Đã upload ảnh mới: ${updateData.image}`);
 
