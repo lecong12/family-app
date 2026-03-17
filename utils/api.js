@@ -55,11 +55,12 @@ try {
 }
 
 // Xử lý riêng cho Middleware
-let uploadMemberPhoto, uploadPostPhoto;
+let uploadMemberPhoto, uploadPostPhoto, uploadFile;
 try {
     ({
         uploadMemberPhoto,
-        uploadPostPhoto
+        uploadPostPhoto,
+        uploadFile // Nạp middleware mới
     } = require('../middleware/upload'));
 } catch (e) {
     console.error('⚠️ Lỗi nạp middleware upload (sẽ dùng dummy):', e.message);
@@ -67,6 +68,7 @@ try {
     const dummyUpload = { single: () => (req, res, next) => next() };
     uploadMemberPhoto = dummyUpload;
     uploadPostPhoto = dummyUpload;
+    uploadFile = dummyUpload; // Gán dummy cho middleware mới
 }
 
 // Bắt buộc phải có Auth để phân quyền
@@ -1138,7 +1140,7 @@ router.get('/export-csv', auth, exportToCSV);
 router.get('/export-gedcom', auth, adminOnly, exportToGEDCOM);
 
 // THÊM MỚI: Route để import từ file CSV do người dùng tải lên
-router.post('/import-csv', auth, adminOnly, uploadMemberPhoto.single('csvfile'), async (req, res) => {
+router.post('/import-csv', auth, adminOnly, uploadFile.single('csvfile'), async (req, res) => {
     // 'csvfile' phải khớp với tên field trong FormData ở frontend
     if (!req.file) {
         return res.status(400).json({ message: 'Vui lòng tải lên một file CSV.' });
