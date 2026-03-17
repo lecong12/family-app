@@ -257,6 +257,17 @@ const updateMember = async (req, res) => {
             await Member.updateOne({ id: oldPid }, { $set: { pid: null } });
         }
 
+        // Xóa ảnh cũ trên Cloudinary nếu có và không trùng tên với ảnh mới
+        if (req.file && memberM_before.image && memberM_before.image.includes('cloudinary')) {
+            const publicId = memberM_before.image.substring(memberM_before.image.indexOf('family-app'), memberM_before.image.lastIndexOf('.'));
+            if (publicId !== req.file.filename) {
+                const { cloudinary } = require('../middleware/cloudinary'); // Đảm bảo import cloudinary
+                cloudinary.uploader.destroy(publicId, (err) => {
+                    if (err) console.error('Lỗi xóa ảnh cũ:', err);
+                });
+            }
+        }
+
         // Ngắt liên kết của vợ/chồng hiện tại của S_new (nếu có) và gán liên kết mới
         if (newPid) {
             const memberS_new = await Member.findOne({ id: newPid });

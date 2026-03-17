@@ -337,10 +337,13 @@ const updateMember = async (req, res) => {
             // Xóa ảnh cũ trên Cloudinary nếu có và không phải là ảnh mặc định
             if (memberM_before.image && memberM_before.image.includes('cloudinary')) {
                 const publicId = memberM_before.image.substring(memberM_before.image.indexOf('family-app'), memberM_before.image.lastIndexOf('.'));
-                cloudinary.uploader.destroy(publicId, (error) => {
-                    if (error) console.error('Lỗi xóa ảnh cũ trên Cloudinary:', error);
-                    else console.log(`✅ Đã xóa ảnh cũ trên Cloudinary: ${publicId}`);
-                });
+                // FIX: Chỉ xóa nếu tên file cũ KHÁC tên file mới (tránh xóa nhầm file vừa ghi đè)
+                if (publicId !== req.file.filename) {
+                    cloudinary.uploader.destroy(publicId, { invalidate: true }, (error) => {
+                        if (error) console.error('Lỗi xóa ảnh cũ trên Cloudinary:', error);
+                        else console.log(`✅ Đã gửi yêu cầu xóa và vô hiệu hóa cache cho ảnh cũ: ${publicId}`);
+                    });
+                }
             }
         }
 
@@ -437,9 +440,9 @@ const deleteMember = async (req, res) => {
         if (memberToDelete.image && memberToDelete.image.includes('cloudinary')) {
             // public_id có dạng: family-app/members/xxxxxxxx
             const publicId = memberToDelete.image.substring(memberToDelete.image.indexOf('family-app'), memberToDelete.image.lastIndexOf('.'));
-            cloudinary.uploader.destroy(publicId, (error, result) => {
+            cloudinary.uploader.destroy(publicId, { invalidate: true }, (error, result) => {
                 if (error) console.error('Lỗi xóa ảnh trên Cloudinary:', error);
-                else console.log('✅ Đã xóa ảnh trên Cloudinary:', result);
+                else console.log('✅ Đã gửi yêu cầu xóa và vô hiệu hóa cache cho ảnh của thành viên:', result);
             });
         }
 
@@ -1016,9 +1019,9 @@ const updatePost = async (req, res) => {
             // Xóa ảnh cũ trên Cloudinary nếu có
             if (postToUpdate.image && postToUpdate.image.includes('cloudinary')) {
                 const publicId = postToUpdate.image.substring(postToUpdate.image.indexOf('family-app'), postToUpdate.image.lastIndexOf('.'));
-                cloudinary.uploader.destroy(publicId, (error, result) => {
+                cloudinary.uploader.destroy(publicId, { invalidate: true }, (error, result) => {
                     if (error) console.error('Lỗi xóa ảnh bài viết cũ trên Cloudinary:', error);
-                    else console.log('✅ Đã xóa ảnh bài viết cũ trên Cloudinary:', result);
+                    else console.log('✅ Đã gửi yêu cầu xóa và vô hiệu hóa cache cho ảnh bài viết cũ:', result);
                 });
             }
         }
@@ -1039,9 +1042,9 @@ const deletePost = async (req, res) => {
         // --- NÂNG CẤP: Xóa ảnh trên Cloudinary khi xóa bài viết ---
         if (postToDelete.image && postToDelete.image.includes('cloudinary')) {
             const publicId = postToDelete.image.substring(postToDelete.image.indexOf('family-app'), postToDelete.image.lastIndexOf('.'));
-            cloudinary.uploader.destroy(publicId, (error, result) => {
+            cloudinary.uploader.destroy(publicId, { invalidate: true }, (error, result) => {
                 if (error) console.error('Lỗi xóa ảnh bài viết trên Cloudinary:', error);
-                else console.log('✅ Đã xóa ảnh bài viết trên Cloudinary:', result);
+                else console.log('✅ Đã gửi yêu cầu xóa và vô hiệu hóa cache cho ảnh bài viết:', result);
             });
         }
 
