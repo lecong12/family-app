@@ -25,8 +25,8 @@ const memberStorage = new CloudinaryStorage({
         const branch = req.body.branch || 'b';
 
         const baseName = slugify(fullName);
-        // Tên file theo quy tắc: hoten_đời_phái (vd: lecongbien_2_1)
-        const fileName = `${baseName}_${generation}_${branch}`;
+        // Tên file theo quy tắc mới: hoten_g<đời>_p<phái> (vd: lecongbien_g8_p4)
+        const fileName = `${baseName}_g${generation}_p${branch}`;
 
         return {
             folder: 'family-app/members',
