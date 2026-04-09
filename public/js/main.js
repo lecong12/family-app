@@ -3011,14 +3011,18 @@ async function renderBookTab() {
     const goToPage = () => {
         const input = document.getElementById('book-page-input');
         if (!input) return;
-        let page = parseInt(input.value);
-        const total = bookInstance.getPageCount();
+        let p = parseInt(input.value);
+        const totalContent = pagesData.length;
         
-        if (isNaN(page) || page < 1) page = 1;
-        if (page > total) page = total;
+        if (isNaN(p) || p < 1) p = 1;
+        if (p > totalContent) p = totalContent;
         
-        // PageFlip index bắt đầu từ 0
-        bookInstance.flip(page - 1);
+        // Tính toán index vật lý dựa trên trang nội dung p
+        let targetIndex = 0;
+        if (isMobile) targetIndex = p; // Bìa(0), Trang 1(1)...
+        else targetIndex = 2 + (p - 1) * 2; // Bìa(0), Lót(1), Trang 1 Front(2)...
+
+        bookInstance.flip(targetIndex);
         handleBookPageChange();
     };
 
@@ -3032,15 +3036,28 @@ async function renderBookTab() {
     }
 
     const updateInfo = () => {
-        const current = bookInstance.getCurrentPageIndex() + 1;
-        const total = bookInstance.getPageCount();
+        const currentIndex = bookInstance.getCurrentPageIndex();
+        const totalContent = pagesData.length;
+        
+        let displayPage = 1;
+        if (isMobile) {
+            // Mobile: Bìa(0), Trang 1..N(1..N)
+            if (currentIndex > 0 && currentIndex <= totalContent) displayPage = currentIndex;
+            else if (currentIndex > totalContent) displayPage = totalContent;
+        } else {
+            // PC: Bìa(0), Lót(1), Trang 1(2,3), Trang 2(4,5)...
+            if (currentIndex >= 2) {
+                displayPage = Math.floor((currentIndex - 2) / 2) + 1;
+                if (displayPage > totalContent) displayPage = totalContent;
+            }
+        }
         
         // Cập nhật input thay vì span text
         const input = document.getElementById('book-page-input');
-        if(input && document.activeElement !== input) input.value = current; // Chỉ update nếu không đang gõ
+        if(input && document.activeElement !== input) input.value = displayPage;
         
         const totalSpan = document.getElementById('book-total-pages');
-        if(totalSpan) totalSpan.innerText = `/ ${total}`;
+        if(totalSpan) totalSpan.innerText = `/ ${totalContent}`;
     };
 
     bookInstance.on('flip', updateInfo);

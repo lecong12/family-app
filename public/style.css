@@ -2928,7 +2928,7 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 #book-tab {
     padding: 20px;
     padding: 10px;
-    background-color: #fff9c4; /* Nền vàng nhạt để làm nổi bật cuốn sổ */
+    background-color: #e0f2fe; /* Màu xanh nhạt để nổi bật cuốn sổ */
     background-image: none;
     border-radius: 16px;
     min-height: 80vh;
@@ -2938,18 +2938,17 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 .page {
     background-color: #f4ecd8; /* Màu nền giấy ngả vàng (Sepia) */
     overflow: hidden;
-    border-radius: 12px; /* Bo cong các góc của trang sách/bìa */
     box-shadow: inset 0 0 30px rgba(0,0,0,0.05); /* Bóng đổ nhẹ bên trong */
 }
 
 /* Hiệu ứng gáy sách */
 .page.-left {
-    border-right: none;
+    border-radius: 12px 4px 4px 12px; /* Bo nhiều ở mép ngoài trái, bo ít ở gáy phải */
     box-shadow: inset -10px 0 20px -10px rgba(0, 0, 0, 0.2);
 }
 
 .page.-right {
-    border-left: none;
+    border-radius: 4px 12px 12px 4px; /* Bo ít ở gáy trái, bo nhiều ở mép ngoài phải */
     box-shadow: inset 10px 0 20px -10px rgba(0, 0, 0, 0.2);
 }
 
@@ -2959,7 +2958,7 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     padding: 20px;
     box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
     border: 2px solid #5d4037;
-    border-radius: 12px; /* Bo cong bìa sổ đồng bộ với khung trang */
+    border-radius: inherit; /* Kế thừa bo góc từ lớp .page phía trên */
 }
 
 /* Điều chỉnh lại notebook-page để nằm gọn trong khung PageFlip */
