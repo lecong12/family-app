@@ -3343,28 +3343,4 @@ input[type="radio"][value="0"]:checked + .option-deceased {
         font-size: 11px;
         margin-bottom: 4px;
     }
-}   }
-    .member-name-red, .member-name-blue {
-        font-size: 15px;
-    }
-    .avatar-circle-small {
-        width: 40px;
-        height: 40px;
-    }
-    .parent-info {
-        font-size: 11px;
-        margin-bottom: 4px;
-    }
-}   }
-    .member-name-red, .member-name-blue {
-        font-size: 15px;
-    }
-    .avatar-circle-small {
-        width: 40px;
-        height: 40px;
-    }
-    .parent-info {
-        font-size: 11px;
-        margin-bottom: 4px;
-    }
 }
