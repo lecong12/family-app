@@ -2941,6 +2941,12 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     min-height: 80vh;
 }
 
+/* Ép bo góc cho các container nội bộ của thư viện PageFlip */
+.stf__item, .stf__outer, .stf__block {
+    border-radius: 15px !important;
+    overflow: hidden !important;
+}
+
 /* Style cho từng trang sách của PageFlip */
 .page {
     background-color: #f4ecd8; /* Màu nền giấy ngả vàng (Sepia) */
