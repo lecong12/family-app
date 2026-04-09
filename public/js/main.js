@@ -2884,7 +2884,7 @@ async function renderBookTab() {
             <div class="book-pagination" style="display:flex; align-items:center; gap:2px; background:white; padding:2px 5px; border-radius:8px; border:1px solid #ddd;">
                 <input type="number" id="book-page-input" min="1" style="width:65px; text-align:center; padding:4px; border:1px solid #ccc; border-radius:4px; font-weight:normal;">
                 <span id="book-total-pages" style="font-size:13px; font-weight:normal; color:#555;">/..</span>
-                <button id="btn-book-goto" class="btn-control" style="padding:4px 8px; min-width:auto; height:28px; font-weight: 300 !important; border-color: #eee; box-shadow: none;" title="Đi đến trang"><i class="fas fa-level-down-alt" style="transform: rotate(90deg); font-weight: 300 !important; opacity: 0.5;"></i></button>
+                <button id="btn-book-goto" class="btn-control" style="padding:4px 8px; min-width:auto; height:28px; font-weight: 300 !important; border-color: #eee; box-shadow: none;" title="Đi đến trang"><i class="fas fa-arrow-circle-right" style="font-weight: 300 !important; opacity: 0.6;"></i></button>
             </div>
 
             <button class="btn-control" id="btn-book-next" title="Trang sau" style="width:32px; height:32px; padding:0; min-width:32px; flex:0 0 auto;"><i class="fas fa-chevron-right"></i></button>
@@ -3510,7 +3510,8 @@ function generatePageContent(father) {
     if (unknownMotherChildren.length > 0) {
         pageContentHtml += `
             <div class="family-group" style="margin-top: 15px;">
-                <p class="mother-info" style="text-align: center; margin-bottom: 10px; margin-top: 20px; border-top: 1px dashed #a1887f; padding-top: 10px; color: #5d4037;">
+                <div style="width: 40%; margin: 20px auto 10px; border-top: 1px dashed #a1887f; opacity: 0.5;"></div>
+                <p class="mother-info" style="text-align: center; margin-bottom: 10px; margin-top: 0; color: #5d4037;">
                     Con (không rõ mẹ)
                 </p>
                 <h3 class="sinh-ha-title" style="font-size: 1.5rem;">Sinh hạ</h3>

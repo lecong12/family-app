@@ -2986,7 +2986,7 @@ input[type="radio"][value="0"]:checked + .option-deceased {
       /* Vân giấy (Texture) mờ */
       url('https://www.transparenttextures.com/patterns/paper-fibers.png'),
       /* Lề đỏ đặc trưng của sổ tay */
-      linear-gradient(to right, transparent 40px, #e57373 40px, #e57373 42px, transparent 42px),
+      linear-gradient(to right, transparent 40px, rgba(229, 115, 115, 0.25) 40px, rgba(229, 115, 115, 0.25) 42px, transparent 42px),
       /* Đường kẻ ngang màu nâu sậm mờ */
       linear-gradient(rgba(139, 69, 19, 0.1) 1px, transparent 1px);
   background-size: auto, auto, 100% 25px; 
@@ -3001,8 +3001,19 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 .page-header { 
     text-align: center; 
     margin-bottom: 20px; 
-    border-bottom: 1px solid rgba(183, 28, 28, 0.2); /* Viền đỏ son mờ */
     padding-bottom: 20px;
+    position: relative;
+}
+
+/* Đường kẻ ngang phân cách tiêu đề - Đã rút ngắn còn 50% */
+.page-header::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 25%; /* Căn giữa cho đoạn 50% */
+    width: 50%;
+    height: 1px;
+    background: rgba(183, 28, 28, 0.15);
 }
 
 .generation-title {
