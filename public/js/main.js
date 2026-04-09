@@ -3483,11 +3483,11 @@ function generatePageContent(father) {
     let pageContentHtml = '';
     if (families.length > 0) {
         pageContentHtml += families.map((fam, index) => {
-            // FIX: Xử lý hiển thị Chánh thất/Kế thất để tránh trùng lặp và canh giữa đẹp mắt
+            // FIX: Xử lý hiển thị Chính thất/Kế thất để tránh trùng lặp và canh giữa đẹp mắt
             let motherInfoHtml = '';
             
             if (index > 0) {
-                // Kế thất: Hiển thị tên và canh giữa (Chánh thất đã hiện ở Header nên bỏ qua ở đây)
+                // Kế thất: Hiển thị tên và canh giữa (Chính thất đã hiện ở Header nên bỏ qua ở đây)
                 const title = 'Kế thất'; 
                 motherInfoHtml = `
                     <div style="width: 40%; margin: 25px auto 10px; border-top: 1px dashed #a1887f; opacity: 0.4;"></div>
@@ -3525,11 +3525,11 @@ function generatePageContent(father) {
         pageContentHtml = '<p style="text-align: center; font-style: italic; color: #666; padding-top: 40px;">Chưa có thông tin đời sau.</p>';
     }
 
-    // Main spouse for header (Chánh thất)
+    // Main spouse for header (Chính thất)
     const mainSpouse = spouses.length > 0 ? spouses[0] : null;
     const mainSpouseHtml = mainSpouse 
-        ? `<p class="mother-info">Chánh thất: <strong>${mainSpouse.full_name}</strong> ${getLifeDates(mainSpouse)} ${mainSpouse.note ? `(${mainSpouse.note})` : ''}</p>`
-        : `<p class="mother-info" style="color: #5d4037;">Chánh thất: (Chưa có thông tin)</p>`;
+        ? `<p class="mother-info">Chính thất: <strong>${mainSpouse.full_name}</strong> ${getLifeDates(mainSpouse)} ${mainSpouse.note ? `(${mainSpouse.note})` : ''}</p>`
+        : `<p class="mother-info" style="color: #5d4037;">Chính thất: (Chưa có thông tin)</p>`;
 
     // --- BỔ SUNG: Hiển thị tên Phái (Nhất, Nhì, Ba, Bốn) ---
     const branchNameMap = {
