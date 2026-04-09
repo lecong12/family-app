@@ -2941,6 +2941,12 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     min-height: 80vh;
 }
 
+/* Ép bo góc cho toàn bộ container của thư viện PageFlip */
+.stf__item, .stf__outer, .stf__block, .stf__wrapper {
+    border-radius: 15px !important;
+    overflow: hidden !important;
+}
+
 /* Style cho từng trang sách của PageFlip */
 .page {
     background-color: #f4ecd8; /* Màu nền giấy ngả vàng (Sepia) */
@@ -2950,14 +2956,12 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 
 /* Hiệu ứng gáy sách */
 .page.-left {
-    border-radius: 12px 4px 4px 12px; /* Bo nhiều ở mép ngoài trái, bo ít ở gáy phải */
-    border-radius: 15px 4px 4px 15px !important; /* Bo nhiều ở mép ngoài trái, bo ít ở gáy phải */
+    border-radius: 15px 5px 5px 15px !important;
     box-shadow: inset -10px 0 20px -10px rgba(0, 0, 0, 0.2);
 }
 
 .page.-right {
-    border-radius: 4px 12px 12px 4px; /* Bo ít ở gáy trái, bo nhiều ở mép ngoài phải */
-    border-radius: 4px 15px 15px 4px !important; /* Bo ít ở gáy trái (spine), bo nhiều ở mép ngoài phải */
+    border-radius: 5px 15px 15px 5px !important;
     box-shadow: inset 10px 0 20px -10px rgba(0, 0, 0, 0.2);
 }
 
@@ -2985,8 +2989,8 @@ input[type="radio"][value="0"]:checked + .option-deceased {
   background-image:
       /* Vân giấy (Texture) mờ */
       url('https://www.transparenttextures.com/patterns/paper-fibers.png'),
-      /* Lề đỏ đặc trưng của sổ tay */
-      linear-gradient(to right, transparent 40px, rgba(229, 115, 115, 0.25) 40px, rgba(229, 115, 115, 0.25) 42px, transparent 42px),
+      /* Lề đỏ đặc trưng của sổ tay - Làm nhạt bớt (0.12) */
+      linear-gradient(to right, transparent 40px, rgba(229, 115, 115, 0.12) 40px, rgba(229, 115, 115, 0.12) 42px, transparent 42px),
       /* Đường kẻ ngang màu nâu sậm mờ */
       linear-gradient(rgba(139, 69, 19, 0.1) 1px, transparent 1px);
   background-size: auto, auto, 100% 25px; 
