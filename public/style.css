@@ -2868,7 +2868,7 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 }
 
 .pagination-info {
-    font-weight: 600;
+    font-weight: normal;
     color: #4b5563;
     white-space: nowrap;
     margin: 0 8px;
@@ -2880,6 +2880,11 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     min-width: 36px !important; /* Giảm chiều rộng tối thiểu cho nút icon */
     padding: 0 10px !important; /* Giảm padding ngang */
     font-size: 13px !important;
+    font-weight: normal !important; /* Chữ nhạt, không tô đậm */
+}
+
+.book-controls .btn-control {
+    font-weight: normal !important;
 }
 
 /* Style cho trang đang chọn */
@@ -2887,6 +2892,7 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     background: var(--primary);
     color: white;
     border-color: var(--primary);
+    font-weight: normal !important;
 }
 
 .btn-pagination i {
@@ -2929,6 +2935,7 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     padding: 20px;
     padding: 10px;
     background-color: #e0f2fe; /* Màu xanh nhạt để nổi bật cuốn sổ */
+    background-color: #f1f5f9; /* Màu xanh xám nhạt, dịu và chìm hơn để nổi bật trang giấy */
     background-image: none;
     border-radius: 16px;
     min-height: 80vh;
@@ -2944,11 +2951,13 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 /* Hiệu ứng gáy sách */
 .page.-left {
     border-radius: 12px 4px 4px 12px; /* Bo nhiều ở mép ngoài trái, bo ít ở gáy phải */
+    border-radius: 15px 4px 4px 15px !important; /* Bo nhiều ở mép ngoài trái, bo ít ở gáy phải */
     box-shadow: inset -10px 0 20px -10px rgba(0, 0, 0, 0.2);
 }
 
 .page.-right {
     border-radius: 4px 12px 12px 4px; /* Bo ít ở gáy trái, bo nhiều ở mép ngoài phải */
+    border-radius: 4px 15px 15px 4px !important; /* Bo ít ở gáy trái (spine), bo nhiều ở mép ngoài phải */
     box-shadow: inset 10px 0 20px -10px rgba(0, 0, 0, 0.2);
 }
 
@@ -2959,6 +2968,7 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
     border: 2px solid #5d4037;
     border-radius: inherit; /* Kế thừa bo góc từ lớp .page phía trên */
+    border-radius: inherit;
 }
 
 /* Điều chỉnh lại notebook-page để nằm gọn trong khung PageFlip */
@@ -2966,6 +2976,7 @@ input[type="radio"][value="0"]:checked + .option-deceased {
   width: 100%;
   height: 100%; /* Chiếm hết chiều cao trang */
   margin: 0;
+  border-radius: inherit;
   padding: 30px;
   overflow-y: auto; /* Cho phép cuộn nếu nội dung quá dài */
   
