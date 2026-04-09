@@ -2884,7 +2884,7 @@ async function renderBookTab() {
             <div class="book-pagination" style="display:flex; align-items:center; gap:2px; background:white; padding:2px 5px; border-radius:8px; border:1px solid #ddd;">
                 <input type="number" id="book-page-input" min="1" style="width:65px; text-align:center; padding:4px; border:1px solid #ccc; border-radius:4px; font-weight:normal;">
                 <span id="book-total-pages" style="font-size:13px; font-weight:normal; color:#555;">/..</span>
-                <button id="btn-book-goto" class="btn-control" style="padding:4px 8px; min-width:auto; height:28px; font-weight: 400 !important;" title="Đi đến trang"><i class="fas fa-level-down-alt" style="transform: rotate(90deg); font-weight: 400 !important;"></i></button>
+                <button id="btn-book-goto" class="btn-control" style="padding:4px 8px; min-width:auto; height:28px; font-weight: 300 !important; border-color: #eee;" title="Đi đến trang"><i class="fas fa-level-down-alt" style="transform: rotate(90deg); font-weight: 300 !important; opacity: 0.7;"></i></button>
             </div>
 
             <button class="btn-control" id="btn-book-next" title="Trang sau" style="width:32px; height:32px; padding:0; min-width:32px; flex:0 0 auto;"><i class="fas fa-chevron-right"></i></button>
@@ -3045,9 +3045,11 @@ async function renderBookTab() {
             if (currentIndex > 0 && currentIndex <= totalContent) displayPage = currentIndex;
             else if (currentIndex > totalContent) displayPage = totalContent;
         } else {
-            // PC: Bìa(0), Lót(1), Trang 1(2,3), Trang 2(4,5)... 
-            if (currentIndex >= 2) {
-                displayPage = Math.floor((currentIndex - 2) / 2) + 1;
+            // PC: Bìa(0), Lót(1-Trái), Trang 1(2-Phải), Trang 1 sau(3-Trái), Trang 2(4-Phải)...
+            if (currentIndex >= 1) {
+                // Cặp (1,2) hiển thị Trang 1 -> floor((1+1)/2) = 1
+                // Cặp (3,4) hiển thị Trang 2 -> floor((3+1)/2) = 2
+                displayPage = Math.floor((currentIndex + 1) / 2);
                 if (displayPage > totalContent) displayPage = totalContent;
             }
         }
