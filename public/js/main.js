@@ -4939,7 +4939,7 @@ function openFamilyPrintModal() {
                     <div class="modal-footer" style="padding:16px 24px 22px; display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #eee; background:#fff;">
                         <button type="button" class="btn-cancel" onclick="document.getElementById('family-print-modal').style.display='none'">Đóng</button>
                         <button type="button" class="btn-save" onclick="applyFamilyPrintPreview()">Xem trước</button>
-                        <button type="button" class="btn-save" onclick="printFamilyPosterFromModal()" style="background:#dc2626;">In toàn bộ trên 1 trang A3</button>
+                        <button type="button" class="btn-save" onclick="printFamilyPosterFromModal()" style="background:#dc2626;">In sơ đồ nhiều trang A3</button>
                     </div>
                 </div>
             </div>
@@ -4969,7 +4969,7 @@ function renderFamilyPrintTab() {
                 <i class="fas fa-print" style="margin-right:8px;"></i>In gia phả theo mẫu
             </h2>
             <p style="margin:0 0 20px; color:#4b5563; line-height:1.6;">
-                Chọn thành viên theo tiêu chí; toàn bộ sơ đồ có dữ liệu sẽ được thu phóng để in trên một trang A3 ngang.
+                Chọn thành viên theo tiêu chí; sơ đồ sẽ được chia thành nhiều trang A3 ngang khi cần để giữ kích thước dễ đọc.
             </p>
             <button type="button" id="btn-open-family-print" class="btn-control" style="color:#0f766e;">
                 <i class="fas fa-sliders-h"></i> Chọn tiêu chí và in
@@ -5036,6 +5036,7 @@ function printFamilyPosterFromModal() {
                     <h1>GIA PHẢ HỌ LÊ CÔNG</h1>
                     <p>TÔN TỔ • TRỌNG TÔNG • UỐNG NƯỚC NHỚ NGUỒN</p>
                 </div>
+                <div class="sheet-index"></div>
             </header>
             <div class="chart-window">
                 ${pageChart}
@@ -5157,10 +5158,35 @@ function printFamilyPosterFromModal() {
         const chartHeight = Number(chart.dataset.chartHeight);
         const availableWidth = chartWindow.clientWidth;
         const availableHeight = chartWindow.clientHeight;
-        const scale = Math.min(availableWidth / chartWidth, availableHeight / chartHeight) * 0.96;
-        chart.style.left = `${(availableWidth - chartWidth * scale) / 2}px`;
-        chart.style.top = `${(availableHeight - chartHeight * scale) / 2}px`;
-        chart.style.transform = `scale(${scale})`;
+        if (!chartWidth || !chartHeight || !availableWidth || !availableHeight) {
+            alert('Không thể xác định kích thước sơ đồ để in.');
+            printWindow.close();
+            return;
+        }
+
+        const columns = Math.max(1, Math.ceil(chartWidth / availableWidth));
+        const rows = Math.max(1, Math.ceil(chartHeight / availableHeight));
+        const pages = printWindow.document.querySelectorAll('.print-sheet');
+        const firstPage = pages[0];
+
+        for (let pageIndex = 1; pageIndex < columns * rows; pageIndex++) {
+            printWindow.document.body.appendChild(firstPage.cloneNode(true));
+        }
+
+        printWindow.document.querySelectorAll('.print-sheet').forEach((pageElement, pageIndex) => {
+            const column = pageIndex % columns;
+            const row = Math.floor(pageIndex / columns);
+            const pageChart = pageElement.querySelector('.family-chart');
+            const pageIndexLabel = pageElement.querySelector('.sheet-index');
+            const offsetX = columns === 1 ? (availableWidth - chartWidth) / 2 : 0;
+            const offsetY = rows === 1 ? (availableHeight - chartHeight) / 2 : 0;
+
+            pageChart.style.left = `${offsetX - column * availableWidth}px`;
+            pageChart.style.top = `${offsetY - row * availableHeight}px`;
+            pageChart.style.transform = 'none';
+            pageIndexLabel.textContent = `${pageIndex + 1} / ${columns * rows}`;
+        });
+
         printWindow.print();
     }, 300);
 }
