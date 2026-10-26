@@ -16,6 +16,17 @@ const CONFIG = {
     horizontalStep: { levelSep: 180, nodeSep: 220 }
 };
 
+const familyWidth = (node) => {
+    const members = node.data.members || [];
+    return members.length * CONFIG.nodeWidth + Math.max(0, members.length - 1) * 10;
+};
+
+function nodePosition(node) {
+    return currentLayout === 'vertical'
+        ? { x: node.y + treeOffsetX, y: node.x + treeStartY }
+        : { x: node.x + treeOffsetX, y: node.y + treeStartY };
+}
+
 function initD3() {
     if (svg) return true;
     const container = d3.select("#tree-canvas");
@@ -87,14 +98,19 @@ function drawTree(data) {
     // 1. XỬ LÝ DỮ LIỆU
     const memberMap = new Map(data.map(d => [String(d.id), d]));
     const spouseMap = new Map();
+    const addSpouseRelation = (firstId, secondId) => {
+        if (!firstId || !secondId || String(firstId) === String(secondId)) return;
+        const first = String(firstId), second = String(secondId);
+        if (!memberMap.has(first) || !memberMap.has(second)) return;
+        if (!spouseMap.has(first)) spouseMap.set(first, new Set());
+        if (!spouseMap.has(second)) spouseMap.set(second, new Set());
+        spouseMap.get(first).add(second);
+        spouseMap.get(second).add(first);
+    };
+
     data.forEach(d => {
-        const myId = String(d.id), pid = d.pid ? String(d.pid) : null;
-        if (!spouseMap.has(myId)) spouseMap.set(myId, new Set());
-        if (pid && memberMap.has(pid)) {
-            spouseMap.get(myId).add(pid);
-            if (!spouseMap.has(pid)) spouseMap.set(pid, new Set());
-            spouseMap.get(pid).add(myId);
-        }
+        addSpouseRelation(d.id, d.pid);
+        addSpouseRelation(d.fid, d.mid);
     });
 
     const memberToNode = new Map(), processed = new Set(), displayNodes = [];
@@ -135,102 +151,101 @@ function drawTree(data) {
 
     const rootD3 = d3.hierarchy({ id: 'super-root', children: roots }, d => d.children);
     globalRootD3 = rootD3;
-
     // 3. TÍNH TOÁN TỌA ĐỘ
     if (currentLayout === 'vertical') {
-        let currentY = 20;
-        rootD3.eachBefore(d => {
-            if (d.data.id === 'super-root') return;
-            d.y = currentY;
-            d.x = (d.depth - 1) * CONFIG.verticalStep.hStep;
-            currentY += CONFIG.nodeHeight + CONFIG.verticalStep.vGap;
-        });
-        treeOffsetX = 40; treeStartY = 20;
-    } else {
-        // FIX: Sử dụng .separation() để cấp phát thêm không gian cho các nút có vợ/chồng,
-        // giải quyết triệt để vấn đề các nút chồng chéo lên nhau.
+        const maxFamilyWidth = Math.max(...displayNodes.map(familyWidth));
         const treeLayout = d3.tree()
-            .nodeSize([CONFIG.horizontalStep.nodeSep, CONFIG.horizontalStep.levelSep])
+            .nodeSize([1, maxFamilyWidth + CONFIG.verticalStep.hStep - CONFIG.nodeWidth])
+            .separation((a, b) => CONFIG.nodeHeight + CONFIG.verticalStep.vGap + (a.parent === b.parent ? 0 : 20));
+        treeLayout(rootD3);
+        treeOffsetX = 0;
+        treeStartY = 0;
+    } else {
+        const treeLayout = d3.tree()
+            .nodeSize([1, CONFIG.horizontalStep.levelSep])
             .separation((a, b) => {
-                const aIsCouple = a.data.members && a.data.members.length > 1;
-                const bIsCouple = b.data.members && b.data.members.length > 1;
-                let sep = 1;
-                // Thêm không gian cho mỗi nút "gia đình"
-                if (aIsCouple) sep += 0.6;
-                if (bIsCouple) sep += 0.6;
-                return (a.parent === b.parent) ? sep : sep + 0.2;
+                const extraGap = a.parent === b.parent ? 0 : 20;
+                return (familyWidth(a) + familyWidth(b)) / 2 + CONFIG.horizontalStep.nodeSep / 2 + extraGap;
             });
         treeLayout(rootD3);
-        rootD3.each(d => { 
-            if (d.data.data?.generation) d.y = (d.data.data.generation - 1) * CONFIG.horizontalStep.levelSep;
-        });
-        treeOffsetX = window.innerWidth / 2; treeStartY = 50;
+        treeOffsetX = 0;
+        treeStartY = 0;
     }
-
     // 4. VẼ ĐƯỜNG NỐI
-    g.selectAll(".link").data(rootD3.links().filter(l => l.source.data.id !== 'super-root'))
-        .enter().append("path").attr("class", "link").attr("fill", "none")
+    const linkData = rootD3.links().filter(link => link.source.data.id !== 'super-root').map(link => {
+        const parentMembers = link.source.data.members;
+        const childMembers = link.target.data.members;
+        const child = childMembers.find(member =>
+            parentMembers.some(parent => String(parent.id) === String(member.fid) || String(parent.id) === String(member.mid))
+        ) || childMembers[0];
+        const father = parentMembers.find(member => String(member.id) === String(child.fid));
+        const mother = parentMembers.find(member => String(member.id) === String(child.mid));
+        const parentStartX = -familyWidth(link.source) / 2;
+        const fatherIndex = father ? parentMembers.findIndex(member => String(member.id) === String(father.id)) : -1;
+        const motherIndex = mother ? parentMembers.findIndex(member => String(member.id) === String(mother.id)) : -1;
+        const parentCenter = (index) => parentStartX + index * (CONFIG.nodeWidth + 10) + CONFIG.nodeWidth / 2;
+        const sourceOffset = father && mother
+            ? (parentCenter(fatherIndex) + parentCenter(motherIndex)) / 2
+            : parentCenter(fatherIndex >= 0 ? fatherIndex : motherIndex >= 0 ? motherIndex : 0);
+        const childIndex = Math.max(0, childMembers.findIndex(member => String(member.id) === String(child.id)));
+        const childOffset = -familyWidth(link.target) / 2 + childIndex * (CONFIG.nodeWidth + 10) + CONFIG.nodeWidth / 2;
+        const source = nodePosition(link.source);
+        const target = nodePosition(link.target);
+
+        if (currentLayout === 'vertical') {
+            const sourceX = source.x + familyWidth(link.source) / 2;
+            const sourceY = source.y + CONFIG.nodeHeight / 2;
+            const targetX = target.x - familyWidth(link.target) / 2;
+            const targetY = target.y + childOffset;
+            const middleX = sourceX + (targetX - sourceX) / 2;
+            return {
+                path: `M${sourceX},${sourceY} H${middleX} V${targetY} H${targetX}`,
+                labelX: middleX,
+                labelY: targetY - 7,
+                mother,
+                showMother: !!mother && parentMembers.filter(member => member.gender === 'Nữ').length > 1
+            };
+        }
+
+        const sourceX = source.x + sourceOffset;
+        const sourceY = source.y + CONFIG.nodeHeight;
+        const targetX = target.x + childOffset;
+        const targetY = target.y;
+        const middleY = sourceY + (targetY - sourceY) / 2;
+        return {
+            path: `M${sourceX},${sourceY} V${middleY} H${targetX} V${targetY}`,
+            labelX: sourceX + (targetX - sourceX) / 2,
+            labelY: middleY - 7,
+            mother,
+            showMother: !!mother && parentMembers.filter(member => member.gender === 'Nữ').length > 1
+        };
+    });
+
+    const links = g.selectAll(".link").data(linkData).enter().append("path")
+        .attr("class", "link").attr("fill", "none")
         .attr("stroke", "#8b4513").attr("stroke-width", 1.2)
-        .attr("d", d => {
-            if (currentLayout === 'vertical') {
-                const sX = d.source.x + treeOffsetX, sY = d.source.y + treeStartY;
-                const tX = d.target.x + treeOffsetX, tY = d.target.y + treeStartY;
-                return `M${sX + 20},${sY + CONFIG.nodeHeight} V${tY + CONFIG.nodeHeight/2} H${tX}`;
-            } else {
-                const boxWidth = CONFIG.nodeWidth;
-                const boxHeight = CONFIG.nodeHeight;
-                const gap = 10;
+        .attr("d", link => link.path);
 
-                const parentMembers = d.source.data.members;
-                const childMembers = d.target.data.members;
-                
-                const bioChild = childMembers.find(c => 
-                    parentMembers.some(p => String(p.id) === String(c.fid) || String(p.id) === String(c.mid))
-                ) || childMembers[0];
-
-                const actualChildIndex = Math.max(0, childMembers.findIndex(c => String(c.id) === String(bioChild.id)));
-                
-                const childTotalW = childMembers.length * boxWidth + (childMembers.length - 1) * gap;
-                const childStartX = -(childTotalW / 2);
-                const childOffset = childStartX + actualChildIndex * (boxWidth + gap) + (boxWidth / 2);
-                
-                const targetX = d.target.x + treeOffsetX + childOffset;
-                const targetY = d.target.y + treeStartY;
-
-                let sourceX, sourceY;
-                const parentTotalW = parentMembers.length * boxWidth + (parentMembers.length - 1) * gap;
-                const parentStartX = -(parentTotalW / 2);
-
-                const father = parentMembers.find(p => String(p.id) === String(bioChild.fid));
-                const mother = parentMembers.find(p => String(p.id) === String(bioChild.mid));
-
-                if (father && mother) {
-                    const fatherIndex = parentMembers.findIndex(p => String(p.id) === String(father.id));
-                    const motherIndex = parentMembers.findIndex(p => String(p.id) === String(mother.id));
-                    const fatherCenterX = parentStartX + fatherIndex * (boxWidth + gap) + (boxWidth / 2);
-                    const motherCenterX = parentStartX + motherIndex * (boxWidth + gap) + (boxWidth / 2);
-                    sourceX = d.source.x + treeOffsetX + (fatherCenterX + motherCenterX) / 2;
-                    sourceY = d.source.y + treeStartY + boxHeight; // FIX: Bắt đầu đường nối từ bên dưới của cặp cha mẹ để rõ ràng hơn
-                } else {
-                    const parent = father || mother;
-                    const parentIndex = parent ? Math.max(0, parentMembers.findIndex(p => String(p.id) === String(parent.id))) : 0;
-                    sourceX = d.source.x + treeOffsetX + (parentStartX + parentIndex * (boxWidth + gap) + (boxWidth / 2));
-                    sourceY = d.source.y + treeStartY + boxHeight;
-                }
-                
-                const midY = sourceY + (targetY - sourceY) / 2;
-                return `M${sourceX},${sourceY} V${midY} H${targetX} V${targetY}`;
-            }
-        });
+    links.append("title").text(link => link.mother ? `Con của ${link.mother.full_name}` : "Quan hệ cha mẹ");
+    g.selectAll(".parent-link-label").data(linkData.filter(link => link.showMother))
+        .enter().append("text")
+        .attr("class", "parent-link-label")
+        .attr("x", link => link.labelX)
+        .attr("y", link => link.labelY)
+        .attr("text-anchor", "middle")
+        .text(link => `Mẹ: ${link.mother.full_name}`);
 
     // 5. VẼ BOX
     const nodeGroup = g.selectAll(".node").data(rootD3.descendants().filter(d => d.data.id !== 'super-root'))
-        .enter().append("g").attr("transform", d => `translate(${d.x + treeOffsetX},${d.y + treeStartY})`);
+        .enter().append("g").attr("transform", d => {
+            const position = nodePosition(d);
+            return `translate(${position.x},${position.y})`;
+        });
 
     nodeGroup.each(function(d) {
         const group = d3.select(this);
         const members = d.data.members;
-        let cX = (currentLayout === 'vertical') ? 0 : -(members.length * CONFIG.nodeWidth + (members.length-1)*10)/2;
+        let cX = -familyWidth(d) / 2;
 
         members.forEach((m, index) => {
             const box = group.append("g").attr("transform", `translate(${cX},0)`)
@@ -342,10 +357,25 @@ function zoomToNode(memberId, scale = 0.8) {
     if (memberId) {
         const d = globalRootD3.descendants().find(n => n.data.members?.some(m => String(m.id) === String(memberId)));
         if (d) {
-            const tx = d.x + treeOffsetX, ty = d.y + treeStartY;
+            const position = nodePosition(d);
+            const tx = position.x, ty = position.y;
             svg.transition().duration(750).call(zoom.transform, d3.zoomIdentity.translate(w/2 - tx*scale, h/3 - ty*scale).scale(scale));
         }
     } else {
-        svg.call(zoom.transform, d3.zoomIdentity.translate(currentLayout==='vertical'?50:w/2, 50).scale(0.6));
+        const nodes = globalRootD3.descendants().filter(node => node.data.id !== 'super-root');
+        const bounds = nodes.reduce((result, node) => {
+            const position = nodePosition(node);
+            result.minX = Math.min(result.minX, position.x - familyWidth(node) / 2);
+            result.maxX = Math.max(result.maxX, position.x + familyWidth(node) / 2);
+            result.minY = Math.min(result.minY, position.y);
+            result.maxY = Math.max(result.maxY, position.y + CONFIG.nodeHeight);
+            return result;
+        }, { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity });
+        const treeWidth = bounds.maxX - bounds.minX;
+        const treeHeight = bounds.maxY - bounds.minY;
+        const fitScale = Math.max(0.1, Math.min(1, (w - 80) / treeWidth, (h - 80) / treeHeight));
+        const translateX = (w - treeWidth * fitScale) / 2 - bounds.minX * fitScale;
+        const translateY = (h - treeHeight * fitScale) / 2 - bounds.minY * fitScale;
+        svg.call(zoom.transform, d3.zoomIdentity.translate(translateX, translateY).scale(fitScale));
     }
 }
