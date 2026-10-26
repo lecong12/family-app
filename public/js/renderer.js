@@ -130,7 +130,7 @@ function drawTree(data) {
 
         const family = (spouses.length >= 2) ? [spouses[0], head, ...spouses.slice(1)] : [head, ...spouses];
         family.forEach(m => processed.add(String(m.id)));
-        const node = { id: `node-${head.id}`, members: family, children: [], data: head };
+        const node = { id: `node-${head.id}`, members: family, children: [], data: head, lineageMember: head };
         family.forEach(m => memberToNode.set(String(m.id), node));
         displayNodes.push(node);
     });
@@ -138,13 +138,22 @@ function drawTree(data) {
     // 2. PHÂN CẤP
     const roots = [];
     displayNodes.forEach(node => {
-        const rep = node.members.find(m => m.fid || m.mid) || node.members[0];
-        let pNode = memberToNode.get(String(rep.fid)) || memberToNode.get(String(rep.mid));
+        const candidates = [node.data, ...node.members.filter(member => member !== node.data)];
+        const rep = candidates.find(member =>
+            (member.fid && memberToNode.has(String(member.fid))) ||
+            (member.mid && memberToNode.has(String(member.mid)))
+        ) || candidates.find(member => member.fid || member.mid) || node.data;
+        const pNode = memberToNode.get(String(rep.fid)) || memberToNode.get(String(rep.mid));
+        node.lineageMember = rep;
         if (pNode && pNode !== node) pNode.children.push(node); else roots.push(node);
     });
 
+    const orderValue = (node) => {
+        const order = Number.parseInt(node.lineageMember?.order, 10);
+        return Number.isFinite(order) && order > 0 ? order : Number.MAX_SAFE_INTEGER;
+    };
     const sortNodes = (nodes) => {
-        nodes.sort((a, b) => (parseInt(a.data.order) || 0) - (parseInt(b.data.order) || 0));
+        nodes.sort((a, b) => orderValue(a) - orderValue(b));
         nodes.forEach(n => n.children && sortNodes(n.children));
     };
     sortNodes(roots);
