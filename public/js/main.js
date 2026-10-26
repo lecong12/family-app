@@ -4717,11 +4717,24 @@ function renderBranchMembers(branchName) {
         return mBranch === branchName;
     });
 
-    // Sắp xếp: Đời -> Order
+    // Sắp xếp: Đời -> Chồng trước, vợ sau -> Order
     members.sort((a, b) => {
         const genA = parseInt(a.generation) || 0;
         const genB = parseInt(b.generation) || 0;
         if (genA !== genB) return genA - genB;
+
+        const isSpousePair = String(a.id) === String(b.pid) || String(b.id) === String(a.pid);
+        if (isSpousePair) {
+            const genderOrder = { 'Nam': 0, 'Nữ': 1 };
+            const genderA = genderOrder[String(a.gender)] ?? 2;
+            const genderB = genderOrder[String(b.gender)] ?? 2;
+            if (genderA !== genderB) return genderA - genderB;
+        }
+
+        if (a.gender !== b.gender) {
+            return a.gender === 'Nam' ? -1 : 1;
+        }
+
         return (parseInt(a.order) || 99) - (parseInt(b.order) || 99);
     });
 
