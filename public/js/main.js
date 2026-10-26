@@ -4841,17 +4841,63 @@ function renderFamilyPrintTab() {
                 <i class="fas fa-print" style="margin-right:8px;"></i>In gia phả theo mẫu
             </h2>
             <p style="margin:0 0 20px; color:#4b5563; line-height:1.6;">
-                Sơ đồ được dựng theo quan hệ thực tế của từng gia đình, không cố định số nhánh hay số đời.
-                Chọn tiêu chí thành viên; bản in tự chia thành nhiều trang A3 để giữ chữ và các mối quan hệ dễ đọc.
+                In mẫu trang trí trống trên một trang A3 ngang, không cần dữ liệu thành viên.
+                Nếu muốn in sơ đồ gia phả, có thể chọn thành viên theo các tiêu chí riêng.
             </p>
-            <button type="button" id="btn-open-family-print" class="btn-control" style="color:#0f766e;">
+            <button type="button" id="btn-print-family-template" class="btn-control" style="color:#b91c1c;">
+                <i class="fas fa-file-image"></i> In mẫu trống (1 trang A3)
+            </button>
+            <button type="button" id="btn-open-family-print" class="btn-control" style="color:#0f766e; margin-left:8px;">
                 <i class="fas fa-sliders-h"></i> Chọn tiêu chí và in
             </button>
         </section>
     `;
 
+    const templateButton = document.getElementById('btn-print-family-template');
+    if (templateButton) templateButton.addEventListener('click', printFamilyTemplate);
+
     const openButton = document.getElementById('btn-open-family-print');
     if (openButton) openButton.addEventListener('click', openFamilyPrintModal);
+}
+
+function printFamilyTemplate() {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+        alert('Trình duyệt đã chặn cửa sổ in. Vui lòng cho phép mở cửa sổ mới.');
+        return;
+    }
+
+    const imageUrl = new URL('images/family-poster-ornament.svg', window.location.href).href;
+    printWindow.document.open();
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <title>Mẫu trang trí gia phả</title>
+            <style>
+                @page { size: A3 landscape; margin: 0; }
+                * { box-sizing: border-box; }
+                html, body { width: 420mm; height: 297mm; margin: 0; padding: 0; overflow: hidden; }
+                body { display: flex; align-items: center; justify-content: center; background: #fff; }
+                img { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            </style>
+        </head>
+        <body>
+            <img id="family-template" alt="Mẫu trang trí gia phả">
+            <script>
+                const image = document.getElementById('family-template');
+                const startPrint = () => setTimeout(() => window.print(), 250);
+                image.addEventListener('load', startPrint, { once: true });
+                image.addEventListener('error', () => alert('Không tải được mẫu trang trí gia phả.'), { once: true });
+                image.src = ${JSON.stringify(imageUrl)};
+                if (image.complete && image.naturalWidth > 0) startPrint();
+            </script>
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
 }
 
 function applyFamilyPrintPreview() {

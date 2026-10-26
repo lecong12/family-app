@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1100" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#fff1bd"/>
+      <stop offset=".48" stop-color="#f4d98f"/>
+      <stop offset="1" stop-color="#f8e8b3"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#ffe9a0"/>
+      <stop offset=".45" stop-color="#c88a2c"/>
+      <stop offset=".7" stop-color="#f3d271"/>
+      <stop offset="1" stop-color="#9d5c19"/>
+    </linearGradient>
+    <linearGradient id="lacquer" x2="0" y2="1">
+      <stop stop-color="#a40012"/>
+      <stop offset=".48" stop-color="#6f0010"/>
+      <stop offset="1" stop-color="#b51218"/>
+    </linearGradient>
+    <pattern id="clouds" width="180" height="90" patternUnits="userSpaceOnUse">
+      <path d="M8 55c8-16 25-19 37-8 3-21 31-27 43-8 14-8 31 3 29 18 20-2 29 19 13 29H31C13 86 2 72 8 55Z" fill="none" stroke="#b77a27" stroke-opacity=".18" stroke-width="2"/>
+      <path d="M67 60c7-9 18-9 24 0m-12-15c4-6 12-6 16 0" fill="none" stroke="#a56e28" stroke-opacity=".2" stroke-width="2"/>
+    </pattern>
+    <pattern id="keyline" width="32" height="18" patternUnits="userSpaceOnUse">
+      <path d="M1 1h12v7H6v8h12M31 17H19v-7h7V2h-6" fill="none" stroke="#e5bd58" stroke-width="2"/>
+    </pattern>
+    <g id="cloud">
+      <path d="M2 39c7-14 22-17 32-8 3-18 26-23 36-7 12-7 27 2 25 15 17-2 25 16 11 24H22C6 63-3 51 2 39Z" fill="#f8e7b0" stroke="#a86721" stroke-width="3"/>
+      <path d="M32 38c6-8 15-8 20 0m-8-13c4-5 11-5 14 0" fill="none" stroke="#b57a2c" stroke-width="2"/>
+    </g>
+    <g id="lotus">
+      <path d="M0 50c-30-15-36-42-19-49 17-7 27 19 19 49Zm0 0c-15-30-8-58 7-55 16 4 9 36-7 55Zm0 0c4-34 25-54 36-41 11 14-10 37-36 41Zm0 0c24-23 51-23 53-7 2 17-27 23-53 7Zm0 0c32-6 55 9 47 23-8 14-35 2-47-23Z" fill="#d74c50" stroke="#8f2630" stroke-width="2"/>
+      <circle cy="48" r="8" fill="#d59c27" stroke="#76501b" stroke-width="2"/>
+      <path d="M0 58c-18 18-40 18-54 6m55-6c18 17 41 17 57 4" fill="none" stroke="#426b36" stroke-width="5"/>
+    </g>
+    <g id="dragon" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 111C51 42 105 32 137 72c20 25 8 56-16 54-27-3-23-39 1-42 30-4 38 48 77 48 38 0 47-43 75-54 27-10 51 7 78-8" fill="none" stroke="#59330f" stroke-width="42"/>
+      <path d="M7 111C51 42 105 32 137 72c20 25 8 56-16 54-27-3-23-39 1-42 30-4 38 48 77 48 38 0 47-43 75-54 27-10 51 7 78-8" fill="none" stroke="url(#gold)" stroke-width="31"/>
+      <path d="M14 106C57 48 100 42 128 76c14 17 9 34-3 38m14 6c20 19 38 26 59 21m18-9c22-19 31-39 58-47 17-5 31 0 45-3" fill="none" stroke="#fff0a6" stroke-width="5"/>
+      <path d="M28 93q12-17 25-21m10-15q13-15 28-17m-4 42q14-15 29-16m21 42q13-12 29-11m7 26q15-12 30-11m22-17q14-14 30-17m5 27q14-13 30-15m6-13q12-12 26-14" fill="none" stroke="#754516" stroke-width="4"/>
+      <path d="M43 75l12 13m18-32 11 16m20-3 10 15m25 19 13 11m17 10 13 12m19-2 11 13m23-30 12 12m18-29 11 13m19-19 10 12" fill="none" stroke="#754516" stroke-width="3"/>
+      <path d="M61 64c-5-22 2-34 18-44 4 19 13 26 29 30m62 78c-4 20-16 30-32 36 2-17-3-28-17-37m95-9c3 18-2 31-14 43 0-18-8-28-23-35" fill="url(#gold)" stroke="#684017" stroke-width="5"/>
+      <path d="M55 60l-12-16 19 7m33 1 13-18 3 24m-42-4 9 10m57 88-16 18 22-4m55 8-8 18 19-12m39-38 15 7 12-8" fill="none" stroke="#684017" stroke-width="4"/>
+      <path d="M326 39q10-30 41-25l23 10 41-3-20 19 27 17-29 13-25-7-21 19-2-20-34-1Z" fill="url(#gold)" stroke="#59330f" stroke-width="8"/>
+      <path d="M342 28 327 1l34 16m39-1 26-16-10 31m-34-1 23 12m-41-5-15 15" fill="none" stroke="#59330f" stroke-width="7"/>
+      <path d="M379 48q25 11 48-1m-45 12q24 18 49 7m-47-25 47-14m-56 33q-7 14 2 24" fill="none" stroke="#59330f" stroke-width="5"/>
+      <circle cx="355" cy="34" r="7" fill="#9c1714" stroke="#fff0a6" stroke-width="3"/>
+      <path d="M414 46l24 4-16 12m-68-35 4-12" fill="none" stroke="#59330f" stroke-width="5"/>
+    </g>
+    <g id="censer">
+      <path d="M-48 0h96l-8 14H-40Z" fill="url(#gold)" stroke="#704316" stroke-width="3"/>
+      <path d="M-39 15h78l-9 34H-30Z" fill="url(#gold)" stroke="#704316" stroke-width="3"/>
+      <path d="M-49 50h98l-8 12h-82Z" fill="url(#gold)" stroke="#704316" stroke-width="3"/>
+      <path d="M-18 63h36l7 12h-50Z" fill="url(#gold)" stroke="#704316" stroke-width="3"/>
+      <path d="M-27 8c-23-17-29 13-12 17m66-17c23-17 29 13 12 17M-28 31h56M-22 43h44" fill="none" stroke="#704316" stroke-width="3"/>
+      <path d="M-8-4c-16-13 12-17 0-31m16 31c17-14-11-20 1-31" fill="none" stroke="#9d5c19" stroke-width="3"/>
+      <circle cy="31" r="6" fill="#8d261b"/>
+    </g>
+  </defs>
+
+  <rect width="1600" height="1100" fill="url(#paper)"/>
+  <rect width="1600" height="1100" fill="url(#clouds)"/>
+  <rect x="22" y="22" width="1556" height="1056" rx="14" fill="none" stroke="#8c1714" stroke-width="19"/>
+  <rect x="36" y="36" width="1528" height="1028" rx="8" fill="none" stroke="url(#gold)" stroke-width="7"/>
+  <rect x="45" y="45" width="1510" height="1010" fill="none" stroke="url(#keyline)" stroke-width="24"/>
+  <rect x="68" y="68" width="1464" height="964" rx="3" fill="none" stroke="#8c1714" stroke-width="3"/>
+
+  <g opacity=".98">
+    <use href="#dragon" transform="translate(35 44) scale(1 .9)"/>
+    <use href="#dragon" transform="translate(1565 44) scale(-1 .9)"/>
+  </g>
+  <g>
+    <path d="M480 55Q800-5 1120 55l-35 118Q800 124 515 173Z" fill="url(#lacquer)" stroke="url(#gold)" stroke-width="12"/>
+    <path d="M504 63Q800 15 1096 63l-29 91Q800 110 532 154Z" fill="none" stroke="#f4d477" stroke-width="3"/>
+    <path d="M458 42l-38 17 37 124 44-15m641-126 38 17-37 124-44-15" fill="url(#gold)" stroke="#6d4019" stroke-width="5"/>
+    <path d="M469 47l-25 13 31 102 20-8m636-107 25 13-31 102-20-8" fill="none" stroke="#fff0a6" stroke-width="3"/>
+    <path d="M770 153q30-27 60 0v27q-30 20-60 0Z" fill="url(#lacquer)" stroke="url(#gold)" stroke-width="6"/>
+  </g>
+
+  <g>
+    <path d="M91 101h76v195l-38 23-38-23Z" fill="url(#lacquer)" stroke="url(#gold)" stroke-width="8"/>
+    <path d="M102 112h54v171l-27 16-27-16Z" fill="none" stroke="#f4d477" stroke-width="2"/>
+    <text x="129" y="151" text-anchor="middle" fill="#ffe8a0" font-size="23" font-weight="bold" font-family="serif">
+      <tspan x="129">Uống</tspan><tspan x="129" dy="32">nước</tspan><tspan x="129" dy="32">nhớ</tspan><tspan x="129" dy="32">nguồn</tspan>
+    </text>
+    <path d="M1433 101h76v195l-38 23-38-23Z" fill="url(#lacquer)" stroke="url(#gold)" stroke-width="8"/>
+    <path d="M1444 112h54v171l-27 16-27-16Z" fill="none" stroke="#f4d477" stroke-width="2"/>
+    <text x="1471" y="151" text-anchor="middle" fill="#ffe8a0" font-size="23" font-weight="bold" font-family="serif">
+      <tspan x="1471">Tôn</tspan><tspan x="1471" dy="32">tổ</tspan><tspan x="1471" dy="32">trọng</tspan><tspan x="1471" dy="32">tông</tspan>
+    </text>
+  </g>
+
+  <g opacity=".78">
+    <use href="#cloud" x="190" y="185"/>
+    <use href="#cloud" x="333" y="207" transform="scale(.8)"/>
+    <use href="#cloud" x="1410" y="190"/>
+    <use href="#cloud" x="1265" y="211" transform="scale(.82)"/>
+  </g>
+  <g fill="none" stroke="#80633c" stroke-width="4" opacity=".55">
+    <path d="M110 793l92-137 51 69 74-113 110 181m-340 0h355"/>
+    <path d="M1160 793l102-151 61 74 77-118 116 195m-354 0h366"/>
+  </g>
+  <g fill="#567046" stroke="#514b32" stroke-width="3" opacity=".7">
+    <path d="M170 790l30-87 31 87m-48-35h36m-28-22h20m-31 57h43v18h-43Z"/>
+    <path d="M1360 790l31-94 33 94m-49-40h34m-28-24h23m-31 64h47v18h-47Z"/>
+  </g>
+  <circle cx="1340" cy="252" r="26" fill="#b52119" opacity=".72"/>
+
+  <g>
+    <path d="M91 345q0-25 25-25h95q25 0 25 25v402q-72 48-145 0Z" fill="#f8e7b0" fill-opacity=".74" stroke="url(#gold)" stroke-width="7"/>
+    <path d="M108 360h115v374q-57 34-115 0Z" fill="none" stroke="#8c1714" stroke-opacity=".65" stroke-width="2"/>
+    <text x="165" y="387" text-anchor="middle" fill="#681b12" font-size="18" font-weight="bold" font-family="serif">
+      <tspan x="165">CÁC ĐỜI</tspan><tspan x="165" dy="23">TRONG TỘC</tspan>
+    </text>
+    <path d="M1377 345q0-25 25-25h95q25 0 25 25v402q-72 48-145 0Z" fill="#f8e7b0" fill-opacity=".74" stroke="url(#gold)" stroke-width="7"/>
+    <path d="M1394 360h115v374q-57 34-115 0Z" fill="none" stroke="#8c1714" stroke-opacity=".65" stroke-width="2"/>
+    <text x="1451" y="387" text-anchor="middle" fill="#681b12" font-size="18" font-weight="bold" font-family="serif">
+      <tspan x="1451">CÁC PHÁI</tspan><tspan x="1451" dy="23">TRONG TỘC</tspan>
+    </text>
+  </g>
+
+  <g transform="translate(120 930) scale(1.15)">
+    <use href="#lotus"/>
+    <use href="#lotus" transform="translate(95 15) scale(.68)"/>
+  </g>
+  <g transform="translate(1480 930) scale(-1.15 1.15)">
+    <use href="#lotus"/>
+    <use href="#lotus" transform="translate(95 15) scale(.68)"/>
+  </g>
+
+  <g>
+    <path d="M180 865h400v125H180Z" fill="#faedc7" fill-opacity=".72" stroke="url(#gold)" stroke-width="6"/>
+    <path d="M193 878h374v99H193Z" fill="none" stroke="#8c1714" stroke-opacity=".65" stroke-width="2"/>
+    <text x="211" y="905" fill="#761d17" font-size="19" font-weight="bold" font-family="serif">GHI CHÚ GIA PHẢ</text>
+    <path d="M1020 865h400v125h-400Z" fill="#faedc7" fill-opacity=".72" stroke="url(#gold)" stroke-width="6"/>
+    <path d="M1033 878h374v99h-374Z" fill="none" stroke="#8c1714" stroke-opacity=".65" stroke-width="2"/>
+    <text x="1220" y="905" text-anchor="middle" fill="#761d17" font-size="19" font-weight="bold" font-family="serif">Ý NGHĨA GIA PHẢ</text>
+  </g>
+
+  <g transform="translate(800 955) scale(1.15)">
+    <ellipse cy="76" rx="76" ry="10" fill="#6f461b" opacity=".24"/>
+    <use href="#censer"/>
+  </g>
+  <g fill="none" stroke="#b9812d" stroke-width="3" opacity=".76">
+    <path d="M615 944c40-25 78-25 116 0m254 0c-40-25-78-25-116 0"/>
+    <path d="M626 961c29-15 55-15 83 0m265 0c-29-15-55-15-83 0"/>
+  </g>
+
+  <g fill="#a42219" opacity=".9">
+    <circle cx="53" cy="53" r="8"/><circle cx="1547" cy="53" r="8"/>
+    <circle cx="53" cy="1047" r="8"/><circle cx="1547" cy="1047" r="8"/>
+  </g>
+</svg>
