@@ -4738,32 +4738,19 @@ function buildFamilyPrintHtml(members) {
         const count = members.filter(member => (parseInt(member.generation) || 1) === generation).length;
         return `<div class="generation-label" style="top:${topPadding + (generation - 1) * generationGap + nodeHeight / 2}px;">Đời ${generation}<span>${count} người</span></div>`;
     }).join('');
-    const posterArtUrl = new URL('images/family-poster-ornament.svg', window.location.href).href;
-
-    return `
-        <div class="family-poster" style="height:${chartHeight + 340}px;">
-            <img class="poster-art" src="${posterArtUrl}" alt="" aria-hidden="true">
-            <div class="poster-header">
-                <div class="title-wrap">
-                    <div class="title-main">GIA PHẢ HỌ LÊ</div>
-                    <div class="title-sub">TỔ TIÊN - DÒNG TỘC - CON CHÁU</div>
-                </div>
+    return {
+        chartWidth,
+        chartHeight,
+        chartMarkup: `
+            <div class="family-chart" data-family-chart>
+                <svg class="family-connections" width="${chartWidth}" height="${chartHeight}" viewBox="0 0 ${chartWidth} ${chartHeight}" aria-hidden="true">
+                    ${paths.join('')}
+                </svg>
+                ${generationLabels}
+                ${boxes}
             </div>
-            <div class="chart-viewport">
-                <div class="family-chart" style="width:${chartWidth}px; height:${chartHeight}px;">
-                    <svg class="family-connections" width="${chartWidth}" height="${chartHeight}" viewBox="0 0 ${chartWidth} ${chartHeight}" aria-hidden="true">
-                        ${paths.join('')}
-                    </svg>
-                    ${generationLabels}
-                    ${boxes}
-                </div>
-            </div>
-            <div class="poster-footer">
-                <section><strong>GHI CHÚ GIA PHẢ</strong><br>Thông tin được sưu tầm và biên soạn từ các nguồn tin cậy của dòng tộc.<br>Các đời được sắp xếp theo thứ tự từ trên xuống dưới.</section>
-                <section><strong>Ý NGHĨA GIA PHẢ</strong><br>Gia phả kết nối các thế hệ, ghi nhớ tổ tiên, gìn giữ cội nguồn và vun đắp tình thân trong dòng tộc.</section>
-            </div>
-        </div>
-    `;
+        `
+    };
 }
 
 function openFamilyPrintModal() {
@@ -4910,7 +4897,49 @@ function printFamilyPosterFromModal() {
         return;
     }
 
-    const posterHtml = buildFamilyPrintHtml(data);
+    const { chartMarkup, chartWidth, chartHeight } = buildFamilyPrintHtml(data);
+    const tileWidth = 1480;
+    const tileHeight = 840;
+    const horizontalPages = Math.ceil(chartWidth / tileWidth);
+    const verticalPages = Math.ceil(chartHeight / tileHeight);
+    const totalPages = horizontalPages * verticalPages;
+    let pageNumber = 0;
+    const pages = [];
+
+    for (let row = 0; row < verticalPages; row++) {
+        for (let column = 0; column < horizontalPages; column++) {
+            pageNumber++;
+            const offsetX = column * tileWidth;
+            const offsetY = row * tileHeight;
+            const pageChart = chartMarkup.replace(
+                'class="family-chart" data-family-chart',
+                `class="family-chart" style="width:${chartWidth}px; height:${chartHeight}px; left:${-offsetX}px; top:${-offsetY}px;"`
+            );
+
+            pages.push(`
+                <section class="print-sheet">
+                    <header class="sheet-header">
+                        <div class="title-plaque">
+                            <h1>GIA PHẢ HỌ LÊ CÔNG</h1>
+                            <p>TÔN TỔ • TRỌNG TÔNG • UỐNG NƯỚC NHỚ NGUỒN</p>
+                        </div>
+                        <div class="sheet-index">Trang ${pageNumber}/${totalPages}</div>
+                    </header>
+                    <div class="chart-window">
+                        ${pageChart}
+                    </div>
+                    <footer class="sheet-footer">
+                        <span><i class="legend-male"></i> Nam</span>
+                        <span><i class="legend-female"></i> Nữ</span>
+                        <span><i class="legend-spouse"></i> Vợ chồng</span>
+                        <span><i class="legend-parent"></i> Cha mẹ - con</span>
+                        <span class="sheet-range">Phần ${row + 1}/${verticalPages} • Cột ${column + 1}/${horizontalPages}</span>
+                    </footer>
+                </section>
+            `);
+        }
+    }
+
     const html = `
       <!DOCTYPE html>
       <html>
@@ -4919,33 +4948,48 @@ function printFamilyPosterFromModal() {
         <title>In mẫu gia phả</title>
         <style>
           @page { size: A3 landscape; margin: 0; }
+          * { box-sizing: border-box; }
           html, body { margin: 0; padding: 0; background: #fff; }
-          body { font-family: 'Georgia', serif; color: #3b2f2a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .family-poster {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 20px 28px 20px;
-            position: relative;
-            overflow: hidden;
+          body { font-family: Georgia, 'Times New Roman', serif; color: #442b1b; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .print-sheet {
+            position: relative; width: 420mm; height: 297mm; overflow: hidden;
+            padding: 10mm 12mm 9mm;
+            background:
+              radial-gradient(ellipse at 50% 0%, rgba(181, 133, 47, .12), transparent 58%),
+              linear-gradient(180deg, #fff8e5 0%, #f8eccb 100%);
+            border: 4mm double #8c1714;
+            page-break-after: always; break-after: page;
           }
-          .poster-art { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
-          .poster-header {
-            display: flex; align-items: center; justify-content: center; gap: 20px;
-            position: relative; z-index: 1;
-            height: 140px; margin-bottom: 8px;
+          .print-sheet:before {
+            content: ''; position: absolute; inset: 4mm; border: .6mm solid #bd913a; pointer-events: none;
           }
-          .title-wrap {
-            width: min(600px, 60%); padding: 8px 20px; text-align: center;
+          .print-sheet:after {
+            content: ''; position: absolute; inset: 6mm;
+            background:
+              linear-gradient(90deg, #b8862f 0 1mm, transparent 1mm 3mm, #8c1714 3mm 4mm, transparent 4mm) top left / 12mm 1mm repeat-x,
+              linear-gradient(90deg, #b8862f 0 1mm, transparent 1mm 3mm, #8c1714 3mm 4mm, transparent 4mm) bottom left / 12mm 1mm repeat-x;
+            pointer-events: none;
           }
-          .title-main {
-            font-size: 34px; letter-spacing: 2px; font-weight: 700; color: #ffe69a; text-transform: uppercase;
-            text-shadow: 1px 2px 2px #51100d;
+          .sheet-header {
+            height: 27mm; position: relative; z-index: 1; display: flex;
+            align-items: center; justify-content: center; border-bottom: .5mm solid #b98d3d;
           }
-          .title-sub {
-            font-size: 12px; letter-spacing: 1.2px; color: #ffe9a8; font-weight: 700; margin-top: 6px;
+          .title-plaque {
+            min-width: 120mm; padding: 3mm 16mm; text-align: center; color: #f9e6a5;
+            background: linear-gradient(180deg, #9f1018, #69000d);
+            border: 1.2mm double #d4ad5b; outline: .5mm solid #7b1115; outline-offset: 1mm;
           }
-          .chart-viewport { position: relative; z-index: 1; overflow: auto; padding-bottom: 12px; }
-          .family-chart { position: relative; margin: 0 auto; }
+          .title-plaque h1 { margin: 0; font-size: 19pt; letter-spacing: 2px; }
+          .title-plaque p { margin: 1.5mm 0 0; font-size: 8pt; letter-spacing: 1px; }
+          .sheet-index { position: absolute; right: 2mm; bottom: 3mm; font-size: 9pt; color: #77391d; font-style: italic; }
+          .chart-window {
+            position: relative; height: 226mm; margin: 2mm 0;
+            overflow: hidden; border: .4mm solid rgba(139, 98, 36, .45);
+            background:
+              radial-gradient(ellipse at 50% 0%, rgba(185, 141, 61, .1), transparent 70%),
+              repeating-linear-gradient(135deg, rgba(139, 98, 36, .025) 0 1px, transparent 1px 9px);
+          }
+          .family-chart { position: absolute; margin: 0; }
           .family-connections { position: absolute; inset: 0; overflow: visible; pointer-events: none; z-index: 0; }
           .family-connections path { fill: none; stroke: #583b25; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
           .family-connections .spouse-connection { stroke: #a31515; stroke-width: 3; }
@@ -4956,13 +5000,6 @@ function printFamilyPosterFromModal() {
             border-radius: 8px; padding: 7px 4px; box-sizing: border-box;
           }
           .generation-label span { display: block; font-size: 10px; font-weight: 400; margin-top: 2px; }
-          .poster-footer {
-            position: absolute; z-index: 1; left: 15%; right: 15%; bottom: 3%;
-            display: flex; justify-content: space-between; gap: 18%;
-            color: #58281b; font-size: 10px; line-height: 1.45;
-          }
-          .poster-footer section { width: 41%; }
-          .poster-footer strong { color: #761d17; font-size: 12px; }
           .member-box {
             position: absolute; z-index: 1; width: 142px; height: 68px; box-sizing: border-box;
             border: 2px solid #8b2d2d; border-radius: 8px;
@@ -4975,15 +5012,21 @@ function printFamilyPosterFromModal() {
           .box-header { font-size: 12px; font-weight: 700; word-break: break-word; }
           .box-sub { font-size: 10px; opacity: 0.9; margin-top: 2px; }
           .box-meta { font-size: 9px; opacity: 0.85; margin-top: 2px; }
-          @media print {
-            html, body { background: #fff; }
-            .family-poster { width: 100%; break-inside: avoid; }
-            .chart-viewport { overflow: visible; }
+          .sheet-footer {
+            position: relative; z-index:1; height:12mm; display:flex; align-items:center;
+            justify-content:center; gap:8mm; border-top:.4mm solid #b98d3d; font-size:8pt;
           }
+          .sheet-footer span { white-space:nowrap; }
+          .sheet-footer i { display:inline-block; width:4mm; height:2mm; margin-right:1mm; vertical-align:middle; }
+          .legend-male { background:#1d4ed8; } .legend-female { background:#be123c; }
+          .legend-spouse { height:0 !important; border-top:.7mm solid #a31515; }
+          .legend-parent { height:0 !important; border-top:.5mm solid #583b25; }
+          .sheet-range { color:#7b4a24; font-style:italic; }
+          @media print { .print-sheet:last-child { page-break-after:auto; break-after:auto; } }
         </style>
       </head>
       <body>
-        ${posterHtml}
+        ${pages.join('')}
       </body>
       </html>
     `;
@@ -4991,21 +5034,8 @@ function printFamilyPosterFromModal() {
     printWindow.document.open();
     printWindow.document.write(html);
     printWindow.document.close();
-    const posterArt = printWindow.document.querySelector('.poster-art');
-    const startPrint = () => {
-        printWindow.focus();
-        printWindow.print();
-    };
-    if (posterArt && posterArt.complete && posterArt.naturalWidth > 0) {
-        startPrint();
-    } else if (posterArt) {
-        posterArt.onload = startPrint;
-        posterArt.onerror = () => {
-            alert('Không tải được họa tiết khung in gia phả. Hãy kiểm tra lại tệp family-poster-ornament.svg.');
-        };
-    } else {
-        alert('Không tìm thấy họa tiết nền cho bản in gia phả.');
-    }
+    printWindow.focus();
+    setTimeout(() => printWindow.print(), 300);
 }
 
 // --- BỔ SUNG: Các hàm hỗ trợ tải xuống (bị thiếu gây lỗi ReferenceError) ---
