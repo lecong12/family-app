@@ -3028,8 +3028,16 @@ async function renderBookTab() {
         if (!isMobile) {
             pagesHTML += `
                 <div class="page">
-                    <div class="page-content" style="background-color: #fff8e1; height: 100%; opacity: 0.6; box-shadow: inset -5px 0 20px rgba(0,0,0,0.05);">
-                        <!-- Có thể thêm họa tiết mờ hoặc để trống hoàn toàn -->
+                    <div class="page-content" style="
+                        background-color: #fff8e1;
+                        height: 100%;
+                        opacity: 0.9;
+                        box-shadow: inset -5px 0 20px rgba(0,0,0,0.05);
+                        background-image: linear-gradient(rgba(120, 90, 60, 0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(120, 90, 60, 0.05) 1px, transparent 1px);
+                        background-size: 100% 29px, 100% 100%;
+                        background-position: top left;
+                    ">
+                        <!-- Mặt sau trang giấy: giữ kiểu dòng kẻ giống trang nội dung -->
                     </div>
                 </div>
             `;
