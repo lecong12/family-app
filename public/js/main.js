@@ -2950,7 +2950,7 @@ async function renderBookTab() {
     // Nút in ấn cho Admin
     let adminControls = '';
     if (isAdmin()) {
-        adminControls = `<button class="btn-control" id="btn-book-print" style="width:32px; height:32px; padding:0; min-width:32px; flex:0 0 auto; color: #c0392b;" title="In Sổ (PDF)"><i class="fas fa-print"></i></button>`;
+        adminControls = `<button class="btn-control" id="btn-book-print" style="width:32px; height:32px; padding:0; min-width:32px; flex:0 0 auto; color: #c0392b;" title="In Sổ (PDF)"><i class="fas fa-file-pdf"></i></button>`;
     }
 
     // 3. Tạo khung HTML cho sách
