@@ -4841,8 +4841,8 @@ function renderFamilyPrintTab() {
                 <i class="fas fa-print" style="margin-right:8px;"></i>In gia phả theo mẫu
             </h2>
             <p style="margin:0 0 20px; color:#4b5563; line-height:1.6;">
-                Chọn thành viên theo đời, phái, giới tính và tình trạng; sau đó xem trước và in poster gia phả.
-                Có thể giới hạn dữ liệu theo danh sách thành viên hiện đang hiển thị.
+                Sơ đồ được dựng theo quan hệ thực tế của từng gia đình, không cố định số nhánh hay số đời.
+                Chọn tiêu chí thành viên; bản in tự chia thành nhiều trang A3 để giữ chữ và các mối quan hệ dễ đọc.
             </p>
             <button type="button" id="btn-open-family-print" class="btn-control" style="color:#0f766e;">
                 <i class="fas fa-sliders-h"></i> Chọn tiêu chí và in
