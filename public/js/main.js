@@ -4,6 +4,7 @@ let allMembers = [];
 let currentDisplayedMembers = []; // Biến lưu danh sách đang hiển thị để xuất PDF
 let chartInstances = {};
 let currentGenerationFilter = null;
+let currentBranchFilter = null;
 
 // Biến trạng thái để biết đang Thêm hay Sửa
 let currentEditingId = null;
@@ -535,8 +536,19 @@ function showGenerationMembers(generation) {
 }
 
 // --- HÀM MỚI: Đặt lại toàn bộ tìm kiếm (Cơ bản + Nâng cao + Lọc) ---
+function showBranchMembers(branchName) {
+    currentBranchFilter = String(branchName);
+    const membersTabBtn = document.querySelector('.tab-btn[data-target="#members-tab"]');
+    if (membersTabBtn) {
+        membersTabBtn.click();
+    } else {
+        renderMembersTab();
+    }
+}
+
 function resetAllSearch() {
     currentGenerationFilter = null;
+    currentBranchFilter = null;
 
     // 1. Reset ô tìm kiếm thường
     const searchInput = document.getElementById('member-search-input');
@@ -665,10 +677,13 @@ function renderMembersTab() {
         const query = searchInput ? searchInput.value.toLowerCase() : '';
         const filterType = filterSelect ? filterSelect.value : 'all';
         const generationFilter = currentGenerationFilter;
+        const branchFilter = currentBranchFilter;
 
         const filteredMembers = allMembers.filter(m => {
             const matchesName = m.full_name.toLowerCase().includes(query);
             const matchesGeneration = generationFilter == null || String(m.generation) === String(generationFilter);
+            const memberBranch = (!m.branch || String(m.branch).trim() === '' || String(m.branch).trim() === '0' || String(m.branch).trim() === 'Gốc') ? '0' : String(m.branch).trim();
+            const matchesBranch = branchFilter == null || memberBranch === String(branchFilter);
             
             // --- FIX: Logic Dâu/Rể cho bộ lọc (Loại trừ Đời 1 - Thủy tổ) ---
             const gen = parseInt(m.generation) || 0;
@@ -678,7 +693,7 @@ function renderMembersTab() {
             if (filterType === 'bloodline') matchesType = !isInLaw;
             else if (filterType === 'inlaw') matchesType = isInLaw;
             
-            return matchesName && matchesType && matchesGeneration;
+            return matchesName && matchesType && matchesGeneration && matchesBranch;
         });
         renderMemberList(filteredMembers);
     };
@@ -3862,7 +3877,7 @@ function renderDashboardTab() {
                 // Lấy tên hiển thị, nếu không nằm trong 1-4 thì hiển thị nguyên gốc
                 const displayName = branchMap[label] || (label === 'Gốc' ? 'Gốc' : `Phái ${label}`);
                 
-                html += `<div style="background: #e0f2fe; border: 1px solid #bae6fd; padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; flex: 1 0 auto; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                html += `<div onclick="showBranchMembers('${label}')" style="background: #e0f2fe; border: 1px solid #bae6fd; padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; flex: 1 0 auto; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05); cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease;" onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 10px rgba(2,132,199,0.12)';" onmouseout="this.style.transform=''; this.style.boxShadow='0 1px 2px rgba(0,0,0,0.05)';">
                             <span style="color: #0369a1; font-weight: 600; white-space: nowrap;">${displayName}</span>
                             <span style="background: #0284c7; color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold;">${count}</span>
                          </div>`;
