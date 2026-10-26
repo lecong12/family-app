@@ -4482,6 +4482,9 @@ function buildFamilyPrintHtml(members) {
     const memberById = new Map(members.map(member => [String(member.id), member]));
     const childrenByParent = new Map();
     const parentByChild = new Map();
+    const spouseLinks = [];
+    const spousesByOwner = new Map();
+    const spouseOwnerById = new Map();
 
     const compareMembers = (a, b) => {
         const orderA = parseInt(a.order) || 999;
@@ -4503,12 +4506,71 @@ function buildFamilyPrintHtml(members) {
             if (!childrenByParent.has(String(parent.id))) childrenByParent.set(String(parent.id), []);
             childrenByParent.get(String(parent.id)).push(member);
         }
+
+        const spouse = member.pid ? memberById.get(String(member.pid)) : null;
+        if (spouse && String(spouse.id) !== String(member.id)) {
+            const firstId = String(member.id);
+            const secondId = String(spouse.id);
+            const key = [firstId, secondId].sort().join(':');
+            if (!spouseLinks.some(link => link.key === key)) {
+                spouseLinks.push({ key, first: member, second: spouse });
+            }
+        }
     });
 
     childrenByParent.forEach(children => children.sort(compareMembers));
 
+    spouseLinks.forEach(link => {
+        const firstId = String(link.first.id);
+        const secondId = String(link.second.id);
+        if (spouseOwnerById.has(firstId) || spouseOwnerById.has(secondId)) return;
+
+        const firstHasChildren = (childrenByParent.get(firstId) || []).length > 0;
+        const secondHasChildren = (childrenByParent.get(secondId) || []).length > 0;
+        let owner = link.first;
+        let spouse = link.second;
+
+        if (secondHasChildren && !firstHasChildren) {
+            owner = link.second;
+            spouse = link.first;
+        } else if (firstHasChildren === secondHasChildren) {
+            const firstIsMale = link.first.gender === 'Nam';
+            const secondIsMale = link.second.gender === 'Nam';
+            if ((!firstIsMale && secondIsMale) ||
+                (firstIsMale === secondIsMale && compareMembers(link.second, link.first) < 0)) {
+                owner = link.second;
+                spouse = link.first;
+            }
+        }
+
+        const ownerId = String(owner.id);
+        const spouseId = String(spouse.id);
+        if (!spousesByOwner.has(ownerId)) spousesByOwner.set(ownerId, []);
+        spousesByOwner.get(ownerId).push(spouse);
+        spouseOwnerById.set(spouseId, ownerId);
+    });
+
+    spousesByOwner.forEach(spouses => spouses.sort((a, b) => {
+        if (a.gender !== b.gender) return a.gender === 'Nữ' ? 1 : -1;
+        return compareMembers(a, b);
+    }));
+
+    const familyMembers = member => [
+        member,
+        ...(spousesByOwner.get(String(member.id)) || [])
+    ];
+    const familyChildren = member => {
+        const uniqueChildren = new Map();
+        familyMembers(member).forEach(familyMember => {
+            (childrenByParent.get(String(familyMember.id)) || []).forEach(child => {
+                uniqueChildren.set(String(child.id), child);
+            });
+        });
+        return [...uniqueChildren.values()].sort(compareMembers);
+    };
+
     const roots = members
-        .filter(member => !parentByChild.has(String(member.id)))
+        .filter(member => !parentByChild.has(String(member.id)) && !spouseOwnerById.has(String(member.id)))
         .sort((a, b) => (parseInt(a.generation) || 1) - (parseInt(b.generation) || 1) || compareMembers(a, b));
     const positions = new Map();
     const measuring = new Set();
@@ -4520,10 +4582,12 @@ function buildFamilyPrintHtml(members) {
         if (measuring.has(id)) return nodeWidth;
 
         measuring.add(id);
-        const children = childrenByParent.get(id) || [];
+        const children = familyChildren(member);
         const childrenWidth = children.reduce((total, child) => total + getSubtreeWidth(child), 0)
             + Math.max(0, children.length - 1) * nodeGap;
-        const width = Math.max(nodeWidth, childrenWidth);
+        const familyWidth = familyMembers(member).length * nodeWidth
+            + Math.max(0, familyMembers(member).length - 1) * nodeGap;
+        const width = Math.max(familyWidth, childrenWidth);
         measuring.delete(id);
         measuredWidths.set(id, width);
         return width;
@@ -4532,7 +4596,8 @@ function buildFamilyPrintHtml(members) {
     let cursorX = leftPadding;
     const placeSubtree = (member, left) => {
         const subtreeWidth = getSubtreeWidth(member);
-        const childList = childrenByParent.get(String(member.id)) || [];
+        const family = familyMembers(member);
+        const childList = familyChildren(member);
         const childrenWidth = childList.reduce((total, child) => total + getSubtreeWidth(child), 0)
             + Math.max(0, childList.length - 1) * nodeGap;
         let childX = left + (subtreeWidth - childrenWidth) / 2;
@@ -4542,15 +4607,21 @@ function buildFamilyPrintHtml(members) {
             childX += getSubtreeWidth(child) + nodeGap;
         });
 
-        const centerX = childList.length
+        const familyCenterX = childList.length
             ? (positions.get(String(childList[0].id)).centerX + positions.get(String(childList[childList.length - 1].id)).centerX) / 2
             : left + subtreeWidth / 2;
-        const generation = parseInt(member.generation) || 1;
-        positions.set(String(member.id), {
-            left: centerX - nodeWidth / 2,
-            centerX,
-            top: topPadding + (generation - 1) * generationGap,
-            generation
+        const familyWidth = family.length * nodeWidth + Math.max(0, family.length - 1) * nodeGap;
+        let familyLeft = familyCenterX - familyWidth / 2;
+        family.forEach(familyMember => {
+            const generation = parseInt(familyMember.generation) || parseInt(member.generation) || 1;
+            const centerX = familyLeft + nodeWidth / 2;
+            positions.set(String(familyMember.id), {
+                left: familyLeft,
+                centerX,
+                top: topPadding + (generation - 1) * generationGap,
+                generation
+            });
+            familyLeft += nodeWidth + nodeGap;
         });
     };
 
@@ -4563,6 +4634,8 @@ function buildFamilyPrintHtml(members) {
     // Include isolated/cyclic records defensively so every selected member remains visible.
     members.forEach(member => {
         if (!positions.has(String(member.id))) {
+            const ownerId = spouseOwnerById.get(String(member.id));
+            if (ownerId && positions.has(ownerId)) return;
             const width = getSubtreeWidth(member);
             placeSubtree(member, cursorX);
             cursorX += width + nodeGap * 2;
@@ -4580,21 +4653,67 @@ function buildFamilyPrintHtml(members) {
         .replace(/'/g, '&#39;');
     const branchNames = { '1': 'Nhất', '2': 'Nhì', '3': 'Ba', '4': 'Bốn' };
     const paths = [];
+    const spouseConnectionKeys = new Set();
+
+    spouseLinks.forEach(link => {
+        const firstPosition = positions.get(String(link.first.id));
+        const secondPosition = positions.get(String(link.second.id));
+        if (!firstPosition || !secondPosition) return;
+        if (firstPosition.generation !== secondPosition.generation) return;
+
+        const leftPosition = firstPosition.centerX < secondPosition.centerX ? firstPosition : secondPosition;
+        const rightPosition = leftPosition === firstPosition ? secondPosition : firstPosition;
+        const y = leftPosition.top + nodeHeight / 2;
+        paths.push(`<path class="spouse-connection" d="M ${leftPosition.left + nodeWidth} ${y} H ${rightPosition.left}" />`);
+        spouseConnectionKeys.add(link.key);
+    });
 
     members.forEach(child => {
         const childPosition = positions.get(String(child.id));
         if (!childPosition) return;
 
-        [child.fid, child.mid].filter(Boolean).forEach(parentId => {
-            const parent = memberById.get(String(parentId));
-            const parentPosition = positions.get(String(parentId));
-            if (!parent || !parentPosition || childPosition.generation <= parentPosition.generation) return;
+        const father = child.fid ? memberById.get(String(child.fid)) : null;
+        const mother = child.mid ? memberById.get(String(child.mid)) : null;
+        const relationParents = [father, mother].filter(Boolean);
+        if (relationParents.length === 1) {
+            const knownParentId = String(relationParents[0].id);
+            const linkedSpouses = spouseLinks
+                .filter(link => String(link.first.id) === knownParentId || String(link.second.id) === knownParentId)
+                .map(link => String(link.first.id) === knownParentId ? link.second : link.first);
+            if (linkedSpouses.length === 1) relationParents.push(linkedSpouses[0]);
+        }
+        const parentPositions = relationParents
+            .map(parent => positions.get(String(parent.id)))
+            .filter(Boolean);
+        const fatherPosition = father ? positions.get(String(father.id)) : null;
+        const motherPosition = mother ? positions.get(String(mother.id)) : null;
+        if (father && mother && fatherPosition && motherPosition &&
+            fatherPosition.generation === motherPosition.generation) {
+            const coupleKey = [String(father.id), String(mother.id)].sort().join(':');
+            if (!spouseConnectionKeys.has(coupleKey)) {
+                const leftPosition = fatherPosition.centerX < motherPosition.centerX ? fatherPosition : motherPosition;
+                const rightPosition = leftPosition === fatherPosition ? motherPosition : fatherPosition;
+                const y = leftPosition.top + nodeHeight / 2;
+                paths.push(`<path class="spouse-connection" d="M ${leftPosition.left + nodeWidth} ${y} H ${rightPosition.left}" />`);
+                spouseConnectionKeys.add(coupleKey);
+            }
+        }
 
-            const startY = parentPosition.top + nodeHeight;
-            const endY = childPosition.top;
-            const middleY = startY + (endY - startY) / 2;
-            paths.push(`<path d="M ${parentPosition.centerX} ${startY} V ${middleY} H ${childPosition.centerX} V ${endY}" />`);
-        });
+        const availableParents = parentPositions
+            .filter(position => position && childPosition.generation > position.generation);
+        if (availableParents.length === 0) return;
+
+        const parentCenterX = availableParents.length === 2
+            ? (availableParents[0].centerX + availableParents[1].centerX) / 2
+            : availableParents[0].centerX;
+        const parentBottom = Math.max(...availableParents.map(position => position.top + nodeHeight));
+        const parentsShareGeneration = availableParents.every(position => position.generation === availableParents[0].generation);
+        const unionY = availableParents.length === 2 && parentsShareGeneration
+            ? availableParents[0].top + nodeHeight / 2
+            : parentBottom;
+        const childTop = childPosition.top;
+        const middleY = parentBottom + (childTop - parentBottom) / 2;
+        paths.push(`<path class="parent-connection" d="M ${parentCenterX} ${unionY} V ${parentBottom} V ${middleY} H ${childPosition.centerX} V ${childTop}" />`);
     });
 
     const boxes = members.map(member => {
@@ -4844,6 +4963,7 @@ function printFamilyPosterFromModal() {
           .family-chart { position: relative; margin: 0 auto; }
           .family-connections { position: absolute; inset: 0; overflow: visible; pointer-events: none; z-index: 0; }
           .family-connections path { fill: none; stroke: #583b25; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+          .family-connections .spouse-connection { stroke: #a31515; stroke-width: 3; }
           .generation-label {
             position: absolute; left: 12px; width: 94px; transform: translateY(-50%);
             color: #7a1f1f; text-align: center; font-size: 13px; font-weight: 700;
