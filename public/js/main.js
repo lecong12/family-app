@@ -670,7 +670,16 @@ function renderMembersTab() {
         pdfBtn.style.color = '#ef4444';
         pdfBtn.onclick = downloadMemberPDF;
 
-        // 3. Nút Đặt lại (Mới) - Áp dụng chung cho mọi tìm kiếm
+        // 3. Nút in mẫu gia phả (mẫu đại gia đình theo ảnh tham chiếu)
+        const printTemplateBtn = document.createElement('button');
+        printTemplateBtn.id = 'btn-print-template';
+        printTemplateBtn.innerHTML = '<i class="fas fa-print"></i><span class="btn-text"> In mẫu</span>';
+        printTemplateBtn.title = 'In gia phả theo mẫu chuẩn';
+        printTemplateBtn.className = 'btn-control';
+        printTemplateBtn.style.color = '#0f766e';
+        printTemplateBtn.onclick = openFamilyPrintModal;
+
+        // 4. Nút Đặt lại (Mới) - Áp dụng chung cho mọi tìm kiếm
         const resetBtn = document.createElement('button');
         resetBtn.id = 'btn-reset-all';
         resetBtn.innerHTML = '<i class="fas fa-undo"></i><span class="btn-text"> Đặt lại</span>';
@@ -682,6 +691,7 @@ function renderMembersTab() {
         // Chèn vào trước nút Thêm thành viên
         header.insertBefore(advBtn, addBtn);
         header.insertBefore(resetBtn, addBtn);
+        header.insertBefore(printTemplateBtn, addBtn);
         header.insertBefore(pdfBtn, addBtn);
     }
 
@@ -4398,6 +4408,333 @@ async function openViewPostModal(postId) {
         console.error(err);
         alert('Lỗi tải bài viết');
     }
+}
+
+// --- BỔ SUNG: MODUL IN MẪU GIA PHẢ THEO TIÊU CHÍ ---
+function getPrintableFamilyMembers(options = {}) {
+    const {
+        generation = '',
+        branch = '',
+        gender = '',
+        status = '',
+        onlySelected = false,
+        type = 'all'
+    } = options;
+
+    let source = onlySelected && currentDisplayedMembers && currentDisplayedMembers.length ? currentDisplayedMembers : allMembers;
+    const filtered = source.filter(member => {
+        const name = (member.full_name || '').trim();
+        const memberGen = String(member.generation || '').trim();
+        const memberBranch = String(member.branch || '').trim();
+        const memberGender = String(member.gender || '').trim();
+        const memberStatus = (() => {
+            const hasDeathDate = !!(member.death_date && String(member.death_date).trim() !== '' && String(member.death_date).trim() !== '0');
+            const isDeadByFlag = member.is_live === 0 || member.is_live === '0' || member.is_live === false || member.is_alive === 0 || member.is_alive === '0' || member.is_alive === false;
+            return hasDeathDate || isDeadByFlag ? 'deceased' : 'alive';
+        })();
+
+        if (generation && String(memberGen) !== String(generation)) return false;
+        if (branch && String(memberBranch) !== String(branch)) return false;
+        if (gender && memberGender !== gender) return false;
+        if (status && memberStatus !== status) return false;
+
+        if (type === 'bloodline') {
+            const isInLaw = !!member.pid && !member.fid && !member.mid && (parseInt(member.generation) || 0) > 1;
+            if (isInLaw) return false;
+        }
+        if (type === 'inlaw') {
+            const isInLaw = !!member.pid && !member.fid && !member.mid && (parseInt(member.generation) || 0) > 1;
+            if (!isInLaw) return false;
+        }
+
+        return name !== '';
+    });
+
+    return filtered.sort((a, b) => {
+        const ga = parseInt(a.generation) || 0;
+        const gb = parseInt(b.generation) || 0;
+        if (ga !== gb) return ga - gb;
+
+        const branchOrder = { '0': 0, 'Gốc': 0, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9 };
+        const ba = branchOrder[String(a.branch || '0')] ?? 99;
+        const bb = branchOrder[String(b.branch || '0')] ?? 99;
+        if (ba !== bb) return ba - bb;
+
+        const oa = parseInt(a.order) || 999;
+        const ob = parseInt(b.order) || 999;
+        if (oa !== ob) return oa - ob;
+
+        return (a.full_name || '').localeCompare(b.full_name || '', 'vi');
+    });
+}
+
+function buildFamilyPrintHtml(members) {
+    const generationMap = {};
+    members.forEach(member => {
+        const gen = parseInt(member.generation) || 1;
+        if (!generationMap[gen]) generationMap[gen] = [];
+        generationMap[gen].push(member);
+    });
+
+    const maxGeneration = Object.keys(generationMap).length ? Math.max(...Object.keys(generationMap).map(Number)) : 1;
+    const familyTitle = 'GIA PHẢ HỌ LÊ';
+
+    const rows = [];
+    for (let gen = 1; gen <= maxGeneration; gen++) {
+        const list = generationMap[gen] || [];
+        const items = list.map(member => {
+            const genderClass = member.gender === 'Nam' ? 'male-box' : 'female-box';
+            const branchText = member.branch && String(member.branch).trim() !== '' && String(member.branch).trim() !== '0' ? `Phái ${member.branch}` : 'Tổ khảo';
+            return `
+                <div class="member-box ${genderClass}">
+                    <div class="box-header">${member.full_name || 'Chưa cập nhật'}</div>
+                    <div class="box-sub">${branchText}</div>
+                    <div class="box-meta">Đời ${member.generation || gen}</div>
+                </div>
+            `;
+        }).join('');
+
+        rows.push(`
+            <div class="gen-row">
+                <div class="gen-label">Đời ${gen}</div>
+                <div class="gen-boxes">${items || '<div class="empty-box">Không có</div>'}</div>
+            </div>
+        `);
+    }
+
+    return `
+        <div class="family-poster">
+            <div class="poster-header">
+                <div class="dragon dragon-left"> </div>
+                <div class="title-wrap">
+                    <div class="title-main">${familyTitle}</div>
+                    <div class="title-sub">TỔ TÍCH - ĐÔNG TỘC - MÔN BỐI THỊNH VƯỢNG</div>
+                </div>
+                <div class="dragon dragon-right"> </div>
+            </div>
+            <div class="family-body">
+                ${rows.join('')}
+            </div>
+        </div>
+    `;
+}
+
+function openFamilyPrintModal() {
+    if (!document.getElementById('family-print-modal')) {
+        const modalHtml = `
+            <div id="family-print-modal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:1000; align-items:center; justify-content:center; padding:20px;">
+                <div class="modal-content" style="background:#fff; width:min(900px, 92vw); border-radius:16px; overflow:hidden; box-shadow:0 16px 35px rgba(0,0,0,0.25);">
+                    <div class="modal-header" style="padding:18px 24px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; background:linear-gradient(135deg,#fff7ed,#ffedd5);">
+                        <h2 style="margin:0; color:#7c2d12; font-size:22px;">In mẫu gia phả</h2>
+                        <button type="button" onclick="document.getElementById('family-print-modal').style.display='none'" style="background:none; border:none; font-size:28px; cursor:pointer; color:#555;">&times;</button>
+                    </div>
+                    <div class="modal-body" style="padding:22px 24px 10px;">
+                        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:14px; margin-bottom:14px;">
+                            <div>
+                                <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Đời</label>
+                                <input id="family-print-generation" type="number" min="1" placeholder="Tất cả" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;">
+                            </div>
+                            <div>
+                                <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Phái</label>
+                                <select id="family-print-branch" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;">
+                                    <option value="">Tất cả</option>
+                                    <option value="0">Tổ khảo</option>
+                                    <option value="1">Phái 1</option>
+                                    <option value="2">Phái 2</option>
+                                    <option value="3">Phái 3</option>
+                                    <option value="4">Phái 4</option>
+                                    <option value="Gốc">Gốc</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Giới tính</label>
+                                <select id="family-print-gender" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;">
+                                    <option value="">Tất cả</option>
+                                    <option value="Nam">Nam</option>
+                                    <option value="Nữ">Nữ</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Tình trạng</label>
+                                <select id="family-print-status" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;">
+                                    <option value="">Tất cả</option>
+                                    <option value="alive">Còn sống</option>
+                                    <option value="deceased">Đã mất</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
+                            <label style="display:flex; align-items:center; gap:8px; font-weight:600; color:#374151;">
+                                <input id="family-print-only-selected" type="checkbox">
+                                Chỉ dữ liệu đang hiển thị trong danh sách thành viên
+                            </label>
+                            <div style="font-size:13px; color:#6b7280;">Số lượng: <strong id="family-print-count">0</strong> thành viên</div>
+                        </div>
+                        <div id="family-print-preview" style="max-height:300px; overflow:auto; border:1px solid #e5e7eb; border-radius:10px; background:#f9fafb; padding:12px;"></div>
+                    </div>
+                    <div class="modal-footer" style="padding:16px 24px 22px; display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #eee; background:#fff;">
+                        <button type="button" class="btn-cancel" onclick="document.getElementById('family-print-modal').style.display='none'">Đóng</button>
+                        <button type="button" class="btn-save" onclick="applyFamilyPrintPreview()">Xem trước</button>
+                        <button type="button" class="btn-save" onclick="printFamilyPosterFromModal()" style="background:#dc2626;">In mẫu</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+    }
+
+    const modal = document.getElementById('family-print-modal');
+    if (modal) {
+        const currentGenValue = currentGenerationFilter && String(currentGenerationFilter).trim() !== '' ? currentGenerationFilter : '';
+        const currentBranchValue = currentBranchFilter && String(currentBranchFilter).trim() !== '' ? currentBranchFilter : '';
+        document.getElementById('family-print-generation').value = currentGenValue;
+        document.getElementById('family-print-branch').value = currentBranchValue;
+        document.getElementById('family-print-gender').value = '';
+        document.getElementById('family-print-status').value = '';
+        document.getElementById('family-print-only-selected').checked = true;
+        applyFamilyPrintPreview();
+        modal.style.display = 'flex';
+    }
+}
+
+function applyFamilyPrintPreview() {
+    const generation = document.getElementById('family-print-generation')?.value || '';
+    const branch = document.getElementById('family-print-branch')?.value || '';
+    const gender = document.getElementById('family-print-gender')?.value || '';
+    const status = document.getElementById('family-print-status')?.value || '';
+    const onlySelected = document.getElementById('family-print-only-selected')?.checked || false;
+
+    const data = getPrintableFamilyMembers({
+        generation,
+        branch,
+        gender,
+        status,
+        onlySelected,
+        type: 'all'
+    });
+
+    const preview = document.getElementById('family-print-preview');
+    if (preview) {
+        document.getElementById('family-print-count').textContent = data.length;
+        const snippet = data.slice(0, 12).map(member => `${member.full_name || 'Chưa có tên'} • Đời ${member.generation || ''} • ${member.branch || 'Tổ khảo'}`).join('<br>');
+        preview.innerHTML = data.length > 0 ? snippet : '<div style="color:#6b7280;">Không có dữ liệu phù hợp với tiêu chí.</div>';
+    }
+}
+
+function printFamilyPosterFromModal() {
+    const generation = document.getElementById('family-print-generation')?.value || '';
+    const branch = document.getElementById('family-print-branch')?.value || '';
+    const gender = document.getElementById('family-print-gender')?.value || '';
+    const status = document.getElementById('family-print-status')?.value || '';
+    const onlySelected = document.getElementById('family-print-only-selected')?.checked || false;
+
+    const data = getPrintableFamilyMembers({ generation, branch, gender, status, onlySelected, type: 'all' });
+    if (!data.length) {
+        alert('Không có dữ liệu nào để in theo tiêu chí đã chọn.');
+        return;
+    }
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+        alert('Trình duyệt đã chặn cửa sổ in. Vui lòng cho phép mở cửa sổ mới.');
+        return;
+    }
+
+    const posterHtml = buildFamilyPrintHtml(data);
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8" />
+        <title>In mẫu gia phả</title>
+        <style>
+          @page { size: A3 landscape; margin: 10mm; }
+          html, body { margin: 0; padding: 0; background: #f3f4f6; }
+          body { font-family: 'Georgia', serif; color: #3b2f2a; }
+          .family-poster {
+            width: 100%;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #f4e5b3, #f1d986 35%, #e8d49f 100%);
+            border: 10px solid #7f1d1d;
+            box-sizing: border-box;
+            padding: 20px 12px 10px;
+            position: relative;
+            overflow: hidden;
+          }
+          .family-poster:before, .family-poster:after {
+            content: '';
+            position: absolute; inset: 0;
+            background-image: radial-gradient(circle at 20% 15%, rgba(144, 92, 30, 0.15) 0 15%, transparent 15.5%),
+                              radial-gradient(circle at 80% 18%, rgba(144, 92, 30, 0.15) 0 15%, transparent 15.5%);
+            pointer-events: none;
+          }
+          .poster-header {
+            display: flex; align-items: center; justify-content: center; gap: 20px;
+            position: relative; z-index: 1;
+            margin-bottom: 10px;
+          }
+          .dragon {
+            width: 120px; height: 70px; border-radius: 50% 50% 40% 40%;
+            border: 6px solid #8b4513; background: linear-gradient(180deg, #f0d697, #d9a14f, #aa5b11);
+            position: relative; opacity: 0.8;
+          }
+          .dragon:before, .dragon:after {
+            content: ''; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #8b4513;
+            top: 18px; box-shadow: 24px 0 0 #8b4513, 12px 18px 0 4px rgba(0,0,0,0.2);
+          }
+          .dragon-left { transform: scaleX(-1); }
+          .title-wrap {
+            background: linear-gradient(180deg, #f7e4a4, #d6a45a);
+            border: 6px solid #7a2d1d; border-radius: 40px 40px 24px 24px;
+            padding: 12px 32px 10px; text-align: center; box-shadow: inset 0 0 16px rgba(0,0,0,0.12);
+            min-width: 500px;
+          }
+          .title-main {
+            font-size: 34px; letter-spacing: 2px; font-weight: 700; color: #7a1f1f; text-transform: uppercase;
+          }
+          .title-sub {
+            font-size: 12px; letter-spacing: 1.2px; color: #5a3523; font-weight: 700; margin-top: 6px;
+          }
+          .family-body { position: relative; z-index: 1; padding: 12px 8px 0; }
+          .gen-row {
+            display: flex; align-items: center; margin-bottom: 12px;
+          }
+          .gen-label {
+            width: 90px; min-width: 90px; text-align: center; font-size: 14px; font-weight: 700; color: #7a1f1f;
+            padding: 8px 4px; background: rgba(255,255,255,0.18); border-radius: 8px; border: 1px solid rgba(122,31,31,0.2);
+          }
+          .gen-boxes {
+            flex: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 62px;
+          }
+          .member-box {
+            min-width: 118px; max-width: 150px; min-height: 54px; border: 2px solid #8b2d2d; border-radius: 10px;
+            background: linear-gradient(180deg, #e74949, #a31515);
+            color: #fff; padding: 8px 10px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            display: flex; flex-direction: column; justify-content: center; line-height: 1.2;
+          }
+          .male-box { background: linear-gradient(180deg, #d73f3f, #a50d0d); }
+          .female-box { background: linear-gradient(180deg, #e86d55, #b64634); }
+          .box-header { font-size: 12px; font-weight: 700; word-break: break-word; }
+          .box-sub { font-size: 10px; opacity: 0.9; margin-top: 2px; }
+          .box-meta { font-size: 9px; opacity: 0.85; margin-top: 2px; }
+          .empty-box {
+            min-width: 100px; padding: 8px 10px; text-align: center; color: #6b7280; font-size: 12px; border: 1px dashed rgba(107, 114, 128, 0.6); border-radius: 8px; background: rgba(255,255,255,0.2);
+          }
+        </style>
+      </head>
+      <body>
+        ${posterHtml}
+      </body>
+      </html>
+    `;
+
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    setTimeout(() => {
+        printWindow.focus();
+        printWindow.print();
+    }, 400);
 }
 
 // --- BỔ SUNG: Các hàm hỗ trợ tải xuống (bị thiếu gây lỗi ReferenceError) ---
