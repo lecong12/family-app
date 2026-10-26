@@ -3634,14 +3634,14 @@ function generatePageContent(father) {
     const branchDisplay = branchName ? `<span class="branch-name">Phái ${branchName}</span>` : '';
 
     return `
-        <div class="page-header" style="padding-top: 28px;">
-            <h2 class="generation-title" style="margin-top: 0; margin-bottom: 18px;">Đời thứ <span class="generation-number">${father.generation}</span> ${branchDisplay}</h2>
-            <div class="main-couple" style="margin-top: 6px; margin-bottom: 18px;">
-                <p class="father-name" style="margin-top: 0; margin-bottom: 8px;">${father.full_name} <span style="display:block; margin-top:0;">${getLifeDates(father)}</span></p>
+        <div class="page-header" style="padding-top: 12px;">
+            <h2 class="generation-title" style="margin-top: 0; margin-bottom: 10px;">Đời thứ <span class="generation-number">${father.generation}</span> ${branchDisplay}</h2>
+            <div class="main-couple" style="margin-top: 0; margin-bottom: 12px;">
+                <p class="father-name" style="margin-top: 0; margin-bottom: 6px;">${father.full_name} <span style="display:block; margin-top:0;">${getLifeDates(father)}</span></p>
                 ${mainSpouseHtml}
             </div>
         </div>
-        <div class="page-content-body" style="padding-top: 6px;">
+        <div class="page-content-body" style="padding-top: 0;">
             ${pageContentHtml}
         </div>
     `;
