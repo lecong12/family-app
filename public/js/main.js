@@ -4426,6 +4426,7 @@ function getPrintableFamilyMembers(options = {}) {
     } = options;
 
     let source = onlySelected && currentDisplayedMembers && currentDisplayedMembers.length ? currentDisplayedMembers : allMembers;
+    const branchStartingGeneration = /^\d+$/.test(String(branch)) ? parseInt(branch, 10) : 0;
     const filtered = source.filter(member => {
         const name = (member.full_name || '').trim();
         const memberGen = String(member.generation || '').trim();
@@ -4438,6 +4439,7 @@ function getPrintableFamilyMembers(options = {}) {
         })();
 
         if (generation && String(memberGen) !== String(generation)) return false;
+        if (branchStartingGeneration && (parseInt(memberGen, 10) || 0) < branchStartingGeneration) return false;
         if (branch && String(memberBranch) !== String(branch)) return false;
         if (gender && memberGender !== gender) return false;
         if (status && memberStatus !== status) return false;
@@ -4788,6 +4790,7 @@ function openFamilyPrintModal() {
                                     <option value="4">Phái 4</option>
                                     <option value="Gốc">Gốc</option>
                                 </select>
+                                <small style="display:block; margin-top:5px; color:#6b7280;">Chọn phái số nào sẽ bắt đầu in từ đời đó; các đời trước được ẩn.</small>
                             </div>
                             <div>
                                 <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Giới tính</label>
