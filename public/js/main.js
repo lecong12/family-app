@@ -4000,8 +4000,18 @@ async function loadRecentActivities() {
                 return;
             }
 
-            let html = '<ul style="list-style: none; padding: 0; margin: 0;">';
+            const uniqueLogs = [];
+            const seenAccounts = new Set();
             data.logs.forEach(log => {
+                const accountKey = `${log.actor_name || 'Unknown'}|${log.actor_role || 'viewer'}`;
+                if (!seenAccounts.has(accountKey)) {
+                    seenAccounts.add(accountKey);
+                    uniqueLogs.push(log);
+                }
+            });
+
+            let html = '<ul style="list-style: none; padding: 0; margin: 0;">';
+            uniqueLogs.forEach(log => {
                 const date = new Date(log.created_at).toLocaleString('vi-VN');
                 
                 // Icon tương ứng với hành động
