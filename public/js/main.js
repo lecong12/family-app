@@ -4522,6 +4522,24 @@ function renderLineageSidebar() {
     }
 }
 
+function prioritizeMemberInList(members, memberId) {
+    if (!memberId) return members;
+
+    const normalizedId = String(memberId);
+    const list = [...members];
+
+    list.sort((a, b) => {
+        const aMatch = String(a.id) === normalizedId;
+        const bMatch = String(b.id) === normalizedId;
+        if (aMatch !== bMatch) return aMatch ? -1 : 1;
+
+        if (a.gender !== b.gender) return a.gender === 'Nam' ? -1 : 1;
+        return (parseInt(a.order) || 99) - (parseInt(b.order) || 99);
+    });
+
+    return list;
+}
+
 function renderLineageMembers(generation) {
     document.querySelectorAll('#lineageGenerations .gen-btn').forEach(b => {
         b.classList.toggle('active', parseInt(b.dataset.gen) === generation);
@@ -4534,18 +4552,15 @@ function renderLineageMembers(generation) {
     if (!container) return;
     container.innerHTML = '';
 
-    const members = allMembers.filter(m => parseInt(m.generation) === generation);
+    const members = prioritizeMemberInList(
+        allMembers.filter(m => parseInt(m.generation) === generation),
+        window.currentFocusMemberId
+    );
     
     if (members.length === 0) {
         container.innerHTML = '<div style="text-align:center; color:#666; padding:20px;">Không có thành viên nào.</div>';
         return;
     }
-
-    // Sắp xếp: Nam trước Nữ, sau đó theo Order
-    members.sort((a, b) => {
-        if (a.gender !== b.gender) return a.gender === 'Nam' ? -1 : 1;
-        return (parseInt(a.order) || 99) - (parseInt(b.order) || 99);
-    });
 
     members.forEach(m => {
         // Tìm vợ/chồng
@@ -4717,11 +4732,17 @@ function renderBranchMembers(branchName) {
         return mBranch === branchName;
     });
 
+    members = prioritizeMemberInList(members, window.currentFocusMemberId);
+
     // Sắp xếp: Đời -> Chồng trước, vợ sau -> Order
     members.sort((a, b) => {
         const genA = parseInt(a.generation) || 0;
         const genB = parseInt(b.generation) || 0;
         if (genA !== genB) return genA - genB;
+
+        const aMatch = String(a.id) === String(window.currentFocusMemberId);
+        const bMatch = String(b.id) === String(window.currentFocusMemberId);
+        if (aMatch !== bMatch) return aMatch ? -1 : 1;
 
         const isSpousePair = String(a.id) === String(b.pid) || String(b.id) === String(a.pid);
         if (isSpousePair) {
@@ -4835,6 +4856,8 @@ function scrollToAndHighlight(elementId) {
 window.jumpToLineageMember = function(memberId) {
     const member = allMembers.find(m => String(m.id) === String(memberId));
     if (!member) return;
+
+    window.currentFocusMemberId = memberId;
     
     const gen = parseInt(member.generation) || 1;
     
@@ -4854,6 +4877,8 @@ window.jumpToLineageMember = function(memberId) {
 window.jumpToBranchMember = function(memberId) {
     const member = allMembers.find(m => String(m.id) === String(memberId));
     if (!member) return;
+
+    window.currentFocusMemberId = memberId;
     
     const branchName = member.branch ? member.branch.trim() : "Chưa phân phái";
     
