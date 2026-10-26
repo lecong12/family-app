@@ -4759,7 +4759,7 @@ function openFamilyPrintModal() {
             <div id="family-print-modal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:1000; align-items:center; justify-content:center; padding:20px;">
                 <div class="modal-content" style="background:#fff; width:min(900px, 92vw); border-radius:16px; overflow:hidden; box-shadow:0 16px 35px rgba(0,0,0,0.25);">
                     <div class="modal-header" style="padding:18px 24px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; background:linear-gradient(135deg,#fff7ed,#ffedd5);">
-                        <h2 style="margin:0; color:#7c2d12; font-size:22px;">In mẫu gia phả</h2>
+                        <h2 style="margin:0; color:#7c2d12; font-size:22px;">In sơ đồ gia phả</h2>
                         <button type="button" onclick="document.getElementById('family-print-modal').style.display='none'" style="background:none; border:none; font-size:28px; cursor:pointer; color:#555;">&times;</button>
                     </div>
                     <div class="modal-body" style="padding:22px 24px 10px;">
@@ -4809,7 +4809,7 @@ function openFamilyPrintModal() {
                     <div class="modal-footer" style="padding:16px 24px 22px; display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #eee; background:#fff;">
                         <button type="button" class="btn-cancel" onclick="document.getElementById('family-print-modal').style.display='none'">Đóng</button>
                         <button type="button" class="btn-save" onclick="applyFamilyPrintPreview()">Xem trước</button>
-                        <button type="button" class="btn-save" onclick="printFamilyPosterFromModal()" style="background:#dc2626;">In mẫu</button>
+                        <button type="button" class="btn-save" onclick="printFamilyPosterFromModal()" style="background:#dc2626;">In toàn bộ trên 1 trang A3</button>
                     </div>
                 </div>
             </div>
@@ -4819,13 +4819,11 @@ function openFamilyPrintModal() {
 
     const modal = document.getElementById('family-print-modal');
     if (modal) {
-        const currentGenValue = currentGenerationFilter && String(currentGenerationFilter).trim() !== '' ? currentGenerationFilter : '';
-        const currentBranchValue = currentBranchFilter && String(currentBranchFilter).trim() !== '' ? currentBranchFilter : '';
-        document.getElementById('family-print-generation').value = currentGenValue;
-        document.getElementById('family-print-branch').value = currentBranchValue;
+        document.getElementById('family-print-generation').value = '';
+        document.getElementById('family-print-branch').value = '';
         document.getElementById('family-print-gender').value = '';
         document.getElementById('family-print-status').value = '';
-        document.getElementById('family-print-only-selected').checked = true;
+        document.getElementById('family-print-only-selected').checked = false;
         applyFamilyPrintPreview();
         modal.style.display = 'flex';
     }
@@ -4841,63 +4839,16 @@ function renderFamilyPrintTab() {
                 <i class="fas fa-print" style="margin-right:8px;"></i>In gia phả theo mẫu
             </h2>
             <p style="margin:0 0 20px; color:#4b5563; line-height:1.6;">
-                In mẫu trang trí trống trên một trang A3 ngang, không cần dữ liệu thành viên.
-                Nếu muốn in sơ đồ gia phả, có thể chọn thành viên theo các tiêu chí riêng.
+                Chọn thành viên theo tiêu chí; toàn bộ sơ đồ có dữ liệu sẽ được thu phóng để in trên một trang A3 ngang.
             </p>
-            <button type="button" id="btn-print-family-template" class="btn-control" style="color:#b91c1c;">
-                <i class="fas fa-file-image"></i> In mẫu trống (1 trang A3)
-            </button>
-            <button type="button" id="btn-open-family-print" class="btn-control" style="color:#0f766e; margin-left:8px;">
+            <button type="button" id="btn-open-family-print" class="btn-control" style="color:#0f766e;">
                 <i class="fas fa-sliders-h"></i> Chọn tiêu chí và in
             </button>
         </section>
     `;
 
-    const templateButton = document.getElementById('btn-print-family-template');
-    if (templateButton) templateButton.addEventListener('click', printFamilyTemplate);
-
     const openButton = document.getElementById('btn-open-family-print');
     if (openButton) openButton.addEventListener('click', openFamilyPrintModal);
-}
-
-function printFamilyTemplate() {
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-        alert('Trình duyệt đã chặn cửa sổ in. Vui lòng cho phép mở cửa sổ mới.');
-        return;
-    }
-
-    const imageUrl = new URL('images/family-poster-ornament.svg', window.location.href).href;
-    printWindow.document.open();
-    printWindow.document.write(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <meta charset="UTF-8">
-            <title>Mẫu trang trí gia phả</title>
-            <style>
-                @page { size: A3 landscape; margin: 0; }
-                * { box-sizing: border-box; }
-                html, body { width: 420mm; height: 297mm; margin: 0; padding: 0; overflow: hidden; }
-                body { display: flex; align-items: center; justify-content: center; background: #fff; }
-                img { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            </style>
-        </head>
-        <body>
-            <img id="family-template" alt="Mẫu trang trí gia phả">
-            <script>
-                const image = document.getElementById('family-template');
-                const startPrint = () => setTimeout(() => window.print(), 250);
-                image.addEventListener('load', startPrint, { once: true });
-                image.addEventListener('error', () => alert('Không tải được mẫu trang trí gia phả.'), { once: true });
-                image.src = ${JSON.stringify(imageUrl)};
-                if (image.complete && image.naturalWidth > 0) startPrint();
-            </script>
-        </body>
-        </html>
-    `);
-    printWindow.document.close();
-    printWindow.focus();
 }
 
 function applyFamilyPrintPreview() {
@@ -4944,54 +4895,37 @@ function printFamilyPosterFromModal() {
     }
 
     const { chartMarkup, chartWidth, chartHeight } = buildFamilyPrintHtml(data);
-    const tileWidth = 1480;
-    const tileHeight = 840;
-    const horizontalPages = Math.ceil(chartWidth / tileWidth);
-    const verticalPages = Math.ceil(chartHeight / tileHeight);
-    const totalPages = horizontalPages * verticalPages;
-    let pageNumber = 0;
-    const pages = [];
-
-    for (let row = 0; row < verticalPages; row++) {
-        for (let column = 0; column < horizontalPages; column++) {
-            pageNumber++;
-            const offsetX = column * tileWidth;
-            const offsetY = row * tileHeight;
-            const pageChart = chartMarkup.replace(
-                'class="family-chart" data-family-chart',
-                `class="family-chart" style="width:${chartWidth}px; height:${chartHeight}px; left:${-offsetX}px; top:${-offsetY}px;"`
-            );
-
-            pages.push(`
-                <section class="print-sheet">
-                    <header class="sheet-header">
-                        <div class="title-plaque">
-                            <h1>GIA PHẢ HỌ LÊ CÔNG</h1>
-                            <p>TÔN TỔ • TRỌNG TÔNG • UỐNG NƯỚC NHỚ NGUỒN</p>
-                        </div>
-                        <div class="sheet-index">Trang ${pageNumber}/${totalPages}</div>
-                    </header>
-                    <div class="chart-window">
-                        ${pageChart}
-                    </div>
-                    <footer class="sheet-footer">
-                        <span><i class="legend-male"></i> Nam</span>
-                        <span><i class="legend-female"></i> Nữ</span>
-                        <span><i class="legend-spouse"></i> Vợ chồng</span>
-                        <span><i class="legend-parent"></i> Cha mẹ - con</span>
-                        <span class="sheet-range">Phần ${row + 1}/${verticalPages} • Cột ${column + 1}/${horizontalPages}</span>
-                    </footer>
-                </section>
-            `);
-        }
-    }
+    const pageChart = chartMarkup.replace(
+        'class="family-chart" data-family-chart',
+        `class="family-chart" data-chart-width="${chartWidth}" data-chart-height="${chartHeight}" style="width:${chartWidth}px; height:${chartHeight}px;"`
+    );
+    const page = `
+        <section class="print-sheet">
+            <header class="sheet-header">
+                <div class="title-plaque">
+                    <h1>GIA PHẢ HỌ LÊ CÔNG</h1>
+                    <p>TÔN TỔ • TRỌNG TÔNG • UỐNG NƯỚC NHỚ NGUỒN</p>
+                </div>
+            </header>
+            <div class="chart-window">
+                ${pageChart}
+            </div>
+            <footer class="sheet-footer">
+                <span><i class="legend-male"></i> Nam</span>
+                <span><i class="legend-female"></i> Nữ</span>
+                <span><i class="legend-spouse"></i> Vợ chồng</span>
+                <span><i class="legend-parent"></i> Cha mẹ - con</span>
+                <span>${data.length} thành viên</span>
+            </footer>
+        </section>
+    `;
 
     const html = `
       <!DOCTYPE html>
       <html>
       <head>
         <meta charset="UTF-8" />
-        <title>In mẫu gia phả</title>
+        <title>In sơ đồ gia phả</title>
         <style>
           @page { size: A3 landscape; margin: 0; }
           * { box-sizing: border-box; }
@@ -5035,7 +4969,7 @@ function printFamilyPosterFromModal() {
               radial-gradient(ellipse at 50% 0%, rgba(185, 141, 61, .1), transparent 70%),
               repeating-linear-gradient(135deg, rgba(139, 98, 36, .025) 0 1px, transparent 1px 9px);
           }
-          .family-chart { position: absolute; margin: 0; }
+          .family-chart { position: absolute; margin: 0; transform-origin: top left; }
           .family-connections { position: absolute; inset: 0; overflow: visible; pointer-events: none; z-index: 0; }
           .family-connections path { fill: none; stroke: #583b25; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
           .family-connections .spouse-connection { stroke: #a31515; stroke-width: 3; }
@@ -5067,12 +5001,11 @@ function printFamilyPosterFromModal() {
           .legend-male { background:#1d4ed8; } .legend-female { background:#be123c; }
           .legend-spouse { height:0 !important; border-top:.7mm solid #a31515; }
           .legend-parent { height:0 !important; border-top:.5mm solid #583b25; }
-          .sheet-range { color:#7b4a24; font-style:italic; }
           @media print { .print-sheet:last-child { page-break-after:auto; break-after:auto; } }
         </style>
       </head>
       <body>
-        ${pages.join('')}
+        ${page}
       </body>
       </html>
     `;
@@ -5081,7 +5014,25 @@ function printFamilyPosterFromModal() {
     printWindow.document.write(html);
     printWindow.document.close();
     printWindow.focus();
-    setTimeout(() => printWindow.print(), 300);
+    setTimeout(() => {
+        const chart = printWindow.document.querySelector('.family-chart');
+        const chartWindow = printWindow.document.querySelector('.chart-window');
+        if (!chart || !chartWindow) {
+            alert('Không thể dựng sơ đồ gia phả để in.');
+            printWindow.close();
+            return;
+        }
+
+        const chartWidth = Number(chart.dataset.chartWidth);
+        const chartHeight = Number(chart.dataset.chartHeight);
+        const availableWidth = chartWindow.clientWidth;
+        const availableHeight = chartWindow.clientHeight;
+        const scale = Math.min(availableWidth / chartWidth, availableHeight / chartHeight) * 0.96;
+        chart.style.left = `${(availableWidth - chartWidth * scale) / 2}px`;
+        chart.style.top = `${(availableHeight - chartHeight * scale) / 2}px`;
+        chart.style.transform = `scale(${scale})`;
+        printWindow.print();
+    }, 300);
 }
 
 // --- BỔ SUNG: Các hàm hỗ trợ tải xuống (bị thiếu gây lỗi ReferenceError) ---
