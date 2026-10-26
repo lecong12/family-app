@@ -34,6 +34,7 @@
         <button class="tab-btn active" data-target="#dashboard-tab"><i class="fas fa-chart-line"></i> Dashboard</button>
         <button class="tab-btn" data-target="#tree-tab"><i class="fas fa-sitemap"></i> Gia phả</button>
         <button class="tab-btn" data-target="#members-tab"><i class="fas fa-users"></i> Thành viên</button>
+        <button class="tab-btn" data-target="#family-print-tab"><i class="fas fa-print"></i> In gia phả</button>
         <button class="tab-btn" data-target="#posts-tab"><i class="fas fa-newspaper"></i> Bài viết</button>
         <button class="tab-btn" data-target="#settings-tab"><i class="fas fa-cog"></i> Cài đặt</button>
     </div>
@@ -65,6 +66,10 @@
                 <button class="btn-add" onclick="openAddModal()">+ Thêm Thành viên</button>
             </div>
             <div class="members-grid" id="membersGrid"></div>
+        </div>
+
+        <div id="family-print-tab" class="tab-content">
+            <div id="family-print-module"></div>
         </div>
 
         <div id="posts-tab" class="tab-content">

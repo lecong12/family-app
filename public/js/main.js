@@ -345,6 +345,9 @@ function initTabs() {
                 case '#members-tab':
                     renderMembersTab();
                     break;
+                case '#family-print-tab':
+                    renderFamilyPrintTab();
+                    break;
                 case '#posts-tab':
                     renderPostsTab();
                     break;
@@ -378,6 +381,7 @@ function renderData(members) {
         case 'dashboard-tab': renderDashboardTab(); break;
         case 'tree-tab': renderTreeTab(); break;
         case 'members-tab': renderMembersTab(); break;
+        case 'family-print-tab': renderFamilyPrintTab(); break;
         case 'posts-tab': renderPostsTab(); break;
         case 'settings-tab': renderSettingsTab(); break;
         case 'book-tab': renderBookTab(); break;
@@ -4469,51 +4473,169 @@ function getPrintableFamilyMembers(options = {}) {
 }
 
 function buildFamilyPrintHtml(members) {
-    const generationMap = {};
+    const nodeWidth = 142;
+    const nodeHeight = 68;
+    const nodeGap = 24;
+    const generationGap = 148;
+    const topPadding = 30;
+    const leftPadding = 126;
+    const memberById = new Map(members.map(member => [String(member.id), member]));
+    const childrenByParent = new Map();
+    const parentByChild = new Map();
+
+    const compareMembers = (a, b) => {
+        const orderA = parseInt(a.order) || 999;
+        const orderB = parseInt(b.order) || 999;
+        if (orderA !== orderB) return orderA - orderB;
+        return (a.full_name || '').localeCompare(b.full_name || '', 'vi');
+    };
+
     members.forEach(member => {
-        const gen = parseInt(member.generation) || 1;
-        if (!generationMap[gen]) generationMap[gen] = [];
-        generationMap[gen].push(member);
+        const generation = parseInt(member.generation) || 1;
+        const father = member.fid ? memberById.get(String(member.fid)) : null;
+        const mother = member.mid ? memberById.get(String(member.mid)) : null;
+        const parent = father && (parseInt(father.generation) || 1) < generation
+            ? father
+            : mother && (parseInt(mother.generation) || 1) < generation ? mother : null;
+
+        if (parent) {
+            parentByChild.set(String(member.id), String(parent.id));
+            if (!childrenByParent.has(String(parent.id))) childrenByParent.set(String(parent.id), []);
+            childrenByParent.get(String(parent.id)).push(member);
+        }
     });
 
-    const maxGeneration = Object.keys(generationMap).length ? Math.max(...Object.keys(generationMap).map(Number)) : 1;
-    const familyTitle = 'GIA PHẢ HỌ LÊ';
+    childrenByParent.forEach(children => children.sort(compareMembers));
 
-    const rows = [];
-    for (let gen = 1; gen <= maxGeneration; gen++) {
-        const list = generationMap[gen] || [];
-        const items = list.map(member => {
-            const genderClass = member.gender === 'Nam' ? 'male-box' : 'female-box';
-            const branchText = member.branch && String(member.branch).trim() !== '' && String(member.branch).trim() !== '0' ? `Phái ${member.branch}` : 'Tổ khảo';
-            return `
-                <div class="member-box ${genderClass}">
-                    <div class="box-header">${member.full_name || 'Chưa cập nhật'}</div>
-                    <div class="box-sub">${branchText}</div>
-                    <div class="box-meta">Đời ${member.generation || gen}</div>
-                </div>
-            `;
-        }).join('');
+    const roots = members
+        .filter(member => !parentByChild.has(String(member.id)))
+        .sort((a, b) => (parseInt(a.generation) || 1) - (parseInt(b.generation) || 1) || compareMembers(a, b));
+    const positions = new Map();
+    const measuring = new Set();
+    const measuredWidths = new Map();
 
-        rows.push(`
-            <div class="gen-row">
-                <div class="gen-label">Đời ${gen}</div>
-                <div class="gen-boxes">${items || '<div class="empty-box">Không có</div>'}</div>
+    const getSubtreeWidth = member => {
+        const id = String(member.id);
+        if (measuredWidths.has(id)) return measuredWidths.get(id);
+        if (measuring.has(id)) return nodeWidth;
+
+        measuring.add(id);
+        const children = childrenByParent.get(id) || [];
+        const childrenWidth = children.reduce((total, child) => total + getSubtreeWidth(child), 0)
+            + Math.max(0, children.length - 1) * nodeGap;
+        const width = Math.max(nodeWidth, childrenWidth);
+        measuring.delete(id);
+        measuredWidths.set(id, width);
+        return width;
+    };
+
+    let cursorX = leftPadding;
+    const placeSubtree = (member, left) => {
+        const subtreeWidth = getSubtreeWidth(member);
+        const childList = childrenByParent.get(String(member.id)) || [];
+        const childrenWidth = childList.reduce((total, child) => total + getSubtreeWidth(child), 0)
+            + Math.max(0, childList.length - 1) * nodeGap;
+        let childX = left + (subtreeWidth - childrenWidth) / 2;
+
+        childList.forEach(child => {
+            placeSubtree(child, childX);
+            childX += getSubtreeWidth(child) + nodeGap;
+        });
+
+        const centerX = childList.length
+            ? (positions.get(String(childList[0].id)).centerX + positions.get(String(childList[childList.length - 1].id)).centerX) / 2
+            : left + subtreeWidth / 2;
+        const generation = parseInt(member.generation) || 1;
+        positions.set(String(member.id), {
+            left: centerX - nodeWidth / 2,
+            centerX,
+            top: topPadding + (generation - 1) * generationGap,
+            generation
+        });
+    };
+
+    roots.forEach(root => {
+        const width = getSubtreeWidth(root);
+        placeSubtree(root, cursorX);
+        cursorX += width + nodeGap * 2;
+    });
+
+    // Include isolated/cyclic records defensively so every selected member remains visible.
+    members.forEach(member => {
+        if (!positions.has(String(member.id))) {
+            const width = getSubtreeWidth(member);
+            placeSubtree(member, cursorX);
+            cursorX += width + nodeGap * 2;
+        }
+    });
+
+    const maxGeneration = members.reduce((max, member) => Math.max(max, parseInt(member.generation) || 1), 1);
+    const chartWidth = Math.max(600, cursorX + leftPadding);
+    const chartHeight = topPadding * 2 + (maxGeneration - 1) * generationGap + nodeHeight;
+    const escapeHtml = value => String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    const branchNames = { '1': 'Nhất', '2': 'Nhì', '3': 'Ba', '4': 'Bốn' };
+    const paths = [];
+
+    members.forEach(child => {
+        const childPosition = positions.get(String(child.id));
+        if (!childPosition) return;
+
+        [child.fid, child.mid].filter(Boolean).forEach(parentId => {
+            const parent = memberById.get(String(parentId));
+            const parentPosition = positions.get(String(parentId));
+            if (!parent || !parentPosition || childPosition.generation <= parentPosition.generation) return;
+
+            const startY = parentPosition.top + nodeHeight;
+            const endY = childPosition.top;
+            const middleY = startY + (endY - startY) / 2;
+            paths.push(`<path d="M ${parentPosition.centerX} ${startY} V ${middleY} H ${childPosition.centerX} V ${endY}" />`);
+        });
+    });
+
+    const boxes = members.map(member => {
+        const position = positions.get(String(member.id));
+        if (!position) return '';
+        const genderClass = member.gender === 'Nam' ? 'male-box' : 'female-box';
+        const branchValue = String(member.branch || '').trim();
+        const branchText = !branchValue || branchValue === '0' || branchValue === 'Gốc'
+            ? 'Tổ khảo'
+            : `Phái ${branchNames[branchValue] || escapeHtml(branchValue)}`;
+        return `
+            <div class="member-box ${genderClass}" style="left:${position.left}px; top:${position.top}px;">
+                <div class="box-header">${escapeHtml(member.full_name || 'Chưa cập nhật')}</div>
+                <div class="box-sub">${branchText}</div>
+                <div class="box-meta">Đời ${escapeHtml(member.generation || position.generation)}</div>
             </div>
-        `);
-    }
+        `;
+    }).join('');
+
+    const generationLabels = Array.from({ length: maxGeneration }, (_, index) => {
+        const generation = index + 1;
+        const count = members.filter(member => (parseInt(member.generation) || 1) === generation).length;
+        return `<div class="generation-label" style="top:${topPadding + (generation - 1) * generationGap + nodeHeight / 2}px;">Đời ${generation}<span>${count} người</span></div>`;
+    }).join('');
 
     return `
         <div class="family-poster">
             <div class="poster-header">
-                <div class="dragon dragon-left"> </div>
                 <div class="title-wrap">
-                    <div class="title-main">${familyTitle}</div>
-                    <div class="title-sub">TỔ TÍCH - ĐÔNG TỘC - MÔN BỐI THỊNH VƯỢNG</div>
+                    <div class="title-main">GIA PHẢ HỌ LÊ</div>
+                    <div class="title-sub">TỔ TIÊN - DÒNG TỘC - CON CHÁU</div>
                 </div>
-                <div class="dragon dragon-right"> </div>
             </div>
-            <div class="family-body">
-                ${rows.join('')}
+            <div class="chart-viewport">
+                <div class="family-chart" style="width:${chartWidth}px; height:${chartHeight}px;">
+                    <svg class="family-connections" width="${chartWidth}" height="${chartHeight}" viewBox="0 0 ${chartWidth} ${chartHeight}" aria-hidden="true">
+                        ${paths.join('')}
+                    </svg>
+                    ${generationLabels}
+                    ${boxes}
+                </div>
             </div>
         </div>
     `;
@@ -4595,6 +4717,29 @@ function openFamilyPrintModal() {
         applyFamilyPrintPreview();
         modal.style.display = 'flex';
     }
+}
+
+function renderFamilyPrintTab() {
+    const container = document.getElementById('family-print-module');
+    if (!container) return;
+
+    container.innerHTML = `
+        <section class="tree-section" style="max-width:900px; margin:24px auto; padding:28px;">
+            <h2 style="margin:0 0 10px; color:#7c2d12;">
+                <i class="fas fa-print" style="margin-right:8px;"></i>In gia phả theo mẫu
+            </h2>
+            <p style="margin:0 0 20px; color:#4b5563; line-height:1.6;">
+                Chọn thành viên theo đời, phái, giới tính và tình trạng; sau đó xem trước và in poster gia phả.
+                Có thể giới hạn dữ liệu theo danh sách thành viên hiện đang hiển thị.
+            </p>
+            <button type="button" id="btn-open-family-print" class="btn-control" style="color:#0f766e;">
+                <i class="fas fa-sliders-h"></i> Chọn tiêu chí và in
+            </button>
+        </section>
+    `;
+
+    const openButton = document.getElementById('btn-open-family-print');
+    if (openButton) openButton.addEventListener('click', openFamilyPrintModal);
 }
 
 function applyFamilyPrintPreview() {
@@ -4695,30 +4840,33 @@ function printFamilyPosterFromModal() {
           .title-sub {
             font-size: 12px; letter-spacing: 1.2px; color: #5a3523; font-weight: 700; margin-top: 6px;
           }
-          .family-body { position: relative; z-index: 1; padding: 12px 8px 0; }
-          .gen-row {
-            display: flex; align-items: center; margin-bottom: 12px;
+          .chart-viewport { position: relative; z-index: 1; overflow: auto; padding-bottom: 12px; }
+          .family-chart { position: relative; margin: 0 auto; }
+          .family-connections { position: absolute; inset: 0; overflow: visible; pointer-events: none; z-index: 0; }
+          .family-connections path { fill: none; stroke: #583b25; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+          .generation-label {
+            position: absolute; left: 12px; width: 94px; transform: translateY(-50%);
+            color: #7a1f1f; text-align: center; font-size: 13px; font-weight: 700;
+            background: rgba(255, 248, 220, 0.84); border: 1px solid rgba(122,31,31,0.35);
+            border-radius: 8px; padding: 7px 4px; box-sizing: border-box;
           }
-          .gen-label {
-            width: 90px; min-width: 90px; text-align: center; font-size: 14px; font-weight: 700; color: #7a1f1f;
-            padding: 8px 4px; background: rgba(255,255,255,0.18); border-radius: 8px; border: 1px solid rgba(122,31,31,0.2);
-          }
-          .gen-boxes {
-            flex: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 62px;
-          }
+          .generation-label span { display: block; font-size: 10px; font-weight: 400; margin-top: 2px; }
           .member-box {
-            min-width: 118px; max-width: 150px; min-height: 54px; border: 2px solid #8b2d2d; border-radius: 10px;
-            background: linear-gradient(180deg, #e74949, #a31515);
+            position: absolute; z-index: 1; width: 142px; height: 68px; box-sizing: border-box;
+            border: 2px solid #8b2d2d; border-radius: 8px;
+            background: linear-gradient(180deg, #d73f3f, #a50d0d);
             color: #fff; padding: 8px 10px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
             display: flex; flex-direction: column; justify-content: center; line-height: 1.2;
           }
-          .male-box { background: linear-gradient(180deg, #d73f3f, #a50d0d); }
-          .female-box { background: linear-gradient(180deg, #e86d55, #b64634); }
+          .male-box { border-color: #1d4ed8; background: linear-gradient(180deg, #38bdf8, #1d4ed8); }
+          .female-box { border-color: #9f1239; background: linear-gradient(180deg, #f43f5e, #be123c); }
           .box-header { font-size: 12px; font-weight: 700; word-break: break-word; }
           .box-sub { font-size: 10px; opacity: 0.9; margin-top: 2px; }
           .box-meta { font-size: 9px; opacity: 0.85; margin-top: 2px; }
-          .empty-box {
-            min-width: 100px; padding: 8px 10px; text-align: center; color: #6b7280; font-size: 12px; border: 1px dashed rgba(107, 114, 128, 0.6); border-radius: 8px; background: rgba(255,255,255,0.2);
+          @media print {
+            html, body { background: #fff; }
+            .family-poster { width: max-content; min-height: 0; }
+            .chart-viewport { overflow: visible; }
           }
         </style>
       </head>
