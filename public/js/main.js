@@ -4605,14 +4605,58 @@ function buildFamilyPrintHtml(members) {
             const rows = [];
             let row = [];
             let rowSize = 0;
-            generationUnits.get(generation).forEach(unit => {
-                if (rowSize > 0 && rowSize + unit.length > columnCount) {
+            const units = [...generationUnits.get(generation)];
+            const getParentCenter = unit => {
+                const child = unit.find(member => member.fid || member.mid);
+                if (!child) return null;
+                const parentPositions = [child.fid, child.mid]
+                    .filter(Boolean)
+                    .map(parentId => positions.get(String(parentId)))
+                    .filter(position => position && position.generation < generation);
+                if (!parentPositions.length) return null;
+                return parentPositions.reduce((total, position) => total + position.centerX, 0) / parentPositions.length;
+            };
+            const getParentKey = unit => {
+                const child = unit.find(member => member.fid || member.mid);
+                return child
+                    ? [child.fid, child.mid].filter(Boolean).map(String).sort().join(':')
+                    : `root:${unit[0].id}`;
+            };
+            units.sort((a, b) => {
+                const parentCenterA = getParentCenter(a);
+                const parentCenterB = getParentCenter(b);
+                if (parentCenterA !== null && parentCenterB !== null && parentCenterA !== parentCenterB) {
+                    return parentCenterA - parentCenterB;
+                }
+                if (parentCenterA !== null && parentCenterB === null) return -1;
+                if (parentCenterA === null && parentCenterB !== null) return 1;
+                const parentOrder = getParentKey(a).localeCompare(getParentKey(b));
+                if (parentOrder !== 0) return parentOrder;
+                return compareMembers(a[0], b[0]);
+            });
+
+            const siblingGroups = [];
+            units.forEach(unit => {
+                const parentKey = getParentKey(unit);
+                let group = siblingGroups[siblingGroups.length - 1];
+                if (!group || group.key !== parentKey) {
+                    group = { key: parentKey, units: [], size: 0 };
+                    siblingGroups.push(group);
+                }
+                group.units.push(unit);
+                group.size += unit.length;
+            });
+
+            siblingGroups.forEach(group => {
+                if (rowSize > 0 && rowSize + group.size > columnCount) {
                     rows.push(row);
                     row = [];
                     rowSize = 0;
                 }
-                row.push(unit);
-                rowSize += unit.length;
+                group.units.forEach(unit => {
+                    row.push(unit);
+                    rowSize += unit.length;
+                });
             });
             if (row.length) rows.push(row);
 
@@ -4639,7 +4683,49 @@ function buildFamilyPrintHtml(members) {
             if (generationIndex < generationNumbers.length - 1) currentTop += generationSpacing;
         });
 
-        const chartWidth = Math.max(600, leftPadding * 2 + widestRow * nodeWidth + Math.max(0, widestRow - 1) * nodeGap);
+        generationNumbers.slice().reverse().forEach(generation => {
+            const rows = new Map();
+            generationUnits.get(generation).forEach(unit => {
+                const position = positions.get(String(unit[0].id));
+                if (!position) return;
+                if (!rows.has(position.top)) rows.set(position.top, []);
+
+                const uniqueChildren = new Map();
+                unit.forEach(familyMember => {
+                    (childrenByParent.get(String(familyMember.id)) || []).forEach(child => {
+                        uniqueChildren.set(String(child.id), child);
+                    });
+                });
+                const childCenters = [...uniqueChildren.values()]
+                    .map(child => positions.get(String(child.id)))
+                    .filter(Boolean)
+                    .map(position => position.centerX);
+                const targetCenter = childCenters.length
+                    ? (Math.min(...childCenters) + Math.max(...childCenters)) / 2
+                    : unit.reduce((total, familyMember) =>
+                        total + positions.get(String(familyMember.id)).centerX, 0) / unit.length;
+                rows.get(position.top).push({ unit, targetCenter });
+            });
+
+            rows.forEach(rowUnits => {
+                rowUnits.sort((a, b) => a.targetCenter - b.targetCenter || compareMembers(a.unit[0], b.unit[0]));
+                let nextLeft = leftPadding;
+                rowUnits.forEach(({ unit, targetCenter }) => {
+                    const familyWidth = unit.length * nodeWidth + Math.max(0, unit.length - 1) * nodeGap;
+                    const familyLeft = Math.max(nextLeft, targetCenter - familyWidth / 2);
+                    unit.forEach((familyMember, index) => {
+                        const left = familyLeft + index * (nodeWidth + nodeGap);
+                        const position = positions.get(String(familyMember.id));
+                        position.left = left;
+                        position.centerX = left + nodeWidth / 2;
+                    });
+                    nextLeft = familyLeft + familyWidth + nodeGap;
+                });
+            });
+        });
+
+        const rightmostNode = Math.max(...[...positions.values()].map(position => position.left + nodeWidth));
+        const chartWidth = Math.max(600, rightmostNode + leftPadding);
         const chartHeight = currentTop + topPadding;
         return { positions, generationLabelTops, chartWidth, chartHeight, widestRow };
     };
@@ -4680,10 +4766,8 @@ function buildFamilyPrintHtml(members) {
         spouseConnectionKeys.add(link.key);
     });
 
+    const parentConnectionGroups = new Map();
     members.forEach(child => {
-        const childPosition = positions.get(String(child.id));
-        if (!childPosition) return;
-
         const father = child.fid ? memberById.get(String(child.fid)) : null;
         const mother = child.mid ? memberById.get(String(child.mid)) : null;
         const relationParents = [father, mother].filter(Boolean);
@@ -4694,38 +4778,72 @@ function buildFamilyPrintHtml(members) {
                 .map(link => String(link.first.id) === knownParentId ? link.second : link.first);
             if (linkedSpouses.length === 1) relationParents.push(linkedSpouses[0]);
         }
-        const parentPositions = relationParents
-            .map(parent => positions.get(String(parent.id)))
-            .filter(Boolean);
-        const fatherPosition = father ? positions.get(String(father.id)) : null;
-        const motherPosition = mother ? positions.get(String(mother.id)) : null;
-        if (father && mother && fatherPosition && motherPosition &&
-            fatherPosition.generation === motherPosition.generation) {
-            const coupleKey = [String(father.id), String(mother.id)].sort().join(':');
-            if (!spouseConnectionKeys.has(coupleKey)) {
-                const leftPosition = fatherPosition.centerX < motherPosition.centerX ? fatherPosition : motherPosition;
-                const rightPosition = leftPosition === fatherPosition ? motherPosition : fatherPosition;
-                const y = leftPosition.top + nodeHeight / 2;
-                paths.push(`<path class="spouse-connection" d="M ${leftPosition.left + nodeWidth} ${y} H ${rightPosition.left}" />`);
-                spouseConnectionKeys.add(coupleKey);
+
+        const availableParents = relationParents
+            .map(parent => ({ member: parent, position: positions.get(String(parent.id)) }))
+            .filter(parent => parent.position);
+        if (availableParents.length === 0) return;
+
+        if (father && mother) {
+            const fatherPosition = positions.get(String(father.id));
+            const motherPosition = positions.get(String(mother.id));
+            if (fatherPosition && motherPosition &&
+                fatherPosition.generation === motherPosition.generation) {
+                const coupleKey = [String(father.id), String(mother.id)].sort().join(':');
+                if (!spouseConnectionKeys.has(coupleKey)) {
+                    const leftPosition = fatherPosition.centerX < motherPosition.centerX ? fatherPosition : motherPosition;
+                    const rightPosition = leftPosition === fatherPosition ? motherPosition : fatherPosition;
+                    const y = leftPosition.top + nodeHeight / 2;
+                    paths.push(`<path class="spouse-connection" d="M ${leftPosition.left + nodeWidth} ${y} H ${rightPosition.left}" />`);
+                    spouseConnectionKeys.add(coupleKey);
+                }
             }
         }
 
-        const availableParents = parentPositions
-            .filter(position => position && childPosition.generation > position.generation);
-        if (availableParents.length === 0) return;
+        const parentIds = availableParents
+            .filter(parent => (parseInt(child.generation) || 1) > parent.position.generation)
+            .map(parent => String(parent.member.id))
+            .sort();
+        if (!parentIds.length) return;
 
-        const parentCenterX = availableParents.length === 2
-            ? (availableParents[0].centerX + availableParents[1].centerX) / 2
-            : availableParents[0].centerX;
-        const parentBottom = Math.max(...availableParents.map(position => position.top + nodeHeight));
-        const parentsShareGeneration = availableParents.every(position => position.generation === availableParents[0].generation);
-        const unionY = availableParents.length === 2 && parentsShareGeneration
-            ? availableParents[0].top + nodeHeight / 2
+        const key = parentIds.join(':');
+        if (!parentConnectionGroups.has(key)) {
+            parentConnectionGroups.set(key, {
+                parents: availableParents.filter(parent => parentIds.includes(String(parent.member.id))),
+                children: []
+            });
+        }
+        parentConnectionGroups.get(key).children.push(child);
+    });
+
+    parentConnectionGroups.forEach(({ parents, children }) => {
+        const parentPositions = parents.map(parent => parent.position);
+        const parentCenterX = parentPositions.reduce((total, position) => total + position.centerX, 0) / parentPositions.length;
+        const parentBottom = Math.max(...parentPositions.map(position => position.top + nodeHeight));
+        const parentsShareGeneration = parentPositions.every(position => position.generation === parentPositions[0].generation);
+        const unionY = parents.length > 1 && parentsShareGeneration
+            ? parentPositions[0].top + nodeHeight / 2
             : parentBottom;
-        const childTop = childPosition.top;
-        const middleY = parentBottom + (childTop - parentBottom) / 2;
-        paths.push(`<path class="parent-connection" d="M ${parentCenterX} ${unionY} V ${parentBottom} V ${middleY} H ${childPosition.centerX} V ${childTop}" />`);
+        const childrenByRow = new Map();
+
+        children.forEach(child => {
+            const childPosition = positions.get(String(child.id));
+            if (!childPosition || childPosition.generation <= Math.max(...parentPositions.map(position => position.generation))) return;
+            if (!childrenByRow.has(childPosition.top)) childrenByRow.set(childPosition.top, []);
+            childrenByRow.get(childPosition.top).push(childPosition);
+        });
+
+        childrenByRow.forEach(rowChildren => {
+            rowChildren.sort((a, b) => a.centerX - b.centerX);
+            const childTop = rowChildren[0].top;
+            const middleY = parentBottom + (childTop - parentBottom) / 2;
+            const firstChildX = rowChildren[0].centerX;
+            const lastChildX = rowChildren[rowChildren.length - 1].centerX;
+            const childDrops = rowChildren.map(position =>
+                `M ${position.centerX} ${middleY} V ${childTop}`
+            ).join(' ');
+            paths.push(`<path class="parent-connection" d="M ${parentCenterX} ${unionY} V ${parentBottom} V ${middleY} H ${firstChildX} H ${lastChildX} ${childDrops}" />`);
+        });
     });
 
     const boxes = members.map(member => {
