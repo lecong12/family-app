@@ -4738,9 +4738,11 @@ function buildFamilyPrintHtml(members) {
         const count = members.filter(member => (parseInt(member.generation) || 1) === generation).length;
         return `<div class="generation-label" style="top:${topPadding + (generation - 1) * generationGap + nodeHeight / 2}px;">Đời ${generation}<span>${count} người</span></div>`;
     }).join('');
+    const posterArtUrl = new URL('images/family-poster-ornament.svg', window.location.href).href;
 
     return `
-        <div class="family-poster">
+        <div class="family-poster" style="height:${chartHeight + 340}px;">
+            <img class="poster-art" src="${posterArtUrl}" alt="" aria-hidden="true">
             <div class="poster-header">
                 <div class="title-wrap">
                     <div class="title-main">GIA PHẢ HỌ LÊ</div>
@@ -4755,6 +4757,10 @@ function buildFamilyPrintHtml(members) {
                     ${generationLabels}
                     ${boxes}
                 </div>
+            </div>
+            <div class="poster-footer">
+                <section><strong>GHI CHÚ GIA PHẢ</strong><br>Thông tin được sưu tầm và biên soạn từ các nguồn tin cậy của dòng tộc.<br>Các đời được sắp xếp theo thứ tự từ trên xuống dưới.</section>
+                <section><strong>Ý NGHĨA GIA PHẢ</strong><br>Gia phả kết nối các thế hệ, ghi nhớ tổ tiên, gìn giữ cội nguồn và vun đắp tình thân trong dòng tộc.</section>
             </div>
         </div>
     `;
@@ -4912,52 +4918,31 @@ function printFamilyPosterFromModal() {
         <meta charset="UTF-8" />
         <title>In mẫu gia phả</title>
         <style>
-          @page { size: A3 landscape; margin: 10mm; }
-          html, body { margin: 0; padding: 0; background: #f3f4f6; }
-          body { font-family: 'Georgia', serif; color: #3b2f2a; }
+          @page { size: A3 landscape; margin: 0; }
+          html, body { margin: 0; padding: 0; background: #fff; }
+          body { font-family: 'Georgia', serif; color: #3b2f2a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .family-poster {
             width: 100%;
-            min-height: 100vh;
-            background: linear-gradient(180deg, #f4e5b3, #f1d986 35%, #e8d49f 100%);
-            border: 10px solid #7f1d1d;
             box-sizing: border-box;
-            padding: 20px 12px 10px;
+            padding: 20px 28px 20px;
             position: relative;
             overflow: hidden;
           }
-          .family-poster:before, .family-poster:after {
-            content: '';
-            position: absolute; inset: 0;
-            background-image: radial-gradient(circle at 20% 15%, rgba(144, 92, 30, 0.15) 0 15%, transparent 15.5%),
-                              radial-gradient(circle at 80% 18%, rgba(144, 92, 30, 0.15) 0 15%, transparent 15.5%);
-            pointer-events: none;
-          }
+          .poster-art { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
           .poster-header {
             display: flex; align-items: center; justify-content: center; gap: 20px;
             position: relative; z-index: 1;
-            margin-bottom: 10px;
+            height: 140px; margin-bottom: 8px;
           }
-          .dragon {
-            width: 120px; height: 70px; border-radius: 50% 50% 40% 40%;
-            border: 6px solid #8b4513; background: linear-gradient(180deg, #f0d697, #d9a14f, #aa5b11);
-            position: relative; opacity: 0.8;
-          }
-          .dragon:before, .dragon:after {
-            content: ''; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #8b4513;
-            top: 18px; box-shadow: 24px 0 0 #8b4513, 12px 18px 0 4px rgba(0,0,0,0.2);
-          }
-          .dragon-left { transform: scaleX(-1); }
           .title-wrap {
-            background: linear-gradient(180deg, #f7e4a4, #d6a45a);
-            border: 6px solid #7a2d1d; border-radius: 40px 40px 24px 24px;
-            padding: 12px 32px 10px; text-align: center; box-shadow: inset 0 0 16px rgba(0,0,0,0.12);
-            min-width: 500px;
+            width: min(600px, 60%); padding: 8px 20px; text-align: center;
           }
           .title-main {
-            font-size: 34px; letter-spacing: 2px; font-weight: 700; color: #7a1f1f; text-transform: uppercase;
+            font-size: 34px; letter-spacing: 2px; font-weight: 700; color: #ffe69a; text-transform: uppercase;
+            text-shadow: 1px 2px 2px #51100d;
           }
           .title-sub {
-            font-size: 12px; letter-spacing: 1.2px; color: #5a3523; font-weight: 700; margin-top: 6px;
+            font-size: 12px; letter-spacing: 1.2px; color: #ffe9a8; font-weight: 700; margin-top: 6px;
           }
           .chart-viewport { position: relative; z-index: 1; overflow: auto; padding-bottom: 12px; }
           .family-chart { position: relative; margin: 0 auto; }
@@ -4971,6 +4956,13 @@ function printFamilyPosterFromModal() {
             border-radius: 8px; padding: 7px 4px; box-sizing: border-box;
           }
           .generation-label span { display: block; font-size: 10px; font-weight: 400; margin-top: 2px; }
+          .poster-footer {
+            position: absolute; z-index: 1; left: 15%; right: 15%; bottom: 3%;
+            display: flex; justify-content: space-between; gap: 18%;
+            color: #58281b; font-size: 10px; line-height: 1.45;
+          }
+          .poster-footer section { width: 41%; }
+          .poster-footer strong { color: #761d17; font-size: 12px; }
           .member-box {
             position: absolute; z-index: 1; width: 142px; height: 68px; box-sizing: border-box;
             border: 2px solid #8b2d2d; border-radius: 8px;
@@ -4985,7 +4977,7 @@ function printFamilyPosterFromModal() {
           .box-meta { font-size: 9px; opacity: 0.85; margin-top: 2px; }
           @media print {
             html, body { background: #fff; }
-            .family-poster { width: max-content; min-height: 0; }
+            .family-poster { width: 100%; break-inside: avoid; }
             .chart-viewport { overflow: visible; }
           }
         </style>
@@ -4999,10 +4991,21 @@ function printFamilyPosterFromModal() {
     printWindow.document.open();
     printWindow.document.write(html);
     printWindow.document.close();
-    setTimeout(() => {
+    const posterArt = printWindow.document.querySelector('.poster-art');
+    const startPrint = () => {
         printWindow.focus();
         printWindow.print();
-    }, 400);
+    };
+    if (posterArt && posterArt.complete && posterArt.naturalWidth > 0) {
+        startPrint();
+    } else if (posterArt) {
+        posterArt.onload = startPrint;
+        posterArt.onerror = () => {
+            alert('Không tải được họa tiết khung in gia phả. Hãy kiểm tra lại tệp family-poster-ornament.svg.');
+        };
+    } else {
+        alert('Không tìm thấy họa tiết nền cho bản in gia phả.');
+    }
 }
 
 // --- BỔ SUNG: Các hàm hỗ trợ tải xuống (bị thiếu gây lỗi ReferenceError) ---
