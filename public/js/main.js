@@ -3,6 +3,7 @@
 let allMembers = [];
 let currentDisplayedMembers = []; // Biến lưu danh sách đang hiển thị để xuất PDF
 let chartInstances = {};
+let currentGenerationFilter = null;
 
 // Biến trạng thái để biết đang Thêm hay Sửa
 let currentEditingId = null;
@@ -523,8 +524,20 @@ function logout() {
 // Đảm bảo hàm logout có thể gọi được từ bất kỳ đâu
 window.logout = logout;
 
+function showGenerationMembers(generation) {
+    currentGenerationFilter = String(generation);
+    const membersTabBtn = document.querySelector('.tab-btn[data-target="#members-tab"]');
+    if (membersTabBtn) {
+        membersTabBtn.click();
+    } else {
+        renderMembersTab();
+    }
+}
+
 // --- HÀM MỚI: Đặt lại toàn bộ tìm kiếm (Cơ bản + Nâng cao + Lọc) ---
 function resetAllSearch() {
+    currentGenerationFilter = null;
+
     // 1. Reset ô tìm kiếm thường
     const searchInput = document.getElementById('member-search-input');
     if (searchInput) searchInput.value = '';
@@ -651,9 +664,11 @@ function renderMembersTab() {
         
         const query = searchInput ? searchInput.value.toLowerCase() : '';
         const filterType = filterSelect ? filterSelect.value : 'all';
+        const generationFilter = currentGenerationFilter;
 
         const filteredMembers = allMembers.filter(m => {
             const matchesName = m.full_name.toLowerCase().includes(query);
+            const matchesGeneration = generationFilter == null || String(m.generation) === String(generationFilter);
             
             // --- FIX: Logic Dâu/Rể cho bộ lọc (Loại trừ Đời 1 - Thủy tổ) ---
             const gen = parseInt(m.generation) || 0;
@@ -663,7 +678,7 @@ function renderMembersTab() {
             if (filterType === 'bloodline') matchesType = !isInLaw;
             else if (filterType === 'inlaw') matchesType = isInLaw;
             
-            return matchesName && matchesType;
+            return matchesName && matchesType && matchesGeneration;
         });
         renderMemberList(filteredMembers);
     };
@@ -3809,7 +3824,7 @@ function renderDashboardTab() {
             let html = '<div style="display: flex; flex-wrap: wrap; gap: 8px;">';
             genLabels.forEach(label => {
                 const count = genCounts[label];
-                html += `<div style="background: #fff7ed; border: 1px solid #ffedd5; padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; flex: 1 0 auto; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                html += `<div onclick="showGenerationMembers('${label}')" style="background: #fff7ed; border: 1px solid #ffedd5; padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; flex: 1 0 auto; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05); cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease;" onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 10px rgba(249,115,22,0.15)';" onmouseout="this.style.transform=''; this.style.boxShadow='0 1px 2px rgba(0,0,0,0.05)';">
                             <span style="color: #9a3412; font-weight: 600; white-space: nowrap;">Đời thứ ${label}</span>
                             <span style="background: #f97316; color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold;">${count}</span>
                          </div>`;
