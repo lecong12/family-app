@@ -4476,12 +4476,10 @@ function buildFamilyPrintHtml(members) {
     const nodeWidth = 142;
     const nodeHeight = 68;
     const nodeGap = 24;
-    const generationGap = 148;
     const topPadding = 30;
     const leftPadding = 126;
     const memberById = new Map(members.map(member => [String(member.id), member]));
     const childrenByParent = new Map();
-    const parentByChild = new Map();
     const spouseLinks = [];
     const spousesByOwner = new Map();
     const spouseOwnerById = new Map();
@@ -4502,7 +4500,6 @@ function buildFamilyPrintHtml(members) {
             : mother && (parseInt(mother.generation) || 1) < generation ? mother : null;
 
         if (parent) {
-            parentByChild.set(String(member.id), String(parent.id));
             if (!childrenByParent.has(String(parent.id))) childrenByParent.set(String(parent.id), []);
             childrenByParent.get(String(parent.id)).push(member);
         }
@@ -4559,92 +4556,105 @@ function buildFamilyPrintHtml(members) {
         member,
         ...(spousesByOwner.get(String(member.id)) || [])
     ];
-    const familyChildren = member => {
-        const uniqueChildren = new Map();
-        familyMembers(member).forEach(familyMember => {
-            (childrenByParent.get(String(familyMember.id)) || []).forEach(child => {
-                uniqueChildren.set(String(child.id), child);
-            });
-        });
-        return [...uniqueChildren.values()].sort(compareMembers);
-    };
 
-    const roots = members
-        .filter(member => !parentByChild.has(String(member.id)) && !spouseOwnerById.has(String(member.id)))
-        .sort((a, b) => (parseInt(a.generation) || 1) - (parseInt(b.generation) || 1) || compareMembers(a, b));
-    const positions = new Map();
-    const measuring = new Set();
-    const measuredWidths = new Map();
-
-    const getSubtreeWidth = member => {
-        const id = String(member.id);
-        if (measuredWidths.has(id)) return measuredWidths.get(id);
-        if (measuring.has(id)) return nodeWidth;
-
-        measuring.add(id);
-        const children = familyChildren(member);
-        const childrenWidth = children.reduce((total, child) => total + getSubtreeWidth(child), 0)
-            + Math.max(0, children.length - 1) * nodeGap;
-        const familyWidth = familyMembers(member).length * nodeWidth
-            + Math.max(0, familyMembers(member).length - 1) * nodeGap;
-        const width = Math.max(familyWidth, childrenWidth);
-        measuring.delete(id);
-        measuredWidths.set(id, width);
-        return width;
-    };
-
-    let cursorX = leftPadding;
-    const placeSubtree = (member, left) => {
-        const subtreeWidth = getSubtreeWidth(member);
-        const family = familyMembers(member);
-        const childList = familyChildren(member);
-        const childrenWidth = childList.reduce((total, child) => total + getSubtreeWidth(child), 0)
-            + Math.max(0, childList.length - 1) * nodeGap;
-        let childX = left + (subtreeWidth - childrenWidth) / 2;
-
-        childList.forEach(child => {
-            placeSubtree(child, childX);
-            childX += getSubtreeWidth(child) + nodeGap;
-        });
-
-        const familyCenterX = childList.length
-            ? (positions.get(String(childList[0].id)).centerX + positions.get(String(childList[childList.length - 1].id)).centerX) / 2
-            : left + subtreeWidth / 2;
-        const familyWidth = family.length * nodeWidth + Math.max(0, family.length - 1) * nodeGap;
-        let familyLeft = familyCenterX - familyWidth / 2;
-        family.forEach(familyMember => {
-            const generation = parseInt(familyMember.generation) || parseInt(member.generation) || 1;
-            const centerX = familyLeft + nodeWidth / 2;
-            positions.set(String(familyMember.id), {
-                left: familyLeft,
-                centerX,
-                top: topPadding + (generation - 1) * generationGap,
-                generation
-            });
-            familyLeft += nodeWidth + nodeGap;
-        });
-    };
-
-    roots.forEach(root => {
-        const width = getSubtreeWidth(root);
-        placeSubtree(root, cursorX);
-        cursorX += width + nodeGap * 2;
-    });
-
-    // Include isolated/cyclic records defensively so every selected member remains visible.
+    const generationMembers = new Map();
     members.forEach(member => {
-        if (!positions.has(String(member.id))) {
-            const ownerId = spouseOwnerById.get(String(member.id));
-            if (ownerId && positions.has(ownerId)) return;
-            const width = getSubtreeWidth(member);
-            placeSubtree(member, cursorX);
-            cursorX += width + nodeGap * 2;
-        }
+        const generation = parseInt(member.generation) || 1;
+        if (!generationMembers.has(generation)) generationMembers.set(generation, []);
+        generationMembers.get(generation).push(member);
     });
 
-    const maxGeneration = members.reduce((max, member) => Math.max(max, parseInt(member.generation) || 1), 1);
-    const chartWidth = Math.max(600, cursorX + leftPadding);
-    const chartHeight = topPadding * 2 + (maxGeneration - 1) * generationGap + nodeHeight;
+    const generationUnits = new Map();
+    let widestFamily = 1;
+    generationMembers.forEach((generationList, generation) => {
+        const assigned = new Set();
+        const units = [];
+        generationList.sort(compareMembers).forEach(member => {
+            const memberId = String(member.id);
+            if (assigned.has(memberId)) return;
+
+            const ownerId = spouseOwnerById.get(memberId);
+            const owner = ownerId ? memberById.get(ownerId) : member;
+            let unit = owner && (parseInt(owner.generation) || 1) === generation
+                ? familyMembers(owner).filter(familyMember =>
+                    (parseInt(familyMember.generation) || 1) === generation)
+                : [member];
+            unit = unit.filter(familyMember => !assigned.has(String(familyMember.id)));
+            if (!unit.length) unit = [member];
+            unit.forEach(familyMember => assigned.add(String(familyMember.id)));
+            widestFamily = Math.max(widestFamily, unit.length);
+            units.push(unit);
+        });
+        units.sort((a, b) => compareMembers(a[0], b[0]));
+        generationUnits.set(generation, units);
+    });
+
+    const rowPitch = nodeHeight + 18;
+    const generationSpacing = 30;
+    const generationNumbers = [...generationUnits.keys()].sort((a, b) => a - b);
+    const maxMembersInGeneration = Math.max(...[...generationMembers.values()].map(list => list.length));
+    const createLayout = columnCount => {
+        const positions = new Map();
+        const generationLabelTops = new Map();
+        let currentTop = topPadding;
+        let widestRow = 1;
+
+        generationNumbers.forEach((generation, generationIndex) => {
+            const rows = [];
+            let row = [];
+            let rowSize = 0;
+            generationUnits.get(generation).forEach(unit => {
+                if (rowSize > 0 && rowSize + unit.length > columnCount) {
+                    rows.push(row);
+                    row = [];
+                    rowSize = 0;
+                }
+                row.push(unit);
+                rowSize += unit.length;
+            });
+            if (row.length) rows.push(row);
+
+            const generationTop = currentTop;
+            rows.forEach((rowUnits, rowIndex) => {
+                let column = 0;
+                rowUnits.forEach(unit => unit.forEach(familyMember => {
+                    const left = leftPadding + column * (nodeWidth + nodeGap);
+                    const centerX = left + nodeWidth / 2;
+                    positions.set(String(familyMember.id), {
+                        left,
+                        centerX,
+                        top: generationTop + rowIndex * rowPitch,
+                        generation
+                    });
+                    column++;
+                }));
+                widestRow = Math.max(widestRow, column);
+            });
+
+            const rowsHeight = rows.length ? rows.length * rowPitch - (rowPitch - nodeHeight) : 0;
+            generationLabelTops.set(generation, generationTop + rowsHeight / 2);
+            currentTop += rowsHeight;
+            if (generationIndex < generationNumbers.length - 1) currentTop += generationSpacing;
+        });
+
+        const chartWidth = Math.max(600, leftPadding * 2 + widestRow * nodeWidth + Math.max(0, widestRow - 1) * nodeGap);
+        const chartHeight = currentTop + topPadding;
+        return { positions, generationLabelTops, chartWidth, chartHeight, widestRow };
+    };
+
+    let bestLayout = null;
+    let bestScale = 0;
+    const maxColumns = Math.max(widestFamily, Math.min(maxMembersInGeneration, 80));
+    for (let columnCount = widestFamily; columnCount <= maxColumns; columnCount++) {
+        const layout = createLayout(columnCount);
+        const scale = Math.min(1460 / layout.chartWidth, 820 / layout.chartHeight);
+        if (scale > bestScale) {
+            bestScale = scale;
+            bestLayout = layout;
+        }
+    }
+
+    const { positions, generationLabelTops, chartWidth, chartHeight } = bestLayout;
     const escapeHtml = value => String(value == null ? '' : value)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -4733,10 +4743,9 @@ function buildFamilyPrintHtml(members) {
         `;
     }).join('');
 
-    const generationLabels = Array.from({ length: maxGeneration }, (_, index) => {
-        const generation = index + 1;
-        const count = members.filter(member => (parseInt(member.generation) || 1) === generation).length;
-        return `<div class="generation-label" style="top:${topPadding + (generation - 1) * generationGap + nodeHeight / 2}px;">Đời ${generation}<span>${count} người</span></div>`;
+    const generationLabels = generationNumbers.map(generation => {
+        const count = generationMembers.get(generation).length;
+        return `<div class="generation-label" style="top:${generationLabelTops.get(generation)}px;">Đời ${generation}<span>${count} người</span></div>`;
     }).join('');
     return {
         chartWidth,
