@@ -535,6 +535,57 @@ function showGenerationMembers(generation) {
     }
 }
 
+function getBranchDisplayName(branchValue) {
+    const branchMap = { '0': 'Tổ khảo', '1': 'Phái Nhất', '2': 'Phái Nhì', '3': 'Phái Ba', '4': 'Phái Bốn' };
+    return branchMap[String(branchValue)] || (String(branchValue).trim() === 'Gốc' ? 'Gốc' : `Phái ${branchValue}`);
+}
+
+function updateMemberFilterStatus() {
+    const header = document.querySelector('#members-tab .members-header');
+    if (!header) return;
+
+    let status = document.getElementById('member-filter-status');
+    if (!status) {
+        status = document.createElement('div');
+        status.id = 'member-filter-status';
+        status.style.display = 'inline-flex';
+        status.style.alignItems = 'center';
+        status.style.gap = '8px';
+        status.style.padding = '6px 12px';
+        status.style.borderRadius = '999px';
+        status.style.background = '#fff7ed';
+        status.style.border = '1px solid #fed7aa';
+        status.style.color = '#9a3412';
+        status.style.fontSize = '13px';
+        status.style.fontWeight = '600';
+        status.style.marginTop = '8px';
+        status.style.width = 'fit-content';
+        header.appendChild(status);
+    }
+
+    const parts = [];
+    if (currentGenerationFilter != null && String(currentGenerationFilter).trim() !== '') {
+        parts.push(`Đời thứ ${currentGenerationFilter}`);
+    }
+    if (currentBranchFilter != null && String(currentBranchFilter).trim() !== '') {
+        const displayBranch = getBranchDisplayName(currentBranchFilter);
+        if (String(currentBranchFilter) === '0' || displayBranch === 'Gốc') {
+            parts.push(displayBranch);
+        } else {
+            parts.push(displayBranch);
+        }
+    }
+
+    if (parts.length === 0) {
+        status.style.display = 'none';
+        status.textContent = '';
+        return;
+    }
+
+    status.style.display = 'inline-flex';
+    status.innerHTML = `<span style="color:#c2410c; font-weight:700;">Đang lọc:</span> ${parts.join(' • ')}`;
+}
+
 // --- HÀM MỚI: Đặt lại toàn bộ tìm kiếm (Cơ bản + Nâng cao + Lọc) ---
 function showBranchMembers(branchName) {
     currentBranchFilter = String(branchName);
@@ -569,6 +620,7 @@ function resetAllSearch() {
 
     // 4. Render lại danh sách đầy đủ
     renderMemberList(allMembers);
+    updateMemberFilterStatus();
 }
 
 // Hàm render tab Thành viên (Bổ sung hàm bị thiếu)
@@ -634,6 +686,8 @@ function renderMembersTab() {
     }
 
     // --- FIX: Thay thế nút X bằng cụm nút Tìm kiếm & Làm mới (Layout cùng hàng) ---
+    updateMemberFilterStatus();
+
     const searchInput = document.getElementById('member-search-input');
     const searchContainer = searchInput ? searchInput.parentElement : null;
 
