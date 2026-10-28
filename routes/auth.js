@@ -158,6 +158,9 @@ router.put('/users/:id', auth, adminOnly, async (req, res) => {
         if (role !== undefined && !VALID_ROLES.includes(role)) {
             return res.status(400).json({ success: false, message: 'Vai trò không hợp lệ.' });
         }
+        if ((role === 'admin' || role === 'owner') && req.user.role !== 'owner') {
+            return res.status(403).json({ success: false, message: 'Chỉ Chủ sở hữu mới có quyền gán vai trò Quản trị viên hoặc Chủ sở hữu.' });
+        }
         if (inputBranch !== undefined && inputBranch !== null && inputBranch !== '' && !BRANCHES.includes(String(inputBranch))) {
             return res.status(400).json({ success: false, message: 'Quyền nhập liệu theo phái không hợp lệ.' });
         }

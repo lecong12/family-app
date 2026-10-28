@@ -140,6 +140,7 @@
                     localStorage.setItem('token', data.token);
                     const user = data.user || data;
                     if (user.role) localStorage.setItem('userRole', user.role);
+                    localStorage.setItem('inputBranch', user.inputBranch || '');
                     if (user.username) localStorage.setItem('userName', user.username);
                     window.location.href = '/';
                 } else {

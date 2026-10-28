@@ -98,7 +98,10 @@ const Visit = mongoose.models.Visit || mongoose.model('Visit', VisitSchema);
 const logToDB = async (req, action, description) => {
     try {
         const actor_name = (req.user && req.user.username) ? req.user.username : 'Unknown';
-        const actor_role = (req.user && req.user.role) ? req.user.role : 'viewer';
+        const inputBranch = getInputBranch(req.user);
+        const actor_role = inputBranch && req.user.role === 'viewer'
+            ? `branch_${inputBranch}`
+            : (req.user && req.user.role) ? req.user.role : 'viewer';
         await Activity.create({ actor_name, actor_role, action_type: action, description });
     } catch (e) {
         console.error('Log Error:', e);
@@ -380,7 +383,7 @@ const updateMember = async (req, res) => {
                 return res.status(403).json({ message: `Bạn chỉ được sửa thành viên thuộc Phái ${allowedBranch}.` });
             }
             // 2. Ngăn chặn việc sửa trường 'branch' sang phái khác
-            if (req.body.branch && String(req.body.branch) !== allowedBranch) {
+            if (req.body.branch !== undefined && String(req.body.branch) !== allowedBranch) {
                  return res.status(403).json({ message: `Bạn không thể chuyển thành viên sang phái khác.` });
             }
         }

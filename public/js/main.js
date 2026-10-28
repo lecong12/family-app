@@ -59,6 +59,14 @@ const isOwner = () => {
     return role === 'owner';
 };
 
+const getInputBranch = () => {
+    const branch = localStorage.getItem('inputBranch');
+    if (['1', '2', '3', '4'].includes(branch)) return branch;
+
+    const legacyBranchRole = /^branch_([1-4])$/.exec(localStorage.getItem('userRole') || '');
+    return legacyBranchRole ? legacyBranchRole[1] : null;
+};
+
 // 1. Khởi tạo khi trang tải xong
 document.addEventListener('DOMContentLoaded', () => {
     // FIX: Kiểm tra an toàn cho localStorage (tránh lỗi trên Safari Private Mode)
@@ -85,11 +93,13 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log(`🔄 Cập nhật quyền từ Token: ${userRole} -> ${payload.role}`);
             userRole = payload.role;
             localStorage.setItem('userRole', userRole);
-            
-            if (payload.username) {
-                userName = payload.username;
-                localStorage.setItem('userName', userName);
-            }
+        }
+        if (payload.username) {
+            userName = payload.username;
+            localStorage.setItem('userName', userName);
+        }
+        if (payload.inputBranch !== undefined) {
+            localStorage.setItem('inputBranch', payload.inputBranch || '');
         }
     }
 
@@ -99,7 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let roleText = 'Người xem';
         if (userRole === 'owner') roleText = 'Chủ sở hữu';
         else if (userRole === 'admin') roleText = 'Quản trị viên';
-        else if (userRole && userRole.startsWith('branch_')) roleText = `Trưởng Phái ${userRole.split('_')[1]}`;
+        else if (getInputBranch()) roleText = `Trưởng Phái ${getInputBranch()}`;
         
         document.querySelector('.user-role').textContent = roleText;
     }
@@ -126,7 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- FIX MẠNH TAY: Chèn CSS để ẩn triệt để các nút quản trị nếu là khách ---
     // Cách này mạnh hơn việc tìm và xóa element vì nó chặn hiển thị ngay từ cấp độ CSS
     // FIX: Cho phép Trưởng phái (isBranch) thấy nút Thêm
-    const isBranch = userRole && userRole.startsWith('branch_');
+    const isBranch = !!getInputBranch();
     if (!isAdmin() && !isBranch) {
         const style = document.createElement('style');
         style.id = 'guest-css-override';
@@ -524,6 +534,7 @@ function logout() {
     localStorage.removeItem('token');
     localStorage.removeItem('authToken'); // Xóa cả key cũ nếu còn sót
     localStorage.removeItem('familyData'); // Xóa sạch dữ liệu gia phả đã lưu
+    localStorage.removeItem('inputBranch');
     window.location.href = '/login.html';
 }
 // Đảm bảo hàm logout có thể gọi được từ bất kỳ đâu
@@ -729,8 +740,7 @@ function renderMembersTab() {
     }
 
     // Ẩn nút "Thêm thành viên" nếu không phải Admin
-    const userRole = localStorage.getItem('userRole');
-    const isBranch = userRole && userRole.startsWith('branch_');
+    const isBranch = !!getInputBranch();
     const addMemberBtn = document.querySelector('#members-tab .btn-add');
     if (addMemberBtn && !isAdmin() && !isBranch) {
         addMemberBtn.style.setProperty('display', 'none', 'important');
@@ -978,12 +988,11 @@ function renderPagination() {
         card.onclick = () => {
             // --- PHÂN QUYỀN: Admin mở form Sửa, Khách mở form Xem ---
             // FIX: Cho phép Trưởng phái sửa thành viên của mình
-            const userRole = localStorage.getItem('userRole');
-            const isBranch = userRole && userRole.startsWith('branch_');
+            const branchCode = getInputBranch();
+            const isBranch = !!branchCode;
             
             let canEdit = isAdmin();
             if (isBranch) {
-                const branchCode = userRole.split('_')[1];
                 if (String(m.branch) === String(branchCode)) canEdit = true;
             }
 
@@ -1086,8 +1095,8 @@ function changePage(page) {
 
 // Mở modal Thêm mới
 function openAddModal() {
-    const userRole = localStorage.getItem('userRole');
-    const isBranch = userRole && userRole.startsWith('branch_');
+    const branchCode = getInputBranch();
+    const isBranch = !!branchCode;
 
     // Bảo vệ: Chỉ Admin hoặc Trưởng phái mới được mở
     if (!isAdmin() && !isBranch) {
@@ -1112,7 +1121,6 @@ function openAddModal() {
 
     // --- BỔ SUNG: Nếu là Trưởng phái, tự động điền và khóa trường Phái ---
     if (isBranch) {
-        const branchCode = userRole.split('_')[1];
         const branchInput = document.getElementById('m-branch');
         if (branchInput) {
             branchInput.value = branchCode;
@@ -1131,8 +1139,8 @@ function openAddModal() {
 
 // Mở modal Sửa (Được gọi khi click vào node)
 window.openEditModal = function(memberId) {
-    const userRole = localStorage.getItem('userRole');
-    const isBranch = userRole && userRole.startsWith('branch_');
+    const branchCode = getInputBranch();
+    const isBranch = !!branchCode;
 
     // Chặn ngay từ đầu nếu không phải admin và không phải trưởng phái
     if (!isAdmin() && !isBranch) {
@@ -1148,7 +1156,6 @@ window.openEditModal = function(memberId) {
 
     // --- BỔ SUNG: Kiểm tra quyền sửa của Trưởng phái ---
     if (isBranch) {
-        const branchCode = userRole.split('_')[1];
         if (String(member.branch) !== String(branchCode)) {
             alert(`Bạn chỉ có quyền sửa thành viên thuộc Phái ${branchCode}.`);
             return;
@@ -2063,8 +2070,8 @@ async function saveMember() {
 
 // Hàm xóa thành viên (được gọi từ nút Xóa trong modal)
 async function deleteMember() {
-    const userRole = localStorage.getItem('userRole');
-    const isBranch = userRole && userRole.startsWith('branch_');
+    const branchCode = getInputBranch();
+    const isBranch = !!branchCode;
 
     // Bảo vệ: Chỉ Admin hoặc Trưởng phái mới được xóa
     if (!isAdmin() && !isBranch) {
@@ -2081,7 +2088,6 @@ async function deleteMember() {
 
     // --- BỔ SUNG: Kiểm tra quyền xóa của Trưởng phái ---
     if (isBranch) {
-        const branchCode = userRole.split('_')[1];
         if (String(memberToDelete.branch) !== String(branchCode)) {
             alert(`Bạn chỉ có quyền xóa thành viên thuộc Phái ${branchCode}.`);
             return;
@@ -2448,13 +2454,28 @@ async function deletePost(id) {
 
 const managedUserRoles = [
     { value: 'viewer', label: 'Người xem' },
-    { value: 'branch_1', label: 'Trưởng phái 1' },
-    { value: 'branch_2', label: 'Trưởng phái 2' },
-    { value: 'branch_3', label: 'Trưởng phái 3' },
-    { value: 'branch_4', label: 'Trưởng phái 4' },
     { value: 'admin', label: 'Quản trị viên' },
     { value: 'owner', label: 'Chủ sở hữu' }
 ];
+
+const managedInputBranches = [
+    { value: '', label: 'Chỉ xem' },
+    { value: '1', label: 'Nhập liệu Phái 1' },
+    { value: '2', label: 'Nhập liệu Phái 2' },
+    { value: '3', label: 'Nhập liệu Phái 3' },
+    { value: '4', label: 'Nhập liệu Phái 4' }
+];
+
+function toggleCreateUserInputBranch() {
+    const form = document.getElementById('managed-user-form');
+    if (!form) return;
+
+    const branchSelect = form.elements.inputBranch;
+    const isFullAdmin = form.elements.role.value === 'admin' || form.elements.role.value === 'owner';
+    branchSelect.disabled = isFullAdmin;
+    branchSelect.options[0].textContent = isFullAdmin ? 'Không áp dụng (toàn quyền)' : 'Chỉ xem';
+    if (isFullAdmin) branchSelect.value = '';
+}
 
 function escapeManagedUserText(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
@@ -2498,6 +2519,7 @@ async function loadManagedUsers() {
         const roles = isOwner()
             ? managedUserRoles
             : managedUserRoles.filter(role => role.value !== 'admin' && role.value !== 'owner');
+        const inputBranches = managedInputBranches;
         const users = Array.isArray(data.users) ? data.users : [];
 
         if (!users.length) {
@@ -2507,11 +2529,12 @@ async function loadManagedUsers() {
 
         container.innerHTML = `
             <div style="overflow-x:auto;">
-                <table style="width:100%; border-collapse:collapse; min-width:620px;">
+                <table style="width:100%; border-collapse:collapse; min-width:820px;">
                     <thead>
                         <tr>
                             <th style="text-align:left; padding:10px; border-bottom:1px solid #ddd;">Tên đăng nhập</th>
-                            <th style="text-align:left; padding:10px; border-bottom:1px solid #ddd;">Vai trò / quyền nhập liệu</th>
+                            <th style="text-align:left; padding:10px; border-bottom:1px solid #ddd;">Vai trò</th>
+                            <th style="text-align:left; padding:10px; border-bottom:1px solid #ddd;">Quyền nhập liệu</th>
                             <th style="text-align:left; padding:10px; border-bottom:1px solid #ddd;">Đổi mật khẩu (nếu cần)</th>
                             <th style="padding:10px; border-bottom:1px solid #ddd;">Thao tác</th>
                         </tr>
@@ -2524,15 +2547,23 @@ async function loadManagedUsers() {
                             const options = roles.map(option =>
                                 `<option value="${option.value}" ${role === option.value ? 'selected' : ''}>${option.label}</option>`
                             );
-                            if (!roles.some(option => option.value === role)) {
-                                options.push(`<option value="${escapeManagedUserText(role)}" selected>${escapeManagedUserText(role)}</option>`);
-                            }
+                            const branchOptions = inputBranches.map((option, index) => {
+                                const label = index === 0 && (role === 'admin' || role === 'owner')
+                                    ? 'Không áp dụng (toàn quyền)'
+                                    : option.label;
+                                return `<option value="${option.value}" ${String(user.inputBranch || '') === option.value ? 'selected' : ''}>${label}</option>`;
+                            });
                             return `
                                 <tr>
                                     <td style="padding:10px; border-bottom:1px solid #eee;">${escapeManagedUserText(user.username)}</td>
                                     <td style="padding:10px; border-bottom:1px solid #eee;">
                                         <select data-user-role="${escapeManagedUserText(user._id)}" ${isPrivileged || isSelf ? 'disabled' : ''}>
                                             ${options.join('')}
+                                        </select>
+                                    </td>
+                                    <td style="padding:10px; border-bottom:1px solid #eee;">
+                                        <select data-user-input-branch="${escapeManagedUserText(user._id)}" ${isPrivileged || isSelf || role === 'admin' || role === 'owner' ? 'disabled' : ''}>
+                                            ${branchOptions.join('')}
                                         </select>
                                     </td>
                                     <td style="padding:10px; border-bottom:1px solid #eee;">
@@ -2553,6 +2584,19 @@ async function loadManagedUsers() {
         container.querySelectorAll('[data-save-user]').forEach(button => {
             button.addEventListener('click', () => updateManagedUser(button.dataset.saveUser));
         });
+        container.querySelectorAll('[data-user-role]').forEach(select => {
+            select.addEventListener('change', () => {
+                const branchSelect = Array.from(container.querySelectorAll('[data-user-input-branch]'))
+                    .find(input => input.dataset.userInputBranch === select.dataset.userRole);
+                if (branchSelect && isOwner()) {
+                    branchSelect.disabled = select.value === 'admin' || select.value === 'owner';
+                    branchSelect.options[0].textContent = branchSelect.disabled
+                        ? 'Không áp dụng (toàn quyền)'
+                        : 'Chỉ xem';
+                    if (branchSelect.disabled) branchSelect.value = '';
+                }
+            });
+        });
         container.querySelectorAll('[data-delete-user]').forEach(button => {
             button.addEventListener('click', () => deleteManagedUser(button.dataset.deleteUser));
         });
@@ -2568,6 +2612,7 @@ async function createManagedUser() {
     const username = form.elements.username.value.trim();
     const password = form.elements.password.value;
     const role = form.elements.role.value;
+    const inputBranch = form.elements.inputBranch.value;
     if (!username || !password) {
         alert('Vui lòng nhập tên đăng nhập và mật khẩu.');
         return;
@@ -2580,7 +2625,7 @@ async function createManagedUser() {
                 Authorization: `Bearer ${localStorage.getItem('token')}`,
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ username, password, role })
+            body: JSON.stringify({ username, password, role, inputBranch })
         });
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.message || 'Không thể tạo tài khoản.');
@@ -2597,6 +2642,8 @@ async function updateManagedUser(userId) {
     const container = document.getElementById('managed-users-list');
     const role = Array.from(container.querySelectorAll('[data-user-role]'))
         .find(input => input.dataset.userRole === userId)?.value;
+    const inputBranch = Array.from(container.querySelectorAll('[data-user-input-branch]'))
+        .find(input => input.dataset.userInputBranch === userId)?.value;
     const password = Array.from(container.querySelectorAll('[data-user-password]'))
         .find(input => input.dataset.userPassword === userId)?.value || '';
 
@@ -2607,7 +2654,7 @@ async function updateManagedUser(userId) {
                 Authorization: `Bearer ${localStorage.getItem('token')}`,
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ role, password })
+            body: JSON.stringify({ role, inputBranch, password })
         });
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.message || 'Không thể cập nhật tài khoản.');
@@ -2710,11 +2757,14 @@ function renderSettingsTab() {
                 <form id="managed-user-form" class="managed-user-form" onsubmit="event.preventDefault(); createManagedUser();">
                     <input name="username" type="text" required autocomplete="off" placeholder="Tên đăng nhập" aria-label="Tên đăng nhập">
                     <input name="password" type="password" required autocomplete="new-password" placeholder="Mật khẩu" aria-label="Mật khẩu">
-                    <select name="role" aria-label="Vai trò">
+                    <select name="role" aria-label="Vai trò" onchange="toggleCreateUserInputBranch()">
                         ${managedUserRoles
                             .filter(role => isOwner() || (role.value !== 'admin' && role.value !== 'owner'))
                             .map(role => `<option value="${role.value}">${role.label}</option>`)
                             .join('')}
+                    </select>
+                    <select name="inputBranch" aria-label="Quyền nhập liệu">
+                        ${managedInputBranches.map(branch => `<option value="${branch.value}">${branch.label}</option>`).join('')}
                     </select>
                     <button class="btn-add" type="submit">Tạo tài khoản</button>
                 </form>
@@ -2906,7 +2956,7 @@ function renderSettingsTab() {
                                     <li><em>Quyền hạn:</em> Thêm/Sửa/Xóa dữ liệu và quản lý tài khoản thường/Trưởng phái; chỉ Owner được cấp, sửa hoặc xóa tài khoản Admin/Owner.</li>
                                 </ul>
                             </li>
-                            <li><strong>Trưởng Phái (Tài khoản p1-p4):</strong>
+                            <li><strong>Quyền nhập liệu theo Phái:</strong>
                                 <ul>
                                     <li><em>Phạm vi:</em> Xem toàn bộ gia tộc; chỉ quản lý thành viên thuộc phái được gán.</li>
                                     <li><em>Quyền hạn:</em> Thêm/Sửa/Xóa thành viên thuộc phái tương ứng; không thể chuyển thành viên sang phái khác.</li>
