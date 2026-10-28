@@ -437,7 +437,7 @@ function drawTree(sourceData) {
     if (treeFocusMemberId) {
         const memberId = treeFocusMemberId;
         treeFocusMemberId = null;
-        focusOnMember(memberId);
+        focusOnMember(memberId, 0.85);
     }
 }
 
@@ -457,8 +457,8 @@ function highlightGeneration(gen) {
     }
 }
 
-function focusOnMember(id) {
-    zoomToNode(id, 1.1);
+function focusOnMember(id, scale = 1.1) {
+    zoomToNode(id, scale);
     d3.selectAll(".m-rect").attr("stroke", "#8b4513").attr("stroke-width", 1);
     d3.select(`#rect-${id}`).attr("stroke", "#ff9800").attr("stroke-width", 4);
 }
