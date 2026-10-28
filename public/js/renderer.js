@@ -207,13 +207,7 @@ function drawTree(data) {
             const targetX = target.x - familyWidth(link.target) / 2;
             const targetY = target.y + childOffset;
             const middleX = sourceX + (targetX - sourceX) / 2;
-            return {
-                path: `M${sourceX},${sourceY} H${middleX} V${targetY} H${targetX}`,
-                labelX: middleX,
-                labelY: targetY - 7,
-                mother,
-                showMother: !!mother && parentMembers.filter(member => member.gender === 'Nữ').length > 1
-            };
+            return { path: `M${sourceX},${sourceY} H${middleX} V${targetY} H${targetX}` };
         }
 
         const sourceX = source.x + sourceOffset;
@@ -221,28 +215,66 @@ function drawTree(data) {
         const targetX = target.x + childOffset;
         const targetY = target.y;
         const middleY = sourceY + (targetY - sourceY) / 2;
-        return {
-            path: `M${sourceX},${sourceY} V${middleY} H${targetX} V${targetY}`,
-            labelX: sourceX + (targetX - sourceX) / 2,
-            labelY: middleY - 7,
-            mother,
-            showMother: !!mother && parentMembers.filter(member => member.gender === 'Nữ').length > 1
-        };
+        return { path: `M${sourceX},${sourceY} V${middleY} H${targetX} V${targetY}` };
     });
 
-    const links = g.selectAll(".link").data(linkData).enter().append("path")
+    g.selectAll(".link").data(linkData).enter().append("path")
         .attr("class", "link").attr("fill", "none")
         .attr("stroke", "#8b4513").attr("stroke-width", 1.2)
         .attr("d", link => link.path);
 
-    links.append("title").text(link => link.mother ? `Con của ${link.mother.full_name}` : "Quan hệ cha mẹ");
-    g.selectAll(".parent-link-label").data(linkData.filter(link => link.showMother))
-        .enter().append("text")
-        .attr("class", "parent-link-label")
-        .attr("x", link => link.labelX)
-        .attr("y", link => link.labelY)
-        .attr("text-anchor", "middle")
-        .text(link => `Mẹ: ${link.mother.full_name}`);
+    const positionedNodeByMemberId = new Map();
+    rootD3.descendants().forEach(treeNode => {
+        (treeNode.data.members || []).forEach(member => {
+            positionedNodeByMemberId.set(String(member.id), treeNode);
+        });
+    });
+
+    const maternalLinks = [];
+    rootD3.descendants().forEach(childNode => {
+        (childNode.data.members || []).forEach(child => {
+            if (!child.mid) return;
+
+            const motherNode = positionedNodeByMemberId.get(String(child.mid));
+            if (!motherNode || motherNode === childNode) return;
+            const mothersInFamily = motherNode.data.members.filter(member => member.gender === 'Nữ');
+            if (mothersInFamily.length < 2) return;
+
+            const mother = motherNode.data.members.find(member => String(member.id) === String(child.mid));
+            if (!mother) return;
+
+            const motherIndex = motherNode.data.members.findIndex(member => String(member.id) === String(mother.id));
+            const childIndex = childNode.data.members.findIndex(member => String(member.id) === String(child.id));
+            const motherPosition = nodePosition(motherNode);
+            const childPosition = nodePosition(childNode);
+            const motherBoxX = motherPosition.x - familyWidth(motherNode) / 2 + motherIndex * (CONFIG.nodeWidth + 10);
+            const childBoxX = childPosition.x - familyWidth(childNode) / 2 + childIndex * (CONFIG.nodeWidth + 10);
+
+            if (currentLayout === 'vertical') {
+                const sourceX = motherBoxX + CONFIG.nodeWidth;
+                const sourceY = motherPosition.y + CONFIG.nodeHeight / 2;
+                const targetX = childBoxX;
+                const targetY = childPosition.y + CONFIG.nodeHeight / 2;
+                const middleX = sourceX + (targetX - sourceX) / 2;
+                maternalLinks.push({ path: `M${sourceX},${sourceY} H${middleX} V${targetY} H${targetX}` });
+            } else {
+                const sourceX = motherBoxX + CONFIG.nodeWidth / 2;
+                const sourceY = motherPosition.y + CONFIG.nodeHeight;
+                const targetX = childBoxX + CONFIG.nodeWidth / 2;
+                const targetY = childPosition.y;
+                const middleY = sourceY + (targetY - sourceY) / 2;
+                maternalLinks.push({ path: `M${sourceX},${sourceY} V${middleY} H${targetX} V${targetY}` });
+            }
+        });
+    });
+
+    g.selectAll(".maternal-link").data(maternalLinks).enter().append("path")
+        .attr("class", "maternal-link")
+        .attr("fill", "none")
+        .attr("stroke", "#be185d")
+        .attr("stroke-width", 2)
+        .attr("stroke-linecap", "round")
+        .attr("d", link => link.path);
 
     // 5. VẼ BOX
     const nodeGroup = g.selectAll(".node").data(rootD3.descendants().filter(d => d.data.id !== 'super-root'))
