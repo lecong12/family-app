@@ -73,6 +73,7 @@ try {
 
 // Bắt buộc phải có Auth để phân quyền
 const auth = require('../middleware/auth');
+const { getInputBranch } = require('./permissions');
 
 // --- Activity Model & Helper (Thêm mới) ---
 const ActivitySchema = new mongoose.Schema({
@@ -115,9 +116,7 @@ const adminOnly = (req, res, next) => {
 
 // --- Middleware phân quyền Biên tập (Admin + Trưởng phái) ---
 const editorOnly = (req, res, next) => {
-    // Chỉ cho phép admin, owner và các vai trò trưởng phái đã định nghĩa.
-    const branchRoles = ['branch_1', 'branch_2', 'branch_3', 'branch_4'];
-    if (req.user && (req.user.role === 'admin' || req.user.role === 'owner' || branchRoles.includes(req.user.role))) {
+    if (req.user && (req.user.role === 'admin' || req.user.role === 'owner' || getInputBranch(req.user))) {
         next();
     } else {
         res.status(403).json({ success: false, message: 'Bạn không có quyền thực hiện hành động này.' });
@@ -277,8 +276,8 @@ const getMembers = async (req, res) => {
 const createMember = async (req, res) => {
     try {
         // --- PHÂN QUYỀN PHÁI: Nếu là Trưởng phái, ép buộc branch theo tài khoản ---
-        if (req.user.role.startsWith('branch_')) {
-            const allowedBranch = req.user.role.split('_')[1]; // Lấy số phái (1, 2, 3, 4)
+        const allowedBranch = getInputBranch(req.user);
+        if (allowedBranch) {
             req.body.branch = allowedBranch; // Ghi đè branch trong dữ liệu gửi lên
         }
 
@@ -374,8 +373,8 @@ const updateMember = async (req, res) => {
         }
 
         // --- PHÂN QUYỀN PHÁI: Kiểm tra quyền sửa ---
-        if (req.user.role.startsWith('branch_')) {
-            const allowedBranch = req.user.role.split('_')[1];
+        const allowedBranch = getInputBranch(req.user);
+        if (allowedBranch) {
             // 1. Kiểm tra thành viên đang sửa có thuộc phái mình không
             if (String(memberM_before.branch) !== allowedBranch) {
                 return res.status(403).json({ message: `Bạn chỉ được sửa thành viên thuộc Phái ${allowedBranch}.` });
@@ -444,8 +443,8 @@ const deleteMember = async (req, res) => {
         }
 
         // --- PHÂN QUYỀN PHÁI: Kiểm tra quyền xóa ---
-        if (req.user.role.startsWith('branch_')) {
-            const allowedBranch = req.user.role.split('_')[1];
+        const allowedBranch = getInputBranch(req.user);
+        if (allowedBranch) {
             if (String(memberToDelete.branch) !== allowedBranch) {
                 return res.status(403).json({ message: `Bạn chỉ được xóa thành viên thuộc Phái ${allowedBranch}.` });
             }

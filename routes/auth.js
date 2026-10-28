@@ -4,10 +4,11 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs'); // Thêm thư viện để kiểm tra mật khẩu mã hóa
 const User = require('../models/User'); // Import model User
 const auth = require('../middleware/auth'); // Import middleware xác thực
+const { BRANCHES, getPermissions } = require('../utils/permissions');
 
 // Secret key (Nên đặt trong file .env)
 const JWT_SECRET = process.env.JWT_SECRET || 'family-secret-key-123';
-const VALID_ROLES = ['viewer', 'admin', 'owner', 'branch_1', 'branch_2', 'branch_3', 'branch_4'];
+const VALID_ROLES = ['viewer', 'admin', 'owner'];
 
 // Route: POST /api/auth/register (Thêm mới)
 router.post('/register', async (req, res) => {
@@ -38,13 +39,13 @@ router.post('/login', async (req, res) => {
     // 1. Giữ lại tài khoản Admin mặc định (Backdoor)
     if (username === 'admin' && password === '123456') {
         // Nâng cấp quyền backdoor lên 'owner' để đồng bộ với DB
-        const token = jwt.sign({ username: 'admin', role: 'owner' }, JWT_SECRET, { expiresIn: '365d' });
+        const token = jwt.sign({ username: 'admin', role: 'owner', inputBranch: null }, JWT_SECRET, { expiresIn: '365d' });
         return res.json({
             message: 'Đăng nhập Admin thành công',
             token,
             role: 'owner',
             username: 'admin',
-            user: { username: 'admin', role: 'owner' }
+            user: { username: 'admin', role: 'owner', inputBranch: null }
         });
     }
 
@@ -64,14 +65,14 @@ router.post('/login', async (req, res) => {
         }
 
         // QUAN TRỌNG: Thêm 'role' vào payload của Token để middleware adminOnly hoạt động
-        const role = user.role || 'viewer';
-        const token = jwt.sign({ username: user.username, id: user._id, role: role }, JWT_SECRET, { expiresIn: '30d' });
+        const { role, inputBranch } = getPermissions(user);
+        const token = jwt.sign({ username: user.username, id: user._id, role, inputBranch }, JWT_SECRET, { expiresIn: '30d' });
         res.json({
             message: 'Đăng nhập thành công',
             token,
             role,
             username: user.username,
-            user: { id: user._id, username: user.username, role }
+            user: { id: user._id, username: user.username, role, inputBranch }
         });
     } catch (err) {
         console.error(err);
@@ -95,7 +96,15 @@ router.get('/users', auth, adminOnly, async (req, res) => {
     try {
         // Lấy tất cả user, trừ password, theo thứ tự tạo từ cũ đến mới
         const users = await User.find({}, '-password').sort({ _id: 1 });
-        res.json({ success: true, users });
+        const normalizedUsers = users.map(user => {
+            const permissions = getPermissions(user);
+            return {
+                _id: user._id,
+                username: user.username,
+                ...permissions
+            };
+        });
+        res.json({ success: true, users: normalizedUsers });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
@@ -104,11 +113,14 @@ router.get('/users', auth, adminOnly, async (req, res) => {
 // 2. Tạo tài khoản mới từ Web
 router.post('/users', auth, adminOnly, async (req, res) => {
     try {
-        const { username, password, role } = req.body;
+        const { username, password, role, inputBranch } = req.body;
         if (!username || !password) return res.status(400).json({ success: false, message: 'Vui lòng nhập tên và mật khẩu.' });
         const assignedRole = role || 'viewer';
         if (!VALID_ROLES.includes(assignedRole)) {
             return res.status(400).json({ success: false, message: 'Vai trò không hợp lệ.' });
+        }
+        if (inputBranch && !BRANCHES.includes(String(inputBranch))) {
+            return res.status(400).json({ success: false, message: 'Quyền nhập liệu theo phái không hợp lệ.' });
         }
         if ((assignedRole === 'admin' || assignedRole === 'owner') && req.user.role !== 'owner') {
             return res.status(403).json({ success: false, message: 'Chỉ Chủ sở hữu mới có quyền tạo tài khoản Quản trị viên hoặc Chủ sở hữu.' });
@@ -123,11 +135,12 @@ router.post('/users', auth, adminOnly, async (req, res) => {
         const newUser = new User({ 
             username, 
             password: hashedPassword, 
-            role: assignedRole
+            role: assignedRole,
+            inputBranch: assignedRole === 'viewer' && inputBranch ? String(inputBranch) : null
         });
         await newUser.save();
 
-        res.json({ success: true, message: 'Tạo tài khoản thành công!', user: { username, role } });
+        res.json({ success: true, message: 'Tạo tài khoản thành công!', user: { username, role: assignedRole, inputBranch: newUser.inputBranch } });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
@@ -136,7 +149,7 @@ router.post('/users', auth, adminOnly, async (req, res) => {
 // 3. Cập nhật tài khoản (Sửa vai trò, mật khẩu)
 router.put('/users/:id', auth, adminOnly, async (req, res) => {
     try {
-        const { password, role } = req.body;
+        const { password, role, inputBranch } = req.body;
         const userToUpdate = await User.findById(req.params.id);
 
         if (!userToUpdate) {
@@ -144,6 +157,9 @@ router.put('/users/:id', auth, adminOnly, async (req, res) => {
         }
         if (role !== undefined && !VALID_ROLES.includes(role)) {
             return res.status(400).json({ success: false, message: 'Vai trò không hợp lệ.' });
+        }
+        if (inputBranch !== undefined && inputBranch !== null && inputBranch !== '' && !BRANCHES.includes(String(inputBranch))) {
+            return res.status(400).json({ success: false, message: 'Quyền nhập liệu theo phái không hợp lệ.' });
         }
 
         // --- Các quy tắc bảo mật ---
@@ -164,6 +180,12 @@ router.put('/users/:id', auth, adminOnly, async (req, res) => {
                  return res.status(403).json({ success: false, message: 'Bạn không có quyền gán vai trò Chủ sở hữu.' });
             }
             userToUpdate.role = role;
+            if (role === 'admin' || role === 'owner') userToUpdate.inputBranch = null;
+        }
+
+        if (inputBranch !== undefined && userToUpdate.role !== 'admin' && userToUpdate.role !== 'owner') {
+            userToUpdate.inputBranch = inputBranch ? String(inputBranch) : null;
+            if (/^branch_[1-4]$/.test(userToUpdate.role)) userToUpdate.role = 'viewer';
         }
 
         // Cập nhật mật khẩu (nếu người dùng có nhập)
@@ -194,7 +216,7 @@ router.delete('/users/:id', auth, adminOnly, async (req, res) => {
             return res.status(400).json({ success: false, message: 'Không thể xóa tài khoản Admin gốc.' });
         }
 
-        if ((userToDelete.role === 'admin' || userToDelete.role === 'owner') && req.user.role !== 'owner') {
+        if ((getPermissions(userToDelete).role === 'admin' || getPermissions(userToDelete).role === 'owner') && req.user.role !== 'owner') {
             return res.status(403).json({ success: false, message: 'Chỉ Chủ sở hữu (Owner) mới có quyền xóa tài khoản Quản trị viên hoặc Chủ sở hữu.' });
         }
 
