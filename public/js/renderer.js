@@ -152,8 +152,17 @@ function drawTree(data) {
         const order = Number.parseInt(node.lineageMember?.order, 10);
         return Number.isFinite(order) && order > 0 ? order : Number.MAX_SAFE_INTEGER;
     };
+    const maternalOrder = (node) => {
+        const mother = node.lineageMember?.mid;
+        if (!mother) return Number.MAX_SAFE_INTEGER;
+        const parentNode = memberToNode.get(String(mother));
+        if (!parentNode || parentNode.data.members.filter(member => member.gender === 'Nữ').length < 2) {
+            return Number.MAX_SAFE_INTEGER;
+        }
+        return parentNode.data.members.findIndex(member => String(member.id) === String(mother));
+    };
     const sortNodes = (nodes) => {
-        nodes.sort((a, b) => orderValue(a) - orderValue(b));
+        nodes.sort((a, b) => maternalOrder(a) - maternalOrder(b) || orderValue(a) - orderValue(b));
         nodes.forEach(n => n.children && sortNodes(n.children));
     };
     sortNodes(roots);
@@ -193,10 +202,9 @@ function drawTree(data) {
         const fatherIndex = father ? parentMembers.findIndex(member => String(member.id) === String(father.id)) : -1;
         const motherIndex = mother ? parentMembers.findIndex(member => String(member.id) === String(mother.id)) : -1;
         const hasMultipleMothers = parentMembers.filter(member => member.gender === 'Nữ').length > 1;
+        if (hasMultipleMothers && motherIndex >= 0) return null;
         const parentCenter = (index) => parentStartX + index * (CONFIG.nodeWidth + 10) + CONFIG.nodeWidth / 2;
-        const sourceOffset = hasMultipleMothers && father
-            ? parentCenter(fatherIndex)
-            : father && mother
+        const sourceOffset = father && mother
             ? (parentCenter(fatherIndex) + parentCenter(motherIndex)) / 2
             : parentCenter(fatherIndex >= 0 ? fatherIndex : motherIndex >= 0 ? motherIndex : 0);
         const childIndex = Math.max(0, childMembers.findIndex(member => String(member.id) === String(child.id)));
@@ -205,8 +213,7 @@ function drawTree(data) {
         const target = nodePosition(link.target);
 
         if (currentLayout === 'vertical') {
-            const fatherRight = parentStartX + fatherIndex * (CONFIG.nodeWidth + 10) + CONFIG.nodeWidth;
-            const sourceX = source.x + (hasMultipleMothers && father ? fatherRight : familyWidth(link.source) / 2);
+            const sourceX = source.x + familyWidth(link.source) / 2;
             const sourceY = source.y + CONFIG.nodeHeight / 2;
             const targetX = target.x - familyWidth(link.target) / 2;
             const targetY = target.y + childOffset;
@@ -220,7 +227,7 @@ function drawTree(data) {
         const targetY = target.y;
         const middleY = sourceY + (targetY - sourceY) / 2;
         return { path: `M${sourceX},${sourceY} V${middleY} H${targetX} V${targetY}` };
-    });
+    }).filter(Boolean);
 
     g.selectAll(".link").data(linkData).enter().append("path")
         .attr("class", "link").attr("fill", "none")
@@ -234,61 +241,72 @@ function drawTree(data) {
         });
     });
 
-    const maternalChildren = new Map();
+    const maternalChildrenByParent = new Map();
     rootD3.descendants().forEach(childNode => {
         (childNode.data.members || []).forEach(child => {
             if (!child.mid) return;
 
             const motherNode = positionedNodeByMemberId.get(String(child.mid));
             if (!motherNode || motherNode === childNode) return;
-            const mothersInFamily = motherNode.data.members.filter(member => member.gender === 'Nữ');
-            if (mothersInFamily.length < 2) return;
+            const mothers = motherNode.data.members.filter(member => member.gender === 'Nữ');
+            if (mothers.length < 2) return;
 
             const mother = motherNode.data.members.find(member => String(member.id) === String(child.mid));
             if (!mother) return;
 
-            const motherId = String(mother.id);
-            if (!maternalChildren.has(motherId)) {
-                maternalChildren.set(motherId, { mother, motherNode, children: [] });
+            const parentId = String(motherNode.data.id);
+            if (!maternalChildrenByParent.has(parentId)) {
+                maternalChildrenByParent.set(parentId, { motherNode, groups: new Map() });
             }
-            maternalChildren.get(motherId).children.push({ child, childNode });
+            const groups = maternalChildrenByParent.get(parentId).groups;
+            const motherId = String(mother.id);
+            if (!groups.has(motherId)) groups.set(motherId, { mother, children: [] });
+            if (!groups.get(motherId).children.some(entry => entry.childNode === childNode)) {
+                groups.get(motherId).children.push({ child, childNode });
+            }
         });
     });
 
     const maternalColors = ['#7c3aed', '#db2777', '#0891b2', '#ea580c', '#16a34a', '#2563eb'];
     const maternalLinks = [];
-    Array.from(maternalChildren.values()).forEach(({ mother, motherNode, children }, motherIndex) => {
+    maternalChildrenByParent.forEach(({ motherNode, groups }) => {
+        const mothers = motherNode.data.members.filter(member => member.gender === 'Nữ');
         const motherPosition = nodePosition(motherNode);
-        const motherMemberIndex = motherNode.data.members.findIndex(member => String(member.id) === String(mother.id));
-        const motherBoxX = motherPosition.x - familyWidth(motherNode) / 2 + motherMemberIndex * (CONFIG.nodeWidth + 10);
-        const color = maternalColors[motherIndex % maternalColors.length];
 
-        children.forEach(({ child, childNode }) => {
-            const childPosition = nodePosition(childNode);
-            const childMemberIndex = childNode.data.members.findIndex(member => String(member.id) === String(child.id));
-            const childBoxX = childPosition.x - familyWidth(childNode) / 2 + childMemberIndex * (CONFIG.nodeWidth + 10);
+        mothers.forEach((mother, motherIndex) => {
+            const group = groups.get(String(mother.id));
+            if (!group || group.children.length === 0) return;
+
+            const motherMemberIndex = motherNode.data.members.findIndex(member => String(member.id) === String(mother.id));
+            const motherBoxX = motherPosition.x - familyWidth(motherNode) / 2 + motherMemberIndex * (CONFIG.nodeWidth + 10);
+            const color = maternalColors[motherIndex % maternalColors.length];
+            const children = group.children.map(({ child, childNode }) => {
+                const childPosition = nodePosition(childNode);
+                const childMemberIndex = childNode.data.members.findIndex(member => String(member.id) === String(child.id));
+                const childBoxX = childPosition.x - familyWidth(childNode) / 2 + childMemberIndex * (CONFIG.nodeWidth + 10);
+                return currentLayout === 'vertical'
+                    ? { x: childBoxX, y: childPosition.y + CONFIG.nodeHeight / 2 }
+                    : { x: childBoxX + CONFIG.nodeWidth / 2, y: childPosition.y };
+            }).sort((a, b) => currentLayout === 'vertical' ? a.y - b.y : a.x - b.x);
 
             if (currentLayout === 'vertical') {
                 const sourceX = motherBoxX + CONFIG.nodeWidth;
                 const sourceY = motherPosition.y + CONFIG.nodeHeight / 2;
-                const targetX = childBoxX;
-                const targetY = childPosition.y + CONFIG.nodeHeight / 2;
-                const laneX = sourceX + 24 + motherIndex * 20;
-                maternalLinks.push({
-                    color,
-                    path: `M${sourceX},${sourceY} H${laneX} V${targetY} H${targetX}`
-                });
+                const laneX = motherPosition.x + familyWidth(motherNode) / 2 + 12 + motherIndex * 10;
+                const minY = Math.min(sourceY, ...children.map(child => child.y));
+                const maxY = Math.max(sourceY, ...children.map(child => child.y));
+                let path = `M${sourceX},${sourceY} H${laneX} V${minY} V${maxY}`;
+                children.forEach(child => { path += ` M${laneX},${child.y} H${child.x}`; });
+                maternalLinks.push({ color, path });
             } else {
                 const sourceX = motherBoxX + CONFIG.nodeWidth / 2;
                 const sourceY = motherPosition.y + CONFIG.nodeHeight;
-                const targetX = childBoxX + CONFIG.nodeWidth / 2;
-                const targetY = childPosition.y;
-                const laneSpacing = Math.min(28, CONFIG.horizontalStep.levelSep - CONFIG.nodeHeight - 20);
-                const laneY = sourceY + laneSpacing * (motherIndex + 1);
-                maternalLinks.push({
-                    color,
-                    path: `M${sourceX},${sourceY} V${laneY} H${targetX} V${targetY}`
-                });
+                const laneY = sourceY + 12 + motherIndex * 10;
+                const minX = Math.min(sourceX, ...children.map(child => child.x));
+                const maxX = Math.max(sourceX, ...children.map(child => child.x));
+                let path = `M${sourceX},${sourceY} V${laneY} H${minX} H${maxX}`;
+                children.forEach(child => { path += ` M${child.x},${laneY} V${child.y}`; });
+                maternalLinks.push({ color, path });
             }
         });
     });
