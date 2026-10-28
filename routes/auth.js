@@ -92,8 +92,8 @@ const adminOnly = (req, res, next) => {
 // 1. Lấy danh sách tài khoản
 router.get('/users', auth, adminOnly, async (req, res) => {
     try {
-        // Lấy tất cả user, trừ password, sắp xếp mới nhất lên đầu
-        const users = await User.find({}, '-password').sort({ _id: -1 });
+        // Lấy tất cả user, trừ password, theo thứ tự tạo từ cũ đến mới
+        const users = await User.find({}, '-password').sort({ _id: 1 });
         res.json({ success: true, users });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
