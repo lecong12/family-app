@@ -1316,6 +1316,14 @@ body {
     margin: 20px 0 24px;
 }
 
+.managed-user-form[hidden] {
+    display: none;
+}
+
+.managed-user-create-toggle {
+    margin-top: 20px;
+}
+
 .managed-user-form input,
 .managed-user-form select {
     width: 100%;

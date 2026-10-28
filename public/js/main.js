@@ -2477,6 +2477,15 @@ function toggleCreateUserInputBranch() {
     if (isFullAdmin) branchSelect.value = '';
 }
 
+function toggleManagedUserCreateForm() {
+    const form = document.getElementById('managed-user-form');
+    const trigger = document.getElementById('managed-user-create-toggle');
+    if (!form || !trigger) return;
+
+    form.hidden = !form.hidden;
+    trigger.setAttribute('aria-expanded', String(!form.hidden));
+}
+
 function escapeManagedUserText(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
         '&': '&amp;',
@@ -2631,6 +2640,8 @@ async function createManagedUser() {
         if (!response.ok || !data.success) throw new Error(data.message || 'Không thể tạo tài khoản.');
 
         form.reset();
+        form.hidden = true;
+        document.getElementById('managed-user-create-toggle')?.setAttribute('aria-expanded', 'false');
         showToast(data.message || 'Tạo tài khoản thành công!');
         await loadManagedUsers();
     } catch (error) {
@@ -2754,7 +2765,8 @@ function renderSettingsTab() {
                         <p>Tạo tài khoản, phân quyền xem hoặc nhập liệu theo từng chi phái, và cập nhật mật khẩu.</p>
                     </div>
                 </div>
-                <form id="managed-user-form" class="managed-user-form" onsubmit="event.preventDefault(); createManagedUser();">
+                <button id="managed-user-create-toggle" class="btn-add managed-user-create-toggle" type="button" aria-expanded="false" aria-controls="managed-user-form" onclick="toggleManagedUserCreateForm()">Tạo tài khoản mới</button>
+                <form id="managed-user-form" class="managed-user-form" onsubmit="event.preventDefault(); createManagedUser();" hidden>
                     <input name="username" type="text" required autocomplete="off" placeholder="Tên đăng nhập" aria-label="Tên đăng nhập">
                     <input name="password" type="password" required autocomplete="new-password" placeholder="Mật khẩu" aria-label="Mật khẩu">
                     <select name="role" aria-label="Vai trò" onchange="toggleCreateUserInputBranch()">
