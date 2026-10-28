@@ -306,7 +306,7 @@ function drawTree(data) {
             if (motherLabel) {
                 box.append("text").text(motherLabel)
                     .attr("x", CONFIG.nodeWidth / 2)
-                    .attr("y", 35)
+                    .attr("y", 51)
                     .attr("text-anchor", "middle")
                     .attr("font-size", "10px").attr("font-weight", "600").attr("fill", textColor);
             }
@@ -341,7 +341,7 @@ function drawTree(data) {
 
             box.append("text").text(metaText)
                 .attr("x", CONFIG.nodeWidth / 2)
-                .attr("y", motherLabel ? 51 : 40)
+                .attr("y", motherLabel ? 35 : 40)
                 .attr("text-anchor", "middle")
                 .attr("font-size", "10px").attr("fill", textColor).attr("fill-opacity", 0.8);
 
