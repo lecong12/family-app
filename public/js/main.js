@@ -2,7 +2,7 @@
 // Biến toàn cục lưu danh sách thành viên
 let allMembers = [];
 let hasLoadedMembers = false;
-let dashboardExtrasScheduled = false;
+let dashboardRenderVersion = 0;
 let chartLoadScheduled = false;
 let currentDisplayedMembers = []; // Biến lưu danh sách đang hiển thị để xuất PDF
 let chartInstances = {};
@@ -4140,14 +4140,12 @@ function renderDashboardTab() {
         </div>
     `;
 
-    // --- FIX: Tải hoạt động gần đây ngay lập tức (không phụ thuộc vào dữ liệu thành viên) ---
-    if (!dashboardExtrasScheduled) {
-        dashboardExtrasScheduled = true;
-        scheduleAfterFirstPaint(() => {
-            loadRecentActivities();
-            loadVisitCount();
-        });
-    }
+    const renderVersion = ++dashboardRenderVersion;
+    scheduleAfterFirstPaint(() => {
+        if (renderVersion !== dashboardRenderVersion) return;
+        loadRecentActivities();
+        loadVisitCount();
+    });
 
     if (!window.Chart && !chartLoadScheduled) {
         chartLoadScheduled = true;
@@ -4416,18 +4414,8 @@ async function loadRecentActivities() {
                 return;
             }
 
-            const uniqueLogs = [];
-            const seenAccounts = new Set();
-            data.logs.forEach(log => {
-                const accountKey = `${log.actor_name || 'Unknown'}|${log.actor_role || 'viewer'}`;
-                if (!seenAccounts.has(accountKey)) {
-                    seenAccounts.add(accountKey);
-                    uniqueLogs.push(log);
-                }
-            });
-
             let html = '<ul style="list-style: none; padding: 0; margin: 0;">';
-            uniqueLogs.forEach(log => {
+            data.logs.forEach(log => {
                 const date = new Date(log.created_at).toLocaleString('vi-VN');
                 
                 // Icon tương ứng với hành động
