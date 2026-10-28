@@ -1006,6 +1006,18 @@ body {
         display: none;
     }
 
+    #tree-tab .tree-section,
+    #tree-canvas,
+    #tree-canvas svg {
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    #tree-canvas .m-rect {
+        fill: transparent !important;
+        filter: none !important;
+    }
+
     #familyTreeSvg {
         background: white;
         box-shadow: none;

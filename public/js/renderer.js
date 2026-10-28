@@ -261,31 +261,30 @@ function drawTree(data) {
                 .style("cursor", "pointer").on("click", (e) => { e.stopPropagation(); focusOnMember(m.id); });
 
  
-            // --- NEW: Phân biệt màu ĐẬM HƠN cho Vợ (Dâu) và Con gái (Huyết thống) ---
-            let fillColor, strokeColor;
+            let strokeColor, textColor;
             const isWife = !!m.pid && !m.fid && !m.mid;
 
             if (m.gender === 'Nam') {
-                fillColor = '#dbeafe';   // blue-100
                 strokeColor = '#60a5fa'; // blue-400
+                textColor = '#1d4ed8';   // blue-700
             } else {
                 if (isWife) {
-                    fillColor = '#f5f3ff';   // violet-100
                     strokeColor = '#a78bfa'; // violet-400
+                    textColor = '#6d28d9';   // violet-700
                 } else { // Con gái
-                    fillColor = '#fce7f3';   // pink-100
                     strokeColor = '#f472b6'; // pink-400
+                    textColor = '#be185d';   // pink-700
                 }
             }
             box.append("rect").attr("id", `rect-${m.id}`).attr("width", CONFIG.nodeWidth).attr("height", CONFIG.nodeHeight)
-                .attr("rx", 5).attr("fill", fillColor).attr("stroke", strokeColor).attr("stroke-width", 1.5).attr("class", "m-rect gen-" + m.generation);
+                .attr("rx", 5).attr("fill", "none").attr("stroke", strokeColor).attr("stroke-width", 1.5).attr("class", "m-rect gen-" + m.generation);
 
             // FIX: Canh giữa chữ trong node bằng cách đặt x = 1/2 chiều rộng và dùng text-anchor
             box.append("text").text(m.full_name)
                 .attr("x", CONFIG.nodeWidth / 2)
                 .attr("y", 22)
                 .attr("text-anchor", "middle")
-                .attr("font-size", "13px").attr("font-weight", "bold");
+                .attr("font-size", "13px").attr("font-weight", "bold").attr("fill", textColor);
             
             // --- NEW: Hiển thị thông tin đời, năm sinh, năm mất ---
             let metaText = `Đời thứ ${m.generation}`;
@@ -319,7 +318,7 @@ function drawTree(data) {
                 .attr("x", CONFIG.nodeWidth / 2)
                 .attr("y", 40)
                 .attr("text-anchor", "middle")
-                .attr("font-size", "10px").attr("fill", "#666");
+                .attr("font-size", "10px").attr("fill", textColor).attr("fill-opacity", 0.8);
 
             // Vẽ đường nối ngang giữa vợ và chồng (áp dụng cho cả 2 layout)
             if (index < members.length - 1) {
