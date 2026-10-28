@@ -184,7 +184,10 @@ function drawTree(data) {
     const linkData = rootD3.links().filter(link => link.source.data.id !== 'super-root').map(link => {
         const parentMembers = link.source.data.members;
         const childMembers = link.target.data.members;
-        const child = childMembers.find(member =>
+        const lineageMember = link.target.data.lineageMember;
+        const child = (lineageMember && parentMembers.some(parent =>
+            String(parent.id) === String(lineageMember.fid) || String(parent.id) === String(lineageMember.mid)
+        ) ? lineageMember : null) || childMembers.find(member =>
             parentMembers.some(parent => String(parent.id) === String(member.fid) || String(parent.id) === String(member.mid))
         ) || childMembers[0];
         const father = parentMembers.find(member => String(member.id) === String(child.fid));
