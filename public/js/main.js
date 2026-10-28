@@ -2678,10 +2678,15 @@ function renderSettingsTab() {
         </div>
 
         ${isAdmin() ? `
-            <div class="settings-section" style="margin-top:30px;">
-                <h3 class="settings-section-title">Quản lý tài khoản & quyền nhập liệu</h3>
-                <p>Tạo tài khoản, phân quyền xem hoặc nhập liệu theo từng chi phái, và cập nhật mật khẩu.</p>
-                <form id="managed-user-form" onsubmit="event.preventDefault(); createManagedUser();" style="display:flex; gap:10px; flex-wrap:wrap; margin:16px 0 24px;">
+            <section class="managed-users-card" aria-labelledby="managed-users-title">
+                <div class="managed-users-card-header">
+                    <i class="fas fa-users-cog" aria-hidden="true"></i>
+                    <div>
+                        <h3 id="managed-users-title">Quản lý tài khoản & quyền nhập liệu</h3>
+                        <p>Tạo tài khoản, phân quyền xem hoặc nhập liệu theo từng chi phái, và cập nhật mật khẩu.</p>
+                    </div>
+                </div>
+                <form id="managed-user-form" class="managed-user-form" onsubmit="event.preventDefault(); createManagedUser();">
                     <input name="username" type="text" required autocomplete="off" placeholder="Tên đăng nhập" aria-label="Tên đăng nhập">
                     <input name="password" type="password" required autocomplete="new-password" placeholder="Mật khẩu" aria-label="Mật khẩu">
                     <select name="role" aria-label="Vai trò">
@@ -2692,8 +2697,8 @@ function renderSettingsTab() {
                     </select>
                     <button class="btn-add" type="submit">Tạo tài khoản</button>
                 </form>
-                <div id="managed-users-list">Đang tải danh sách tài khoản...</div>
-            </div>
+                <div id="managed-users-list" class="managed-users-list">Đang tải danh sách tài khoản...</div>
+            </section>
         ` : ''}
 
         <!-- PHẦN DƯỚI: HƯỚNG DẪN CHI TIẾT (DỌC) -->

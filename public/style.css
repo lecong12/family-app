@@ -1259,6 +1259,64 @@ body {
     font-size: 13px;
 }
 
+.managed-users-card {
+    margin: 30px 0 40px;
+    padding: 24px;
+    background: #fff;
+    border-left: 4px solid var(--primary);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.managed-users-card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.managed-users-card-header > i {
+    margin-top: 3px;
+    color: var(--primary);
+    font-size: 24px;
+}
+
+.managed-users-card-header h3 {
+    margin: 0 0 6px;
+    color: var(--gray-800);
+    font-size: 18px;
+}
+
+.managed-users-card-header p {
+    margin: 0;
+    color: var(--gray-600);
+    font-size: 13px;
+}
+
+.managed-user-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin: 20px 0 24px;
+}
+
+.managed-user-form input,
+.managed-user-form select {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--gray-200);
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+.managed-user-form .btn-add {
+    min-height: 40px;
+}
+
+.managed-users-list {
+    overflow-x: auto;
+}
+
 /* Guide Card Styles */
 .settings-card.guide-card {
     text-align: left;
