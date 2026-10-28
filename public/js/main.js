@@ -1,6 +1,7 @@
 
 // Biến toàn cục lưu danh sách thành viên
 let allMembers = [];
+let hasLoadedMembers = false;
 let currentDisplayedMembers = []; // Biến lưu danh sách đang hiển thị để xuất PDF
 let chartInstances = {};
 let currentGenerationFilter = null;
@@ -85,6 +86,19 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
+    const chartScript = document.getElementById('chartjs-script');
+    if (chartScript && !window.Chart) {
+        chartScript.addEventListener('load', () => {
+            if (document.querySelector('#dashboard-tab.active')) renderDashboardTab();
+        }, { once: true });
+    }
+    const d3Script = document.getElementById('d3-script');
+    if (d3Script && !window.d3) {
+        d3Script.addEventListener('load', () => {
+            if (document.querySelector('#tree-tab.active')) renderTreeTab();
+        }, { once: true });
+    }
+
     // --- FIX: Tự động cập nhật quyền từ Token nếu localStorage bị sai ---
     const payload = parseJwt(token);
     if (payload && payload.role) {
@@ -102,6 +116,8 @@ document.addEventListener('DOMContentLoaded', () => {
             localStorage.setItem('inputBranch', payload.inputBranch || '');
         }
     }
+
+    renderDashboardTab();
 
     // Cập nhật tên và vai trò người dùng trên Header
     if (document.querySelector('.user-name')) document.querySelector('.user-name').textContent = userName || 'User';
@@ -290,6 +306,7 @@ async function loadMembers() {
         }
 
         allMembers = await res.json();
+        hasLoadedMembers = true;
         console.log(`✅ Đã tải ${allMembers.length} thành viên từ Server.`);
         
         // Lưu dữ liệu vào Cache để lần sau refresh không bị mất
@@ -314,6 +331,7 @@ async function loadAndRenderAll() {
         if (cachedData) {
             console.log('⚡️ Tìm thấy dữ liệu trong cache, đang render...');
             allMembers = JSON.parse(cachedData);
+            hasLoadedMembers = true;
             renderData(allMembers); // Render ngay lập tức với dữ liệu cũ
         }
     } catch (e) {
@@ -409,6 +427,7 @@ function renderTreeTab() {
         treeContainer.innerHTML = '<div style="display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%; color:#666;"><i class="fas fa-tree" style="font-size:48px; margin-bottom:15px; color:#d1d5db;"></i><p>Chưa có dữ liệu để vẽ cây.</p></div>';
         return;
     }
+    if (typeof d3 === 'undefined') return;
 
     // 1. Tạo UI chọn số đời (nếu chưa có)
     const searchInput = document.getElementById('tree-search-input');
@@ -4025,7 +4044,7 @@ function renderDashboardTab() {
                 </div>
                 <div class="stat-info">
                     <h3>Tổng Thành Viên</h3>
-                    <div class="stat-number" id="totalMembers">0</div>
+                    <div class="stat-number" id="totalMembers">—</div>
                 </div>
             </div>
             <div class="stat-card">
@@ -4034,7 +4053,7 @@ function renderDashboardTab() {
                 </div>
                 <div class="stat-info">
                     <h3>Nam</h3>
-                    <div class="stat-number" id="maleCount">0</div>
+                    <div class="stat-number" id="maleCount">—</div>
                 </div>
             </div>
             <div class="stat-card">
@@ -4043,7 +4062,7 @@ function renderDashboardTab() {
                 </div>
                 <div class="stat-info">
                     <h3>Nữ</h3>
-                    <div class="stat-number" id="femaleCount">0</div>
+                    <div class="stat-number" id="femaleCount">—</div>
                 </div>
             </div>
             <div class="stat-card">
@@ -4052,7 +4071,7 @@ function renderDashboardTab() {
                 </div>
                 <div class="stat-info">
                     <h3>Số Thế Hệ</h3>
-                    <div class="stat-number" id="generationCount">0</div>
+                    <div class="stat-number" id="generationCount">—</div>
                 </div>
             </div>
         </div>
@@ -4101,7 +4120,7 @@ function renderDashboardTab() {
                         </button>
                     ` : ''}
                 </div>
-                <div id="recent-activities" style="max-height: 300px; overflow-y: auto;">Đang tải...</div>
+                <div id="recent-activities" style="max-height: 300px; overflow-y: auto;"></div>
             </div>
         </div>
 
@@ -4118,23 +4137,7 @@ function renderDashboardTab() {
     loadRecentActivities();
     loadVisitCount();
 
-    if (allMembers.length === 0) {
-        wrapper.querySelector('.stats-grid').innerHTML = `
-            <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: #fff; border: 2px dashed #e5e7eb; border-radius: 12px;">
-                <i class="fas fa-users-slash" style="font-size: 48px; color: #d1d5db; margin-bottom: 15px;"></i>
-                <h3 style="color: #374151; margin-bottom: 8px;">Không tìm thấy thành viên nào</h3>
-                <p style="color: #6b7280; margin-bottom: 20px;">
-                    Hệ thống đã kết nối Database nhưng không đọc được dữ liệu thành viên.
-                </p>
-                <div style="display: flex; gap: 10px; justify-content: center;">
-                    <button onclick="loadAndRenderAll()" style="background: #3b82f6; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600;">
-                        <i class="fas fa-sync-alt"></i> Tải lại dữ liệu
-                    </button>
-                </div>
-            </div>
-        `;
-        return;
-    }
+    if (!hasLoadedMembers) return;
 
     // --- Tính toán ---
     const total = allMembers.length;
@@ -4186,8 +4189,10 @@ function renderDashboardTab() {
     document.getElementById('generationCount').innerText = genLabels.length;
 
     // --- Vẽ biểu đồ ---
-    Object.values(chartInstances).forEach(chart => chart.destroy());
-    chartInstances = {};
+    if (typeof Chart !== 'undefined') {
+        Object.values(chartInstances).forEach(chart => chart.destroy());
+        chartInstances = {};
+    }
     const chartOptions = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } };
     
     // Hiển thị danh sách Phân bố thế hệ (thay vì biểu đồ)
@@ -4211,11 +4216,11 @@ function renderDashboardTab() {
 
     // Biểu đồ Thành phần
     const chartCompEl = document.getElementById('chartComp');
-    if (chartCompEl) chartInstances.comp = new Chart(chartCompEl, { type: 'doughnut', data: { labels: ['Huyết thống', 'Dâu/Rể'], datasets: [{ data: [coreMembers, spouses], backgroundColor: ['#36a2eb', '#ff6384'] }] }, options: chartOptions });
+    if (typeof Chart !== 'undefined' && chartCompEl) chartInstances.comp = new Chart(chartCompEl, { type: 'doughnut', data: { labels: ['Huyết thống', 'Dâu/Rể'], datasets: [{ data: [coreMembers, spouses], backgroundColor: ['#36a2eb', '#ff6384'] }] }, options: chartOptions });
 
     // Biểu đồ Tình trạng sinh tử
     const chartStatusEl = document.getElementById('chartStatus');
-    if (chartStatusEl) chartInstances.status = new Chart(chartStatusEl, { type: 'doughnut', data: { labels: ['Còn sống', 'Đã mất'], datasets: [{ data: [aliveCount, deceasedCount], backgroundColor: ['#10b981', '#9ca3af'] }] }, options: chartOptions });
+    if (typeof Chart !== 'undefined' && chartStatusEl) chartInstances.status = new Chart(chartStatusEl, { type: 'doughnut', data: { labels: ['Còn sống', 'Đã mất'], datasets: [{ data: [aliveCount, deceasedCount], backgroundColor: ['#10b981', '#9ca3af'] }] }, options: chartOptions });
 
     // Hiển thị danh sách Phân bổ theo Phái
     const branchListContainer = document.getElementById('branch-list-container');

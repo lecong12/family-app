@@ -7,11 +7,12 @@
     
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="../tree.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     
-    <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script defer src="https://d3js.org/d3.v7.min.js"></script>
-    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script id="chartjs-script" async src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script id="d3-script" async src="https://d3js.org/d3.v7.min.js"></script>
+    <script async src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 </head>
 <body class="dashboard-page">
     <header class="header">
@@ -43,13 +44,12 @@
         <div id="dashboard-tab" class="tab-content active">
             <div id="stats-content-wrapper">
                 <h2 style="text-align: center; margin-bottom: 20px; color: #ef4444; text-transform: uppercase;">Tổng quan Gia phả</h2>
-                <div class="stats-grid" aria-hidden="true">
-                    <div class="stat-card"><div class="stat-info"><h3>Tổng Thành Viên</h3><div class="stat-number">...</div></div></div>
-                    <div class="stat-card"><div class="stat-info"><h3>Nam</h3><div class="stat-number">...</div></div></div>
-                    <div class="stat-card"><div class="stat-info"><h3>Nữ</h3><div class="stat-number">...</div></div></div>
-                    <div class="stat-card"><div class="stat-info"><h3>Số Thế Hệ</h3><div class="stat-number">...</div></div></div>
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="stat-info"><h3>Tổng Thành Viên</h3><div class="stat-number">—</div></div></div>
+                    <div class="stat-card"><div class="stat-info"><h3>Nam</h3><div class="stat-number">—</div></div></div>
+                    <div class="stat-card"><div class="stat-info"><h3>Nữ</h3><div class="stat-number">—</div></div></div>
+                    <div class="stat-card"><div class="stat-info"><h3>Số Thế Hệ</h3><div class="stat-number">—</div></div></div>
                 </div>
-                <p role="status" style="text-align: center; color: #6b7280;">Đang tải dữ liệu Dashboard...</p>
             </div>
         </div>
 
