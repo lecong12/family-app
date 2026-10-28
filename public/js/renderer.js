@@ -11,7 +11,7 @@ let treeStartY = 0;
 
 const CONFIG = {
     nodeWidth: 160,
-    nodeHeight: 50,
+    nodeHeight: 60,
     verticalStep: { hStep: 350, vGap: 15 },
     horizontalStep: { levelSep: 180, nodeSep: 220 }
 };
@@ -212,10 +212,10 @@ function drawTree(data) {
             const middleX = sourceX + (targetX - sourceX) / 2;
             return {
                 path: `M${sourceX},${sourceY} H${middleX} V${targetY} H${targetX}`,
-                labelX: middleX,
-                labelY: targetY - 7,
+                parentId: link.source.data.id,
                 mother,
-                showMother: !!mother && parentMembers.filter(member => member.gender === 'Nữ').length > 1
+                child,
+                parentMembers
             };
         }
 
@@ -226,11 +226,31 @@ function drawTree(data) {
         const middleY = sourceY + (targetY - sourceY) / 2;
         return {
             path: `M${sourceX},${sourceY} V${middleY} H${targetX} V${targetY}`,
-            labelX: sourceX + (targetX - sourceX) / 2,
-            labelY: middleY - 7,
+            parentId: link.source.data.id,
             mother,
-            showMother: !!mother && parentMembers.filter(member => member.gender === 'Nữ').length > 1
+            child,
+            parentMembers
         };
+    });
+
+    const linksByParent = new Map();
+    linkData.forEach(link => {
+        if (!link.mother) return;
+        if (!linksByParent.has(link.parentId)) linksByParent.set(link.parentId, []);
+        linksByParent.get(link.parentId).push(link);
+    });
+
+    const motherLabels = new Map();
+    linksByParent.forEach(parentLinks => {
+        const parentMembers = parentLinks[0].parentMembers;
+        const motherIds = new Set(parentLinks.map(link => String(link.mother.id)));
+        const mothers = parentMembers.filter(member => motherIds.has(String(member.id)));
+        if (mothers.length < 2) return;
+
+        parentLinks.forEach(link => {
+            const motherIndex = mothers.findIndex(member => String(member.id) === String(link.mother.id));
+            motherLabels.set(String(link.child.id), `Con mẹ ${motherIndex + 1}`);
+        });
     });
 
     const links = g.selectAll(".link").data(linkData).enter().append("path")
@@ -239,13 +259,6 @@ function drawTree(data) {
         .attr("d", link => link.path);
 
     links.append("title").text(link => link.mother ? `Con của ${link.mother.full_name}` : "Quan hệ cha mẹ");
-    g.selectAll(".parent-link-label").data(linkData.filter(link => link.showMother))
-        .enter().append("text")
-        .attr("class", "parent-link-label")
-        .attr("x", link => link.labelX)
-        .attr("y", link => link.labelY)
-        .attr("text-anchor", "middle")
-        .text(link => `Mẹ: ${link.mother.full_name}`);
 
     // 5. VẼ BOX
     const nodeGroup = g.selectAll(".node").data(rootD3.descendants().filter(d => d.data.id !== 'super-root'))
@@ -285,9 +298,18 @@ function drawTree(data) {
             // FIX: Canh giữa chữ trong node bằng cách đặt x = 1/2 chiều rộng và dùng text-anchor
             box.append("text").text(m.full_name)
                 .attr("x", CONFIG.nodeWidth / 2)
-                .attr("y", 22)
+                .attr("y", motherLabels.has(String(m.id)) ? 18 : 22)
                 .attr("text-anchor", "middle")
                 .attr("font-size", "13px").attr("font-weight", "bold").attr("fill", textColor);
+
+            const motherLabel = motherLabels.get(String(m.id));
+            if (motherLabel) {
+                box.append("text").text(motherLabel)
+                    .attr("x", CONFIG.nodeWidth / 2)
+                    .attr("y", 35)
+                    .attr("text-anchor", "middle")
+                    .attr("font-size", "10px").attr("font-weight", "600").attr("fill", textColor);
+            }
             
             // --- NEW: Hiển thị thông tin đời, năm sinh, năm mất ---
             let metaText = `Đời thứ ${m.generation}`;
@@ -319,7 +341,7 @@ function drawTree(data) {
 
             box.append("text").text(metaText)
                 .attr("x", CONFIG.nodeWidth / 2)
-                .attr("y", 40)
+                .attr("y", motherLabel ? 51 : 40)
                 .attr("text-anchor", "middle")
                 .attr("font-size", "10px").attr("fill", textColor).attr("fill-opacity", 0.8);
 
