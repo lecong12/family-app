@@ -19,8 +19,9 @@ router.post('/register', async (req, res) => {
         const existing = await User.findOne({ username });
         if (existing) return res.status(400).json({ message: 'Tên đăng nhập đã tồn tại' });
 
-        // Tạo user mới
-        const newUser = new User({ username, password });
+        // Tài khoản đăng ký mới mặc định chỉ có quyền xem.
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const newUser = new User({ username, password: hashedPassword, role: 'viewer' });
         await newUser.save();
 
         res.json({ message: 'Đăng ký thành công! Vui lòng đăng nhập.' });
@@ -191,6 +192,10 @@ router.delete('/users/:id', auth, adminOnly, async (req, res) => {
         
         if (userToDelete.username === 'admin') {
             return res.status(400).json({ success: false, message: 'Không thể xóa tài khoản Admin gốc.' });
+        }
+
+        if ((userToDelete.role === 'admin' || userToDelete.role === 'owner') && req.user.role !== 'owner') {
+            return res.status(403).json({ success: false, message: 'Chỉ Chủ sở hữu (Owner) mới có quyền xóa tài khoản Quản trị viên hoặc Chủ sở hữu.' });
         }
 
         await User.findByIdAndDelete(req.params.id);

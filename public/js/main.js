@@ -2892,24 +2892,30 @@ function renderSettingsTab() {
                         <h3>7. Phân quyền & Bảo mật</h3>
                     </summary>
                     <div class="guide-body">
-                        <p>Hệ thống áp dụng cơ chế phân quyền 3 cấp để bảo vệ tính toàn vẹn của dữ liệu:</p>
+                        <p>Quyền được kiểm tra ở cả giao diện và API theo vai trò của tài khoản:</p>
                         <ul>
-                            <li><strong>Admin (Quản trị viên / Chủ sở hữu):</strong>
+                            <li><strong>Chủ sở hữu (Owner):</strong>
                                 <ul>
                                     <li><em>Phạm vi:</em> Toàn bộ gia tộc.</li>
-                                    <li><em>Quyền hạn:</em> Toàn quyền (Thêm, Sửa, Xóa, Đồng bộ Sheet, Quản lý tài khoản).</li>
+                                    <li><em>Quyền hạn:</em> Toàn quyền dữ liệu; được quản lý tài khoản Admin/Owner theo các quy tắc bảo vệ tài khoản.</li>
+                                </ul>
+                            </li>
+                            <li><strong>Quản trị viên (Admin):</strong>
+                                <ul>
+                                    <li><em>Phạm vi:</em> Toàn bộ gia tộc.</li>
+                                    <li><em>Quyền hạn:</em> Thêm/Sửa/Xóa dữ liệu và quản lý tài khoản thường/Trưởng phái; chỉ Owner được cấp, sửa hoặc xóa tài khoản Admin/Owner.</li>
                                 </ul>
                             </li>
                             <li><strong>Trưởng Phái (Tài khoản p1-p4):</strong>
                                 <ul>
-                                    <li><em>Phạm vi:</em> Chỉ quản lý thành viên thuộc Chi phái của mình.</li>
-                                    <li><em>Quyền hạn:</em> Xem tất cả, nhưng chỉ được Thêm/Sửa/Xóa thành viên thuộc phái tương ứng.</li>
+                                    <li><em>Phạm vi:</em> Xem toàn bộ gia tộc; chỉ quản lý thành viên thuộc phái được gán.</li>
+                                    <li><em>Quyền hạn:</em> Thêm/Sửa/Xóa thành viên thuộc phái tương ứng; không thể chuyển thành viên sang phái khác.</li>
                                 </ul>
                             </li>
-                            <li><strong>Khách (Guest):</strong>
+                            <li><strong>Người xem (Guest / Viewer):</strong>
                                 <ul>
                                     <li><em>Phạm vi:</em> Toàn bộ gia tộc.</li>
-                                    <li><em>Quyền hạn:</em> Chỉ xem, không được chỉnh sửa bất kỳ dữ liệu nào.</li>
+                                    <li><em>Quyền hạn:</em> Chỉ xem, không được thêm, sửa hoặc xóa dữ liệu.</li>
                                 </ul>
                             </li>
                         </ul>

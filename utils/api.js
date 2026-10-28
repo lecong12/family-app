@@ -115,8 +115,9 @@ const adminOnly = (req, res, next) => {
 
 // --- Middleware phân quyền Biên tập (Admin + Trưởng phái) ---
 const editorOnly = (req, res, next) => {
-    // Cho phép: admin, owner, và các role bắt đầu bằng 'branch_'
-    if (req.user && (req.user.role === 'admin' || req.user.role === 'owner' || req.user.role.startsWith('branch_'))) {
+    // Chỉ cho phép admin, owner và các vai trò trưởng phái đã định nghĩa.
+    const branchRoles = ['branch_1', 'branch_2', 'branch_3', 'branch_4'];
+    if (req.user && (req.user.role === 'admin' || req.user.role === 'owner' || branchRoles.includes(req.user.role))) {
         next();
     } else {
         res.status(403).json({ success: false, message: 'Bạn không có quyền thực hiện hành động này.' });
@@ -1102,7 +1103,7 @@ router.post('/members', auth, editorOnly, uploadMemberPhoto.single('image'), cre
 router.put('/members/:id', auth, editorOnly, uploadMemberPhoto.single('image'), updateMember);
 
 // Xóa thành viên
-router.delete('/members/:id', auth, adminOnly, deleteMember);
+router.delete('/members/:id', auth, editorOnly, deleteMember);
 
 // Import Google Sheets
 router.post('/import-sheets', auth, adminOnly, importSheets);
