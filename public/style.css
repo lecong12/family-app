@@ -1242,6 +1242,19 @@ body {
     text-align: center;
 }
 
+.settings-card-toggle {
+    width: 100%;
+    border: 0;
+    border-left: 4px solid var(--primary);
+    color: inherit;
+    font: inherit;
+}
+
+.settings-card-toggle:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
+}
+
 .settings-card i {
     font-size: 32px;
     color: var(--primary);
@@ -1266,6 +1279,10 @@ body {
     border-left: 4px solid var(--primary);
     border-radius: 12px;
     box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.managed-users-card[hidden] {
+    display: none !important;
 }
 
 .managed-users-card-header {

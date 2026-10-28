@@ -2466,6 +2466,20 @@ function escapeManagedUserText(value) {
     })[character]);
 }
 
+function toggleManagedUsersCard() {
+    if (!isAdmin()) return;
+
+    const panel = document.getElementById('managed-users-panel');
+    const trigger = document.getElementById('managed-users-toggle');
+    if (!panel || !trigger) return;
+
+    const isExpanded = trigger.getAttribute('aria-expanded') === 'true';
+    trigger.setAttribute('aria-expanded', String(!isExpanded));
+    panel.hidden = isExpanded;
+
+    if (!isExpanded) loadManagedUsers();
+}
+
 async function loadManagedUsers() {
     const container = document.getElementById('managed-users-list');
     if (!container) return;
@@ -2674,11 +2688,18 @@ function renderSettingsTab() {
                     <h3>Thông tin App</h3>
                     <p>Phiên bản V 2.5.</p>
                 </div>
+                ${isAdmin() ? `
+                    <button id="managed-users-toggle" class="settings-card settings-card-toggle" type="button" aria-expanded="false" aria-controls="managed-users-panel" onclick="toggleManagedUsersCard()">
+                        <i class="fas fa-users-cog" style="color: #4b5563;" aria-hidden="true"></i>
+                        <h3>Quản lý Tài khoản</h3>
+                        <p>Thêm tài khoản và phân quyền nhập liệu.</p>
+                    </button>
+                ` : ''}
             </div>
         </div>
 
         ${isAdmin() ? `
-            <section class="managed-users-card" aria-labelledby="managed-users-title">
+            <section id="managed-users-panel" class="managed-users-card" aria-labelledby="managed-users-title" hidden>
                 <div class="managed-users-card-header">
                     <i class="fas fa-users-cog" aria-hidden="true"></i>
                     <div>
@@ -2697,7 +2718,7 @@ function renderSettingsTab() {
                     </select>
                     <button class="btn-add" type="submit">Tạo tài khoản</button>
                 </form>
-                <div id="managed-users-list" class="managed-users-list">Đang tải danh sách tài khoản...</div>
+                <div id="managed-users-list" class="managed-users-list"></div>
             </section>
         ` : ''}
 
@@ -2899,7 +2920,6 @@ function renderSettingsTab() {
         </div>
     `;
 
-    if (isAdmin()) loadManagedUsers();
 }
 
 function openImportModal() {
