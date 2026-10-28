@@ -2,8 +2,11 @@
 // Biến toàn cục lưu danh sách thành viên
 let allMembers = [];
 let hasLoadedMembers = false;
+let dashboardExtrasScheduled = false;
+let chartLoadScheduled = false;
 let currentDisplayedMembers = []; // Biến lưu danh sách đang hiển thị để xuất PDF
 let chartInstances = {};
+const scriptPromises = new Map();
 let currentGenerationFilter = null;
 let currentBranchFilter = null;
 
@@ -84,19 +87,6 @@ document.addEventListener('DOMContentLoaded', () => {
         console.log("🔒 Chưa đăng nhập, chuyển hướng về Login...");
         window.location.href = '/login.html';
         return;
-    }
-
-    const chartScript = document.getElementById('chartjs-script');
-    if (chartScript && !window.Chart) {
-        chartScript.addEventListener('load', () => {
-            if (document.querySelector('#dashboard-tab.active')) renderDashboardTab();
-        }, { once: true });
-    }
-    const d3Script = document.getElementById('d3-script');
-    if (d3Script && !window.d3) {
-        d3Script.addEventListener('load', () => {
-            if (document.querySelector('#tree-tab.active')) renderTreeTab();
-        }, { once: true });
     }
 
     // --- FIX: Tự động cập nhật quyền từ Token nếu localStorage bị sai ---
@@ -263,7 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Tải dữ liệu và render tab mặc định (đã là Bài viết)
     // Tải dữ liệu và render tab mặc định (đã là Dashboard)
-    loadAndRenderAll();
+    scheduleAfterFirstPaint(() => loadAndRenderAll());
 
     // Khởi tạo form bài viết (chèn input ảnh)
     initPostForm();
@@ -274,6 +264,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }).catch(e => console.error("Lỗi tăng visit:", e));
 
 });
+
+function scheduleAfterFirstPaint(callback) {
+    requestAnimationFrame(() => requestAnimationFrame(callback));
+}
 
 // 2. Hàm tải dữ liệu từ Server
 async function loadMembers() {
@@ -368,7 +362,15 @@ function initTabs() {
                     renderDashboardTab();
                     break;
                 case '#tree-tab':
-                    renderTreeTab();
+                    loadScript('https://d3js.org/d3.v7.min.js')
+                        .then(() => {
+                            if (document.querySelector('#tree-tab.active')) renderTreeTab();
+                        })
+                        .catch(error => {
+                            console.error('Không thể tải thư viện vẽ cây:', error);
+                            const treeContainer = document.getElementById('tree-canvas');
+                            if (treeContainer) treeContainer.innerHTML = '<p style="text-align:center; color:#b91c1c; padding:24px;">Không thể tải thư viện vẽ cây. Vui lòng kiểm tra kết nối mạng và mở lại tab.</p>';
+                        });
                     break;
                 case '#members-tab':
                     renderMembersTab();
@@ -3227,14 +3229,19 @@ let bookInstance = null; // Biến lưu instance của PageFlip
 
 // Hàm tải script động
 function loadScript(src) {
-    return new Promise((resolve, reject) => {
-        if (document.querySelector(`script[src="${src}"]`)) { resolve(); return; }
+    if (scriptPromises.has(src)) return scriptPromises.get(src);
+
+    const promise = new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.src = src;
+        script.async = true;
         script.onload = resolve;
-        script.onerror = reject;
+        script.onerror = () => reject(new Error(`Không thể tải script: ${src}`));
         document.head.appendChild(script);
     });
+    scriptPromises.set(src, promise);
+    promise.catch(() => scriptPromises.delete(src));
+    return promise;
 }
 
 async function renderBookTab() {
@@ -4134,8 +4141,24 @@ function renderDashboardTab() {
     `;
 
     // --- FIX: Tải hoạt động gần đây ngay lập tức (không phụ thuộc vào dữ liệu thành viên) ---
-    loadRecentActivities();
-    loadVisitCount();
+    if (!dashboardExtrasScheduled) {
+        dashboardExtrasScheduled = true;
+        scheduleAfterFirstPaint(() => {
+            loadRecentActivities();
+            loadVisitCount();
+        });
+    }
+
+    if (!window.Chart && !chartLoadScheduled) {
+        chartLoadScheduled = true;
+        scheduleAfterFirstPaint(() => {
+            loadScript('https://cdn.jsdelivr.net/npm/chart.js')
+                .then(() => {
+                    if (document.querySelector('#dashboard-tab.active')) renderDashboardTab();
+                })
+                .catch(error => console.error('Không thể tải thư viện biểu đồ:', error));
+        });
+    }
 
     if (!hasLoadedMembers) return;
 
@@ -4373,8 +4396,6 @@ function renderDashboardTab() {
         renderList(deathAnnivsContainer, upcomingDeathAnnivs, 'Không có ngày giỗ nào sắp tới.');
     }
 
-    // --- Tải Hoạt động gần đây ---
-    loadRecentActivities();
 }
 
 async function loadRecentActivities() {
