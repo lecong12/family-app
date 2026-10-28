@@ -248,8 +248,8 @@ function drawTree(data) {
         if (mothers.length < 2) return;
 
         parentLinks.forEach(link => {
-            const motherIndex = mothers.findIndex(member => String(member.id) === String(link.mother.id));
-            motherLabels.set(String(link.child.id), `Con mẹ ${motherIndex + 1}`);
+            const motherName = String(link.mother.full_name || "").trim().split(/\s+/).pop();
+            if (motherName) motherLabels.set(String(link.child.id), `Con bà ${motherName}`);
         });
     });
 
