@@ -6,6 +6,8 @@
 let zoom, svg, g;
 let globalRootD3 = null;
 let currentLayout = 'horizontal'; 
+let currentTreeBranch = '';
+let treeFocusMemberId = null;
 let treeOffsetX = 0;
 let treeStartY = 0;
 
@@ -69,6 +71,33 @@ function createControls() {
         selectGen.append("option").attr("value", i).text("Đời thứ " + i);
     }
 
+    controls.append("select")
+        .attr("id", "tree-branch-filter")
+        .attr("style", btnStyle + " background: #fdf5e6;")
+        .on("change", function() {
+            currentTreeBranch = d3.select(this).property("value");
+            const familyData = window.currentFamilyData || [];
+            const normalizeBranch = value => {
+                const key = String(value ?? '').trim();
+                return !key || key === '0' || key.toLowerCase() === 'gốc' ? '0' : key;
+            };
+            const fathersWithChildren = new Set(familyData
+                .filter(member => member.fid)
+                .map(member => String(member.fid)));
+            const branchFounder = familyData
+                .filter(member => member.gender === 'Nam' &&
+                    normalizeBranch(member.branch) === currentTreeBranch &&
+                    fathersWithChildren.has(String(member.id)))
+                .sort((a, b) => {
+                    const generationA = Number(a.generation) || Number.MAX_SAFE_INTEGER;
+                    const generationB = Number(b.generation) || Number.MAX_SAFE_INTEGER;
+                    if (generationA !== generationB) return generationA - generationB;
+                    return (Number(a.order) || Number.MAX_SAFE_INTEGER) - (Number(b.order) || Number.MAX_SAFE_INTEGER);
+                })[0];
+            treeFocusMemberId = branchFounder ? String(branchFounder.id) : null;
+            if (window.currentFamilyData) drawTree(window.currentFamilyData);
+        });
+
     // Đặt trạng thái active ban đầu
     updateLayoutButtons(currentLayout);
 }
@@ -89,9 +118,55 @@ function switchLayout(type) {
     if (window.currentFamilyData) drawTree(window.currentFamilyData);
 }
 
-function drawTree(data) {
+function drawTree(sourceData) {
     if (!initD3()) return;
-    window.currentFamilyData = data; 
+    const familyData = Array.isArray(sourceData) ? sourceData : [];
+    window.currentFamilyData = familyData;
+    const branchFilter = d3.select("#tree-branch-filter");
+    const branchLabel = (value) => {
+        const key = String(value).trim();
+        const knownBranches = { '1': 'Phái Nhất', '2': 'Phái Nhì', '3': 'Phái Ba', '4': 'Phái Bốn' };
+        if (knownBranches[key]) return knownBranches[key];
+        if (key === '0' || key.toLowerCase() === 'gốc') return 'Tổ khảo';
+        return key;
+    };
+    const normalizeBranch = (value) => {
+        const key = String(value ?? '').trim();
+        return !key || key === '0' || key.toLowerCase() === 'gốc' ? '0' : key;
+    };
+
+    const branches = Array.from(new Set(familyData
+        .map(member => normalizeBranch(member.branch))
+        .filter(branch => branch !== '0')))
+        .sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
+    branchFilter.selectAll("option").remove();
+    branchFilter.append("option").attr("value", "").text("-- Tất cả các phái --");
+    branches.forEach(branch => {
+        branchFilter.append("option").attr("value", branch).text(branchLabel(branch));
+    });
+    if (!branches.includes(currentTreeBranch)) currentTreeBranch = '';
+    branchFilter.property("value", currentTreeBranch);
+
+    let data = familyData;
+    if (currentTreeBranch) {
+        const memberMap = new Map(familyData.map(member => [String(member.id), member]));
+        const visibleIds = new Set(familyData
+            .filter(member => normalizeBranch(member.branch) === currentTreeBranch)
+            .map(member => String(member.id)));
+        const ancestors = Array.from(visibleIds);
+        for (let index = 0; index < ancestors.length; index++) {
+            const member = memberMap.get(ancestors[index]);
+            [member?.fid, member?.mid].filter(Boolean).forEach(parentId => {
+                const id = String(parentId);
+                if (memberMap.has(id) && !visibleIds.has(id)) {
+                    visibleIds.add(id);
+                    ancestors.push(id);
+                }
+            });
+        }
+        data = familyData.filter(member => visibleIds.has(String(member.id)));
+    }
+
     g.selectAll("*").remove();
     if (!data || data.length === 0) return;
 
@@ -359,6 +434,11 @@ function drawTree(data) {
         });
     });
     zoomToNode(null);
+    if (treeFocusMemberId) {
+        const memberId = treeFocusMemberId;
+        treeFocusMemberId = null;
+        focusOnMember(memberId);
+    }
 }
 
 // HÀM LỌC THEO ĐỜI (HIGHLIGHT)
