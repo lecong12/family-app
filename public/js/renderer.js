@@ -48,7 +48,7 @@ function initD3() {
 function createControls() {
     const controls = d3.select("#tree-canvas").append("div")
         .attr("class", "tree-controls")
-        .style("position", "absolute").style("top", "10px").style("left", "10px")
+        .style("position", "absolute").style("top", "0px").style("left", "10px")
         .style("display", "flex").style("gap", "10px").style("z-index", "1000")
         .style("background", "rgba(255,255,255,0.8)").style("padding", "10px").style("border-radius", "8px");
 
