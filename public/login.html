@@ -138,10 +138,9 @@
 
                 if (res.ok) {
                     localStorage.setItem('token', data.token);
-                    if (data.user) {
-                        localStorage.setItem('userRole', data.user.role);
-                        localStorage.setItem('userName', data.user.full_name);
-                    }
+                    const user = data.user || data;
+                    if (user.role) localStorage.setItem('userRole', user.role);
+                    if (user.username) localStorage.setItem('userName', user.username);
                     window.location.href = '/';
                 } else {
                     errorMsg.innerText = data.message || data.error || 'Đăng nhập thất bại';

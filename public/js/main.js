@@ -2446,6 +2446,183 @@ async function deletePost(id) {
     }
 }
 
+const managedUserRoles = [
+    { value: 'viewer', label: 'Người xem' },
+    { value: 'branch_1', label: 'Trưởng phái 1' },
+    { value: 'branch_2', label: 'Trưởng phái 2' },
+    { value: 'branch_3', label: 'Trưởng phái 3' },
+    { value: 'branch_4', label: 'Trưởng phái 4' },
+    { value: 'admin', label: 'Quản trị viên' },
+    { value: 'owner', label: 'Chủ sở hữu' }
+];
+
+function escapeManagedUserText(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[character]);
+}
+
+async function loadManagedUsers() {
+    const container = document.getElementById('managed-users-list');
+    if (!container) return;
+
+    container.innerHTML = '<p>Đang tải danh sách tài khoản...</p>';
+    try {
+        const response = await fetch(`${API_URL}/api/auth/users`, {
+            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Không thể tải danh sách tài khoản.');
+        }
+
+        const currentUserId = parseJwt(localStorage.getItem('token') || '')?.id;
+        const roles = isOwner()
+            ? managedUserRoles
+            : managedUserRoles.filter(role => role.value !== 'admin' && role.value !== 'owner');
+        const users = Array.isArray(data.users) ? data.users : [];
+
+        if (!users.length) {
+            container.innerHTML = '<p>Chưa có tài khoản nào.</p>';
+            return;
+        }
+
+        container.innerHTML = `
+            <div style="overflow-x:auto;">
+                <table style="width:100%; border-collapse:collapse; min-width:620px;">
+                    <thead>
+                        <tr>
+                            <th style="text-align:left; padding:10px; border-bottom:1px solid #ddd;">Tên đăng nhập</th>
+                            <th style="text-align:left; padding:10px; border-bottom:1px solid #ddd;">Vai trò / quyền nhập liệu</th>
+                            <th style="text-align:left; padding:10px; border-bottom:1px solid #ddd;">Đổi mật khẩu (nếu cần)</th>
+                            <th style="padding:10px; border-bottom:1px solid #ddd;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${users.map(user => {
+                            const role = user.role || 'viewer';
+                            const isPrivileged = (role === 'admin' || role === 'owner') && !isOwner();
+                            const isSelf = currentUserId && String(user._id) === String(currentUserId);
+                            const options = roles.map(option =>
+                                `<option value="${option.value}" ${role === option.value ? 'selected' : ''}>${option.label}</option>`
+                            );
+                            if (!roles.some(option => option.value === role)) {
+                                options.push(`<option value="${escapeManagedUserText(role)}" selected>${escapeManagedUserText(role)}</option>`);
+                            }
+                            return `
+                                <tr>
+                                    <td style="padding:10px; border-bottom:1px solid #eee;">${escapeManagedUserText(user.username)}</td>
+                                    <td style="padding:10px; border-bottom:1px solid #eee;">
+                                        <select data-user-role="${escapeManagedUserText(user._id)}" ${isPrivileged || isSelf ? 'disabled' : ''}>
+                                            ${options.join('')}
+                                        </select>
+                                    </td>
+                                    <td style="padding:10px; border-bottom:1px solid #eee;">
+                                        <input type="password" data-user-password="${escapeManagedUserText(user._id)}" placeholder="Để trống nếu giữ nguyên" ${isPrivileged ? 'disabled' : ''}>
+                                    </td>
+                                    <td style="padding:10px; border-bottom:1px solid #eee; white-space:nowrap;">
+                                        <button type="button" class="btn-save" data-save-user="${escapeManagedUserText(user._id)}" ${isPrivileged ? 'disabled' : ''}>Lưu</button>
+                                        <button type="button" class="btn-delete" data-delete-user="${escapeManagedUserText(user._id)}" ${isPrivileged || isSelf ? 'disabled' : ''}>Xóa</button>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+
+        container.querySelectorAll('[data-save-user]').forEach(button => {
+            button.addEventListener('click', () => updateManagedUser(button.dataset.saveUser));
+        });
+        container.querySelectorAll('[data-delete-user]').forEach(button => {
+            button.addEventListener('click', () => deleteManagedUser(button.dataset.deleteUser));
+        });
+    } catch (error) {
+        container.innerHTML = `<p style="color:#dc2626;">${escapeManagedUserText(error.message)}</p>`;
+    }
+}
+
+async function createManagedUser() {
+    const form = document.getElementById('managed-user-form');
+    if (!form) return;
+
+    const username = form.elements.username.value.trim();
+    const password = form.elements.password.value;
+    const role = form.elements.role.value;
+    if (!username || !password) {
+        alert('Vui lòng nhập tên đăng nhập và mật khẩu.');
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/api/auth/users`, {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${localStorage.getItem('token')}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ username, password, role })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Không thể tạo tài khoản.');
+
+        form.reset();
+        showToast(data.message || 'Tạo tài khoản thành công!');
+        await loadManagedUsers();
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+}
+
+async function updateManagedUser(userId) {
+    const container = document.getElementById('managed-users-list');
+    const role = Array.from(container.querySelectorAll('[data-user-role]'))
+        .find(input => input.dataset.userRole === userId)?.value;
+    const password = Array.from(container.querySelectorAll('[data-user-password]'))
+        .find(input => input.dataset.userPassword === userId)?.value || '';
+
+    try {
+        const response = await fetch(`${API_URL}/api/auth/users/${encodeURIComponent(userId)}`, {
+            method: 'PUT',
+            headers: {
+                Authorization: `Bearer ${localStorage.getItem('token')}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ role, password })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Không thể cập nhật tài khoản.');
+
+        showToast(data.message || 'Cập nhật tài khoản thành công!');
+        await loadManagedUsers();
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+}
+
+async function deleteManagedUser(userId) {
+    if (!confirm('Bạn có chắc chắn muốn xóa tài khoản này?')) return;
+
+    try {
+        const response = await fetch(`${API_URL}/api/auth/users/${encodeURIComponent(userId)}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Không thể xóa tài khoản.');
+
+        showToast(data.message || 'Đã xóa tài khoản.');
+        await loadManagedUsers();
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+}
+
 function renderSettingsTab() {
     const wrapper = document.getElementById('settings-content-wrapper');
     if (!wrapper) return;
@@ -2492,13 +2669,6 @@ function renderSettingsTab() {
                         <p>Chuẩn MyHeritage.</p>
                     </div>
                 ` : ''}
-                ${isOwner() ? `
-                    <div class="settings-card" onclick="openUserManagementModal()">
-                        <i class="fas fa-users-cog" style="color: #4b5563;"></i>
-                        <h3>Quản lý Tài khoản</h3>
-                        <p>Thêm/Xóa người dùng.</p>
-                    </div>
-                ` : ''}
                 <div class="settings-card" onclick="alert('Gia Phả Họ Lê Công v2.5\\n\\nỨng dụng quản lý gia phả dòng họ.\\nPhát triển bởi: Lê Công Kỷ\\nLiên hệ: lecong12@gmail.com')">
                     <i class="fas fa-info-circle" style="color: #8e44ad;"></i>
                     <h3>Thông tin App</h3>
@@ -2506,6 +2676,25 @@ function renderSettingsTab() {
                 </div>
             </div>
         </div>
+
+        ${isAdmin() ? `
+            <div class="settings-section" style="margin-top:30px;">
+                <h3 class="settings-section-title">Quản lý tài khoản & quyền nhập liệu</h3>
+                <p>Tạo tài khoản, phân quyền xem hoặc nhập liệu theo từng chi phái, và cập nhật mật khẩu.</p>
+                <form id="managed-user-form" onsubmit="event.preventDefault(); createManagedUser();" style="display:flex; gap:10px; flex-wrap:wrap; margin:16px 0 24px;">
+                    <input name="username" type="text" required autocomplete="off" placeholder="Tên đăng nhập" aria-label="Tên đăng nhập">
+                    <input name="password" type="password" required autocomplete="new-password" placeholder="Mật khẩu" aria-label="Mật khẩu">
+                    <select name="role" aria-label="Vai trò">
+                        ${managedUserRoles
+                            .filter(role => isOwner() || (role.value !== 'admin' && role.value !== 'owner'))
+                            .map(role => `<option value="${role.value}">${role.label}</option>`)
+                            .join('')}
+                    </select>
+                    <button class="btn-add" type="submit">Tạo tài khoản</button>
+                </form>
+                <div id="managed-users-list">Đang tải danh sách tài khoản...</div>
+            </div>
+        ` : ''}
 
         <!-- PHẦN DƯỚI: HƯỚNG DẪN CHI TIẾT (DỌC) -->
         <div class="settings-section" style="margin-top: 40px; border-top: 1px solid var(--gray-200); padding-top: 30px;">
@@ -2704,6 +2893,8 @@ function renderSettingsTab() {
             </div>
         </div>
     `;
+
+    if (isAdmin()) loadManagedUsers();
 }
 
 function openImportModal() {
