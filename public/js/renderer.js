@@ -18,8 +18,8 @@ let treeOffsetX = 0;
 let treeStartY = 0;
 
 const CONFIG = {
-    nodeWidth: 160,
-    nodeHeight: 60,
+    nodeWidth: 145,
+    nodeHeight: 54,
     verticalStep: { hStep: 40, vGap: 30 },
     horizontalStep: { levelSep: 180, nodeSep: 220 }
 };
@@ -503,20 +503,27 @@ function drawTree(sourceData) {
             const displayName = nameParts[0]?.toLowerCase() === "hiển"
                 ? nameParts.slice(-3).join(" ")
                 : m.full_name;
-            box.append("text").text(displayName)
+            const nameText = box.append("text").text(displayName)
                 .attr("x", CONFIG.nodeWidth / 2)
                 .attr("y", currentLayout === "horizontal"
                     ? CONFIG.nodeHeight / 2
                     : motherLabels.has(String(m.id)) ? 18 : 22)
                 .attr("text-anchor", "middle")
                 .attr("dominant-baseline", currentLayout === "horizontal" ? "middle" : null)
-                .attr("font-size", "13px").attr("font-weight", "bold").attr("fill", textColor);
+                .attr("font-size", "14px").attr("font-weight", "bold").attr("fill", textColor);
+            nameText.each(function() {
+                const availableWidth = CONFIG.nodeWidth - 12;
+                const measuredWidth = this.getComputedTextLength();
+                if (measuredWidth > availableWidth) {
+                    d3.select(this).attr("font-size", `${14 * availableWidth / measuredWidth}px`);
+                }
+            });
 
             const motherLabel = motherLabels.get(String(m.id));
             if (motherLabel) {
                 box.append("text").text(motherLabel)
                     .attr("x", CONFIG.nodeWidth / 2)
-                    .attr("y", 51)
+                    .attr("y", 48)
                     .attr("text-anchor", "middle")
                     .attr("font-size", "10px").attr("font-weight", "600").attr("fill", textColor);
             }
