@@ -3561,7 +3561,7 @@ async function renderBookTab() {
         pagesHTML += `
             <div class="page">
                 <div class="page-content notebook-page">
-                    <div style="position:absolute; top:15px; right:20px; font-size:12px; color:#8d6e63; font-family:serif; font-style:italic;">Trang ${index + 1}/${pagesData.length}</div>
+                    <div class="page-number">Trang ${index + 1}/${pagesData.length}</div>
                     ${content}
                 </div>
             </div>
@@ -4460,7 +4460,7 @@ function renderDashboardTab() {
 
     // Biểu đồ Thành phần
     const chartCompEl = document.getElementById('chartComp');
-    if (typeof Chart !== 'undefined' && chartCompEl) chartInstances.comp = new Chart(chartCompEl, { type: 'doughnut', data: { labels: ['Huyết thống', 'Dâu/Rể'], datasets: [{ data: [coreMembers, spouses], backgroundColor: ['#36a2eb', '#ff6384'] }] }, options: chartOptions });
+    if (typeof Chart !== 'undefined' && chartCompEl) chartInstances.comp = new Chart(chartCompEl, { type: 'doughnut', data: { labels: ['Huyết thống', 'Dâu/Rể'], datasets: [{ data: [coreMembers, spouses], backgroundColor: ['#ef4444', '#3b82f6'] }] }, options: chartOptions });
 
     // Biểu đồ Tình trạng sinh tử
     const chartStatusEl = document.getElementById('chartStatus');
