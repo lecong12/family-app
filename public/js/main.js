@@ -2710,16 +2710,19 @@ async function resetManagedUserPassword(userId) {
     if (!confirm(`Tạo mật khẩu mới cho ${username}? Mật khẩu hiện tại sẽ không còn dùng được.`)) return;
 
     try {
-        const response = await fetch(`${API_URL}/api/auth/users/${encodeURIComponent(userId)}`, {
-            method: 'PUT',
+        const response = await fetch(`${API_URL}/api/auth/users/${encodeURIComponent(userId)}/password`, {
+            method: 'POST',
             headers: {
                 Authorization: `******'token')}`,
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ resetPassword: true })
+            body: JSON.stringify({})
         });
-        const data = await response.json();
-        if (!response.ok || !data.success) throw new Error(data.message || 'Không thể tạo mật khẩu mới.');
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) {
+            const message = data.message || 'Không thể tạo mật khẩu mới.';
+            throw new Error(`HTTP ${response.status}: ${message}`);
+        }
 
         showGeneratedManagedPassword(username, data.generatedPassword);
         showToast(data.message || 'Đã tạo mật khẩu mới.');
