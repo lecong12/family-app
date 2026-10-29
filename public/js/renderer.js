@@ -5,8 +5,11 @@
 
 let zoom, svg, g;
 let generationAxis;
+let horizontalScrollbar;
+let horizontalScrollbarContent;
 let globalRootD3 = null;
 let generationAxisRows = [];
+let treeBounds = null;
 let currentLayout = 'horizontal'; 
 let currentTreeBranch = '';
 let treeFocusMemberId = null;
@@ -41,10 +44,33 @@ function initD3() {
     zoom = d3.zoom().scaleExtent([0.1, 3]).on("zoom", (e) => {
         g.attr("transform", e.transform);
         updateGenerationAxis(e.transform);
+        updateHorizontalScrollbar(e.transform);
     });
     svg = container.append("svg").attr("width", "100%").attr("height", "100%").call(zoom).on("dblclick.zoom", null);
     g = svg.append("g");
     generationAxis = svg.append("g").attr("class", "generation-axis").style("pointer-events", "none");
+    horizontalScrollbar = container.append("div")
+        .attr("class", "tree-horizontal-scrollbar")
+        .style("position", "absolute")
+        .style("bottom", "2px")
+        .style("left", "0")
+        .style("height", "14px")
+        .style("overflow-x", "auto")
+        .style("overflow-y", "hidden")
+        .style("z-index", "1001")
+        .style("display", "none")
+        .on("scroll", function() {
+            if (currentLayout !== "horizontal" || !treeBounds || !svg) return;
+            const transform = d3.zoomTransform(svg.node());
+            const range = getHorizontalScrollRange(transform.k);
+            const nextX = range.minTranslateX + this.scrollLeft;
+            if (Math.abs(nextX - transform.x) > 0.5) {
+                svg.call(zoom.transform, d3.zoomIdentity.translate(nextX, transform.y).scale(transform.k));
+            }
+        });
+    horizontalScrollbarContent = horizontalScrollbar.append("div")
+        .style("height", "1px")
+        .style("width", "1px");
     
     // TẠO THANH CÔNG CỤ (Nút chuyển và Lọc đời)
     createControls();
@@ -177,8 +203,10 @@ function drawTree(sourceData) {
     g.selectAll("*").remove();
     if (!data || data.length === 0) {
         globalRootD3 = null;
+        treeBounds = null;
         generationAxisRows = [];
         renderGenerationAxis();
+        updateHorizontalScrollbar(d3.zoomIdentity);
         return;
     }
 
@@ -270,6 +298,15 @@ function drawTree(sourceData) {
         treeOffsetX = 0;
         treeStartY = 0;
     }
+    const treeNodes = rootD3.descendants().filter(node => node.data.id !== 'super-root');
+    treeBounds = treeNodes.reduce((bounds, node) => {
+        const position = nodePosition(node);
+        bounds.minX = Math.min(bounds.minX, position.x - familyWidth(node) / 2);
+        bounds.maxX = Math.max(bounds.maxX, position.x + familyWidth(node) / 2);
+        bounds.minY = Math.min(bounds.minY, position.y);
+        bounds.maxY = Math.max(bounds.maxY, position.y + CONFIG.nodeHeight);
+        return bounds;
+    }, { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity });
     const generationPositions = new Map();
     if (currentLayout === 'horizontal') {
         rootD3.descendants()
@@ -448,7 +485,6 @@ function drawTree(sourceData) {
             if (lifeSpanInfo) {
                 metaText += ` ${lifeSpanInfo}`;
             }
-
             box.append("text").text(metaText)
                 .attr("x", CONFIG.nodeWidth / 2)
                 .attr("y", motherLabel ? 35 : 40)
@@ -561,6 +597,45 @@ function renderGenerationAxis() {
     updateGenerationAxis(d3.zoomTransform(svg.node()));
 }
 
+function getHorizontalScrollRange(scale) {
+    const canvas = d3.select("#tree-canvas").node();
+    const axisWidth = currentLayout === "horizontal" ? GENERATION_AXIS_WIDTH : 0;
+    const viewportLeft = axisWidth;
+    const viewportWidth = Math.max(0, canvas.clientWidth - viewportLeft);
+    const minTranslateX = viewportLeft - treeBounds.minX * scale;
+    const maxTranslateX = canvas.clientWidth - treeBounds.maxX * scale;
+    const min = Math.min(minTranslateX, maxTranslateX);
+    const max = Math.max(minTranslateX, maxTranslateX);
+    const range = Math.max(0, max - min);
+
+    return {
+        viewportLeft,
+        viewportWidth,
+        minTranslateX: range === 0 ? (min + max) / 2 : min,
+        range
+    };
+}
+
+function updateHorizontalScrollbar(transform) {
+    if (!horizontalScrollbar || !horizontalScrollbarContent) return;
+    const visible = currentLayout === "horizontal" && treeBounds && Number.isFinite(treeBounds.minX);
+    horizontalScrollbar.style("display", visible ? null : "none");
+    if (!visible) return;
+
+    const scrollRange = getHorizontalScrollRange(transform.k);
+    horizontalScrollbar
+        .style("left", `${scrollRange.viewportLeft}px`)
+        .style("width", `${scrollRange.viewportWidth}px`);
+    horizontalScrollbarContent.style("width", `${scrollRange.viewportWidth + scrollRange.range}px`);
+
+    const scrollLeft = Math.max(0, Math.min(
+        scrollRange.range,
+        transform.x - scrollRange.minTranslateX
+    ));
+    const element = horizontalScrollbar.node();
+    if (Math.abs(element.scrollLeft - scrollLeft) > 0.5) element.scrollLeft = scrollLeft;
+}
+
 function updateGenerationAxis(transform) {
     if (!generationAxis || currentLayout !== 'horizontal') return;
 
@@ -586,22 +661,13 @@ function zoomToNode(memberId, scale = 0.8) {
             svg.transition().duration(750).call(zoom.transform, d3.zoomIdentity.translate(centerX - tx*scale, h/3 - ty*scale).scale(scale));
         }
     } else {
-        const nodes = globalRootD3.descendants().filter(node => node.data.id !== 'super-root');
-        const bounds = nodes.reduce((result, node) => {
-            const position = nodePosition(node);
-            result.minX = Math.min(result.minX, position.x - familyWidth(node) / 2);
-            result.maxX = Math.max(result.maxX, position.x + familyWidth(node) / 2);
-            result.minY = Math.min(result.minY, position.y);
-            result.maxY = Math.max(result.maxY, position.y + CONFIG.nodeHeight);
-            return result;
-        }, { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity });
-        const treeWidth = bounds.maxX - bounds.minX;
-        const treeHeight = bounds.maxY - bounds.minY;
+        const treeWidth = treeBounds.maxX - treeBounds.minX;
+        const treeHeight = treeBounds.maxY - treeBounds.minY;
         const axisWidth = currentLayout === 'horizontal' ? GENERATION_AXIS_WIDTH : 0;
         const availableWidth = w - axisWidth;
         const fitScale = Math.max(0.1, Math.min(1, (availableWidth - 80) / treeWidth, (h - 80) / treeHeight));
-        const translateX = axisWidth + (availableWidth - treeWidth * fitScale) / 2 - bounds.minX * fitScale;
-        const translateY = (h - treeHeight * fitScale) / 2 - bounds.minY * fitScale;
+        const translateX = axisWidth + (availableWidth - treeWidth * fitScale) / 2 - treeBounds.minX * fitScale;
+        const translateY = (h - treeHeight * fitScale) / 2 - treeBounds.minY * fitScale;
         svg.call(zoom.transform, d3.zoomIdentity.translate(translateX, translateY).scale(fitScale));
     }
 }
