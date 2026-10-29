@@ -4538,9 +4538,11 @@ async function loadRecentActivities() {
                 else if (log.action_type === 'update') { icon = '✏️'; colorClass = '#d97706'; }
                 else if (log.action_type === 'delete') { icon = '🗑️'; colorClass = '#dc2626'; }
 
-                // Badge cho vai trò
+                // Show the recorded role distinctly; Owner is not the Admin account.
                 let roleBadge = '<span style="background:#dbeafe; color:#0369a1; padding:2px 6px; border-radius:4px; font-size:0.75em;">Viewer</span>';
-                if (log.actor_role === 'owner' || log.actor_role === 'admin') {
+                if (log.actor_role === 'owner') {
+                    roleBadge = '<span style="background:#ede9fe; color:#6d28d9; padding:2px 6px; border-radius:4px; font-size:0.75em;">Owner</span>';
+                } else if (log.actor_role === 'admin') {
                     roleBadge = '<span style="background:#ffedd5; color:#c2410c; padding:2px 6px; border-radius:4px; font-size:0.75em;">Admin</span>';
                 } else if (log.actor_role && log.actor_role.startsWith('branch_')) {
                     roleBadge = `<span style="background:#f3e8ff; color:#7e22ce; padding:2px 6px; border-radius:4px; font-size:0.75em;">Trưởng phái ${log.actor_role.split('_')[1]}</span>`;
@@ -4553,7 +4555,7 @@ async function loadRecentActivities() {
                         <span style="font-size: 0.8em; color: #9ca3af; white-space: nowrap; margin-left: 8px;">${date}</span>
                     </div>
                     <div style="font-size: 0.85em; color: #6b7280; display: flex; align-items: center; gap: 6px;">
-                        <i class="fas fa-user" style="font-size: 0.8em;"></i> ${log.actor_name} ${roleBadge}
+                        <i class="fas fa-user" style="font-size: 0.8em;"></i> ${escapeManagedUserText(log.actor_name || 'Không rõ')} ${roleBadge}
                     </div>
                 </li>`;
             });
