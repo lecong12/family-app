@@ -4664,11 +4664,11 @@ async function loadRecentActivities() {
 
                 html += `
                 <li style="padding: 12px; border-bottom: 1px solid #f0f0f0;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 4px;">
-                        <span style="font-weight: 400; color: ${colorClass}; font-size: 0.95em; line-height: 1.5;">${icon} ${escapeManagedUserText(log.description || 'Hoạt động chưa có mô tả.')}</span>
-                        <span style="font-size: 0.8em; color: #9ca3af; white-space: nowrap; margin-left: 8px;">${date}</span>
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; min-width: 0;">
+                        <span style="flex: 1 1 auto; min-width: 0; font-weight: 400; color: ${colorClass}; font-size: 0.95em; line-height: 1.5; word-break: break-word;">${icon} ${escapeManagedUserText(log.description || 'Hoạt động chưa có mô tả.')}</span>
+                        <span style="flex: 0 0 auto; max-width: 72px; font-size: 0.75em; color: #9ca3af; text-align: right; line-height: 1.4; white-space: normal;">${date}</span>
                     </div>
-                    <div style="font-size: 0.85em; color: #6b7280; display: flex; align-items: center; gap: 6px;">
+                    <div style="font-size: 0.85em; color: #6b7280; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;">
                         <i class="fas fa-user" style="font-size: 0.8em;"></i> ${escapeManagedUserText(actorName)} ${roleBadge}
                     </div>
                 </li>`;
