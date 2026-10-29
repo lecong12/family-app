@@ -248,14 +248,22 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
     document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
 
-    // 2. Thêm class 'active' vào tab "Dashboard" và nội dung của nó
     const dashboardTabButton = document.querySelector('.tab-btn[data-target="#dashboard-tab"]');
     const dashboardTabContent = document.querySelector('#dashboard-tab');
-    if (dashboardTabButton) dashboardTabButton.classList.add('active');
-    if (dashboardTabContent) dashboardTabContent.classList.add('active');
+    const membersTabButton = document.querySelector('.tab-btn[data-target="#members-tab"]');
+    const membersTabContent = document.querySelector('#members-tab');
 
-    // Tải dữ liệu và render tab mặc định (đã là Bài viết)
-    // Tải dữ liệu và render tab mặc định (đã là Dashboard)
+    const shouldUseDemoMembersView = !localStorage.getItem('familyData');
+    if (shouldUseDemoMembersView && membersTabButton && membersTabContent) {
+        if (dashboardTabButton) dashboardTabButton.classList.remove('active');
+        if (dashboardTabContent) dashboardTabContent.classList.remove('active');
+        membersTabButton.classList.add('active');
+        membersTabContent.classList.add('active');
+    } else {
+        if (dashboardTabButton) dashboardTabButton.classList.add('active');
+        if (dashboardTabContent) dashboardTabContent.classList.add('active');
+    }
+
     scheduleAfterFirstPaint(() => loadAndRenderAll());
 
     // Khởi tạo form bài viết (chèn input ảnh)
@@ -662,8 +670,55 @@ function resetAllSearch() {
     updateMemberFilterStatus();
 }
 
+function renderEmptyMembersMockup() {
+    const header = document.querySelector('#members-tab .members-header');
+    if (header) header.style.display = 'none';
+
+    const membersGrid = document.getElementById('membersGrid');
+    if (!membersGrid) return;
+
+    const genButtons = [1, 2, 3, 11, 13, 30].map(gen => {
+        const active = gen === 1 ? 'background: #f97316; color: #fff; border-color: #f97316; box-shadow: 0 4px 12px rgba(249,115,22,0.25);' : 'background: #fff; color: #7c2d12; border-color: #f6d7ba;';
+        return `<button type="button" style="padding: 8px 18px; border-radius: 12px; border: 1px solid #f6d7ba; font-weight: 700; font-size: 15px; cursor: default; ${active}">${gen === 30 ? 'Đời thứ 30' : `Đời thứ ${gen}`}</button>`;
+    }).join('');
+
+    const mockMembers = [
+        { name: 'Thúy Tô', gender: 'Nữ', note: 'Nữ • 1 Con', age: '50x 30', avatar: 'T' },
+        { name: 'Lê Công Mao', gender: 'Nam', note: 'Nam • 1 Con', age: '30x 30', avatar: 'M' }
+    ];
+
+    const cards = mockMembers.map(member => `
+        <div style="display: flex; align-items: center; gap: 14px; background: #fffaf2; border: 2px solid #f59e0b; border-radius: 12px; padding: 12px 14px; box-shadow: 0 2px 10px rgba(249,115,22,0.08); min-height: 110px;">
+            <div style="width: 62px; height: 62px; border-radius: 50%; background: ${member.gender === 'Nam' ? '#d1d5db' : '#e5e7eb'}; color: #3f3f46; font-weight: 800; font-size: 28px; display: flex; align-items: center; justify-content: center; border: 2px solid rgba(0,0,0,0.08);">${member.avatar}</div>
+            <div style="display: flex; flex-direction: column; gap: 6px; flex: 1;">
+                <div style="font-size: 18px; font-weight: 800; color: #ef4444; letter-spacing: 0.3px;">${member.name}</div>
+                <div style="font-size: 13px; color: #374151; font-weight: 600;">${member.note}</div>
+                <div style="font-size: 12px; color: #6b7280; font-weight: 600;">${member.age}</div>
+            </div>
+        </div>
+    `).join('');
+
+    membersGrid.innerHTML = `
+        <div style="display:flex; flex-direction:column; gap:14px; width:100%;">
+            <div style="display:flex; gap:10px; flex-wrap:wrap; padding: 6px 4px 12px; border-bottom: 2px solid rgba(249,115,22,0.2);">
+                ${genButtons}
+            </div>
+            <div style="position:relative; height:12px; margin: 6px 0 10px; background: #d1d5db; border-radius: 999px; overflow:hidden;">
+                <div style="position:absolute; left:0; width:18%; height:100%; background: linear-gradient(90deg, #f97316, #fbbf24); border-radius:999px;"></div>
+            </div>
+            <div style="font-size: 35px; font-weight: 800; color: #ef4444; margin: 8px 0 12px; line-height: 1.2;">Danh sách thành viên Đời thứ 1</div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px;">${cards}</div>
+        </div>
+    `;
+}
+
 // Hàm render tab Thành viên (Bổ sung hàm bị thiếu)
 function renderMembersTab() {
+    if (allMembers.length === 0) {
+        renderEmptyMembersMockup();
+        return;
+    }
+
     // --- BỔ SUNG: Khôi phục các nút chức năng trong Header của Tab Thành viên ---
     const header = document.querySelector('#members-tab .members-header');
     // Kiểm tra xem đã có nút chưa để tránh tạo trùng
