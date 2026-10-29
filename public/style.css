@@ -1674,6 +1674,11 @@ body {
         display: none;
     }
 
+    .tab-btn[data-target="#family-print-tab"],
+    #family-print-tab {
+        display: none !important;
+    }
+
     .stats-grid {
         grid-template-columns: 1fr;
     }
