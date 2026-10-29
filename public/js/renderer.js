@@ -61,8 +61,8 @@ function initD3() {
         .style("bottom", "6px")
         .style("left", "0")
         .style("height", "12px")
-        .style("background", "#f3eee8")
-        .style("border", "1px solid #e6ddd3")
+        .style("background", "#ffedd5")
+        .style("border", "1px solid #fdba74")
         .style("border-radius", "8px")
         .style("box-sizing", "border-box")
         .style("z-index", "1001")
@@ -103,7 +103,7 @@ function initD3() {
         .style("left", "0")
         .style("height", "100%")
         .style("min-width", "28px")
-        .style("background", "#cdbba9")
+        .style("background", "#f97316")
         .style("border-radius", "8px")
         .style("cursor", "grab");
     verticalScrollbar = container.append("div")
@@ -113,8 +113,8 @@ function initD3() {
         .style("right", "6px")
         .style("bottom", "24px")
         .style("width", "12px")
-        .style("background", "#f3eee8")
-        .style("border", "1px solid #e6ddd3")
+        .style("background", "#ffedd5")
+        .style("border", "1px solid #fdba74")
         .style("border-radius", "8px")
         .style("box-sizing", "border-box")
         .style("z-index", "1001")
@@ -155,7 +155,7 @@ function initD3() {
         .style("left", "0")
         .style("width", "100%")
         .style("min-height", "28px")
-        .style("background", "#cdbba9")
+        .style("background", "#f97316")
         .style("border-radius", "8px")
         .style("cursor", "grab");
     
@@ -364,43 +364,32 @@ function drawTree(sourceData) {
     globalRootD3 = rootD3;
     // 3. TÍNH TOÁN TỌA ĐỘ
     if (currentLayout === 'vertical') {
-        const maxFamilyWidth = Math.max(...displayNodes.map(familyWidth));
         const treeLayout = d3.tree()
-            .nodeSize([1, maxFamilyWidth + CONFIG.verticalStep.hStep])
+            .nodeSize([1, 1])
             .separation((a, b) => {
                 const extraGap = a.parent === b.parent ? 0 : 20;
-                return CONFIG.nodeHeight + CONFIG.verticalStep.vGap + extraGap;
+                return (familyWidth(a) + familyWidth(b)) / 2 +
+                    CONFIG.verticalStep.hStep + extraGap;
             });
         treeLayout(rootD3);
         const nodeGenerations = new Map();
-        const generationGroups = new Map();
-        rootD3.descendants()
-            .filter(node => node.data.id !== 'super-root')
-            .forEach(node => {
-                const recordedGeneration = [
-                    node.data.lineageMember,
-                    ...(node.data.members || [])
-                ]
-                    .map(member => Number.parseInt(member?.generation, 10))
-                    .find(Number.isFinite);
-                const parentGeneration = node.parent?.data.id === 'super-root'
-                    ? null
-                    : nodeGenerations.get(node.parent);
-                const generation = recordedGeneration ?? (parentGeneration ?? 0) + 1;
-                nodeGenerations.set(node, generation);
-                if (!generationGroups.has(generation)) generationGroups.set(generation, []);
-                generationGroups.get(generation).push(node);
-            });
-        const minGeneration = Math.min(...generationGroups.keys());
-        const generationStep = maxFamilyWidth + CONFIG.verticalStep.hStep;
-        generationGroups.forEach((nodes, generation) => {
-            nodes.sort((a, b) => a.x - b.x);
-            const rowCenter = nodes.reduce((sum, node) => sum + node.x, 0) / nodes.length;
-            nodes.forEach((node, index) => {
-                node.y = (generation - minGeneration) * generationStep;
-                node.x = rowCenter + (index - (nodes.length - 1) / 2) *
-                    (CONFIG.nodeHeight + CONFIG.verticalStep.vGap);
-            });
+        const generationStep = CONFIG.nodeHeight + CONFIG.verticalStep.vGap;
+        const layoutNodes = rootD3.descendants().filter(node => node.data.id !== 'super-root');
+        layoutNodes.forEach(node => {
+            const recordedGeneration = [
+                node.data.lineageMember,
+                ...(node.data.members || [])
+            ]
+                .map(member => Number.parseInt(member?.generation, 10))
+                .find(Number.isFinite);
+            const parentGeneration = node.parent?.data.id === 'super-root'
+                ? null
+                : nodeGenerations.get(node.parent);
+            nodeGenerations.set(node, recordedGeneration ?? (parentGeneration ?? 0) + 1);
+        });
+        const minGeneration = Math.min(...nodeGenerations.values());
+        layoutNodes.forEach(node => {
+            node.y = (nodeGenerations.get(node) - minGeneration) * generationStep;
         });
         treeOffsetX = 0;
         treeStartY = 0;
