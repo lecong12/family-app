@@ -15,7 +15,7 @@
 
 Vercel Cron gọi endpoint đồng bộ mỗi ngày lúc 15:00 giờ Việt Nam (08:00 UTC). Ứng dụng chỉ thực hiện sao lưu sau mỗi 7 ngày và nạp dữ liệu sau mỗi 3 ngày, tính từ lần chạy thành công gần nhất; trạng thái lịch được lưu trong MongoDB.
 
-Trước khi triển khai, hãy thêm biến môi trường `CRON_SECRET` trong cấu hình Production của Vercel. Đây là secret dùng để bảo vệ endpoint cron; không đưa giá trị này vào mã nguồn. Ở lần cron đầu tiên, cả hai tác vụ đều đến hạn.
+Trước khi triển khai, hãy thêm biến môi trường `CRON_SECRET` trong cấu hình Production của Vercel. Đây là secret dùng để bảo vệ endpoint cron; không đưa giá trị này vào mã nguồn. Ở lần cron đầu tiên, cả hai tác vụ đều đến hạn.m
 
 Kết quả mỗi lần chạy được ghi vào mục “Hoạt động gần đây” trong ứng dụng và Vercel Function Logs. Không có pop-up trên trình duyệt khi lịch chạy tự động.
 
