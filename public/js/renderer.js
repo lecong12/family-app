@@ -856,8 +856,13 @@ function zoomToNode(memberId, scale = 0.8) {
         const axisWidth = currentLayout === 'horizontal' ? GENERATION_AXIS_WIDTH : 0;
         const availableWidth = w - axisWidth;
         const fitScale = Math.max(0.1, Math.min(1, (availableWidth - 80) / treeWidth, (h - 80) / treeHeight));
-        const translateX = axisWidth + (availableWidth - treeWidth * fitScale) / 2 - treeBounds.minX * fitScale;
-        const translateY = (h - treeHeight * fitScale) / 2 - treeBounds.minY * fitScale;
-        svg.call(zoom.transform, d3.zoomIdentity.translate(translateX, translateY).scale(fitScale));
+        const readabilityScale = 0.65;
+        const useReadabilityScale = currentLayout === 'horizontal' && fitScale < readabilityScale;
+        const scale = useReadabilityScale ? readabilityScale : fitScale;
+        const translateX = useReadabilityScale
+            ? axisWidth - treeBounds.minX * scale
+            : axisWidth + (availableWidth - treeWidth * scale) / 2 - treeBounds.minX * scale;
+        const translateY = (h - treeHeight * scale) / 2 - treeBounds.minY * scale;
+        svg.call(zoom.transform, d3.zoomIdentity.translate(translateX, translateY).scale(scale));
     }
 }
