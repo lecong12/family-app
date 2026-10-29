@@ -2619,6 +2619,7 @@ async function loadManagedUsers() {
                             const role = user.role || 'viewer';
                             const isPrivileged = (role === 'admin' || role === 'owner') && !isOwner();
                             const isSelf = currentUserId && String(user._id) === String(currentUserId);
+                            const canDelete = !isSelf && (role !== 'owner' || isOwner());
                             const options = roles.map(option =>
                                 `<option value="${option.value}" ${role === option.value ? 'selected' : ''}>${option.label}</option>`
                             );
@@ -2647,7 +2648,7 @@ async function loadManagedUsers() {
                                     <td style="padding:10px; border-bottom:1px solid #eee; white-space:nowrap;">
                                         <button type="button" class="btn-save" data-save-user="${escapeManagedUserText(user._id)}" ${isPrivileged ? 'disabled' : ''}>Lưu</button>
                                         <button type="button" class="btn-save" data-reset-user-password="${escapeManagedUserText(user._id)}" ${isPrivileged ? 'disabled' : ''}>Tạo mật khẩu mới</button>
-                                        <button type="button" class="btn-delete" data-delete-user="${escapeManagedUserText(user._id)}" ${isPrivileged || isSelf ? 'disabled' : ''}>Xóa</button>
+                                        <button type="button" class="btn-delete" data-delete-user="${escapeManagedUserText(user._id)}" ${canDelete ? '' : 'disabled'}>Xóa</button>
                                     </td>
                                 </tr>
                             `;

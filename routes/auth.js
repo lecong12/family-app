@@ -257,8 +257,8 @@ router.delete('/users/:id', auth, adminOnly, async (req, res) => {
         if (!userToDelete) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản.' });
         
         const targetRole = getPermissions(userToDelete).role;
-        if ((targetRole === 'admin' || targetRole === 'owner') && req.user.role !== 'owner') {
-            return res.status(403).json({ success: false, message: 'Chỉ Chủ sở hữu (Owner) mới có quyền xóa tài khoản Quản trị viên hoặc Chủ sở hữu.' });
+        if (targetRole === 'owner' && req.user.role !== 'owner') {
+            return res.status(403).json({ success: false, message: 'Chỉ Chủ sở hữu (Owner) mới có quyền xóa tài khoản Owner.' });
         }
 
         if (targetRole === 'owner') {
