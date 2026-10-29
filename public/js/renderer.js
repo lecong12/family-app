@@ -371,7 +371,11 @@ function drawTree(sourceData) {
                 .attr("rx", 5).attr("fill", "none").attr("stroke", strokeColor).attr("stroke-width", 1.5).attr("class", "m-rect gen-" + m.generation);
 
             // FIX: Canh giữa chữ trong node bằng cách đặt x = 1/2 chiều rộng và dùng text-anchor
-            box.append("text").text(m.full_name)
+            const nameParts = String(m.full_name || "").trim().split(/\s+/);
+            const displayName = nameParts[0]?.toLowerCase() === "hiển"
+                ? nameParts.slice(-3).join(" ")
+                : m.full_name;
+            box.append("text").text(displayName)
                 .attr("x", CONFIG.nodeWidth / 2)
                 .attr("y", motherLabels.has(String(m.id)) ? 18 : 22)
                 .attr("text-anchor", "middle")
