@@ -16,7 +16,7 @@ let treeStartY = 0;
 const CONFIG = {
     nodeWidth: 160,
     nodeHeight: 60,
-    verticalStep: { hStep: 350, vGap: 15 },
+    verticalStep: { hStep: 40, vGap: 30 },
     horizontalStep: { levelSep: 180, nodeSep: 220 }
 };
 const GENERATION_AXIS_WIDTH = 92;
@@ -251,8 +251,11 @@ function drawTree(sourceData) {
     if (currentLayout === 'vertical') {
         const maxFamilyWidth = Math.max(...displayNodes.map(familyWidth));
         const treeLayout = d3.tree()
-            .nodeSize([1, maxFamilyWidth + CONFIG.verticalStep.hStep - CONFIG.nodeWidth])
-            .separation((a, b) => CONFIG.nodeHeight + CONFIG.verticalStep.vGap + (a.parent === b.parent ? 0 : 20));
+            .nodeSize([1, maxFamilyWidth + CONFIG.verticalStep.hStep])
+            .separation((a, b) => {
+                const extraGap = a.parent === b.parent ? 0 : 20;
+                return CONFIG.nodeHeight + CONFIG.verticalStep.vGap + extraGap;
+            });
         treeLayout(rootD3);
         treeOffsetX = 0;
         treeStartY = 0;
@@ -308,13 +311,13 @@ function drawTree(sourceData) {
         const target = nodePosition(link.target);
 
         if (currentLayout === 'vertical') {
-            const sourceX = source.x + familyWidth(link.source) / 2;
-            const sourceY = source.y + CONFIG.nodeHeight / 2;
-            const targetX = target.x - familyWidth(link.target) / 2;
-            const targetY = target.y + childOffset;
-            const middleX = sourceX + (targetX - sourceX) / 2;
+            const sourceX = source.x + sourceOffset;
+            const sourceY = source.y + CONFIG.nodeHeight;
+            const targetX = target.x + childOffset;
+            const targetY = target.y;
+            const middleY = sourceY + (targetY - sourceY) / 2;
             return {
-                path: `M${sourceX},${sourceY} H${middleX} V${targetY} H${targetX}`,
+                path: `M${sourceX},${sourceY} V${middleY} H${targetX} V${targetY}`,
                 parentId: link.source.data.id,
                 mother,
                 child,
