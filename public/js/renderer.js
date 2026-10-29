@@ -505,8 +505,11 @@ function drawTree(sourceData) {
                 : m.full_name;
             box.append("text").text(displayName)
                 .attr("x", CONFIG.nodeWidth / 2)
-                .attr("y", motherLabels.has(String(m.id)) ? 18 : 22)
+                .attr("y", currentLayout === "horizontal"
+                    ? CONFIG.nodeHeight / 2
+                    : motherLabels.has(String(m.id)) ? 18 : 22)
                 .attr("text-anchor", "middle")
+                .attr("dominant-baseline", currentLayout === "horizontal" ? "middle" : null)
                 .attr("font-size", "13px").attr("font-weight", "bold").attr("fill", textColor);
 
             const motherLabel = motherLabels.get(String(m.id));
@@ -519,7 +522,7 @@ function drawTree(sourceData) {
             }
             
             // --- NEW: Hiển thị thông tin đời, năm sinh, năm mất ---
-            let metaText = `Đời thứ ${m.generation}`;
+            let metaText = currentLayout === "horizontal" ? "" : `Đời thứ ${m.generation}`;
             const getYear = (dateStr) => {
                 if (!dateStr || dateStr === 'unknown' || String(dateStr).trim() === '') return null;
                 const parts = String(dateStr).split(/[\/\-]/);
@@ -542,14 +545,16 @@ function drawTree(sourceData) {
                 lifeSpanInfo = `(m. ${deathYear})`;
             }
 
-            if (lifeSpanInfo) {
+            if (lifeSpanInfo && currentLayout !== "horizontal") {
                 metaText += ` ${lifeSpanInfo}`;
             }
-            box.append("text").text(metaText)
-                .attr("x", CONFIG.nodeWidth / 2)
-                .attr("y", motherLabel ? 35 : 40)
-                .attr("text-anchor", "middle")
-                .attr("font-size", "10px").attr("fill", textColor).attr("fill-opacity", 0.8);
+            if (metaText) {
+                box.append("text").text(metaText)
+                    .attr("x", CONFIG.nodeWidth / 2)
+                    .attr("y", motherLabel ? 35 : 40)
+                    .attr("text-anchor", "middle")
+                    .attr("font-size", "10px").attr("fill", textColor).attr("fill-opacity", 0.8);
+            }
 
             // Vẽ đường nối ngang giữa vợ và chồng (áp dụng cho cả 2 layout)
             if (index < members.length - 1) {
