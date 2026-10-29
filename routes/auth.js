@@ -170,37 +170,16 @@ router.post('/users', auth, adminOnly, async (req, res) => {
     }
 });
 
-// Cấp mật khẩu tự động mới cho tài khoản và chỉ trả mật khẩu rõ đúng một lần.
-router.post('/users/:id/password', auth, adminOnly, async (req, res) => {
-    try {
-        const userToUpdate = await User.findById(req.params.id);
-        if (!userToUpdate) {
-            return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản.' });
-        }
-        if ((getPermissions(userToUpdate).role === 'admin' || getPermissions(userToUpdate).role === 'owner') &&
-            req.user.role !== 'owner') {
-            return res.status(403).json({ success: false, message: 'Chỉ Chủ sở hữu mới có quyền đổi mật khẩu tài khoản Quản trị viên hoặc Chủ sở hữu.' });
-        }
-
-        const generatedPassword = generatePassword();
-        userToUpdate.password = await bcrypt.hash(generatedPassword, 10);
-        await userToUpdate.save();
-
-        res.json({
-            success: true,
-            message: 'Đã tạo mật khẩu mới. Hãy lưu lại vì mật khẩu này chỉ hiển thị một lần.',
-            user: { _id: userToUpdate._id, username: userToUpdate.username },
-            generatedPassword
-        });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-});
-
 // 3. Cập nhật tài khoản (Sửa vai trò, mật khẩu)
 router.put('/users/:id', auth, adminOnly, async (req, res) => {
     try {
-        const { password, role, inputBranch } = req.body;
+        const { password, role, inputBranch, resetPassword } = req.body;
+        if (resetPassword !== undefined && typeof resetPassword !== 'boolean') {
+            return res.status(400).json({ success: false, message: 'Yêu cầu tạo mật khẩu mới không hợp lệ.' });
+        }
+        if (resetPassword && password) {
+            return res.status(400).json({ success: false, message: 'Chỉ được chọn tạo mật khẩu tự động hoặc nhập mật khẩu.' });
+        }
         const userToUpdate = await User.findById(req.params.id);
 
         if (!userToUpdate) {
@@ -242,14 +221,23 @@ router.put('/users/:id', auth, adminOnly, async (req, res) => {
             if (/^branch_[1-4]$/.test(userToUpdate.role)) userToUpdate.role = 'viewer';
         }
 
-        // Cập nhật mật khẩu (nếu người dùng có nhập)
-        if (password && password.trim() !== '') {
+        let generatedPassword;
+        if (resetPassword) {
+            generatedPassword = generatePassword();
+            userToUpdate.password = await bcrypt.hash(generatedPassword, 10);
+        } else if (password && password.trim() !== '') {
             const salt = await bcrypt.genSalt(10);
             userToUpdate.password = await bcrypt.hash(password, salt);
         }
 
         await userToUpdate.save();
-        res.json({ success: true, message: 'Cập nhật tài khoản thành công!' });
+        res.json({
+            success: true,
+            message: resetPassword
+                ? 'Đã tạo mật khẩu mới. Hãy lưu lại vì mật khẩu này chỉ hiển thị một lần.'
+                : 'Cập nhật tài khoản thành công!',
+            ...(generatedPassword ? { generatedPassword } : {})
+        });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
