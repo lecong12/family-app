@@ -12,6 +12,9 @@ let currentBranchFilter = null;
 
 // Biến trạng thái để biết đang Thêm hay Sửa
 let currentEditingId = null;
+let memberMutationInFlight = false;
+let postMutationInFlight = false;
+const postDeletionsInFlight = new Set();
 
 // Biến quản lý phân trang
 let pagination = {
@@ -1952,6 +1955,7 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
 }
 
 async function saveMember() {
+    if (memberMutationInFlight) return;
     // --- FIX: Chụp lại ID hiện tại vào một biến cục bộ ---
     // Điều này tránh các lỗi liên quan đến race condition hoặc state bị thay đổi bất ngờ.
     const memberIdForSave = currentEditingId;
@@ -2068,6 +2072,14 @@ async function saveMember() {
         headers['Content-Type'] = 'application/json';
     }
 
+    memberMutationInFlight = true;
+    const saveButton = document.querySelector('#add-member-modal .form-actions .btn-save');
+    const originalSaveButtonText = saveButton?.textContent;
+    if (saveButton) {
+        saveButton.disabled = true;
+        saveButton.textContent = 'Đang lưu...';
+    }
+
     try {
         const res = await fetch(url, {
             method: method,
@@ -2103,22 +2115,30 @@ async function saveMember() {
     } catch (err) {
         console.error(err);
         alert("❌ Lỗi: " + err.message);
+    } finally {
+        memberMutationInFlight = false;
+        if (saveButton?.isConnected) {
+            saveButton.disabled = false;
+            saveButton.textContent = originalSaveButtonText;
+        }
     }
 }
 
 // Hàm xóa thành viên (được gọi từ nút Xóa trong modal)
 async function deleteMember() {
+    if (memberMutationInFlight) return;
     const branchCode = getInputBranch();
     const isBranch = !!branchCode;
+    const memberIdForDelete = currentEditingId;
 
     // Bảo vệ: Chỉ Admin hoặc Trưởng phái mới được xóa
     if (!isAdmin() && !isBranch) {
         alert('Bạn không có quyền xóa thành viên.');
         return;
     }
-    if (!currentEditingId) return;
+    if (!memberIdForDelete) return;
 
-    const memberToDelete = allMembers.find(m => m.id === currentEditingId);
+    const memberToDelete = allMembers.find(m => String(m.id) === String(memberIdForDelete));
     if (!memberToDelete) {
         alert("Không tìm thấy thành viên để xóa.");
         return;
@@ -2132,12 +2152,19 @@ async function deleteMember() {
         }
     }
 
-    const confirmDelete = confirm(`Bạn có chắc chắn muốn xóa thành viên "${memberToDelete.full_name}" không?\n\nHành động này không thể hoàn tác.`);
-    if (!confirmDelete) return;
+    memberMutationInFlight = true;
+    const deleteButton = document.getElementById('btn-delete-member');
+    if (deleteButton) {
+        deleteButton.disabled = true;
+        deleteButton.textContent = 'Đang xóa...';
+    }
 
     try {
+        const confirmDelete = confirm(`Bạn có chắc chắn muốn xóa thành viên "${memberToDelete.full_name}" không?\n\nHành động này không thể hoàn tác.`);
+        if (!confirmDelete) return;
+
         const token = localStorage.getItem('token');
-        const res = await fetch(`${API_URL}/api/members/${currentEditingId}`, {
+        const res = await fetch(`${API_URL}/api/members/${encodeURIComponent(memberIdForDelete)}`, {
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -2146,7 +2173,7 @@ async function deleteMember() {
         if (!res.ok) throw new Error(data.message || "Lỗi từ server");
 
         // --- FIX: Cập nhật danh sách local ngay lập tức ---
-        allMembers = allMembers.filter(m => String(m.id) !== String(currentEditingId));
+        allMembers = allMembers.filter(m => String(m.id) !== String(memberIdForDelete));
         renderData(allMembers);
 
         alert(`✅ ${data.message}`);
@@ -2155,6 +2182,12 @@ async function deleteMember() {
     } catch (err) {
         console.error("Lỗi xóa thành viên:", err);
         alert(`❌ Lỗi: ${err.message}`);
+    } finally {
+        memberMutationInFlight = false;
+        if (deleteButton?.isConnected) {
+            deleteButton.disabled = false;
+            deleteButton.innerHTML = '<i class="fas fa-trash"></i> Xóa';
+        }
     }
 }
 
@@ -2417,6 +2450,15 @@ async function openEditPostModal(id) {
 }
 
 async function savePost() {
+    if (postMutationInFlight) return;
+    postMutationInFlight = true;
+    const saveButton = document.querySelector('#post-modal .modal-footer .btn-save');
+    const originalSaveButtonText = saveButton?.textContent;
+    if (saveButton) {
+        saveButton.disabled = true;
+        saveButton.textContent = 'Đang lưu...';
+    }
+
     const title = document.getElementById('post-title').value;
     const content = document.getElementById('post-content').value;
     const category = document.getElementById('post-category').value;
@@ -2468,13 +2510,24 @@ async function savePost() {
     } catch (err) {
         alert('❌ Lỗi kết nối: ' + err.message);
         showToast('❌ Lỗi kết nối: ' + err.message, 'error');
+    } finally {
+        postMutationInFlight = false;
+        if (saveButton?.isConnected) {
+            saveButton.disabled = false;
+            saveButton.textContent = originalSaveButtonText;
+        }
     }
 }
 
 async function deletePost(id) {
-    if (!confirm('Bạn có chắc chắn muốn xóa bài viết này?')) return;
-    const token = localStorage.getItem('token');
+    const postId = String(id);
+    if (postDeletionsInFlight.has(postId)) return;
+    postDeletionsInFlight.add(postId);
+
     try {
+        if (!confirm('Bạn có chắc chắn muốn xóa bài viết này?')) return;
+
+        const token = localStorage.getItem('token');
         const res = await fetch(`${API_URL}/api/posts/${id}`, {
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${token}` }
@@ -2487,6 +2540,8 @@ async function deletePost(id) {
         }
     } catch (err) {
         alert('❌ Lỗi: ' + err.message);
+    } finally {
+        postDeletionsInFlight.delete(postId);
     }
 }
 
