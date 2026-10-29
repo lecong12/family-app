@@ -17,6 +17,7 @@ let treeBounds = null;
 let currentLayout = 'horizontal'; 
 let currentTreeBranch = '';
 let treeFocusMemberId = null;
+let defaultHorizontalFocusApplied = false;
 let treeOffsetX = 0;
 let treeStartY = 0;
 
@@ -636,7 +637,32 @@ function drawTree(sourceData) {
     if (treeFocusMemberId) {
         const memberId = treeFocusMemberId;
         treeFocusMemberId = null;
+        defaultHorizontalFocusApplied = true;
         focusOnMember(memberId, 0.85);
+    } else if (!defaultHorizontalFocusApplied && currentLayout === 'horizontal') {
+        const fathersWithChildren = new Set(familyData
+            .filter(member => member.fid)
+            .map(member => String(member.fid)));
+        const defaultFocusCandidates = data
+            .filter(member => normalizeBranch(member.branch) === '4' &&
+                Number.parseInt(member.generation, 10) === 5)
+            .sort((a, b) => {
+                const aIsFounder = a.gender === 'Nam' && fathersWithChildren.has(String(a.id));
+                const bIsFounder = b.gender === 'Nam' && fathersWithChildren.has(String(b.id));
+                if (aIsFounder !== bIsFounder) return aIsFounder ? -1 : 1;
+                const aOrder = Number(a.order) || Number.MAX_SAFE_INTEGER;
+                const bOrder = Number(b.order) || Number.MAX_SAFE_INTEGER;
+                return aOrder - bOrder;
+            });
+        const defaultFocusMember = defaultFocusCandidates.find(member =>
+            globalRootD3.descendants().some(node =>
+                node.data.members?.some(item => String(item.id) === String(member.id))
+            )
+        );
+        if (defaultFocusMember) {
+            defaultHorizontalFocusApplied = true;
+            focusOnMember(String(defaultFocusMember.id), 0.85);
+        }
     }
 }
 
