@@ -4609,8 +4609,8 @@ async function loadRecentActivities() {
 
                 html += `
                 <li style="padding: 12px; border-bottom: 1px solid #f0f0f0;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                        <span style="font-weight: 600; color: ${colorClass}; font-size: 0.95em;">${icon} ${log.description}</span>
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 4px;">
+                        <span style="font-weight: 400; color: ${colorClass}; font-size: 0.95em; line-height: 1.5;">${icon} ${escapeManagedUserText(log.description || 'Hoạt động chưa có mô tả.')}</span>
                         <span style="font-size: 0.8em; color: #9ca3af; white-space: nowrap; margin-left: 8px;">${date}</span>
                     </div>
                     <div style="font-size: 0.85em; color: #6b7280; display: flex; align-items: center; gap: 6px;">

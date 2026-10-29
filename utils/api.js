@@ -325,7 +325,7 @@ const createMember = async (req, res) => {
         // --- KÍCH HOẠT ĐỒNG BỘ REAL-TIME ---
         syncToSheetRealtime(newMember);
 
-        await logToDB(req, 'create', `Thêm thành viên: ${newMember.full_name}`);
+        await logToDB(req, 'create', `Thêm thành viên "${newMember.full_name}" (ID ${newMember.id}) vào phái ${newMember.branch || 'chưa phân phái'}, đời ${newMember.generation || 'chưa xác định'}.`);
         res.status(201).json(newMember);
     } catch (err) {
         res.status(400).json({ message: "Lỗi tạo thành viên: " + err.message });
@@ -375,13 +375,36 @@ const updateMember = async (req, res) => {
         }
 
         // --- LOGIC GHI NHẬN THAY ĐỔI TÌNH TRẠNG SỐNG (Chuyển lên trên để dùng chung) ---
-        let logMsg = `Cập nhật thông tin: ${memberM_before.full_name}`;
+        const fieldLabels = {
+            full_name: 'họ tên',
+            gender: 'giới tính',
+            birth_date: 'ngày sinh',
+            death_date: 'ngày mất',
+            is_live: 'tình trạng sống',
+            fid: 'mã cha',
+            mid: 'mã mẹ',
+            pid: 'vợ/chồng',
+            generation: 'đời',
+            order: 'thứ tự',
+            branch: 'phái',
+            address: 'địa chỉ',
+            phone: 'số điện thoại',
+            job: 'nghề nghiệp',
+            note: 'ghi chú',
+            image: 'ảnh đại diện',
+            remove_image: 'ảnh đại diện'
+        };
+        const changedFields = [...new Set(Object.keys(req.body)
+            .filter(field => fieldLabels[field])
+            .map(field => fieldLabels[field]))];
+        if (req.file && !changedFields.includes('ảnh đại diện')) changedFields.push('ảnh đại diện');
+        let logMsg = `Cập nhật thành viên "${memberM_before.full_name}" (ID ${id})${changedFields.length ? `; thông tin thay đổi: ${changedFields.join(', ')}` : ''}.`;
         if (req.body.is_live !== undefined) {
             const oldStatus = !!memberM_before.is_live;
             const newStatus = req.body.is_live == '1' || req.body.is_live === true;
             
             if (oldStatus !== newStatus) {
-                logMsg = `Đổi trạng thái: ${memberM_before.full_name} sang ${newStatus ? 'Còn sống' : 'Đã mất'}`;
+                logMsg = `Đổi tình trạng sống của "${memberM_before.full_name}" (ID ${id}) từ ${oldStatus ? 'còn sống' : 'đã mất'} sang ${newStatus ? 'còn sống' : 'đã mất'}.`;
             }
         }
 
@@ -481,7 +504,7 @@ const deleteMember = async (req, res) => {
         await Member.updateMany({ mid: id }, { $set: { mid: null } }); // Gỡ liên kết mẹ
         await Member.updateMany({ pid: id }, { $set: { pid: null } }); // Gỡ liên kết vợ/chồng
 
-        await logToDB(req, 'delete', `Xóa thành viên: ${memberToDelete.full_name}`);
+        await logToDB(req, 'delete', `Xóa thành viên "${memberToDelete.full_name}" (ID ${memberToDelete.id}), thuộc phái ${memberToDelete.branch || 'chưa phân phái'}, đời ${memberToDelete.generation || 'chưa xác định'}.`);
         res.json({ message: `Đã xóa thành viên "${memberToDelete.full_name}"` });
     } catch (err) {
         console.error("Lỗi xóa thành viên:", err);
@@ -862,7 +885,7 @@ const importSheets = async (req, res) => {
         const uniquePeople = Array.from(uniquePeopleMap.values());
 
         const docs = await Member.insertMany(uniquePeople);
-        await logToDB(req, 'create', `Đồng bộ ${docs.length} thành viên từ Google Sheets`);
+        await logToDB(req, 'create', `Nạp dữ liệu từ Google Sheets thành công: ${docs.length} thành viên (Data: ${records.length}, dData: ${spouseRecords.length}); danh sách thành viên trong database đã được thay thế.`);
         res.json({ message: `Đã nạp thành công ${docs.length} thành viên từ Google Sheets!` });
     } catch (error) {
         console.error('Google Sheets Import Error:', error);
@@ -962,7 +985,7 @@ const exportToGoogleSheets = async (req, res) => {
             resource: { values: rowsdData },
         });
 
-        await logToDB(req, 'update', `Export ${members.length} thành viên lên 2 Sheets`);
+        await logToDB(req, 'update', `Sao lưu lên Google Sheets thành công: ${members.length} thành viên (Data: ${dataMembers.length}, dData: ${dDataMembers.length}).`);
         res.json({ success: true, message: `Đã đồng bộ ${dataMembers.length} dòng vào Data và ${dDataMembers.length} dòng vào dData.` });
 
     } catch (error) {
@@ -1008,7 +1031,7 @@ const sheetsCronOnly = (req, res, next) => {
 
 const runSyncController = async (controller) => {
     const response = { statusCode: 200, body: null };
-    const req = { user: { username: 'sheets-cron', role: 'owner' } };
+    const req = { user: { username: 'Tự động', role: 'owner' } };
     const res = {
         status(statusCode) {
             response.statusCode = statusCode;
@@ -1361,7 +1384,7 @@ router.post('/import-csv', auth, adminOnly, uploadFile.single('csvfile'), async 
         let message = `Nhập dữ liệu thành công! Đã xử lý ${members.length} thành viên.`;
         if (replaceData) message += ' (Đã xóa dữ liệu cũ)';
         
-        logToDB(req, 'create', `Import file CSV: ${members.length} thành viên ${replaceData ? '(Thay thế)' : ''}`);
+        logToDB(req, 'create', `Nhập file CSV thành công: đã xử lý ${members.length} thành viên; chế độ ${replaceData ? 'thay thế toàn bộ dữ liệu cũ' : 'thêm mới hoặc cập nhật theo mã thành viên'}.`);
         res.json({ message });
     } catch (error) {
         console.error('Lỗi khi import CSV:', error);
