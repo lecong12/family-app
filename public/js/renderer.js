@@ -140,7 +140,7 @@ function drawTree(sourceData) {
         .filter(branch => branch !== '0')))
         .sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
     branchFilter.selectAll("option").remove();
-    branchFilter.append("option").attr("value", "").text("-- Tất cả các phái --");
+    branchFilter.append("option").attr("value", "").text("Tất cả");
     branches.forEach(branch => {
         branchFilter.append("option").attr("value", branch).text(branchLabel(branch));
     });
