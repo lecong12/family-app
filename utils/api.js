@@ -5,6 +5,7 @@ const express = require('express');
 const router = express.Router();
 const Member = require('../models/Member');
 const mongoose = require('mongoose'); // --- FIX: Đưa lên đầu để dùng được trong try/catch bên dưới
+const crypto = require('crypto');
 
 // --- Safe Require cho Model Post ---
 let Post;
@@ -84,6 +85,15 @@ const ActivitySchema = new mongoose.Schema({
     created_at: { type: Date, default: Date.now }
 });
 const Activity = mongoose.models.Activity || mongoose.model('Activity', ActivitySchema);
+const SheetsSyncSchedule = mongoose.models.SheetsSyncSchedule || mongoose.model(
+    'SheetsSyncSchedule',
+    new mongoose.Schema({
+        _id: String,
+        lastImportAt: Date,
+        lastExportAt: Date,
+        lockUntil: Date
+    }, { collection: 'sheets_sync_schedule' })
+);
 
 // --- NÂNG CẤP: Import cloudinary instance để dùng cho việc xóa ảnh ---
 const { cloudinary } = require('../middleware/cloudinary');
@@ -961,6 +971,133 @@ const exportToGoogleSheets = async (req, res) => {
     }
 };
 
+const SHEETS_SYNC_SCHEDULE_ID = 'google-sheets-sync';
+const SHEETS_IMPORT_INTERVAL_DAYS = 3;
+const SHEETS_EXPORT_INTERVAL_DAYS = 7;
+const VIETNAM_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric'
+});
+
+const vietnamCalendarDay = (date) => {
+    const parts = Object.fromEntries(
+        VIETNAM_DATE_FORMATTER.formatToParts(date).map(({ type, value }) => [type, value])
+    );
+    return Math.floor(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)) / 86400000);
+};
+
+const sheetsCronOnly = (req, res, next) => {
+    const secret = process.env.CRON_SECRET;
+    if (!secret) {
+        return res.status(503).json({ message: 'Chưa cấu hình CRON_SECRET cho lịch đồng bộ Google Sheets.' });
+    }
+
+    const authorization = req.get('authorization') || '';
+    const match = authorization.match(/^Bearer\s+(.+)$/i);
+    if (!match) return res.status(401).json({ message: 'Không được phép chạy lịch đồng bộ.' });
+
+    const provided = Buffer.from(match[1]);
+    const expected = Buffer.from(secret);
+    if (provided.length !== expected.length || !crypto.timingSafeEqual(provided, expected)) {
+        return res.status(401).json({ message: 'Không được phép chạy lịch đồng bộ.' });
+    }
+    next();
+};
+
+const runSyncController = async (controller) => {
+    const response = { statusCode: 200, body: null };
+    const req = { user: { username: 'sheets-cron', role: 'owner' } };
+    const res = {
+        status(statusCode) {
+            response.statusCode = statusCode;
+            return this;
+        },
+        json(body) {
+            response.body = body;
+            return this;
+        }
+    };
+
+    await controller(req, res);
+    if (response.statusCode >= 400) {
+        throw new Error(response.body?.message || `Đồng bộ thất bại (${response.statusCode}).`);
+    }
+    return response.body;
+};
+
+const runScheduledSheetsSync = async (req, res) => {
+    const now = new Date();
+    let lockAcquired = false;
+
+    try {
+        await SheetsSyncSchedule.updateOne(
+            { _id: SHEETS_SYNC_SCHEDULE_ID },
+            { $setOnInsert: { lastImportAt: null, lastExportAt: null } },
+            { upsert: true }
+        );
+
+        const schedule = await SheetsSyncSchedule.findOneAndUpdate(
+            {
+                _id: SHEETS_SYNC_SCHEDULE_ID,
+                $or: [{ lockUntil: { $exists: false } }, { lockUntil: { $lte: now } }]
+            },
+            { $set: { lockUntil: new Date(now.getTime() + 30 * 60 * 1000) } },
+            { new: true }
+        );
+        if (!schedule) {
+            return res.json({ success: true, skipped: true, message: 'Một phiên đồng bộ khác đang chạy.' });
+        }
+        lockAcquired = true;
+
+        const executed = [];
+        const today = vietnamCalendarDay(now);
+        const exportDue = !schedule.lastExportAt ||
+            today - vietnamCalendarDay(schedule.lastExportAt) >= SHEETS_EXPORT_INTERVAL_DAYS;
+        const importDue = !schedule.lastImportAt ||
+            today - vietnamCalendarDay(schedule.lastImportAt) >= SHEETS_IMPORT_INTERVAL_DAYS;
+
+        if (exportDue) {
+            const result = await runSyncController(exportToGoogleSheets);
+            await SheetsSyncSchedule.updateOne(
+                { _id: SHEETS_SYNC_SCHEDULE_ID },
+                { $set: { lastExportAt: new Date() } }
+            );
+            executed.push({ task: 'export', message: result?.message || 'Đã sao lưu lên Google Sheets.' });
+        }
+
+        if (importDue) {
+            const result = await runSyncController(importSheets);
+            await SheetsSyncSchedule.updateOne(
+                { _id: SHEETS_SYNC_SCHEDULE_ID },
+                { $set: { lastImportAt: new Date() } }
+            );
+            executed.push({ task: 'import', message: result?.message || 'Đã nạp từ Google Sheets.' });
+        }
+
+        const message = executed.length
+            ? 'Đã hoàn thành các tác vụ đồng bộ đến hạn.'
+            : 'Chưa đến hạn đồng bộ.';
+        console.log(`[Sheets Cron] ${message}`, executed);
+        res.json({ success: true, executed, message });
+    } catch (error) {
+        console.error('Scheduled Google Sheets sync failed:', error);
+        res.status(500).json({ success: false, message: error.message });
+    } finally {
+        if (lockAcquired) {
+            try {
+                await SheetsSyncSchedule.updateOne(
+                    { _id: SHEETS_SYNC_SCHEDULE_ID },
+                    { $unset: { lockUntil: 1 } }
+                );
+            } catch (error) {
+                console.error('Could not release Google Sheets sync lock:', error);
+            }
+        }
+    }
+};
+
 // --- Logic Xử lý Bài viết (Posts) ---
 
 const getPosts = async (req, res) => {
@@ -1112,6 +1249,9 @@ router.post('/import-sheets', auth, adminOnly, importSheets);
 
 // Export to Google Sheets (Sync Up)
 router.post('/export-sheets', auth, adminOnly, exportToGoogleSheets);
+
+// Vercel Cron gọi hằng ngày; thời điểm chạy từng tác vụ được kiểm soát bằng timestamp trong MongoDB.
+router.get('/cron/sheets-sync', sheetsCronOnly, runScheduledSheetsSync);
 
 // THÊM MỚI: API lấy danh sách hoạt động
 router.get('/activities', auth, async (req, res) => {

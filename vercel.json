@@ -11,5 +11,11 @@
       "src": "/(.*)",
       "dest": "/server.js"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/sheets-sync",
+      "schedule": "0 8 * * *"
+    }
   ]
 }
