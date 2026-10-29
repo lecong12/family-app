@@ -5446,7 +5446,7 @@ function printFamilyPosterFromModal() {
             align-items: center; justify-content: center; border-bottom: .5mm solid #b98d3d;
           }
           .title-plaque {
-            min-width: 120mm; padding: 3mm 16mm; text-align: center; color: #f9e6a5;
+            display: none; min-width: 120mm; padding: 3mm 16mm; text-align: center; color: #f9e6a5;
             background: linear-gradient(180deg, #9f1018, #69000d);
             border: 1.2mm double #d4ad5b; outline: .5mm solid #7b1115; outline-offset: 1mm;
           }
@@ -5533,17 +5533,20 @@ function printFamilyPosterFromModal() {
             printWindow.document.body.appendChild(firstPage.cloneNode(true));
         }
 
+        const titlePageIndex = Math.floor((columns - 1) / 2);
         printWindow.document.querySelectorAll('.print-sheet').forEach((pageElement, pageIndex) => {
             const column = pageIndex % columns;
             const row = Math.floor(pageIndex / columns);
             const pageChart = pageElement.querySelector('.family-chart');
             const pageIndexLabel = pageElement.querySelector('.sheet-index');
+            const titlePlaque = pageElement.querySelector('.title-plaque');
             const offsetX = columns === 1 ? (availableWidth - chartWidth) / 2 : 0;
             const offsetY = rows === 1 ? (availableHeight - chartHeight) / 2 : 0;
 
             pageChart.style.left = `${offsetX - column * availableWidth}px`;
             pageChart.style.top = `${offsetY - row * availableHeight}px`;
             pageChart.style.transform = 'none';
+            titlePlaque.style.display = pageIndex === titlePageIndex ? 'block' : 'none';
             pageIndexLabel.textContent = `${pageIndex + 1} / ${columns * rows}`;
         });
 
