@@ -171,6 +171,34 @@ router.post('/users', auth, adminOnly, async (req, res) => {
 });
 
 // 3. Cập nhật tài khoản (Sửa vai trò, mật khẩu)
+const resetManagedUserPassword = async (req, res) => {
+    try {
+        const userToUpdate = await User.findById(req.params.id);
+        if (!userToUpdate) {
+            return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản.' });
+        }
+        if ((getPermissions(userToUpdate).role === 'admin' || getPermissions(userToUpdate).role === 'owner') &&
+            req.user.role !== 'owner') {
+            return res.status(403).json({ success: false, message: 'Chỉ Chủ sở hữu mới có quyền đổi mật khẩu tài khoản Quản trị viên hoặc Chủ sở hữu.' });
+        }
+
+        const generatedPassword = generatePassword();
+        userToUpdate.password = await bcrypt.hash(generatedPassword, 10);
+        await userToUpdate.save();
+
+        return res.json({
+            success: true,
+            message: 'Đã tạo mật khẩu mới. Hãy lưu lại vì mật khẩu này chỉ hiển thị một lần.',
+            generatedPassword
+        });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: err.message });
+    }
+};
+
+router.post('/users/:id/password', auth, adminOnly, resetManagedUserPassword);
+router.put('/users/:id/password', auth, adminOnly, resetManagedUserPassword);
+
 router.put('/users/:id', auth, adminOnly, async (req, res) => {
     try {
         const { password, role, inputBranch, resetPassword } = req.body;
