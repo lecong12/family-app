@@ -779,7 +779,8 @@ function renderMembersTab() {
         const branchFilter = currentBranchFilter;
 
         const filteredMembers = allMembers.filter(m => {
-            const matchesName = m.full_name.toLowerCase().includes(query);
+            if (!m || typeof m !== 'object') return false;
+            const matchesName = String(m.full_name || '').toLocaleLowerCase('vi').includes(query);
             const matchesGeneration = generationFilter == null || String(m.generation) === String(generationFilter);
             const memberBranch = (!m.branch || String(m.branch).trim() === '' || String(m.branch).trim() === '0' || String(m.branch).trim() === 'Gốc') ? '0' : String(m.branch).trim();
             const matchesBranch = branchFilter == null || memberBranch === String(branchFilter);
@@ -814,13 +815,18 @@ function renderMemberList(members) {
     const container = document.getElementById('membersGrid');
     if (!container) return;
     
-    currentDisplayedMembers = members; // Cập nhật danh sách hiện tại để dùng cho xuất PDF
+    const validMembers = Array.isArray(members)
+        ? members.filter(member => member && typeof member === 'object')
+        : [];
+    currentDisplayedMembers = validMembers; // Cập nhật danh sách hiện tại để dùng cho xuất PDF
     container.innerHTML = ''; // Xóa danh sách cũ trước khi render lại
     
     // --- Logic sắp xếp nâng cao theo dòng huyết thống ---
-    const memberMap = new Map(allMembers.map(m => [String(m.id), m]));
+    const memberMap = new Map(allMembers
+        .filter(member => member && typeof member === 'object')
+        .map(member => [String(member.id), member]));
     // Xóa cache sắp xếp cũ trước mỗi lần chạy để đảm bảo tính đúng đắn
-    allMembers.forEach(m => delete m._ancestryOrder);
+    memberMap.forEach(member => delete member._ancestryOrder);
 
     const getBloodlineAncestryOrder = (member) => {
         if (!member) return [];
@@ -851,7 +857,7 @@ function renderMemberList(members) {
         return finalOrderChain;
     };
 
-    const sortedMembers = [...members].sort((a, b) => {
+    const sortedMembers = [...validMembers].sort((a, b) => {
         // Rule 1: Sắp xếp theo Đời (Generation)
         const genA = parseInt(a.generation) || 999;
         const genB = parseInt(b.generation) || 999;
@@ -901,6 +907,16 @@ function renderPagination() {
     const start = (pagination.currentPage - 1) * pagination.itemsPerPage;
     const end = start + pagination.itemsPerPage;
     const pageMembers = pagination.data.slice(start, end);
+
+    if (pageMembers.length === 0) {
+        const emptyState = document.createElement('p');
+        emptyState.className = 'members-empty-state';
+        emptyState.textContent = pagination.data.length === 0
+            ? 'Không tìm thấy thành viên phù hợp. Hãy kiểm tra bộ lọc hoặc đặt lại tìm kiếm.'
+            : 'Chưa có thông tin thành viên để hiển thị.';
+        container.appendChild(emptyState);
+        return;
+    }
 
     pageMembers.forEach(m => {
         // Logic xác định sinh tử (đồng bộ với Dashboard và Cây gia phả)
@@ -963,14 +979,15 @@ function renderPagination() {
 
         // --- BỔ SUNG LẠI LOGIC BỊ THIẾU ---
         const avatarColor = isDeceased ? '#5d4037' : (m.gender === 'Nam' ? '#3b82f6' : '#ec4899');
-        const nameParts = (m.full_name || '?').trim().split(/\s+/);
+        const nameParts = String(m.full_name || '?').trim().split(/\s+/);
         const avatarLetter = nameParts[nameParts.length - 1].charAt(0).toUpperCase();
         
         // Logic hiển thị ảnh: Nếu có ảnh thì hiện ảnh, không thì hiện chữ cái
         let avatarContent;
-        if (m.image && m.image.trim() !== '') {
+        const imageUrl = String(m.image || '').trim();
+        if (imageUrl) {
             // Nếu có ảnh: Hiển thị ảnh. Nếu lỗi tải ảnh -> Thay thế bằng chữ cái
-            avatarContent = `<img src="${m.image}" alt="${m.full_name}" onerror="this.parentElement.innerText='${avatarLetter}'">`;
+            avatarContent = `<img src="${escapeManagedUserText(imageUrl)}" alt="${escapeManagedUserText(m.full_name || '')}" onerror="this.parentElement.innerText='${escapeManagedUserText(avatarLetter)}'">`;
         } else {
             // Không có ảnh: Hiển thị chữ cái
             avatarContent = avatarLetter;
@@ -982,7 +999,7 @@ function renderPagination() {
                     ${avatarContent}
                 </div>
                 <div class="member-card-info">
-                    <h4 class="member-card-name">${m.full_name}</h4>
+                    <h4 class="member-card-name">${escapeManagedUserText(m.full_name || 'Chưa có tên')}</h4>
                     <div class="member-card-gender">
                         ${m.gender === 'Nam' ? '<i class="fas fa-mars"></i> Nam' : '<i class="fas fa-venus"></i> Nữ'}
                         ${ageDisplay}
@@ -991,16 +1008,16 @@ function renderPagination() {
             </div>
             
             <div class="member-card-tags">
-                <span class="tag tag-gen">Đời thứ ${m.generation}</span>
-                <span class="tag tag-branch">${branchDisplay}</span>
+                <span class="tag tag-gen">Đời thứ ${escapeManagedUserText(m.generation || 'Chưa rõ')}</span>
+                <span class="tag tag-branch">${escapeManagedUserText(branchDisplay)}</span>
                 ${isInLaw ? `<span class="tag tag-inlaw"><i class="fas fa-ring"></i> ${inLawLabel}</span>` : ''}
             </div>
 
             <div class="member-card-body">
-                <p><i class="fas fa-birthday-cake icon-birth"></i> ${m.birth_date || 'Không rõ'}</p>
-                ${isDeceased ? `<p><i class="fas fa-star-of-life icon-death"></i> Mất: ${m.death_date || 'Không rõ'}</p>` : ''}
-                ${spouseName ? `<p><i class="fas fa-ring icon-spouse"></i> VC: ${spouseName}</p>` : ''}
-                ${m.job ? `<p><i class="fas fa-briefcase icon-job"></i> ${m.job}</p>` : ''}
+                <p><i class="fas fa-birthday-cake icon-birth"></i> ${escapeManagedUserText(m.birth_date || 'Không rõ')}</p>
+                ${isDeceased ? `<p><i class="fas fa-star-of-life icon-death"></i> Mất: ${escapeManagedUserText(m.death_date || 'Không rõ')}</p>` : ''}
+                ${spouseName ? `<p><i class="fas fa-ring icon-spouse"></i> VC: ${escapeManagedUserText(spouseName)}</p>` : ''}
+                ${m.job ? `<p><i class="fas fa-briefcase icon-job"></i> ${escapeManagedUserText(m.job)}</p>` : ''}
             </div>
         `;
 
