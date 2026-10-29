@@ -4538,6 +4538,10 @@ async function loadRecentActivities() {
                 else if (log.action_type === 'update') { icon = '✏️'; colorClass = '#d97706'; }
                 else if (log.action_type === 'delete') { icon = '🗑️'; colorClass = '#dc2626'; }
 
+                const actorName = String(log.actor_name || 'Không rõ').toLowerCase() === 'admin'
+                    ? 'admin'
+                    : (log.actor_name || 'Không rõ');
+
                 // Show the recorded role distinctly; Owner is not the Admin account.
                 let roleBadge = '<span style="background:#dbeafe; color:#0369a1; padding:2px 6px; border-radius:4px; font-size:0.75em;">Viewer</span>';
                 if (log.actor_role === 'owner') {
@@ -4555,7 +4559,7 @@ async function loadRecentActivities() {
                         <span style="font-size: 0.8em; color: #9ca3af; white-space: nowrap; margin-left: 8px;">${date}</span>
                     </div>
                     <div style="font-size: 0.85em; color: #6b7280; display: flex; align-items: center; gap: 6px;">
-                        <i class="fas fa-user" style="font-size: 0.8em;"></i> ${escapeManagedUserText(log.actor_name || 'Không rõ')} ${roleBadge}
+                        <i class="fas fa-user" style="font-size: 0.8em;"></i> ${escapeManagedUserText(actorName)} ${roleBadge}
                     </div>
                 </li>`;
             });
