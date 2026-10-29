@@ -8,6 +8,9 @@ let generationAxis;
 let horizontalScrollbar;
 let horizontalScrollbarThumb;
 let horizontalScrollbarDrag = null;
+let verticalScrollbar;
+let verticalScrollbarThumb;
+let verticalScrollbarDrag = null;
 let globalRootD3 = null;
 let generationAxisRows = [];
 let treeBounds = null;
@@ -46,6 +49,7 @@ function initD3() {
         g.attr("transform", e.transform);
         updateGenerationAxis(e.transform);
         updateHorizontalScrollbar(e.transform);
+        updateVerticalScrollbar(e.transform);
     });
     svg = container.append("svg").attr("width", "100%").attr("height", "100%").call(zoom).on("dblclick.zoom", null);
     g = svg.append("g");
@@ -98,6 +102,58 @@ function initD3() {
         .style("left", "0")
         .style("height", "100%")
         .style("min-width", "28px")
+        .style("background", "#8b4513")
+        .style("border-radius", "8px")
+        .style("cursor", "grab");
+    verticalScrollbar = container.append("div")
+        .attr("class", "tree-vertical-scrollbar")
+        .style("position", "absolute")
+        .style("top", "6px")
+        .style("right", "6px")
+        .style("bottom", "24px")
+        .style("width", "12px")
+        .style("background", "#e7ddd2")
+        .style("border", "1px solid #c9b8a7")
+        .style("border-radius", "8px")
+        .style("box-sizing", "border-box")
+        .style("z-index", "1001")
+        .style("display", "none")
+        .style("touch-action", "none")
+        .on("pointerdown", function(event) {
+            if (currentLayout !== "horizontal" || !treeBounds || !svg) return;
+            event.preventDefault();
+            const rect = this.getBoundingClientRect();
+            const thumbHeight = verticalScrollbarThumb.node().getBoundingClientRect().height;
+            const thumbTop = Number.parseFloat(verticalScrollbarThumb.style("top")) || 0;
+            const pointerY = event.clientY - rect.top;
+
+            if (event.target === verticalScrollbarThumb.node()) {
+                verticalScrollbarDrag = { pointerY, thumbTop };
+            } else {
+                verticalScrollbarDrag = { pointerY, thumbTop: pointerY - thumbHeight / 2 };
+            }
+            this.setPointerCapture(event.pointerId);
+            updateTreeFromVerticalScrollbar(verticalScrollbarDrag.thumbTop, thumbHeight, rect.height);
+        })
+        .on("pointermove", function(event) {
+            if (!verticalScrollbarDrag || !svg) return;
+            event.preventDefault();
+            const rect = this.getBoundingClientRect();
+            const thumbHeight = verticalScrollbarThumb.node().getBoundingClientRect().height;
+            const top = verticalScrollbarDrag.thumbTop + event.clientY -
+                rect.top - verticalScrollbarDrag.pointerY;
+            updateTreeFromVerticalScrollbar(top, thumbHeight, rect.height);
+        })
+        .on("pointerup pointercancel lostpointercapture", function() {
+            verticalScrollbarDrag = null;
+        });
+    verticalScrollbarThumb = verticalScrollbar.append("div")
+        .attr("class", "tree-vertical-scrollbar-thumb")
+        .style("position", "absolute")
+        .style("top", "0")
+        .style("left", "0")
+        .style("width", "100%")
+        .style("min-height", "28px")
         .style("background", "#8b4513")
         .style("border-radius", "8px")
         .style("cursor", "grab");
@@ -721,6 +777,53 @@ function updateTreeFromScrollbar(thumbLeft, thumbWidth, trackWidth) {
     const position = Math.max(0, Math.min(1, thumbLeft / thumbRange));
     const nextX = range.minTranslateX + range.range * position;
     svg.call(zoom.transform, d3.zoomIdentity.translate(nextX, transform.y).scale(transform.k));
+}
+
+function getVerticalScrollRange(scale) {
+    const canvas = d3.select("#tree-canvas").node();
+    const viewportHeight = canvas.clientHeight;
+    const minTranslateY = -treeBounds.minY * scale;
+    const maxTranslateY = viewportHeight - treeBounds.maxY * scale;
+    const min = Math.min(minTranslateY, maxTranslateY);
+    const max = Math.max(minTranslateY, maxTranslateY);
+    const range = Math.max(0, max - min);
+
+    return {
+        viewportHeight,
+        minTranslateY: range === 0 ? (min + max) / 2 : min,
+        range
+    };
+}
+
+function updateVerticalScrollbar(transform) {
+    if (!verticalScrollbar || !verticalScrollbarThumb) return;
+    const visible = currentLayout === "horizontal" && treeBounds && Number.isFinite(treeBounds.minY);
+    verticalScrollbar.style("display", visible ? null : "none");
+    if (!visible) return;
+
+    const scrollRange = getVerticalScrollRange(transform.k);
+    const trackHeight = verticalScrollbar.node().clientHeight;
+    const thumbHeight = Math.min(trackHeight, Math.max(
+        28,
+        trackHeight * scrollRange.viewportHeight / (scrollRange.viewportHeight + scrollRange.range)
+    ));
+    const thumbRange = Math.max(0, trackHeight - thumbHeight);
+    const scrollPosition = scrollRange.range > 0
+        ? (transform.y - scrollRange.minTranslateY) / scrollRange.range
+        : 0;
+    verticalScrollbarThumb
+        .style("height", `${thumbHeight}px`)
+        .style("top", `${thumbRange * Math.max(0, Math.min(1, scrollPosition))}px`);
+}
+
+function updateTreeFromVerticalScrollbar(thumbTop, thumbHeight, trackHeight) {
+    if (!svg || !treeBounds || trackHeight <= thumbHeight) return;
+    const transform = d3.zoomTransform(svg.node());
+    const range = getVerticalScrollRange(transform.k);
+    const thumbRange = trackHeight - thumbHeight;
+    const position = Math.max(0, Math.min(1, thumbTop / thumbRange));
+    const nextY = range.minTranslateY + range.range * position;
+    svg.call(zoom.transform, d3.zoomIdentity.translate(transform.x, nextY).scale(transform.k));
 }
 
 function updateGenerationAxis(transform) {

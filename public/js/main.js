@@ -178,7 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const bookTabBtn = document.createElement('button');
         bookTabBtn.className = 'tab-btn';
         bookTabBtn.dataset.target = '#book-tab';
-        bookTabBtn.innerHTML = '<i class="fas fa-book-open"></i> Sổ Gia phả';
+        bookTabBtn.innerHTML = '<i class="fas fa-book-open"></i> Phục lục';
         
         // FIX: Chèn vào sau tab Cây Gia Phả (Tree Tab)
         const treeTabBtn = tabsContainer.querySelector('[data-target="#tree-tab"]');
