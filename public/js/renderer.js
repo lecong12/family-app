@@ -447,17 +447,36 @@ function drawTree(sourceData) {
 
 // HÀM LỌC THEO ĐỜI (HIGHLIGHT)
 function highlightGeneration(gen) {
-    // Trả lại trạng thái cũ
+    const generation = Number(gen);
     d3.selectAll(".m-rect").attr("stroke", "#8b4513").attr("stroke-width", 1).style("filter", "none");
-    
-    // Highlight đời được chọn
-    const targets = d3.selectAll(".gen-" + gen);
+
+    const targets = d3.selectAll(".m-rect").filter(function() {
+        return this.classList.contains(`gen-${generation}`);
+    });
     targets.attr("stroke", "#ff0000").attr("stroke-width", 3).style("filter", "drop-shadow(0 0 5px red)");
 
-    // Zoom đến người đầu tiên của đời đó
-    if (!targets.empty()) {
-        const firstId = targets.attr("id").replace("rect-", "");
-        focusOnMember(firstId);
+    if (!Number.isFinite(generation) || !globalRootD3) return;
+
+    const memberForGeneration = globalRootD3.descendants()
+        .filter(node => node.data.id !== "super-root")
+        .map(node => {
+            const members = node.data.members || [];
+            const isInGeneration = member => Number(member.generation) === generation;
+            const lineageMember = members.find(member =>
+                String(member.id) === String(node.data.lineageMember?.id) && isInGeneration(member)
+            );
+            const familyHead = members.find(member =>
+                String(member.id) === String(node.data.id) && isInGeneration(member)
+            );
+            const otherLineageMember = members.find(member =>
+                isInGeneration(member) && !(member.pid && !member.fid && !member.mid)
+            );
+            return lineageMember || familyHead || otherLineageMember || members.find(isInGeneration);
+        })
+        .find(Boolean);
+
+    if (memberForGeneration) {
+        zoomToNode(memberForGeneration.id, 1.1);
     }
 }
 
