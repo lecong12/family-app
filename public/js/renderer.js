@@ -285,6 +285,36 @@ function drawTree(sourceData) {
                 return CONFIG.nodeHeight + CONFIG.verticalStep.vGap + extraGap;
             });
         treeLayout(rootD3);
+        const nodeGenerations = new Map();
+        const generationGroups = new Map();
+        rootD3.descendants()
+            .filter(node => node.data.id !== 'super-root')
+            .forEach(node => {
+                const recordedGeneration = [
+                    node.data.lineageMember,
+                    ...(node.data.members || [])
+                ]
+                    .map(member => Number.parseInt(member?.generation, 10))
+                    .find(Number.isFinite);
+                const parentGeneration = node.parent?.data.id === 'super-root'
+                    ? null
+                    : nodeGenerations.get(node.parent);
+                const generation = recordedGeneration ?? (parentGeneration ?? 0) + 1;
+                nodeGenerations.set(node, generation);
+                if (!generationGroups.has(generation)) generationGroups.set(generation, []);
+                generationGroups.get(generation).push(node);
+            });
+        const minGeneration = Math.min(...generationGroups.keys());
+        const generationStep = maxFamilyWidth + CONFIG.verticalStep.hStep;
+        generationGroups.forEach((nodes, generation) => {
+            nodes.sort((a, b) => a.x - b.x);
+            const rowCenter = nodes.reduce((sum, node) => sum + node.x, 0) / nodes.length;
+            nodes.forEach((node, index) => {
+                node.y = (generation - minGeneration) * generationStep;
+                node.x = rowCenter + (index - (nodes.length - 1) / 2) *
+                    (CONFIG.nodeHeight + CONFIG.verticalStep.vGap);
+            });
+        });
         treeOffsetX = 0;
         treeStartY = 0;
     } else {
@@ -349,12 +379,12 @@ function drawTree(sourceData) {
 
         if (currentLayout === 'vertical') {
             const sourceX = source.x + sourceOffset;
-            const sourceY = source.y + CONFIG.nodeHeight;
+            const sourceY = source.y + CONFIG.nodeHeight / 2;
             const targetX = target.x + childOffset;
-            const targetY = target.y;
-            const middleY = sourceY + (targetY - sourceY) / 2;
+            const targetY = target.y + CONFIG.nodeHeight / 2;
+            const middleX = sourceX + (targetX - sourceX) / 2;
             return {
-                path: `M${sourceX},${sourceY} V${middleY} H${targetX} V${targetY}`,
+                path: `M${sourceX},${sourceY} H${middleX} V${targetY} H${targetX}`,
                 parentId: link.source.data.id,
                 mother,
                 child,
