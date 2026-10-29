@@ -4,7 +4,9 @@
  */
 
 let zoom, svg, g;
+let generationAxis;
 let globalRootD3 = null;
+let generationAxisRows = [];
 let currentLayout = 'horizontal'; 
 let currentTreeBranch = '';
 let treeFocusMemberId = null;
@@ -17,6 +19,7 @@ const CONFIG = {
     verticalStep: { hStep: 350, vGap: 15 },
     horizontalStep: { levelSep: 180, nodeSep: 220 }
 };
+const GENERATION_AXIS_WIDTH = 92;
 
 const familyWidth = (node) => {
     const members = node.data.members || [];
@@ -35,9 +38,13 @@ function initD3() {
     if (container.empty()) return false;
 
     container.selectAll("*").remove();
-    zoom = d3.zoom().scaleExtent([0.1, 3]).on("zoom", (e) => g.attr("transform", e.transform));
+    zoom = d3.zoom().scaleExtent([0.1, 3]).on("zoom", (e) => {
+        g.attr("transform", e.transform);
+        updateGenerationAxis(e.transform);
+    });
     svg = container.append("svg").attr("width", "100%").attr("height", "100%").call(zoom).on("dblclick.zoom", null);
     g = svg.append("g");
+    generationAxis = svg.append("g").attr("class", "generation-axis").style("pointer-events", "none");
     
     // TẠO THANH CÔNG CỤ (Nút chuyển và Lọc đời)
     createControls();
@@ -168,7 +175,12 @@ function drawTree(sourceData) {
     }
 
     g.selectAll("*").remove();
-    if (!data || data.length === 0) return;
+    if (!data || data.length === 0) {
+        globalRootD3 = null;
+        generationAxisRows = [];
+        renderGenerationAxis();
+        return;
+    }
 
     // 1. XỬ LÝ DỮ LIỆU
     const memberMap = new Map(data.map(d => [String(d.id), d]));
@@ -255,6 +267,22 @@ function drawTree(sourceData) {
         treeOffsetX = 0;
         treeStartY = 0;
     }
+    const generationPositions = new Map();
+    if (currentLayout === 'horizontal') {
+        rootD3.descendants()
+            .filter(node => node.data.id !== 'super-root')
+            .forEach(node => {
+                const generation = Number(node.data.lineageMember?.generation ?? node.data.members?.[0]?.generation);
+                if (!Number.isFinite(generation)) return;
+                if (!generationPositions.has(generation)) generationPositions.set(generation, []);
+                generationPositions.get(generation).push(nodePosition(node).y + CONFIG.nodeHeight / 2);
+            });
+    }
+    generationAxisRows = Array.from(generationPositions, ([generation, positions]) => ({
+        generation,
+        y: positions.reduce((sum, position) => sum + position, 0) / positions.length
+    })).sort((a, b) => a.generation - b.generation);
+    renderGenerationAxis();
     // 4. VẼ ĐƯỜNG NỐI
     const linkData = rootD3.links().filter(link => link.source.data.id !== 'super-root').map(link => {
         const parentMembers = link.source.data.members;
@@ -485,6 +513,63 @@ function focusOnMember(id, scale = 1.1) {
     d3.select(`#rect-${id}`).attr("stroke", "#ff9800").attr("stroke-width", 4);
 }
 
+function renderGenerationAxis() {
+    if (!generationAxis) return;
+
+    generationAxis.selectAll("*").remove();
+    generationAxis.style("display", currentLayout === 'horizontal' && generationAxisRows.length ? null : "none");
+    if (currentLayout !== 'horizontal' || generationAxisRows.length === 0) return;
+
+    const height = d3.select("#tree-canvas").node().clientHeight;
+    generationAxis.append("rect")
+        .attr("width", GENERATION_AXIS_WIDTH)
+        .attr("height", height)
+        .attr("fill", "rgba(253, 251, 247, 0.94)");
+    generationAxis.append("line")
+        .attr("x1", GENERATION_AXIS_WIDTH - 1)
+        .attr("x2", GENERATION_AXIS_WIDTH - 1)
+        .attr("y1", 0)
+        .attr("y2", height)
+        .attr("stroke", "#d6c6b5");
+
+    const labels = generationAxis.selectAll(".generation-axis-label")
+        .data(generationAxisRows)
+        .enter()
+        .append("g")
+        .attr("class", "generation-axis-label");
+
+    labels.append("rect")
+        .attr("x", 4)
+        .attr("y", -11)
+        .attr("width", GENERATION_AXIS_WIDTH - 12)
+        .attr("height", 22)
+        .attr("rx", 4)
+        .attr("fill", "#fff")
+        .attr("stroke", "#d6c6b5");
+
+    labels.append("text")
+        .attr("x", 9)
+        .attr("y", 4)
+        .attr("fill", "#6b4f3a")
+        .attr("font-size", "11px")
+        .attr("font-weight", "600")
+        .text(row => row.generation === 1 ? "Tổ khảo" : `Đời thứ ${row.generation}`);
+
+    updateGenerationAxis(d3.zoomTransform(svg.node()));
+}
+
+function updateGenerationAxis(transform) {
+    if (!generationAxis || currentLayout !== 'horizontal') return;
+
+    const height = d3.select("#tree-canvas").node().clientHeight;
+    generationAxis.selectAll(".generation-axis-label")
+        .attr("transform", row => `translate(0,${transform.applyY(row.y)})`)
+        .attr("display", row => {
+            const y = transform.applyY(row.y);
+            return y >= 62 && y <= height - 12 ? null : "none";
+        });
+}
+
 function zoomToNode(memberId, scale = 0.8) {
     if (!globalRootD3) return;
     const parent = d3.select("#tree-canvas").node();
@@ -494,7 +579,8 @@ function zoomToNode(memberId, scale = 0.8) {
         if (d) {
             const position = nodePosition(d);
             const tx = position.x, ty = position.y;
-            svg.transition().duration(750).call(zoom.transform, d3.zoomIdentity.translate(w/2 - tx*scale, h/3 - ty*scale).scale(scale));
+            const centerX = currentLayout === 'horizontal' ? (w + GENERATION_AXIS_WIDTH) / 2 : w / 2;
+            svg.transition().duration(750).call(zoom.transform, d3.zoomIdentity.translate(centerX - tx*scale, h/3 - ty*scale).scale(scale));
         }
     } else {
         const nodes = globalRootD3.descendants().filter(node => node.data.id !== 'super-root');
@@ -508,8 +594,10 @@ function zoomToNode(memberId, scale = 0.8) {
         }, { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity });
         const treeWidth = bounds.maxX - bounds.minX;
         const treeHeight = bounds.maxY - bounds.minY;
-        const fitScale = Math.max(0.1, Math.min(1, (w - 80) / treeWidth, (h - 80) / treeHeight));
-        const translateX = (w - treeWidth * fitScale) / 2 - bounds.minX * fitScale;
+        const axisWidth = currentLayout === 'horizontal' ? GENERATION_AXIS_WIDTH : 0;
+        const availableWidth = w - axisWidth;
+        const fitScale = Math.max(0.1, Math.min(1, (availableWidth - 80) / treeWidth, (h - 80) / treeHeight));
+        const translateX = axisWidth + (availableWidth - treeWidth * fitScale) / 2 - bounds.minX * fitScale;
         const translateY = (h - treeHeight * fitScale) / 2 - bounds.minY * fitScale;
         svg.call(zoom.transform, d3.zoomIdentity.translate(translateX, translateY).scale(fitScale));
     }
