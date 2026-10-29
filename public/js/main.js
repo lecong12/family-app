@@ -2517,6 +2517,11 @@ function escapeManagedUserText(value) {
     })[character]);
 }
 
+function getManagedUserToken() {
+    const storedToken = localStorage.getItem('token') || localStorage.getItem('authToken') || '';
+    return storedToken.trim().replace(/^(?:Bearer\s+)+/i, '').trim();
+}
+
 function showGeneratedManagedPassword(username, password) {
     const result = document.getElementById('managed-user-generated-password');
     if (!result) return;
@@ -2563,6 +2568,10 @@ async function loadManagedUsers() {
 
     container.innerHTML = '<p>Đang tải danh sách tài khoản...</p>';
     try {
+        const token = getManagedUserToken();
+        if (!token) throw new Error('Không tìm thấy phiên đăng nhập. Vui lòng đăng nhập lại.');
+        localStorage.setItem('token', token);
+
         const response = await fetch(`${API_URL}/api/auth/users`, {
             headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
         });
@@ -2571,7 +2580,7 @@ async function loadManagedUsers() {
             throw new Error(data.message || 'Không thể tải danh sách tài khoản.');
         }
 
-        const currentUserId = parseJwt(localStorage.getItem('token') || '')?.id;
+        const currentUserId = parseJwt(getManagedUserToken())?.id;
         const roles = isOwner()
             ? managedUserRoles
             : managedUserRoles.filter(role => role.value !== 'admin' && role.value !== 'owner');

@@ -2,29 +2,13 @@ const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs'); // Thêm thư viện để kiểm tra mật khẩu mã hóa
-const crypto = require('crypto');
 const User = require('../models/User'); // Import model User
 const auth = require('../middleware/auth'); // Import middleware xác thực
 const { BRANCHES, getPermissions } = require('../utils/permissions');
+const generatePassword = require('../utils/password');
 
-// Secret key (Nên đặt trong file .env)
-const JWT_SECRET = process.env.JWT_SECRET || 'family-secret-key-123';
+const JWT_SECRET = require('../utils/jwt-secret');
 const VALID_ROLES = ['viewer', 'admin', 'owner'];
-const PASSWORD_DIGITS = '0123456789';
-const PASSWORD_UPPERCASE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const PASSWORD_CHARACTERS = PASSWORD_DIGITS + PASSWORD_UPPERCASE;
-const generatePassword = () => {
-    const characters = [
-        PASSWORD_DIGITS[crypto.randomInt(PASSWORD_DIGITS.length)],
-        PASSWORD_UPPERCASE[crypto.randomInt(PASSWORD_UPPERCASE.length)],
-        PASSWORD_CHARACTERS[crypto.randomInt(PASSWORD_CHARACTERS.length)]
-    ];
-    for (let index = characters.length - 1; index > 0; index--) {
-        const swapIndex = crypto.randomInt(index + 1);
-        [characters[index], characters[swapIndex]] = [characters[swapIndex], characters[index]];
-    }
-    return characters.join('');
-};
 
 // Route: POST /api/auth/register (Thêm mới)
 router.post('/register', async (req, res) => {
@@ -52,20 +36,6 @@ router.post('/register', async (req, res) => {
 router.post('/login', async (req, res) => {
     const { username, password } = req.body;
 
-    // 1. Giữ lại tài khoản Admin mặc định (Backdoor)
-    if (username === 'admin' && password === '123456') {
-        // Nâng cấp quyền backdoor lên 'owner' để đồng bộ với DB
-        const token = jwt.sign({ username: 'admin', role: 'owner', inputBranch: null }, JWT_SECRET, { expiresIn: '365d' });
-        return res.json({
-            message: 'Đăng nhập Admin thành công',
-            token,
-            role: 'owner',
-            username: 'admin',
-            user: { username: 'admin', role: 'owner', inputBranch: null }
-        });
-    }
-
-    // 2. Kiểm tra trong Database
     try {
         const user = await User.findOne({ username });
         
@@ -73,8 +43,12 @@ router.post('/login', async (req, res) => {
             return res.status(401).json({ message: 'Sai tên đăng nhập hoặc mật khẩu' });
         }
 
-        // Kiểm tra mật khẩu: Hỗ trợ cả plain-text (cũ) và bcrypt (mới do create_admin tạo)
-        const isMatch = user.password === password || await bcrypt.compare(password, user.password);
+        let isMatch = await bcrypt.compare(password, user.password);
+        if (!isMatch && user.password === password) {
+            isMatch = true;
+            user.password = await bcrypt.hash(password, 10);
+            await user.save();
+        }
 
         if (!isMatch) {
             return res.status(401).json({ message: 'Sai tên đăng nhập hoặc mật khẩu' });
@@ -129,9 +103,9 @@ router.get('/users', auth, adminOnly, async (req, res) => {
 // 2. Tạo tài khoản mới từ Web
 router.post('/users', auth, adminOnly, async (req, res) => {
     try {
-        const { username, password, role, inputBranch } = req.body;
-        if (!username || (password !== undefined && (typeof password !== 'string' || password.length < 1))) {
-            return res.status(400).json({ success: false, message: 'Vui lòng nhập tên đăng nhập và mật khẩu hợp lệ.' });
+        const { username, role, inputBranch } = req.body;
+        if (!username) {
+            return res.status(400).json({ success: false, message: 'Vui lòng nhập tên đăng nhập.' });
         }
         const assignedRole = role || 'viewer';
         if (!VALID_ROLES.includes(assignedRole)) {
@@ -147,7 +121,7 @@ router.post('/users', auth, adminOnly, async (req, res) => {
         const existing = await User.findOne({ username });
         if (existing) return res.status(400).json({ success: false, message: 'Tên đăng nhập đã tồn tại.' });
 
-        const generatedPassword = password || generatePassword();
+        const generatedPassword = generatePassword();
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(generatedPassword, salt);
 
@@ -163,7 +137,7 @@ router.post('/users', auth, adminOnly, async (req, res) => {
             success: true,
             message: 'Tạo tài khoản thành công!',
             user: { username, role: assignedRole, inputBranch: newUser.inputBranch },
-            generatedPassword: password ? undefined : generatedPassword
+            generatedPassword
         });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });

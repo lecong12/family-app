@@ -1,7 +1,8 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
 const User = require('./models/User');
-const bcrypt = require('bcryptjs'); // Thêm thư viện mã hóa
+const bcrypt = require('bcryptjs');
+const generatePassword = require('./utils/password');
 
 const MONGO_URI = process.env.MONGO_URI;
 
@@ -14,20 +15,16 @@ async function createAccounts() {
 
         // Danh sách tài khoản cần tạo
         const accounts = [
-            { username: 'admin', password: '123', role: 'owner', label: 'QUẢN TRỊ VIÊN' },
-            { username: 'khach', password: '123', role: 'viewer', label: 'NGƯỜI XEM (KHÁCH)' },
-            { username: 'p1', password: '123', role: 'branch_1', label: 'TRƯỞNG PHÁI 1' },
-            { username: 'p2', password: '123', role: 'branch_2', label: 'TRƯỞNG PHÁI 2' },
-            { username: 'p3', password: '123', role: 'branch_3', label: 'TRƯỞNG PHÁI 3' },
-            { username: 'p4', password: '123', role: 'branch_4', label: 'TRƯỞNG PHÁI 4' },
-            { username: 'conchau', password: '123', role: 'viewer', label: 'THÀNH VIÊN (CON CHÁU)' }
+            { username: 'admin', role: 'owner', label: 'QUẢN TRỊ VIÊN' },
+            { username: 'khach', role: 'viewer', label: 'NGƯỜI XEM (KHÁCH)' },
+            { username: 'p1', role: 'branch_1', label: 'TRƯỞNG PHÁI 1' },
+            { username: 'p2', role: 'branch_2', label: 'TRƯỞNG PHÁI 2' },
+            { username: 'p3', role: 'branch_3', label: 'TRƯỞNG PHÁI 3' },
+            { username: 'p4', role: 'branch_4', label: 'TRƯỞNG PHÁI 4' },
+            { username: 'conchau', role: 'viewer', label: 'THÀNH VIÊN (CON CHÁU)' }
         ];
 
-        const salt = await bcrypt.genSalt(10);
-
         for (const acc of accounts) {
-            const hashedPassword = await bcrypt.hash(acc.password, salt);
-            
             // Tìm xem user có tồn tại không
             const users = await User.find({ username: acc.username });
 
@@ -39,26 +36,28 @@ async function createAccounts() {
                     console.warn(`⚠️ CẢNH BÁO: Có nhiều tài khoản trùng tên "${acc.username}". Đang cập nhật ID: ${user._id}`);
                 }
 
-                console.log(`🔄 Đang cập nhật tài khoản "${acc.username}" thành quyền [${acc.role}]...`);
+                console.log(`🔄 Đang cập nhật vai trò tài khoản "${acc.username}" thành [${acc.role}]...`);
                 user.role = acc.role;
-                user.password = hashedPassword;
                 await user.save();
-                console.log(`✅ ${acc.label}: Cập nhật thành công! (User: ${acc.username} / Pass: ${acc.password})`);
+                console.log(`✅ ${acc.label}: Cập nhật vai trò thành công; giữ nguyên mật khẩu hiện tại.`);
             } else {
                 // Tạo mới
                 console.log(`🆕 Đang tạo mới tài khoản "${acc.username}"...`);
+                const generatedPassword = generatePassword();
+                const hashedPassword = await bcrypt.hash(generatedPassword, 10);
                 const newUser = new User({
                     username: acc.username,
                     password: hashedPassword,
                     role: acc.role
                 });
                 await newUser.save();
-                console.log(`✅ ${acc.label}: Tạo mới thành công! (User: ${acc.username} / Pass: ${acc.password})`);
+                console.log(`✅ ${acc.label}: Tạo mới thành công! (User: ${acc.username} / Pass mới: ${generatedPassword})`);
             }
         }
 
     } catch (error) {
         console.error('Lỗi:', error);
+        process.exitCode = 1;
     } finally {
         await mongoose.disconnect();
     }
