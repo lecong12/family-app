@@ -450,11 +450,6 @@ function highlightGeneration(gen) {
     const generation = Number(gen);
     d3.selectAll(".m-rect").attr("stroke", "#8b4513").attr("stroke-width", 1).style("filter", "none");
 
-    const targets = d3.selectAll(".m-rect").filter(function() {
-        return this.classList.contains(`gen-${generation}`);
-    });
-    targets.attr("stroke", "#ff0000").attr("stroke-width", 3).style("filter", "drop-shadow(0 0 5px red)");
-
     if (!Number.isFinite(generation) || !globalRootD3) return;
 
     const memberForGeneration = globalRootD3.descendants()
@@ -476,6 +471,10 @@ function highlightGeneration(gen) {
         .find(Boolean);
 
     if (memberForGeneration) {
+        d3.select(`#rect-${memberForGeneration.id}`)
+            .attr("stroke", "#ff0000")
+            .attr("stroke-width", 3)
+            .style("filter", "drop-shadow(0 0 5px red)");
         zoomToNode(memberForGeneration.id, 1.1);
     }
 }
