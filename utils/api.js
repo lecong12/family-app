@@ -391,22 +391,34 @@ const updateMember = async (req, res) => {
             phone: 'số điện thoại',
             job: 'nghề nghiệp',
             note: 'ghi chú',
-            image: 'ảnh đại diện',
-            remove_image: 'ảnh đại diện'
+            image: 'ảnh đại diện'
         };
-        const changedFields = [...new Set(Object.keys(req.body)
-            .filter(field => fieldLabels[field])
-            .map(field => fieldLabels[field]))];
-        if (req.file && !changedFields.includes('ảnh đại diện')) changedFields.push('ảnh đại diện');
-        let logMsg = `Cập nhật thành viên "${memberM_before.full_name}" (ID ${id})${changedFields.length ? `; thông tin thay đổi: ${changedFields.join(', ')}` : ''}.`;
-        if (req.body.is_live !== undefined) {
-            const oldStatus = !!memberM_before.is_live;
-            const newStatus = req.body.is_live == '1' || req.body.is_live === true;
-            
-            if (oldStatus !== newStatus) {
-                logMsg = `Đổi tình trạng sống của "${memberM_before.full_name}" (ID ${id}) từ ${oldStatus ? 'còn sống' : 'đã mất'} sang ${newStatus ? 'còn sống' : 'đã mất'}.`;
-            }
+        const changedFields = Object.keys(fieldLabels)
+            .filter(field => Object.prototype.hasOwnProperty.call(updateData, field))
+            .filter(field => {
+                const oldValue = memberM_before[field];
+                const newValue = updateData[field];
+                if (field === 'is_live') {
+                    const wasAlive = oldValue === true || oldValue === 'true' || oldValue === 1 || oldValue === '1';
+                    const isAlive = newValue === true || newValue === 'true' || newValue === 1 || newValue === '1';
+                    return wasAlive !== isAlive;
+                }
+                return String(oldValue ?? '').trim() !== String(newValue ?? '').trim();
+            });
+        const statusChanged = changedFields.includes('is_live');
+        const changedLabels = changedFields
+            .filter(field => field !== 'is_live')
+            .map(field => fieldLabels[field]);
+        if (statusChanged) {
+            const wasAlive = memberM_before.is_live === true || memberM_before.is_live === 'true' ||
+                memberM_before.is_live === 1 || memberM_before.is_live === '1';
+            const isAlive = updateData.is_live === true || updateData.is_live === 'true' ||
+                updateData.is_live === 1 || updateData.is_live === '1';
+            changedLabels.unshift(`tình trạng sống: ${wasAlive ? 'còn sống' : 'đã mất'} → ${isAlive ? 'còn sống' : 'đã mất'}`);
         }
+        const logMsg = changedLabels.length
+            ? `Cập nhật ${memberM_before.full_name} (ID ${id}): ${changedLabels.join(', ')}.`
+            : null;
 
         // --- PHÂN QUYỀN PHÁI: Kiểm tra quyền sửa ---
         const allowedBranch = getInputBranch(req.user);
@@ -432,7 +444,7 @@ const updateMember = async (req, res) => {
 
             syncToSheetRealtime(updatedMember);
             // --- FIX: Thêm log cho trường hợp này ---
-            await logToDB(req, 'update', logMsg);
+            if (logMsg) await logToDB(req, 'update', logMsg);
 
             return res.json(updatedMember);
         }
@@ -463,7 +475,7 @@ const updateMember = async (req, res) => {
         }
 
         syncToSheetRealtime(updatedMember);
-        await logToDB(req, 'update', logMsg);
+        if (logMsg) await logToDB(req, 'update', logMsg);
         res.json(updatedMember);
     } catch (err) {
         res.status(400).json({ message: "Lỗi cập nhật: " + err.message });
