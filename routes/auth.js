@@ -10,7 +10,21 @@ const { BRANCHES, getPermissions } = require('../utils/permissions');
 // Secret key (Nên đặt trong file .env)
 const JWT_SECRET = process.env.JWT_SECRET || 'family-secret-key-123';
 const VALID_ROLES = ['viewer', 'admin', 'owner'];
-const generatePassword = () => crypto.randomBytes(18).toString('base64url');
+const PASSWORD_DIGITS = '0123456789';
+const PASSWORD_UPPERCASE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const PASSWORD_CHARACTERS = PASSWORD_DIGITS + PASSWORD_UPPERCASE;
+const generatePassword = () => {
+    const characters = [
+        PASSWORD_DIGITS[crypto.randomInt(PASSWORD_DIGITS.length)],
+        PASSWORD_UPPERCASE[crypto.randomInt(PASSWORD_UPPERCASE.length)],
+        PASSWORD_CHARACTERS[crypto.randomInt(PASSWORD_CHARACTERS.length)]
+    ];
+    for (let index = characters.length - 1; index > 0; index--) {
+        const swapIndex = crypto.randomInt(index + 1);
+        [characters[index], characters[swapIndex]] = [characters[swapIndex], characters[index]];
+    }
+    return characters.join('');
+};
 
 // Route: POST /api/auth/register (Thêm mới)
 router.post('/register', async (req, res) => {
