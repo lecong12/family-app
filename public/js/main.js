@@ -2517,6 +2517,32 @@ function escapeManagedUserText(value) {
     })[character]);
 }
 
+function showGeneratedManagedPassword(username, password) {
+    const result = document.getElementById('managed-user-generated-password');
+    if (!result) return;
+
+    result.innerHTML = `
+        <strong>Mật khẩu mới cho ${escapeManagedUserText(username)}:</strong>
+        <code>${escapeManagedUserText(password)}</code>
+        <button type="button" class="btn-save" data-copy-generated-password>Chép mật khẩu</button>
+        <button type="button" class="btn-delete" data-dismiss-generated-password>Đóng</button>
+        <p>Hãy lưu và gửi mật khẩu cho người dùng. Mật khẩu này chỉ hiển thị lần này.</p>
+    `;
+    result.hidden = false;
+    result.querySelector('[data-copy-generated-password]').addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(password);
+            showToast('Đã chép mật khẩu.');
+        } catch (error) {
+            showToast('Không thể chép mật khẩu. Vui lòng chọn và sao chép thủ công.', 'error');
+        }
+    });
+    result.querySelector('[data-dismiss-generated-password]').addEventListener('click', () => {
+        result.replaceChildren();
+        result.hidden = true;
+    });
+}
+
 function toggleManagedUsersCard() {
     if (!isAdmin()) return;
 
@@ -2601,6 +2627,7 @@ async function loadManagedUsers() {
                                     </td>
                                     <td style="padding:10px; border-bottom:1px solid #eee; white-space:nowrap;">
                                         <button type="button" class="btn-save" data-save-user="${escapeManagedUserText(user._id)}" ${isPrivileged ? 'disabled' : ''}>Lưu</button>
+                                        <button type="button" class="btn-save" data-reset-user-password="${escapeManagedUserText(user._id)}" ${isPrivileged ? 'disabled' : ''}>Tạo mật khẩu mới</button>
                                         <button type="button" class="btn-delete" data-delete-user="${escapeManagedUserText(user._id)}" ${isPrivileged || isSelf ? 'disabled' : ''}>Xóa</button>
                                     </td>
                                 </tr>
@@ -2630,6 +2657,9 @@ async function loadManagedUsers() {
         container.querySelectorAll('[data-delete-user]').forEach(button => {
             button.addEventListener('click', () => deleteManagedUser(button.dataset.deleteUser));
         });
+        container.querySelectorAll('[data-reset-user-password]').forEach(button => {
+            button.addEventListener('click', () => resetManagedUserPassword(button.dataset.resetUserPassword));
+        });
     } catch (error) {
         container.innerHTML = `<p style="color:#dc2626;">${escapeManagedUserText(error.message)}</p>`;
     }
@@ -2640,11 +2670,10 @@ async function createManagedUser() {
     if (!form) return;
 
     const username = form.elements.username.value.trim();
-    const password = form.elements.password.value;
     const role = form.elements.role.value;
     const inputBranch = form.elements.inputBranch.value;
-    if (!username || !password) {
-        alert('Vui lòng nhập tên đăng nhập và mật khẩu.');
+    if (!username) {
+        alert('Vui lòng nhập tên đăng nhập.');
         return;
     }
 
@@ -2655,7 +2684,7 @@ async function createManagedUser() {
                 Authorization: `Bearer ${localStorage.getItem('token')}`,
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ username, password, role, inputBranch })
+            body: JSON.stringify({ username, role, inputBranch })
         });
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.message || 'Không thể tạo tài khoản.');
@@ -2664,7 +2693,32 @@ async function createManagedUser() {
         form.hidden = true;
         document.getElementById('managed-user-create-toggle')?.setAttribute('aria-expanded', 'false');
         showToast(data.message || 'Tạo tài khoản thành công!');
+        if (data.generatedPassword) {
+            showGeneratedManagedPassword(username, data.generatedPassword);
+        }
         await loadManagedUsers();
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+}
+
+async function resetManagedUserPassword(userId) {
+    const container = document.getElementById('managed-users-list');
+    const button = Array.from(container.querySelectorAll('[data-reset-user-password]'))
+        .find(item => item.dataset.resetUserPassword === userId);
+    const username = button?.closest('tr')?.querySelector('td')?.textContent?.trim() || 'tài khoản';
+    if (!confirm(`Tạo mật khẩu mới cho ${username}? Mật khẩu hiện tại sẽ không còn dùng được.`)) return;
+
+    try {
+        const response = await fetch(`${API_URL}/api/auth/users/${encodeURIComponent(userId)}/password`, {
+            method: 'POST',
+            headers: { Authorization: `******'token')}` }
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Không thể tạo mật khẩu mới.');
+
+        showGeneratedManagedPassword(data.user?.username || username, data.generatedPassword);
+        showToast(data.message || 'Đã tạo mật khẩu mới.');
     } catch (error) {
         showToast(error.message, 'error');
     }
@@ -2789,7 +2843,7 @@ function renderSettingsTab() {
                 <button id="managed-user-create-toggle" class="btn-add managed-user-create-toggle" type="button" aria-expanded="false" aria-controls="managed-user-form" onclick="toggleManagedUserCreateForm()">Tạo tài khoản mới</button>
                 <form id="managed-user-form" class="managed-user-form" onsubmit="event.preventDefault(); createManagedUser();" hidden>
                     <input name="username" type="text" required autocomplete="off" placeholder="Tên đăng nhập" aria-label="Tên đăng nhập">
-                    <input name="password" type="password" required autocomplete="new-password" placeholder="Mật khẩu" aria-label="Mật khẩu">
+                    <p class="managed-user-password-note">Hệ thống sẽ tự tạo mật khẩu ngẫu nhiên và chỉ hiển thị một lần sau khi tạo tài khoản.</p>
                     <select name="role" aria-label="Vai trò" onchange="toggleCreateUserInputBranch()">
                         ${managedUserRoles
                             .filter(role => isOwner() || (role.value !== 'admin' && role.value !== 'owner'))
@@ -2801,6 +2855,7 @@ function renderSettingsTab() {
                     </select>
                     <button class="btn-add" type="submit">Tạo tài khoản</button>
                 </form>
+                <div id="managed-user-generated-password" class="managed-user-generated-password" role="status" hidden></div>
                 <div id="managed-users-list" class="managed-users-list"></div>
             </section>
         ` : ''}
