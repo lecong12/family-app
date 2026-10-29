@@ -6,7 +6,8 @@
 let zoom, svg, g;
 let generationAxis;
 let horizontalScrollbar;
-let horizontalScrollbarContent;
+let horizontalScrollbarThumb;
+let horizontalScrollbarDrag = null;
 let globalRootD3 = null;
 let generationAxisRows = [];
 let treeBounds = null;
@@ -52,25 +53,54 @@ function initD3() {
     horizontalScrollbar = container.append("div")
         .attr("class", "tree-horizontal-scrollbar")
         .style("position", "absolute")
-        .style("bottom", "2px")
+        .style("bottom", "6px")
         .style("left", "0")
-        .style("height", "14px")
-        .style("overflow-x", "auto")
-        .style("overflow-y", "hidden")
+        .style("height", "12px")
+        .style("background", "#e7ddd2")
+        .style("border", "1px solid #c9b8a7")
+        .style("border-radius", "8px")
+        .style("box-sizing", "border-box")
         .style("z-index", "1001")
         .style("display", "none")
-        .on("scroll", function() {
+        .style("touch-action", "none")
+        .on("pointerdown", function(event) {
             if (currentLayout !== "horizontal" || !treeBounds || !svg) return;
-            const transform = d3.zoomTransform(svg.node());
-            const range = getHorizontalScrollRange(transform.k);
-            const nextX = range.minTranslateX + this.scrollLeft;
-            if (Math.abs(nextX - transform.x) > 0.5) {
-                svg.call(zoom.transform, d3.zoomIdentity.translate(nextX, transform.y).scale(transform.k));
+            event.preventDefault();
+            const rect = this.getBoundingClientRect();
+            const thumbWidth = horizontalScrollbarThumb.node().getBoundingClientRect().width;
+            const thumbLeft = Number.parseFloat(horizontalScrollbarThumb.style("left")) || 0;
+            const pointerX = event.clientX - rect.left;
+
+            if (event.target === horizontalScrollbarThumb.node()) {
+                horizontalScrollbarDrag = { pointerX, thumbLeft };
+            } else {
+                horizontalScrollbarDrag = { pointerX, thumbLeft: pointerX - thumbWidth / 2 };
             }
+            this.setPointerCapture(event.pointerId);
+            updateTreeFromScrollbar(horizontalScrollbarDrag.thumbLeft, thumbWidth, rect.width);
+        })
+        .on("pointermove", function(event) {
+            if (!horizontalScrollbarDrag || !svg) return;
+            event.preventDefault();
+            const rect = this.getBoundingClientRect();
+            const thumbWidth = horizontalScrollbarThumb.node().getBoundingClientRect().width;
+            const left = horizontalScrollbarDrag.thumbLeft + event.clientX -
+                rect.left - horizontalScrollbarDrag.pointerX;
+            updateTreeFromScrollbar(left, thumbWidth, rect.width);
+        })
+        .on("pointerup pointercancel lostpointercapture", function() {
+            horizontalScrollbarDrag = null;
         });
-    horizontalScrollbarContent = horizontalScrollbar.append("div")
-        .style("height", "1px")
-        .style("width", "1px");
+    horizontalScrollbarThumb = horizontalScrollbar.append("div")
+        .attr("class", "tree-horizontal-scrollbar-thumb")
+        .style("position", "absolute")
+        .style("top", "0")
+        .style("left", "0")
+        .style("height", "100%")
+        .style("min-width", "28px")
+        .style("background", "#8b4513")
+        .style("border-radius", "8px")
+        .style("cursor", "grab");
     
     // TẠO THANH CÔNG CỤ (Nút chuyển và Lọc đời)
     createControls();
@@ -647,7 +677,7 @@ function getHorizontalScrollRange(scale) {
 }
 
 function updateHorizontalScrollbar(transform) {
-    if (!horizontalScrollbar || !horizontalScrollbarContent) return;
+    if (!horizontalScrollbar || !horizontalScrollbarThumb) return;
     const visible = currentLayout === "horizontal" && treeBounds && Number.isFinite(treeBounds.minX);
     horizontalScrollbar.style("display", visible ? null : "none");
     if (!visible) return;
@@ -656,14 +686,29 @@ function updateHorizontalScrollbar(transform) {
     horizontalScrollbar
         .style("left", `${scrollRange.viewportLeft}px`)
         .style("width", `${scrollRange.viewportWidth}px`);
-    horizontalScrollbarContent.style("width", `${scrollRange.viewportWidth + scrollRange.range}px`);
 
-    const scrollLeft = Math.max(0, Math.min(
-        scrollRange.range,
-        transform.x - scrollRange.minTranslateX
+    const trackWidth = horizontalScrollbar.node().clientWidth;
+    const thumbWidth = Math.min(trackWidth, Math.max(
+        28,
+        trackWidth * scrollRange.viewportWidth / (scrollRange.viewportWidth + scrollRange.range)
     ));
-    const element = horizontalScrollbar.node();
-    if (Math.abs(element.scrollLeft - scrollLeft) > 0.5) element.scrollLeft = scrollLeft;
+    const thumbRange = Math.max(0, trackWidth - thumbWidth);
+    const scrollPosition = scrollRange.range > 0
+        ? (transform.x - scrollRange.minTranslateX) / scrollRange.range
+        : 0;
+    horizontalScrollbarThumb
+        .style("width", `${thumbWidth}px`)
+        .style("left", `${thumbRange * Math.max(0, Math.min(1, scrollPosition))}px`);
+}
+
+function updateTreeFromScrollbar(thumbLeft, thumbWidth, trackWidth) {
+    if (!svg || !treeBounds || trackWidth <= thumbWidth) return;
+    const transform = d3.zoomTransform(svg.node());
+    const range = getHorizontalScrollRange(transform.k);
+    const thumbRange = trackWidth - thumbWidth;
+    const position = Math.max(0, Math.min(1, thumbLeft / thumbRange));
+    const nextX = range.minTranslateX + range.range * position;
+    svg.call(zoom.transform, d3.zoomIdentity.translate(nextX, transform.y).scale(transform.k));
 }
 
 function updateGenerationAxis(transform) {
