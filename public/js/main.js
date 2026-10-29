@@ -3767,12 +3767,16 @@ async function printGenealogyBook() {
             /* Typography cho nội dung */
             .page-number {
                 position: absolute;
-                top: 20px;
+                bottom: 20px;
                 right: 30px;
                 font-family: serif;
                 font-size: 12pt;
                 color: #8d6e63;
                 font-style: italic;
+            }
+            .genealogy-ink,
+            .genealogy-ink * {
+                color: #174a7e !important;
             }
             .generation-title {
                 color: #b71c1c;
@@ -3865,8 +3869,8 @@ async function printGenealogyBook() {
         const content = generatePageContent(member);
         htmlContent += `
             <div class="print-page">
-                <div class="page-number">Trang ${index + 1}/${pagesData.length}</div>
-                ${content}
+                <div class="page-number">${index + 1}/${pagesData.length}</div>
+                <div class="genealogy-ink">${content}</div>
             </div>
         `;
     });
