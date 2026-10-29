@@ -5887,6 +5887,9 @@ function prioritizeMemberInList(members, memberId) {
     const list = [...members];
 
     list.sort((a, b) => {
+        const areSpouses = String(a.id) === String(b.pid) || String(b.id) === String(a.pid);
+        if (areSpouses && a.gender !== b.gender) return a.gender === 'Nam' ? -1 : 1;
+
         const aMatch = String(a.id) === normalizedId;
         const bMatch = String(b.id) === normalizedId;
         if (aMatch !== bMatch) return aMatch ? -1 : 1;
@@ -6098,17 +6101,14 @@ function renderBranchMembers(branchName) {
         const genB = parseInt(b.generation) || 0;
         if (genA !== genB) return genA - genB;
 
+        const isSpousePair = String(a.id) === String(b.pid) || String(b.id) === String(a.pid);
+        if (isSpousePair && a.gender !== b.gender) {
+            return a.gender === 'Nam' ? -1 : 1;
+        }
+
         const aMatch = String(a.id) === String(window.currentFocusMemberId);
         const bMatch = String(b.id) === String(window.currentFocusMemberId);
         if (aMatch !== bMatch) return aMatch ? -1 : 1;
-
-        const isSpousePair = String(a.id) === String(b.pid) || String(b.id) === String(a.pid);
-        if (isSpousePair) {
-            const genderOrder = { 'Nam': 0, 'Nữ': 1 };
-            const genderA = genderOrder[String(a.gender)] ?? 2;
-            const genderB = genderOrder[String(b.gender)] ?? 2;
-            if (genderA !== genderB) return genderA - genderB;
-        }
 
         if (a.gender !== b.gender) {
             return a.gender === 'Nam' ? -1 : 1;
