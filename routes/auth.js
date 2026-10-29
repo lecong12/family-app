@@ -256,12 +256,16 @@ router.delete('/users/:id', auth, adminOnly, async (req, res) => {
         const userToDelete = await User.findById(req.params.id);
         if (!userToDelete) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản.' });
         
-        if (userToDelete.username === 'admin') {
-            return res.status(400).json({ success: false, message: 'Không thể xóa tài khoản Admin gốc.' });
+        const targetRole = getPermissions(userToDelete).role;
+        if ((targetRole === 'admin' || targetRole === 'owner') && req.user.role !== 'owner') {
+            return res.status(403).json({ success: false, message: 'Chỉ Chủ sở hữu (Owner) mới có quyền xóa tài khoản Quản trị viên hoặc Chủ sở hữu.' });
         }
 
-        if ((getPermissions(userToDelete).role === 'admin' || getPermissions(userToDelete).role === 'owner') && req.user.role !== 'owner') {
-            return res.status(403).json({ success: false, message: 'Chỉ Chủ sở hữu (Owner) mới có quyền xóa tài khoản Quản trị viên hoặc Chủ sở hữu.' });
+        if (targetRole === 'owner') {
+            const ownerCount = await User.countDocuments({ role: 'owner' });
+            if (ownerCount <= 1) {
+                return res.status(400).json({ success: false, message: 'Không thể xóa tài khoản Owner cuối cùng.' });
+            }
         }
 
         await User.findByIdAndDelete(req.params.id);

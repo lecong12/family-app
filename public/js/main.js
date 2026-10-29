@@ -2519,7 +2519,18 @@ function escapeManagedUserText(value) {
 
 function getManagedUserToken() {
     const storedToken = localStorage.getItem('token') || localStorage.getItem('authToken') || '';
-    return storedToken.trim().replace(/^(?:Bearer\s+)+/i, '').trim();
+    const token = storedToken.trim().replace(/^(?:Bearer\s+)+/i, '').trim();
+    if (token && token !== storedToken) localStorage.setItem('token', token);
+    return token;
+}
+
+function getManagedUserAuthHeaders() {
+    const token = getManagedUserToken();
+    if (!token) throw new Error('Không tìm thấy phiên đăng nhập. Vui lòng đăng nhập lại.');
+
+    return {
+        Authorization: `Bearer ${token}`
+    };
 }
 
 function showGeneratedManagedPassword(username, password) {
@@ -2570,10 +2581,9 @@ async function loadManagedUsers() {
     try {
         const token = getManagedUserToken();
         if (!token) throw new Error('Không tìm thấy phiên đăng nhập. Vui lòng đăng nhập lại.');
-        localStorage.setItem('token', token);
 
         const response = await fetch(`${API_URL}/api/auth/users`, {
-            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+            headers: getManagedUserAuthHeaders()
         });
         const data = await response.json();
         if (!response.ok || !data.success) {
@@ -2687,10 +2697,12 @@ async function createManagedUser() {
     }
 
     try {
+        if (!getManagedUserToken()) throw new Error('Không tìm thấy phiên đăng nhập. Vui lòng đăng nhập lại.');
+
         const response = await fetch(`${API_URL}/api/auth/users`, {
             method: 'POST',
             headers: {
-                Authorization: `Bearer ${localStorage.getItem('token')}`,
+                ...getManagedUserAuthHeaders(),
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({ username, role, inputBranch })
@@ -2719,10 +2731,12 @@ async function resetManagedUserPassword(userId) {
     if (!confirm(`Tạo mật khẩu mới cho ${username}? Mật khẩu hiện tại sẽ không còn dùng được.`)) return;
 
     try {
+        if (!getManagedUserToken()) throw new Error('Không tìm thấy phiên đăng nhập. Vui lòng đăng nhập lại.');
+
         const response = await fetch(`${API_URL}/api/auth/users/${encodeURIComponent(userId)}/password`, {
             method: 'POST',
             headers: {
-                Authorization: `******'token')}`,
+                ...getManagedUserAuthHeaders(),
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({})
@@ -2750,10 +2764,12 @@ async function updateManagedUser(userId) {
         .find(input => input.dataset.userPassword === userId)?.value || '';
 
     try {
+        if (!getManagedUserToken()) throw new Error('Không tìm thấy phiên đăng nhập. Vui lòng đăng nhập lại.');
+
         const response = await fetch(`${API_URL}/api/auth/users/${encodeURIComponent(userId)}`, {
             method: 'PUT',
             headers: {
-                Authorization: `Bearer ${localStorage.getItem('token')}`,
+                ...getManagedUserAuthHeaders(),
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({ role, inputBranch, password })
@@ -2772,12 +2788,17 @@ async function deleteManagedUser(userId) {
     if (!confirm('Bạn có chắc chắn muốn xóa tài khoản này?')) return;
 
     try {
+        if (!getManagedUserToken()) throw new Error('Không tìm thấy phiên đăng nhập. Vui lòng đăng nhập lại.');
+
         const response = await fetch(`${API_URL}/api/auth/users/${encodeURIComponent(userId)}`, {
             method: 'DELETE',
-            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+            headers: { ...getManagedUserAuthHeaders() }
         });
         const data = await response.json();
-        if (!response.ok || !data.success) throw new Error(data.message || 'Không thể xóa tài khoản.');
+        if (!response.ok || !data.success) {
+            const message = data.message || 'Không thể xóa tài khoản.';
+            throw new Error(`HTTP ${response.status}: ${message}`);
+        }
 
         showToast(data.message || 'Đã xóa tài khoản.');
         await loadManagedUsers();
