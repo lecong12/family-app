@@ -4770,6 +4770,9 @@ async function loadRecentActivities() {
                 const actorName = String(log.actor_name || 'Không rõ').toLowerCase() === 'admin'
                     ? 'admin'
                     : (log.actor_name || 'Không rõ');
+                const description = String(log.description || '');
+                const actorIncludedInDescription =
+                    description.toLocaleLowerCase('vi').startsWith(`${actorName} đã `.toLocaleLowerCase('vi'));
 
                 // Show the recorded role distinctly; Owner is not the Admin account.
                 let roleBadge = '<span style="background:#dbeafe; color:#0369a1; padding:2px 6px; border-radius:4px; font-size:0.75em;">Viewer</span>';
@@ -4788,7 +4791,7 @@ async function loadRecentActivities() {
                         <span style="flex: 0 0 auto; max-width: 72px; font-size: 0.75em; color: #9ca3af; text-align: right; line-height: 1.4; white-space: normal;">${date}</span>
                     </div>
                     <div style="font-size: 0.85em; color: #6b7280; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;">
-                        <i class="fas fa-user" style="font-size: 0.8em;"></i> ${escapeManagedUserText(actorName)} ${roleBadge}
+                        <i class="fas fa-user" style="font-size: 0.8em;"></i> ${actorIncludedInDescription ? '' : escapeManagedUserText(actorName)} ${roleBadge}
                     </div>
                 </li>`;
             });

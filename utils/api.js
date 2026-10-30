@@ -325,7 +325,8 @@ const createMember = async (req, res) => {
         // --- KÍCH HOẠT ĐỒNG BỘ REAL-TIME ---
         syncToSheetRealtime(newMember);
 
-        await logToDB(req, 'create', `Thêm thành viên "${newMember.full_name}" (ID ${newMember.id}) vào phái ${newMember.branch || 'chưa phân phái'}, đời ${newMember.generation || 'chưa xác định'}.`);
+        const actorName = req.user && req.user.username ? req.user.username : 'Không rõ';
+        await logToDB(req, 'create', `${actorName} đã thêm thành viên "${newMember.full_name}" (ID ${newMember.id}) vào phái ${newMember.branch || 'chưa phân phái'}, đời ${newMember.generation || 'chưa xác định'}.`);
         res.status(201).json(newMember);
     } catch (err) {
         res.status(400).json({ message: "Lỗi tạo thành viên: " + err.message });
@@ -376,22 +377,22 @@ const updateMember = async (req, res) => {
 
         // --- LOGIC GHI NHẬN THAY ĐỔI TÌNH TRẠNG SỐNG (Chuyển lên trên để dùng chung) ---
         const fieldLabels = {
-            full_name: 'họ tên',
-            gender: 'giới tính',
-            birth_date: 'ngày sinh',
-            death_date: 'ngày mất',
-            is_live: 'tình trạng sống',
-            fid: 'mã cha',
-            mid: 'mã mẹ',
-            pid: 'vợ/chồng',
-            generation: 'đời',
-            order: 'thứ tự',
-            branch: 'phái',
-            address: 'địa chỉ',
-            phone: 'số điện thoại',
-            job: 'nghề nghiệp',
-            note: 'ghi chú',
-            image: 'ảnh đại diện'
+            full_name: 'Họ tên',
+            gender: 'Giới tính',
+            birth_date: 'Ngày sinh',
+            death_date: 'Ngày mất',
+            is_live: 'Tình trạng sống',
+            fid: 'Mã cha',
+            mid: 'Mã mẹ',
+            pid: 'Vợ/chồng',
+            generation: 'Đời',
+            order: 'Thứ tự',
+            branch: 'Phái',
+            address: 'Địa chỉ',
+            phone: 'Số điện thoại',
+            job: 'Nghề nghiệp',
+            note: 'Ghi chú',
+            image: 'Ảnh đại diện'
         };
         const changedFields = Object.keys(fieldLabels)
             .filter(field => Object.prototype.hasOwnProperty.call(updateData, field))
@@ -405,19 +406,24 @@ const updateMember = async (req, res) => {
                 }
                 return String(oldValue ?? '').trim() !== String(newValue ?? '').trim();
             });
-        const statusChanged = changedFields.includes('is_live');
-        const changedLabels = changedFields
-            .filter(field => field !== 'is_live')
-            .map(field => fieldLabels[field]);
-        if (statusChanged) {
-            const wasAlive = memberM_before.is_live === true || memberM_before.is_live === 'true' ||
-                memberM_before.is_live === 1 || memberM_before.is_live === '1';
-            const isAlive = updateData.is_live === true || updateData.is_live === 'true' ||
-                updateData.is_live === 1 || updateData.is_live === '1';
-            changedLabels.unshift(`tình trạng sống: ${wasAlive ? 'còn sống' : 'đã mất'} → ${isAlive ? 'còn sống' : 'đã mất'}`);
-        }
-        const logMsg = changedLabels.length
-            ? `Cập nhật ${memberM_before.full_name} (ID ${id}): ${changedLabels.join(', ')}.`
+        const formatFieldValue = (field, value) => {
+            if (field === 'is_live') {
+                const isAlive = value === true || value === 'true' || value === 1 || value === '1';
+                return isAlive ? 'Còn sống' : 'Đã mất';
+            }
+            const text = value == null || String(value).trim() === '' ? '(trống)' : String(value).trim();
+            return text;
+        };
+        const changes = changedFields.map(field => ({
+            label: fieldLabels[field],
+            oldValue: formatFieldValue(field, memberM_before[field]),
+            newValue: formatFieldValue(field, updateData[field])
+        }));
+        const actorName = req.user && req.user.username ? req.user.username : 'Không rõ';
+        const logMsg = changes.length
+            ? `${actorName} đã sửa thông tin thành viên ID ${id}: ${changes.map(change =>
+                    `${change.label} từ "${change.oldValue}" thành "${change.newValue}"`
+                ).join('; ')}.`
             : null;
 
         // --- PHÂN QUYỀN PHÁI: Kiểm tra quyền sửa ---
@@ -516,7 +522,8 @@ const deleteMember = async (req, res) => {
         await Member.updateMany({ mid: id }, { $set: { mid: null } }); // Gỡ liên kết mẹ
         await Member.updateMany({ pid: id }, { $set: { pid: null } }); // Gỡ liên kết vợ/chồng
 
-        await logToDB(req, 'delete', `Xóa thành viên "${memberToDelete.full_name}" (ID ${memberToDelete.id}), thuộc phái ${memberToDelete.branch || 'chưa phân phái'}, đời ${memberToDelete.generation || 'chưa xác định'}.`);
+        const actorName = req.user && req.user.username ? req.user.username : 'Không rõ';
+        await logToDB(req, 'delete', `${actorName} đã xóa thành viên "${memberToDelete.full_name}" (ID ${memberToDelete.id}), thuộc phái ${memberToDelete.branch || 'chưa phân phái'}, đời ${memberToDelete.generation || 'chưa xác định'}.`);
         res.json({ message: `Đã xóa thành viên "${memberToDelete.full_name}"` });
     } catch (err) {
         console.error("Lỗi xóa thành viên:", err);
