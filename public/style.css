@@ -3336,7 +3336,6 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     color: var(--book-ink);
 }
 
-.notebook-page .generation-title,
 .notebook-page .branch-name,
 .notebook-page .main-couple .father-name,
 .notebook-page .main-couple .mother-info,
