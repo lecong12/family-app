@@ -5948,7 +5948,15 @@ async function downloadTreePDF() {
         sourceSvg.querySelector('.generation-axis')?.remove();
         sourceSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
 
-        const bounds = contentG.getBBox();
+        const contentTransform = contentG.getAttribute('transform');
+        let bounds;
+        try {
+            contentG.removeAttribute('transform');
+            bounds = contentG.getBBox();
+        } finally {
+            if (contentTransform === null) contentG.removeAttribute('transform');
+            else contentG.setAttribute('transform', contentTransform);
+        }
         if (!bounds.width || !bounds.height) throw new Error('Cây gia phả chưa có nội dung để xuất.');
 
         const padding = 50;
