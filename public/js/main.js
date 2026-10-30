@@ -2009,6 +2009,61 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
     });
 }
 
+async function editTreeMember(memberId) {
+    if (memberMutationInFlight) return;
+    const member = allMembers.find(item => String(item.id) === String(memberId));
+    if (!member) {
+        showToast('Không tìm thấy thành viên cần sửa.', 'error');
+        return;
+    }
+
+    const branchCode = getInputBranch();
+    if (!isAdmin() && (!branchCode || String(member.branch) !== branchCode)) {
+        showToast('Bạn không có quyền sửa thành viên này.', 'error');
+        return;
+    }
+
+    const fullName = window.prompt('Nhập tên thành viên:', member.full_name || '');
+    if (fullName === null) return;
+    const normalizedName = fullName.trim();
+    if (!normalizedName) {
+        showToast('Tên thành viên không được để trống.', 'error');
+        return;
+    }
+    if (normalizedName === member.full_name) return;
+
+    memberMutationInFlight = true;
+    try {
+        const response = await fetch(
+            `${API_URL}/api/members/${encodeURIComponent(member.id)}/name`,
+            {
+                method: 'PATCH',
+                headers: {
+                    'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ full_name: normalizedName })
+            }
+        );
+        const result = await response.json();
+        if (!response.ok) {
+            throw new Error(result.message || 'Không thể cập nhật tên thành viên.');
+        }
+
+        const memberIndex = allMembers.findIndex(item => String(item.id) === String(member.id));
+        if (memberIndex !== -1) allMembers[memberIndex] = result;
+        localStorage.setItem('familyData', JSON.stringify(allMembers));
+        renderData(allMembers);
+        showToast('Đã cập nhật tên thành viên.');
+    } catch (error) {
+        console.error('Lỗi sửa tên thành viên từ cây gia phả:', error);
+        showToast(error.message || 'Không thể cập nhật tên thành viên.', 'error');
+    } finally {
+        memberMutationInFlight = false;
+    }
+}
+window.editTreeMember = editTreeMember;
+
 async function saveMember() {
     if (memberMutationInFlight) return;
     // --- FIX: Chụp lại ID hiện tại vào một biến cục bộ ---

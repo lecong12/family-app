@@ -64,7 +64,7 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' })); // Tăng giới 
 // Cấu hình CORS cho phép mọi nguồn (để Dev thoải mái)
 app.use(cors({
     origin: '*',
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
 }));
 
 // --- DEBUG: Log tất cả request đến Server ---

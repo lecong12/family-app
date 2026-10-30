@@ -558,7 +558,14 @@ function drawTree(sourceData) {
                 : 0;
             const memberX = currentLayout === 'vertical' ? -CONFIG.nodeWidth / 2 : cX;
             const box = group.append("g").attr("transform", `translate(${memberX},${memberY})`)
-                .style("cursor", "pointer").on("click", (e) => { e.stopPropagation(); focusOnMember(m.id); });
+                .style("cursor", "pointer")
+                .attr("title", "Nhấp đúp để chỉnh sửa tên")
+                .on("click", (e) => { e.stopPropagation(); focusOnMember(m.id); })
+                .on("dblclick", (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (typeof window.editTreeMember === 'function') window.editTreeMember(m.id);
+                });
 
  
             let strokeColor, textColor;
