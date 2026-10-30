@@ -22,33 +22,65 @@ let treeOffsetX = 0;
 let treeStartY = 0;
 
 const CONFIG = {
-    nodeWidth: 145,
-    nodeHeight: 54,
+    minNodeWidth: 145,
+    maxNodeWidth: 260,
+    nodeHeight: 72,
+    spouseGap: 10,
     verticalStep: { hStep: 40, vGap: 30 },
     horizontalStep: { levelSep: 180, nodeSep: 220 }
 };
 const GENERATION_AXIS_WIDTH = 92;
+const memberWidthCache = new Map();
+
+function displayMemberName(member) {
+    const nameParts = String(member.full_name || "").trim().split(/\s+/);
+    return nameParts[0]?.toLowerCase() === "hiển"
+        ? nameParts.slice(-3).join(" ")
+        : String(member.full_name || "");
+}
+
+function memberBoxWidth(member) {
+    const text = displayMemberName(member);
+    const cacheKey = `${member.id}:${text}`;
+    if (memberWidthCache.has(cacheKey)) return memberWidthCache.get(cacheKey);
+
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    let measuredWidth = text.length * 9;
+    if (context) {
+        context.font = "bold 14px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+        measuredWidth = context.measureText(text).width;
+    }
+    const width = Math.max(CONFIG.minNodeWidth, Math.min(CONFIG.maxNodeWidth, Math.ceil(measuredWidth + 28)));
+    memberWidthCache.set(cacheKey, width);
+    return width;
+}
 
 const familyWidth = (node) => {
     const members = node.data.members || [];
+    const widths = members.map(memberBoxWidth);
     return currentLayout === 'vertical'
-        ? CONFIG.nodeWidth
-        : members.length * CONFIG.nodeWidth + Math.max(0, members.length - 1) * 10;
+        ? Math.max(...widths, CONFIG.minNodeWidth)
+        : widths.reduce((total, width) => total + width, 0) +
+            Math.max(0, widths.length - 1) * CONFIG.spouseGap;
 };
 
 const familyHeight = (node) => {
     const members = node.data.members || [];
     return currentLayout === 'vertical'
-        ? members.length * CONFIG.nodeHeight + Math.max(0, members.length - 1) * 10
+        ? members.length * CONFIG.nodeHeight + Math.max(0, members.length - 1) * CONFIG.spouseGap
         : CONFIG.nodeHeight;
 };
 
 function familyMemberOffset(node, index) {
     if (currentLayout === 'vertical') {
-        return (index - (node.data.members.length - 1) / 2) * (CONFIG.nodeHeight + 10);
+        return (index - (node.data.members.length - 1) / 2) * (CONFIG.nodeHeight + CONFIG.spouseGap);
     }
 
-    return -familyWidth(node) / 2 + index * (CONFIG.nodeWidth + 10) + CONFIG.nodeWidth / 2;
+    const members = node.data.members || [];
+    const widths = members.map(memberBoxWidth);
+    const precedingWidth = widths.slice(0, index).reduce((total, width) => total + width + CONFIG.spouseGap, 0);
+    return -familyWidth(node) / 2 + precedingWidth + (widths[index] || CONFIG.minNodeWidth) / 2;
 }
 
 function nodePosition(node) {
@@ -485,9 +517,9 @@ function drawTree(sourceData) {
         const target = nodePosition(link.target);
 
         if (currentLayout === 'vertical') {
-            const sourceX = source.x + CONFIG.nodeWidth / 2;
+            const sourceX = source.x + familyWidth(link.source) / 2;
             const sourceY = source.y + sourceOffset;
-            const targetX = target.x - CONFIG.nodeWidth / 2;
+            const targetX = target.x - familyWidth(link.target) / 2;
             const targetY = target.y + childOffset;
             const middleX = sourceX + (targetX - sourceX) / 2;
             return {
@@ -553,13 +585,15 @@ function drawTree(sourceData) {
         let cX = -familyWidth(d) / 2;
 
         members.forEach((m, index) => {
+            const memberWidth = memberBoxWidth(m);
             const memberY = currentLayout === 'vertical'
-                ? (index - (members.length - 1) / 2) * (CONFIG.nodeHeight + 10)
+                ? (index - (members.length - 1) / 2) * (CONFIG.nodeHeight + CONFIG.spouseGap)
                 : 0;
-            const memberX = currentLayout === 'vertical' ? -CONFIG.nodeWidth / 2 : cX;
-            const box = group.append("g").attr("transform", `translate(${memberX},${memberY})`)
+            const memberX = currentLayout === 'vertical' ? -memberWidth / 2 : cX;
+            const box = group.append("g").attr("class", "tree-member-box")
+                .attr("transform", `translate(${memberX},${memberY})`)
                 .style("cursor", "pointer")
-                .attr("title", "Nhấp đúp hoặc chọn biểu tượng bút để chỉnh sửa")
+                .attr("title", "Nhấp đúp để chỉnh sửa")
                 .on("click", (e) => { e.stopPropagation(); focusOnMember(m.id); })
                 .on("dblclick", (e) => {
                     e.preventDefault();
@@ -570,20 +604,26 @@ function drawTree(sourceData) {
             if (typeof window.canEditTreeMember === 'function' && window.canEditTreeMember(m.id)) {
                 const editButton = box.append("g")
                     .attr("class", "tree-member-edit-button")
-                    .attr("transform", `translate(${CONFIG.nodeWidth - 24},4)`)
+                    .attr("transform", `translate(${memberWidth - 28},4)`)
                     .style("cursor", "pointer")
                     .attr("role", "button")
+                    .attr("tabindex", 0)
                     .attr("aria-label", `Sửa ${m.full_name}`)
                     .on("click", (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (typeof window.editTreeMember === 'function') window.editTreeMember(m.id);
+                    })
+                    .on("keydown", (e) => {
+                        if (e.key !== "Enter" && e.key !== " ") return;
                         e.preventDefault();
                         e.stopPropagation();
                         if (typeof window.editTreeMember === 'function') window.editTreeMember(m.id);
                     });
                 editButton.append("title").text("Chỉnh sửa thành viên");
                 editButton.append("rect")
-                    .attr("width", 20).attr("height", 20).attr("rx", 4)
-                    .attr("fill", "#fff").attr("fill-opacity", 0.95)
-                    .attr("stroke", "#8b4513");
+                    .attr("class", "tree-member-edit-bg")
+                    .attr("width", 24).attr("height", 24).attr("rx", 12);
                 editButton.append("path")
                     .attr("d", "M3 14.5V17h2.5L13 9.5 10.5 7 3 14.5zm11.7-7.7a.7.7 0 0 0 0-1l-1.5-1.5a.7.7 0 0 0-1 0l-1.2 1.2 2.5 2.5 1.2-1.2z")
                     .attr("transform", "translate(2,1)")
@@ -606,24 +646,18 @@ function drawTree(sourceData) {
                     textColor = '#be185d';   // pink-700
                 }
             }
-            box.append("rect").attr("id", `rect-${m.id}`).attr("width", CONFIG.nodeWidth).attr("height", CONFIG.nodeHeight)
+            box.append("rect").attr("id", `rect-${m.id}`).attr("width", memberWidth).attr("height", CONFIG.nodeHeight)
                 .attr("rx", 5).attr("fill", "none").attr("stroke", strokeColor).attr("stroke-width", 1.5).attr("class", "m-rect gen-" + m.generation);
 
-            // FIX: Canh giữa chữ trong node bằng cách đặt x = 1/2 chiều rộng và dùng text-anchor
-            const nameParts = String(m.full_name || "").trim().split(/\s+/);
-            const displayName = nameParts[0]?.toLowerCase() === "hiển"
-                ? nameParts.slice(-3).join(" ")
-                : m.full_name;
+            const displayName = displayMemberName(m);
             const nameText = box.append("text").text(displayName)
-                .attr("x", CONFIG.nodeWidth / 2)
-                .attr("y", currentLayout === "horizontal"
-                    ? CONFIG.nodeHeight / 2
-                    : motherLabels.has(String(m.id)) ? 18 : 22)
+                .attr("x", memberWidth / 2)
+                .attr("y", CONFIG.nodeHeight / 2)
                 .attr("text-anchor", "middle")
-                .attr("dominant-baseline", currentLayout === "horizontal" ? "middle" : null)
+                .attr("dominant-baseline", "middle")
                 .attr("font-size", "14px").attr("font-weight", "bold").attr("fill", textColor);
             nameText.each(function() {
-                const availableWidth = CONFIG.nodeWidth - 12;
+                const availableWidth = memberWidth - 24;
                 const measuredWidth = this.getComputedTextLength();
                 if (measuredWidth > availableWidth) {
                     d3.select(this).attr("font-size", `${14 * availableWidth / measuredWidth}px`);
@@ -633,8 +667,8 @@ function drawTree(sourceData) {
             const motherLabel = motherLabels.get(String(m.id));
             if (motherLabel) {
                 box.append("text").text(motherLabel)
-                    .attr("x", CONFIG.nodeWidth / 2)
-                    .attr("y", 48)
+                    .attr("x", memberWidth / 2)
+                    .attr("y", 56)
                     .attr("text-anchor", "middle")
                     .attr("font-size", "10px").attr("font-weight", "600").attr("fill", textColor);
             }
@@ -667,8 +701,8 @@ function drawTree(sourceData) {
             }
             if (metaText) {
                 box.append("text").text(metaText)
-                    .attr("x", CONFIG.nodeWidth / 2)
-                    .attr("y", motherLabel ? 35 : 40)
+                    .attr("x", memberWidth / 2)
+                    .attr("y", 68)
                     .attr("text-anchor", "middle")
                     .attr("font-size", "10px").attr("fill", textColor).attr("fill-opacity", 0.8);
             }
@@ -678,11 +712,11 @@ function drawTree(sourceData) {
                     .attr("class", "marriage-link")
                     .attr("stroke", "#e74c3c") // Màu đỏ cho quan hệ hôn nhân
                     .attr("stroke-width", 2)
-                    .attr("x1", cX + CONFIG.nodeWidth).attr("y1", CONFIG.nodeHeight / 2)
-                    .attr("x2", cX + CONFIG.nodeWidth + 10).attr("y2", CONFIG.nodeHeight / 2);
+                    .attr("x1", cX + memberWidth).attr("y1", CONFIG.nodeHeight / 2)
+                    .attr("x2", cX + memberWidth + CONFIG.spouseGap).attr("y2", CONFIG.nodeHeight / 2);
             }
 
-            if (currentLayout === 'horizontal') cX += CONFIG.nodeWidth + 10;
+            if (currentLayout === 'horizontal') cX += memberWidth + CONFIG.spouseGap;
         });
 
         if (currentLayout === 'vertical') {
@@ -692,14 +726,17 @@ function drawTree(sourceData) {
                 members.forEach((member, index) => {
                     if (index === husbandIndex) return;
                     const wifeY = familyMemberOffset(d, index);
+                    const husbandWidth = memberBoxWidth(members[husbandIndex]);
+                    const wifeWidth = memberBoxWidth(member);
+                    const marriagePath = members.length === 2
+                        ? `M0,${husbandY + CONFIG.nodeHeight} V${wifeY}`
+                        : `M${husbandWidth / 2},${husbandY + CONFIG.nodeHeight / 2} H${familyWidth(d) / 2 + CONFIG.spouseGap} V${wifeY + CONFIG.nodeHeight / 2} H${wifeWidth / 2}`;
                     group.append("path")
                         .attr("class", "marriage-link")
                         .attr("stroke", "#e74c3c")
                         .attr("stroke-width", 2)
                         .attr("fill", "none")
-                        .attr("d", members.length === 2
-                            ? `M0,${husbandY + CONFIG.nodeHeight} V${wifeY}`
-                            : `M${CONFIG.nodeWidth / 2},${husbandY + CONFIG.nodeHeight / 2} H${CONFIG.nodeWidth / 2 + 10} V${wifeY + CONFIG.nodeHeight / 2} H${CONFIG.nodeWidth / 2}`);
+                        .attr("d", marriagePath);
                 });
             }
         }
