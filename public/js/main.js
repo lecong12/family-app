@@ -4094,9 +4094,13 @@ function generatePageContent(father) {
             spouseIds.add(m.id);
         }
     });
+    const hasSpouseName = member => {
+        const name = String(member?.full_name || '').trim();
+        return name && !/^(chưa có thông tin|chưa có tên|không rõ|unknown|n\/a|-)$/.test(name.toLocaleLowerCase('vi'));
+    };
     const spouses = Array.from(spouseIds)
         .map(id => allMembers.find(m => String(m.id) === String(id)))
-        .filter(Boolean)
+        .filter(hasSpouseName)
         .sort((a, b) => (a.order || 99) - (b.order || 99));
 
     // --- NEW LOGIC: Group children by mother ---
