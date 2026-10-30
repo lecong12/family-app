@@ -6025,8 +6025,8 @@ async function downloadTreePDF() {
                     pdf.addImage(
                         canvas,
                         'PNG',
-                        marginMm + (tileX - bleedLeft) * mmPerPixel,
-                        marginMm + (tileY - bleedTop) * mmPerPixel,
+                        marginMm - bleedLeft * mmPerPixel,
+                        marginMm - bleedTop * mmPerPixel,
                         viewWidth * mmPerPixel,
                         viewHeight * mmPerPixel
                     );
