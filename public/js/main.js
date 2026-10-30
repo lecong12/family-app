@@ -2198,18 +2198,26 @@ async function saveMember() {
             allMembers.push(savedMember);
         }
         
-        // Render lại ngay lập tức để người dùng thấy thay đổi
-        renderData(allMembers);
         const savedFromBook = memberIdForSave &&
             String(bookEditingMemberId) === String(memberIdForSave);
         if (savedFromBook) {
             setBookEditMode(false);
-            await refreshBookTab();
         }
 
         showToast(memberIdForSave ? "Cập nhật thành công!" : "Thêm thành viên thành công!");
-        
         closeModal();
+
+        // Defer potentially expensive redraws so saving feedback ends as soon as the server responds.
+        window.setTimeout(async () => {
+            try {
+                renderData(allMembers);
+                if (savedFromBook) await refreshBookTab();
+            } catch (err) {
+                console.error('Đã lưu thành viên nhưng không thể làm mới giao diện:', err);
+                showToast('Đã lưu thành viên nhưng chưa thể cập nhật giao diện. Vui lòng tải lại trang.', 'error');
+            }
+        }, 0);
+
         // FIX: Không gọi loadMembers() ngay để tránh tải lại dữ liệu cũ do độ trễ của Server
         // Dữ liệu local (allMembers) đã được cập nhật chính xác ở trên.
     } catch (err) {
