@@ -31,8 +31,25 @@ const GENERATION_AXIS_WIDTH = 92;
 
 const familyWidth = (node) => {
     const members = node.data.members || [];
-    return members.length * CONFIG.nodeWidth + Math.max(0, members.length - 1) * 10;
+    return currentLayout === 'vertical'
+        ? CONFIG.nodeWidth
+        : members.length * CONFIG.nodeWidth + Math.max(0, members.length - 1) * 10;
 };
+
+const familyHeight = (node) => {
+    const members = node.data.members || [];
+    return currentLayout === 'vertical'
+        ? members.length * CONFIG.nodeHeight + Math.max(0, members.length - 1) * 10
+        : CONFIG.nodeHeight;
+};
+
+function familyMemberOffset(node, index) {
+    if (currentLayout === 'vertical') {
+        return (index - (node.data.members.length - 1) / 2) * (CONFIG.nodeHeight + 10);
+    }
+
+    return -familyWidth(node) / 2 + index * (CONFIG.nodeWidth + 10) + CONFIG.nodeWidth / 2;
+}
 
 function nodePosition(node) {
     return currentLayout === 'vertical'
@@ -330,7 +347,13 @@ function drawTree(sourceData) {
             .map(sid => memberMap.get(sid)).filter(s => s && String(s.id) !== String(head.id))
             .sort((a, b) => (a.order || 0) - (b.order || 0));
 
-        const family = (spouses.length >= 2) ? [spouses[0], head, ...spouses.slice(1)] : [head, ...spouses];
+        let family = (spouses.length >= 2) ? [spouses[0], head, ...spouses.slice(1)] : [head, ...spouses];
+        if (currentLayout === 'vertical') {
+            family = [
+                ...family.filter(member => member.gender === 'Nam'),
+                ...family.filter(member => member.gender !== 'Nam')
+            ];
+        }
         family.forEach(m => processed.add(String(m.id)));
         const node = { id: `node-${head.id}`, members: family, children: [], data: head, lineageMember: head };
         family.forEach(m => memberToNode.set(String(m.id), node));
@@ -368,7 +391,7 @@ function drawTree(sourceData) {
             .nodeSize([1, 1])
             .separation((a, b) => {
                 const extraGap = a.parent === b.parent ? 0 : 20;
-                return (familyWidth(a) + familyWidth(b)) / 2 +
+                return (familyHeight(a) + familyHeight(b)) / 2 +
                     CONFIG.verticalStep.hStep + extraGap;
             });
         treeLayout(rootD3);
@@ -415,8 +438,12 @@ function drawTree(sourceData) {
         const position = nodePosition(node);
         bounds.minX = Math.min(bounds.minX, position.x - familyWidth(node) / 2);
         bounds.maxX = Math.max(bounds.maxX, position.x + familyWidth(node) / 2);
-        bounds.minY = Math.min(bounds.minY, position.y);
-        bounds.maxY = Math.max(bounds.maxY, position.y + CONFIG.nodeHeight);
+        bounds.minY = Math.min(bounds.minY, currentLayout === 'vertical'
+            ? position.y - familyHeight(node) / 2
+            : position.y);
+        bounds.maxY = Math.max(bounds.maxY, currentLayout === 'vertical'
+            ? position.y + familyHeight(node) / 2
+            : position.y + CONFIG.nodeHeight);
         return bounds;
     }, { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity });
     const generationPositions = new Map();
@@ -447,23 +474,21 @@ function drawTree(sourceData) {
         ) || childMembers[0];
         const father = parentMembers.find(member => String(member.id) === String(child.fid));
         const mother = parentMembers.find(member => String(member.id) === String(child.mid));
-        const parentStartX = -familyWidth(link.source) / 2;
         const fatherIndex = father ? parentMembers.findIndex(member => String(member.id) === String(father.id)) : -1;
         const motherIndex = mother ? parentMembers.findIndex(member => String(member.id) === String(mother.id)) : -1;
-        const parentCenter = (index) => parentStartX + index * (CONFIG.nodeWidth + 10) + CONFIG.nodeWidth / 2;
         const sourceOffset = father && mother
-            ? (parentCenter(fatherIndex) + parentCenter(motherIndex)) / 2
-            : parentCenter(fatherIndex >= 0 ? fatherIndex : motherIndex >= 0 ? motherIndex : 0);
+            ? (familyMemberOffset(link.source, fatherIndex) + familyMemberOffset(link.source, motherIndex)) / 2
+            : familyMemberOffset(link.source, fatherIndex >= 0 ? fatherIndex : motherIndex >= 0 ? motherIndex : 0);
         const childIndex = Math.max(0, childMembers.findIndex(member => String(member.id) === String(child.id)));
-        const childOffset = -familyWidth(link.target) / 2 + childIndex * (CONFIG.nodeWidth + 10) + CONFIG.nodeWidth / 2;
+        const childOffset = familyMemberOffset(link.target, childIndex);
         const source = nodePosition(link.source);
         const target = nodePosition(link.target);
 
         if (currentLayout === 'vertical') {
-            const sourceX = source.x + sourceOffset;
-            const sourceY = source.y + CONFIG.nodeHeight / 2;
-            const targetX = target.x + childOffset;
-            const targetY = target.y + CONFIG.nodeHeight / 2;
+            const sourceX = source.x + CONFIG.nodeWidth / 2;
+            const sourceY = source.y + sourceOffset;
+            const targetX = target.x - CONFIG.nodeWidth / 2;
+            const targetY = target.y + childOffset;
             const middleX = sourceX + (targetX - sourceX) / 2;
             return {
                 path: `M${sourceX},${sourceY} H${middleX} V${targetY} H${targetX}`,
@@ -528,7 +553,10 @@ function drawTree(sourceData) {
         let cX = -familyWidth(d) / 2;
 
         members.forEach((m, index) => {
-            const box = group.append("g").attr("transform", `translate(${cX},0)`)
+            const memberY = currentLayout === 'vertical'
+                ? (index - (members.length - 1) / 2) * (CONFIG.nodeHeight + 10)
+                : 0;
+            const box = group.append("g").attr("transform", `translate(${cX},${memberY})`)
                 .style("cursor", "pointer").on("click", (e) => { e.stopPropagation(); focusOnMember(m.id); });
 
  
@@ -615,8 +643,7 @@ function drawTree(sourceData) {
                     .attr("font-size", "10px").attr("fill", textColor).attr("fill-opacity", 0.8);
             }
 
-            // Vẽ đường nối ngang giữa vợ và chồng (áp dụng cho cả 2 layout)
-            if (index < members.length - 1) {
+            if (currentLayout === 'horizontal' && index < members.length - 1) {
                 group.append("line")
                     .attr("class", "marriage-link")
                     .attr("stroke", "#e74c3c") // Màu đỏ cho quan hệ hôn nhân
@@ -627,6 +654,25 @@ function drawTree(sourceData) {
 
             cX += CONFIG.nodeWidth + 10;
         });
+
+        if (currentLayout === 'vertical') {
+            const husbandIndex = members.findIndex(member => member.gender === 'Nam');
+            if (husbandIndex >= 0) {
+                const husbandY = familyMemberOffset(d, husbandIndex);
+                members.forEach((member, index) => {
+                    if (index === husbandIndex) return;
+                    const wifeY = familyMemberOffset(d, index);
+                    group.append("path")
+                        .attr("class", "marriage-link")
+                        .attr("stroke", "#e74c3c")
+                        .attr("stroke-width", 2)
+                        .attr("fill", "none")
+                        .attr("d", members.length === 2
+                            ? `M0,${husbandY + CONFIG.nodeHeight} V${wifeY}`
+                            : `M${CONFIG.nodeWidth / 2},${husbandY + CONFIG.nodeHeight / 2} H${CONFIG.nodeWidth / 2 + 10} V${wifeY + CONFIG.nodeHeight / 2} H${CONFIG.nodeWidth / 2}`);
+                });
+            }
+        }
     });
     zoomToNode(null);
     if (treeFocusMemberId) {
