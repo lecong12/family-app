@@ -25,12 +25,17 @@ const CONFIG = {
     minNodeWidth: 125,
     maxNodeWidth: 220,
     nodeHeight: 72,
+    horizontalNodeHeight: 58,
     spouseGap: 10,
     verticalStep: { hStep: 40, vGap: 30 },
     horizontalStep: { levelSep: 180, nodeSep: 220 }
 };
 const GENERATION_AXIS_WIDTH = 92;
 const memberWidthCache = new Map();
+
+function memberNodeHeight() {
+    return currentLayout === 'horizontal' ? CONFIG.horizontalNodeHeight : CONFIG.nodeHeight;
+}
 
 function displayMemberName(member) {
     const nameParts = String(member.full_name || "").trim().split(/\s+/);
@@ -69,7 +74,7 @@ const familyHeight = (node) => {
     const members = node.data.members || [];
     return currentLayout === 'vertical'
         ? members.length * CONFIG.nodeHeight + Math.max(0, members.length - 1) * CONFIG.spouseGap
-        : CONFIG.nodeHeight;
+        : memberNodeHeight();
 };
 
 function familyMemberOffset(node, index) {
@@ -475,7 +480,7 @@ function drawTree(sourceData) {
             : position.y);
         bounds.maxY = Math.max(bounds.maxY, currentLayout === 'vertical'
             ? position.y + familyHeight(node) / 2
-            : position.y + CONFIG.nodeHeight);
+            : position.y + memberNodeHeight());
         return bounds;
     }, { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity });
     const generationPositions = new Map();
@@ -486,7 +491,7 @@ function drawTree(sourceData) {
                 const generation = Number(node.data.lineageMember?.generation ?? node.data.members?.[0]?.generation);
                 if (!Number.isFinite(generation)) return;
                 if (!generationPositions.has(generation)) generationPositions.set(generation, []);
-                generationPositions.get(generation).push(nodePosition(node).y + CONFIG.nodeHeight / 2);
+                generationPositions.get(generation).push(nodePosition(node).y + memberNodeHeight() / 2);
             });
     }
     generationAxisRows = Array.from(generationPositions, ([generation, positions]) => ({
@@ -532,7 +537,7 @@ function drawTree(sourceData) {
         }
 
         const sourceX = source.x + sourceOffset;
-        const sourceY = source.y + CONFIG.nodeHeight;
+        const sourceY = source.y + memberNodeHeight();
         const targetX = target.x + childOffset;
         const targetY = target.y;
         const middleY = sourceY + (targetY - sourceY) / 2;
@@ -611,13 +616,13 @@ function drawTree(sourceData) {
                     textColor = '#be185d';   // pink-700
                 }
             }
-            box.append("rect").attr("id", `rect-${m.id}`).attr("width", memberWidth).attr("height", CONFIG.nodeHeight)
+            box.append("rect").attr("id", `rect-${m.id}`).attr("width", memberWidth).attr("height", memberNodeHeight())
                 .attr("rx", 5).attr("fill", "none").attr("stroke", strokeColor).attr("stroke-width", 1.5).attr("class", "m-rect gen-" + m.generation);
 
             const displayName = displayMemberName(m);
             const nameText = box.append("text").text(displayName)
                 .attr("x", memberWidth / 2)
-                .attr("y", CONFIG.nodeHeight / 2)
+                .attr("y", memberNodeHeight() / 2)
                 .attr("dy", "0.35em")
                 .attr("text-anchor", "middle")
                 .attr("class", "tree-member-name")
@@ -685,8 +690,8 @@ function drawTree(sourceData) {
                     .attr("class", "marriage-link")
                     .attr("stroke", "#e74c3c") // Màu đỏ cho quan hệ hôn nhân
                     .attr("stroke-width", 2)
-                    .attr("x1", cX + memberWidth).attr("y1", CONFIG.nodeHeight / 2)
-                    .attr("x2", cX + memberWidth + CONFIG.spouseGap).attr("y2", CONFIG.nodeHeight / 2);
+                    .attr("x1", cX + memberWidth).attr("y1", memberNodeHeight() / 2)
+                    .attr("x2", cX + memberWidth + CONFIG.spouseGap).attr("y2", memberNodeHeight() / 2);
             }
 
             if (currentLayout === 'horizontal') cX += memberWidth + CONFIG.spouseGap;
