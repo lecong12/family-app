@@ -3486,6 +3486,7 @@ async function exportToGEDCOM() {
 // ==========================================
 let currentBookId = null;
 let bookInstance = null; // Biến lưu instance của PageFlip
+let bookEditMode = false;
 
 // Hàm tải script động
 function loadScript(src) {
@@ -3536,6 +3537,12 @@ async function renderBookTab() {
     if (isAdmin()) {
         adminControls = `<button class="btn-control" id="btn-book-print" style="width:32px; height:32px; padding:0; min-width:32px; flex:0 0 auto; color: #c0392b;" title="In Sổ (PDF)"><i class="fas fa-file-pdf"></i></button>`;
     }
+    const canEditBook = allMembers.some(member =>
+        typeof window.canEditTreeMember === 'function' && window.canEditTreeMember(member.id)
+    );
+    const editModeControl = canEditBook
+        ? `<button class="btn-control" id="btn-book-edit-mode" type="button" aria-pressed="${bookEditMode}" title="${bookEditMode ? 'Ẩn nút sửa' : 'Bật chế độ sửa'}"><i class="fas fa-pen"></i> ${bookEditMode ? 'Ẩn nút sửa' : 'Chỉnh sửa'}</button>`
+        : '';
 
     // 3. Tạo khung HTML cho sách
     container.innerHTML = `
@@ -3556,6 +3563,7 @@ async function renderBookTab() {
             </div>
 
             <button class="btn-control" id="btn-book-next" title="Trang sau" style="width:32px; height:32px; padding:0; min-width:32px; flex:0 0 auto;"><i class="fas fa-chevron-right"></i></button>
+            ${editModeControl}
             ${adminControls}
         </div>
         <div class="book-stage" id="so-gia-pha-content" style="display:flex; justify-content:center; align-items:center; overflow:hidden;">
@@ -3569,6 +3577,8 @@ async function renderBookTab() {
     `;
 
     const bookEl = document.getElementById('my-book');
+    const bookTab = document.getElementById('book-tab');
+    if (bookEditMode) bookTab.classList.add('book-edit-mode');
     let pagesHTML = '';
 
     // --- TRANG BÌA ---
@@ -3636,22 +3646,6 @@ async function renderBookTab() {
     `;
 
     bookEl.innerHTML = pagesHTML;
-    bookEl.querySelectorAll('.book-member-edit').forEach(button => {
-        button.addEventListener('pointerdown', event => {
-            event.stopPropagation();
-            event.stopImmediatePropagation();
-        });
-        button.addEventListener('touchstart', event => {
-            event.stopPropagation();
-            event.stopImmediatePropagation();
-        });
-        button.addEventListener('click', event => {
-            event.preventDefault();
-            event.stopPropagation();
-            event.stopImmediatePropagation();
-            window.openEditModal(button.dataset.memberId);
-        });
-    });
     const stopBookFlipForEditButton = event => {
         if (!event.target.closest('.book-member-edit')) return;
         event.stopPropagation();
@@ -3668,6 +3662,16 @@ async function renderBookTab() {
         event.stopImmediatePropagation();
         window.openEditModal(button.dataset.memberId);
     });
+    const editModeButton = document.getElementById('btn-book-edit-mode');
+    if (editModeButton) {
+        editModeButton.onclick = () => {
+            bookEditMode = !bookEditMode;
+            bookTab.classList.toggle('book-edit-mode', bookEditMode);
+            editModeButton.setAttribute('aria-pressed', String(bookEditMode));
+            editModeButton.title = bookEditMode ? 'Ẩn nút sửa' : 'Bật chế độ sửa';
+            editModeButton.innerHTML = `<i class="fas fa-${bookEditMode ? 'eye-slash' : 'pen'}"></i> ${bookEditMode ? 'Ẩn nút sửa' : 'Chỉnh sửa'}`;
+        };
+    }
 
     // 4. Khởi tạo PageFlip
     // Kích thước sách: Mobile thì full màn hình trừ lề, PC thì cố định đẹp

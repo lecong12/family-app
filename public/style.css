@@ -3354,7 +3354,7 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 }
 
 .book-member-edit {
-    display: inline-flex;
+    display: none;
     align-items: center;
     gap: 5px;
     margin-left: 8px;
@@ -3367,6 +3367,16 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     cursor: pointer;
     vertical-align: middle;
     transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+#book-tab.book-edit-mode .book-member-edit {
+    display: inline-flex;
+}
+
+#btn-book-edit-mode[aria-pressed="true"] {
+    color: #123b5d;
+    border-color: #123b5d;
+    background: #e8f1f8;
 }
 
 .book-member-edit:hover,
