@@ -609,8 +609,7 @@ function drawTree(sourceData) {
                     .attr("font-size", "10px").attr("font-weight", "600").attr("fill", textColor);
             }
             
-            // --- NEW: Hiển thị thông tin đời, năm sinh, năm mất ---
-            let metaText = currentLayout === "horizontal" ? "" : `Đời thứ ${m.generation}`;
+            let metaText = "";
             const getYear = (dateStr) => {
                 if (!dateStr || dateStr === 'unknown' || String(dateStr).trim() === '') return null;
                 const parts = String(dateStr).split(/[\/\-]/);
