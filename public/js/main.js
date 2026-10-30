@@ -526,7 +526,7 @@ function renderTreeTab() {
                 downloadBtn.id = 'btn-download-tree';
                 downloadBtn.className = 'btn-control';
                 downloadBtn.innerHTML = '<i class="fas fa-file-pdf"></i> <span class="btn-text">Xuất PDF</span>';
-                downloadBtn.title = 'Xuất cây gia phả thành PDF khổ A3 ngang';
+                downloadBtn.title = 'Xuất toàn bộ cây theo tỷ lệ thật trên một trang PDF khổ giấy cuộn';
                 downloadBtn.onclick = downloadTreePDF;
                 controls.appendChild(downloadBtn);
             }
@@ -3144,7 +3144,7 @@ function renderSettingsTab() {
                                     <li><strong>Tìm kiếm:</strong> Gõ tên thành viên để tìm và tự động zoom tới vị trí của họ trên cây.</li>
                                     <li><strong>Lọc theo đời:</strong> Chọn một đời cụ thể để chỉ hiển thị đời đó cùng với đời cha mẹ và con cái liền kề, giúp cây gọn gàng hơn.</li>
                                     <li><strong>Đặt lại:</strong> Đưa cây về trạng thái xem mặc định, zoom vào cụ tổ.</li>
-                                    <li><strong>Xuất PDF:</strong> Tải trực tiếp toàn bộ cây gia phả trên một trang A3 nằm ngang; cây lớn sẽ được thu nhỏ để vừa trang.</li>
+                                    <li><strong>Xuất PDF:</strong> Tải toàn bộ cây theo tỷ lệ thật trên một trang PDF dài, phù hợp để in bằng giấy cuộn.</li>
                                 </ul>
                             </li>
                         </ul>
@@ -5943,14 +5943,19 @@ async function downloadTreePDF() {
         const bounds = contentG.getBBox();
         if (!bounds.width || !bounds.height) throw new Error('Cây gia phả chưa có nội dung để xuất.');
 
-        const pageWidthMm = 404;
-        const pageHeightMm = 281;
-        const pxPerMm = 96 / 25.4;
-        const pageWidth = pageWidthMm * pxPerMm;
-        const pageHeight = pageHeightMm * pxPerMm;
         const padding = 50;
         const minX = bounds.x - padding;
         const minY = bounds.y - padding;
+        const contentWidth = bounds.width + padding * 2;
+        const contentHeight = bounds.height + padding * 2;
+        const marginMm = 8;
+        const mmPerPixel = 25.4 / 96;
+        const pageWidthMm = contentWidth * mmPerPixel + marginMm * 2;
+        const pageHeightMm = contentHeight * mmPerPixel + marginMm * 2;
+        const maxPdfDimensionMm = 14_400 * 25.4 / 72;
+        if (pageWidthMm > maxPdfDimensionMm || pageHeightMm > maxPdfDimensionMm) {
+            throw new Error('Kích thước cây vượt quá giới hạn của một trang PDF. Hãy dùng khổ giấy cuộn nhỏ hơn hoặc in theo từng phần.');
+        }
         const sourceSvg = svgElement.cloneNode(true);
         const sourceContent = Array.from(sourceSvg.children)
             .find(element => element.tagName.toLowerCase() === 'g' && !element.classList.contains('generation-axis'));
@@ -5959,46 +5964,67 @@ async function downloadTreePDF() {
         sourceSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
 
         const pdf = new JsPdf({
-            orientation: 'landscape',
             unit: 'mm',
-            format: 'a3',
+            format: [pageWidthMm, pageHeightMm],
             compress: true
         });
         const rasterScale = 1.5;
-        const rasterWidth = Math.round(pageWidth * rasterScale);
-        const rasterHeight = Math.round(pageHeight * rasterScale);
+        const tileSize = 1600;
+        const tileBleed = 2;
         const canvas = document.createElement('canvas');
-        canvas.width = rasterWidth;
-        canvas.height = rasterHeight;
         const context = canvas.getContext('2d');
         if (!context) throw new Error('Trình duyệt không hỗ trợ kết xuất PDF.');
         const image = new Image();
-        const pageSvg = sourceSvg.cloneNode(true);
-        pageSvg.setAttribute('width', `${rasterWidth}px`);
-        pageSvg.setAttribute('height', `${rasterHeight}px`);
-        pageSvg.setAttribute(
-            'viewBox',
-            `${minX} ${minY} ${bounds.width + padding * 2} ${bounds.height + padding * 2}`
-        );
-        const svgUrl = URL.createObjectURL(new Blob(
-            [new XMLSerializer().serializeToString(pageSvg)],
-            { type: 'image/svg+xml;charset=utf-8' }
-        ));
-        try {
-            await new Promise((resolve, reject) => {
-                image.onload = resolve;
-                image.onerror = () => reject(new Error('Không thể kết xuất hình cây gia phả.'));
-                image.src = svgUrl;
-            });
-            context.fillStyle = '#fff';
-            context.fillRect(0, 0, rasterWidth, rasterHeight);
-            context.drawImage(image, 0, 0, rasterWidth, rasterHeight);
-            pdf.addImage(canvas, 'PNG', 8, 8, pageWidthMm, pageHeightMm);
-        } finally {
-            URL.revokeObjectURL(svgUrl);
-            image.onload = null;
-            image.onerror = null;
-            image.removeAttribute('src');
+        const serializer = new XMLSerializer();
+        for (let tileY = 0; tileY < contentHeight; tileY += tileSize) {
+            for (let tileX = 0; tileX < contentWidth; tileX += tileSize) {
+                const tileWidth = Math.min(tileSize, contentWidth - tileX);
+                const tileHeight = Math.min(tileSize, contentHeight - tileY);
+                const bleedLeft = tileX > 0 ? tileBleed : 0;
+                const bleedTop = tileY > 0 ? tileBleed : 0;
+                const bleedRight = tileX + tileWidth < contentWidth ? tileBleed : 0;
+                const bleedBottom = tileY + tileHeight < contentHeight ? tileBleed : 0;
+                const viewX = minX + tileX - bleedLeft;
+                const viewY = minY + tileY - bleedTop;
+                const viewWidth = tileWidth + bleedLeft + bleedRight;
+                const viewHeight = tileHeight + bleedTop + bleedBottom;
+                const rasterWidth = Math.ceil(viewWidth * rasterScale);
+                const rasterHeight = Math.ceil(viewHeight * rasterScale);
+                const pageSvg = sourceSvg.cloneNode(true);
+                pageSvg.setAttribute('width', `${rasterWidth}px`);
+                pageSvg.setAttribute('height', `${rasterHeight}px`);
+                pageSvg.setAttribute('viewBox', `${viewX} ${viewY} ${viewWidth} ${viewHeight}`);
+
+                const svgUrl = URL.createObjectURL(new Blob(
+                    [serializer.serializeToString(pageSvg)],
+                    { type: 'image/svg+xml;charset=utf-8' }
+                ));
+                try {
+                    await new Promise((resolve, reject) => {
+                        image.onload = resolve;
+                        image.onerror = () => reject(new Error('Không thể kết xuất hình cây gia phả.'));
+                        image.src = svgUrl;
+                    });
+                    canvas.width = rasterWidth;
+                    canvas.height = rasterHeight;
+                    context.fillStyle = '#fff';
+                    context.fillRect(0, 0, rasterWidth, rasterHeight);
+                    context.drawImage(image, 0, 0, rasterWidth, rasterHeight);
+                    pdf.addImage(
+                        canvas,
+                        'PNG',
+                        marginMm + (tileX - bleedLeft) * mmPerPixel,
+                        marginMm + (tileY - bleedTop) * mmPerPixel,
+                        viewWidth * mmPerPixel,
+                        viewHeight * mmPerPixel
+                    );
+                } finally {
+                    URL.revokeObjectURL(svgUrl);
+                    image.onload = null;
+                    image.onerror = null;
+                    image.removeAttribute('src');
+                }
+            }
         }
 
         const filename = `CayGiaPha_${new Date().toISOString().slice(0, 10)}.pdf`;
