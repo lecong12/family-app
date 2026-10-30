@@ -556,7 +556,8 @@ function drawTree(sourceData) {
             const memberY = currentLayout === 'vertical'
                 ? (index - (members.length - 1) / 2) * (CONFIG.nodeHeight + 10)
                 : 0;
-            const box = group.append("g").attr("transform", `translate(${cX},${memberY})`)
+            const memberX = currentLayout === 'vertical' ? -CONFIG.nodeWidth / 2 : cX;
+            const box = group.append("g").attr("transform", `translate(${memberX},${memberY})`)
                 .style("cursor", "pointer").on("click", (e) => { e.stopPropagation(); focusOnMember(m.id); });
 
  
@@ -652,7 +653,7 @@ function drawTree(sourceData) {
                     .attr("x2", cX + CONFIG.nodeWidth + 10).attr("y2", CONFIG.nodeHeight / 2);
             }
 
-            cX += CONFIG.nodeWidth + 10;
+            if (currentLayout === 'horizontal') cX += CONFIG.nodeWidth + 10;
         });
 
         if (currentLayout === 'vertical') {
