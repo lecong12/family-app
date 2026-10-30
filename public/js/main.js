@@ -3144,7 +3144,7 @@ function renderSettingsTab() {
                                     <li><strong>Tìm kiếm:</strong> Gõ tên thành viên để tìm và tự động zoom tới vị trí của họ trên cây.</li>
                                     <li><strong>Lọc theo đời:</strong> Chọn một đời cụ thể để chỉ hiển thị đời đó cùng với đời cha mẹ và con cái liền kề, giúp cây gọn gàng hơn.</li>
                                     <li><strong>Đặt lại:</strong> Đưa cây về trạng thái xem mặc định, zoom vào cụ tổ.</li>
-                                    <li><strong>Xuất PDF:</strong> Tải trực tiếp cây gia phả thành PDF nhiều trang khổ A3 nằm ngang.</li>
+                                    <li><strong>Xuất PDF:</strong> Tải trực tiếp toàn bộ cây gia phả trên một trang A3 nằm ngang; cây lớn sẽ được thu nhỏ để vừa trang.</li>
                                 </ul>
                             </li>
                         </ul>
@@ -5951,10 +5951,6 @@ async function downloadTreePDF() {
         const padding = 50;
         const minX = bounds.x - padding;
         const minY = bounds.y - padding;
-        const contentWidth = bounds.width + padding * 2;
-        const contentHeight = bounds.height + padding * 2;
-        const columns = Math.max(1, Math.ceil(contentWidth / pageWidth));
-        const rows = Math.max(1, Math.ceil(contentHeight / pageHeight));
         const sourceSvg = svgElement.cloneNode(true);
         const sourceContent = Array.from(sourceSvg.children)
             .find(element => element.tagName.toLowerCase() === 'g' && !element.classList.contains('generation-axis'));
@@ -5977,40 +5973,32 @@ async function downloadTreePDF() {
         const context = canvas.getContext('2d');
         if (!context) throw new Error('Trình duyệt không hỗ trợ kết xuất PDF.');
         const image = new Image();
-        let isFirstPage = true;
-        for (let row = 0; row < rows; row++) {
-            for (let column = 0; column < columns; column++) {
-                const pageSvg = sourceSvg.cloneNode(true);
-                pageSvg.setAttribute('width', `${rasterWidth}px`);
-                pageSvg.setAttribute('height', `${rasterHeight}px`);
-                pageSvg.setAttribute(
-                    'viewBox',
-                    `${minX + column * pageWidth} ${minY + row * pageHeight} ${pageWidth} ${pageHeight}`
-                );
-                pageSvg.setAttribute('preserveAspectRatio', 'none');
-                const svgUrl = URL.createObjectURL(new Blob(
-                    [new XMLSerializer().serializeToString(pageSvg)],
-                    { type: 'image/svg+xml;charset=utf-8' }
-                ));
-                try {
-                    await new Promise((resolve, reject) => {
-                        image.onload = resolve;
-                        image.onerror = () => reject(new Error('Không thể kết xuất hình cây gia phả.'));
-                        image.src = svgUrl;
-                    });
-                    context.fillStyle = '#fff';
-                    context.fillRect(0, 0, rasterWidth, rasterHeight);
-                    context.drawImage(image, 0, 0, rasterWidth, rasterHeight);
-                    if (!isFirstPage) pdf.addPage('a3', 'landscape');
-                    pdf.addImage(canvas, 'PNG', 8, 8, pageWidthMm, pageHeightMm);
-                } finally {
-                    URL.revokeObjectURL(svgUrl);
-                    image.onload = null;
-                    image.onerror = null;
-                    image.removeAttribute('src');
-                }
-                isFirstPage = false;
-            }
+        const pageSvg = sourceSvg.cloneNode(true);
+        pageSvg.setAttribute('width', `${rasterWidth}px`);
+        pageSvg.setAttribute('height', `${rasterHeight}px`);
+        pageSvg.setAttribute(
+            'viewBox',
+            `${minX} ${minY} ${bounds.width + padding * 2} ${bounds.height + padding * 2}`
+        );
+        const svgUrl = URL.createObjectURL(new Blob(
+            [new XMLSerializer().serializeToString(pageSvg)],
+            { type: 'image/svg+xml;charset=utf-8' }
+        ));
+        try {
+            await new Promise((resolve, reject) => {
+                image.onload = resolve;
+                image.onerror = () => reject(new Error('Không thể kết xuất hình cây gia phả.'));
+                image.src = svgUrl;
+            });
+            context.fillStyle = '#fff';
+            context.fillRect(0, 0, rasterWidth, rasterHeight);
+            context.drawImage(image, 0, 0, rasterWidth, rasterHeight);
+            pdf.addImage(canvas, 'PNG', 8, 8, pageWidthMm, pageHeightMm);
+        } finally {
+            URL.revokeObjectURL(svgUrl);
+            image.onload = null;
+            image.onerror = null;
+            image.removeAttribute('src');
         }
 
         const filename = `CayGiaPha_${new Date().toISOString().slice(0, 10)}.pdf`;
