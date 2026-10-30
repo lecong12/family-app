@@ -998,7 +998,11 @@ function zoomToNode(memberId, scale = 0.8) {
         const fitScale = Math.max(0.1, Math.min(1, (availableWidth - 80) / treeWidth, (h - 80) / treeHeight));
         const readabilityScale = 0.65;
         const useReadabilityScale = currentLayout === 'horizontal' && fitScale < readabilityScale;
-        const scale = useReadabilityScale ? readabilityScale : fitScale;
+        const scale = useReadabilityScale
+            ? readabilityScale
+            : currentLayout === 'vertical'
+                ? Math.min(1, fitScale * 1.2)
+                : fitScale;
         const translateX = useReadabilityScale
             ? axisWidth - treeBounds.minX * scale
             : axisWidth + (availableWidth - treeWidth * scale) / 2 - treeBounds.minX * scale;
