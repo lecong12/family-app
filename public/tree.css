@@ -84,6 +84,12 @@
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.15s ease;
+    touch-action: manipulation;
+}
+
+.tree-member-edit-hit-area {
+    fill: transparent;
+    pointer-events: all;
 }
 
 .tree-member-box:hover .tree-member-edit-button,
