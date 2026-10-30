@@ -653,8 +653,9 @@ function drawTree(sourceData) {
             const nameText = box.append("text").text(displayName)
                 .attr("x", memberWidth / 2)
                 .attr("y", CONFIG.nodeHeight / 2)
+                .attr("dy", "0.35em")
                 .attr("text-anchor", "middle")
-                .attr("dominant-baseline", "middle")
+                .attr("class", "tree-member-name")
                 .attr("font-size", "14px").attr("font-weight", "bold").attr("fill", textColor);
             nameText.each(function() {
                 const availableWidth = memberWidth - 24;
