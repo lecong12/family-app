@@ -526,7 +526,7 @@ function renderTreeTab() {
                 downloadBtn.id = 'btn-download-tree';
                 downloadBtn.className = 'btn-control';
                 downloadBtn.innerHTML = '<i class="fas fa-file-pdf"></i> <span class="btn-text">Xuất PDF</span>';
-                downloadBtn.title = 'Xuất toàn bộ cây theo tỷ lệ thật trên một trang PDF khổ giấy cuộn';
+                downloadBtn.title = 'Xuất toàn bộ cây trên một trang PDF khổ giấy cuộn; tự thu tỷ lệ nếu vượt giới hạn PDF';
                 downloadBtn.onclick = downloadTreePDF;
                 controls.appendChild(downloadBtn);
             }
@@ -3144,7 +3144,7 @@ function renderSettingsTab() {
                                     <li><strong>Tìm kiếm:</strong> Gõ tên thành viên để tìm và tự động zoom tới vị trí của họ trên cây.</li>
                                     <li><strong>Lọc theo đời:</strong> Chọn một đời cụ thể để chỉ hiển thị đời đó cùng với đời cha mẹ và con cái liền kề, giúp cây gọn gàng hơn.</li>
                                     <li><strong>Đặt lại:</strong> Đưa cây về trạng thái xem mặc định, zoom vào cụ tổ.</li>
-                                    <li><strong>Xuất PDF:</strong> Tải toàn bộ cây theo tỷ lệ thật trên một trang PDF dài, phù hợp để in bằng giấy cuộn.</li>
+                                    <li><strong>Xuất PDF:</strong> Tải toàn bộ cây trên một trang PDF dài, phù hợp để in bằng giấy cuộn. Cây sẽ tự thu tỷ lệ nếu vượt giới hạn kích thước PDF.</li>
                                 </ul>
                             </li>
                         </ul>
@@ -5949,13 +5949,17 @@ async function downloadTreePDF() {
         const contentWidth = bounds.width + padding * 2;
         const contentHeight = bounds.height + padding * 2;
         const marginMm = 8;
-        const mmPerPixel = 25.4 / 96;
+        const baseMmPerPixel = 25.4 / 96;
+        const maxPdfDimensionMm = (14_400 - 1) * 25.4 / 72;
+        const maxContentDimensionMm = maxPdfDimensionMm - marginMm * 2;
+        const scale = Math.min(
+            1,
+            maxContentDimensionMm / (contentWidth * baseMmPerPixel),
+            maxContentDimensionMm / (contentHeight * baseMmPerPixel)
+        );
+        const mmPerPixel = baseMmPerPixel * scale;
         const pageWidthMm = contentWidth * mmPerPixel + marginMm * 2;
         const pageHeightMm = contentHeight * mmPerPixel + marginMm * 2;
-        const maxPdfDimensionMm = 14_400 * 25.4 / 72;
-        if (pageWidthMm > maxPdfDimensionMm || pageHeightMm > maxPdfDimensionMm) {
-            throw new Error('Kích thước cây vượt quá giới hạn của một trang PDF. Hãy dùng khổ giấy cuộn nhỏ hơn hoặc in theo từng phần.');
-        }
         const sourceSvg = svgElement.cloneNode(true);
         const sourceContent = Array.from(sourceSvg.children)
             .find(element => element.tagName.toLowerCase() === 'g' && !element.classList.contains('generation-axis'));
