@@ -1007,6 +1007,7 @@ function renderPagination() {
         if (spouseList.length > 0) {
             spouseName = spouseList.map(s => s.full_name).join(', ');
         }
+        const spouseLabel = m.gender === 'Nam' ? 'Vợ' : m.gender === 'Nữ' ? 'Chồng' : 'Vợ/Chồng';
 
         // Tính tuổi (nếu còn sống và có năm sinh)
         let ageDisplay = '';
@@ -1074,7 +1075,7 @@ function renderPagination() {
             <div class="member-card-body">
                 <p><i class="fas fa-birthday-cake icon-birth"></i> ${escapeManagedUserText(m.birth_date || 'Không rõ')}</p>
                 ${isDeceased ? `<p><i class="fas fa-star-of-life icon-death"></i> Mất: ${escapeManagedUserText(m.death_date || 'Không rõ')}</p>` : ''}
-                ${spouseName ? `<p><i class="fas fa-ring icon-spouse"></i> VC: ${escapeManagedUserText(spouseName)}</p>` : ''}
+                ${spouseName ? `<p><i class="fas fa-ring icon-spouse"></i> ${spouseLabel}: ${escapeManagedUserText(spouseName)}</p>` : ''}
                 ${m.job ? `<p><i class="fas fa-briefcase icon-job"></i> ${escapeManagedUserText(m.job)}</p>` : ''}
             </div>
         `;
