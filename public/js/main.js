@@ -5935,7 +5935,7 @@ async function downloadTreePDF() {
         }
         await loadScript('https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js');
         const JsPdf = window.jspdf?.jsPDF;
-        if (typeof JsPdf !== 'function' || typeof JsPdf.prototype.svg !== 'function') {
+        if (typeof JsPdf !== 'function' || typeof JsPdf.API?.svg !== 'function') {
             throw new Error('Không thể khởi tạo thư viện tạo PDF.');
         }
 
@@ -5970,6 +5970,9 @@ async function downloadTreePDF() {
             format: 'a3',
             compress: true
         });
+        if (typeof pdf.svg !== 'function') {
+            throw new Error('Thư viện chuyển đổi SVG sang PDF chưa được gắn vào tài liệu PDF.');
+        }
         let isFirstPage = true;
         for (let row = 0; row < rows; row++) {
             for (let column = 0; column < columns; column++) {
