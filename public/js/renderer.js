@@ -594,12 +594,7 @@ function drawTree(sourceData) {
                 .attr("transform", `translate(${memberX},${memberY})`)
                 .style("cursor", "pointer")
                 .attr("title", "Nhấp đúp để chỉnh sửa")
-                .on("click", (e) => { e.stopPropagation(); focusOnMember(m.id); })
-                .on("dblclick", (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (typeof window.editTreeMember === 'function') window.editTreeMember(m.id);
-                });
+                .on("click", (e) => { e.stopPropagation(); focusOnMember(m.id); });
 
             if (typeof window.canEditTreeMember === 'function' && window.canEditTreeMember(m.id)) {
                 const editButton = box.append("g")
@@ -663,6 +658,7 @@ function drawTree(sourceData) {
                 .attr("class", "tree-member-name")
                 .attr("font-size", "14px").attr("font-weight", "bold").attr("fill", textColor)
                 .style("cursor", "pointer")
+                .on("click", e => e.stopPropagation())
                 .on("dblclick", (e) => {
                     e.preventDefault();
                     e.stopPropagation();
