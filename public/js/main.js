@@ -2200,6 +2200,7 @@ async function saveMember() {
         // Render lại ngay lập tức để người dùng thấy thay đổi
         renderData(allMembers);
         if (document.querySelector('.tab-content.active')?.id === 'book-tab') {
+            bookEditMode = false;
             await refreshBookTab();
         }
 
