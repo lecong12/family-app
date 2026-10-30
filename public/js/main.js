@@ -3495,7 +3495,11 @@ let bookEditingMemberId = null;
 
 function setBookEditMode(enabled) {
     bookEditMode = enabled;
-    document.getElementById('book-tab')?.classList.toggle('book-edit-mode', enabled);
+    const bookTab = document.getElementById('book-tab');
+    bookTab?.classList.toggle('book-edit-mode', enabled);
+    bookTab?.querySelectorAll('.book-member-edit').forEach(button => {
+        button.hidden = !enabled;
+    });
 
     const button = document.getElementById('btn-book-edit-mode');
     if (!button) return;
@@ -3662,6 +3666,9 @@ async function renderBookTab() {
     `;
 
     bookEl.innerHTML = pagesHTML;
+    bookEl.querySelectorAll('.book-member-edit').forEach(button => {
+        button.hidden = !bookEditMode;
+    });
     const stopBookFlipForEditButton = event => {
         if (!event.target.closest('.book-member-edit')) return;
         event.stopPropagation();
