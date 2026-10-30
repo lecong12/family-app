@@ -559,13 +559,36 @@ function drawTree(sourceData) {
             const memberX = currentLayout === 'vertical' ? -CONFIG.nodeWidth / 2 : cX;
             const box = group.append("g").attr("transform", `translate(${memberX},${memberY})`)
                 .style("cursor", "pointer")
-                .attr("title", "Nhấp đúp để chỉnh sửa tên")
+                .attr("title", "Nhấp đúp hoặc chọn biểu tượng bút để chỉnh sửa")
                 .on("click", (e) => { e.stopPropagation(); focusOnMember(m.id); })
                 .on("dblclick", (e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     if (typeof window.editTreeMember === 'function') window.editTreeMember(m.id);
                 });
+
+            if (typeof window.canEditTreeMember === 'function' && window.canEditTreeMember(m.id)) {
+                const editButton = box.append("g")
+                    .attr("class", "tree-member-edit-button")
+                    .attr("transform", `translate(${CONFIG.nodeWidth - 24},4)`)
+                    .style("cursor", "pointer")
+                    .attr("role", "button")
+                    .attr("aria-label", `Sửa ${m.full_name}`)
+                    .on("click", (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (typeof window.editTreeMember === 'function') window.editTreeMember(m.id);
+                    });
+                editButton.append("title").text("Chỉnh sửa thành viên");
+                editButton.append("rect")
+                    .attr("width", 20).attr("height", 20).attr("rx", 4)
+                    .attr("fill", "#fff").attr("fill-opacity", 0.95)
+                    .attr("stroke", "#8b4513");
+                editButton.append("path")
+                    .attr("d", "M3 14.5V17h2.5L13 9.5 10.5 7 3 14.5zm11.7-7.7a.7.7 0 0 0 0-1l-1.5-1.5a.7.7 0 0 0-1 0l-1.2 1.2 2.5 2.5 1.2-1.2z")
+                    .attr("transform", "translate(2,1)")
+                    .attr("fill", "#8b4513");
+            }
 
  
             let strokeColor, textColor;

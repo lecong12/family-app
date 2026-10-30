@@ -482,33 +482,6 @@ const updateMember = async (req, res) => {
     }
 };
 
-const updateMemberName = async (req, res) => {
-    try {
-        const member = await Member.findOne({ id: req.params.id });
-        if (!member) {
-            return res.status(404).json({ message: 'Không tìm thấy thành viên' });
-        }
-
-        const allowedBranch = getInputBranch(req.user);
-        if (allowedBranch && String(member.branch) !== allowedBranch) {
-            return res.status(403).json({ message: `Bạn chỉ được sửa thành viên thuộc Phái ${allowedBranch}.` });
-        }
-
-        const fullName = typeof req.body.full_name === 'string' ? req.body.full_name.trim() : '';
-        if (!fullName) {
-            return res.status(400).json({ message: 'Vui lòng nhập họ tên.' });
-        }
-
-        member.full_name = fullName;
-        await member.save();
-        syncToSheetRealtime(member);
-        await logToDB(req, 'update', `Đổi tên ${member.full_name} (ID ${member.id}).`);
-        res.json(member);
-    } catch (err) {
-        res.status(400).json({ message: 'Lỗi cập nhật tên thành viên: ' + err.message });
-    }
-};
-
 const deleteMember = async (req, res) => {
     try {
         const { id } = req.params;
@@ -1302,9 +1275,6 @@ router.post('/members', auth, editorOnly, uploadMemberPhoto.single('image'), cre
 
 // Cập nhật thành viên (Sửa)
 router.put('/members/:id', auth, editorOnly, uploadMemberPhoto.single('image'), updateMember);
-
-// Cập nhật tên trực tiếp từ sơ đồ gia phả
-router.patch('/members/:id/name', auth, editorOnly, updateMemberName);
 
 // Xóa thành viên
 router.delete('/members/:id', auth, editorOnly, deleteMember);
