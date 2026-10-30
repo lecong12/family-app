@@ -24,8 +24,8 @@ let treeStartY = 0;
 const CONFIG = {
     minNodeWidth: 125,
     maxNodeWidth: 220,
-    nodeHeight: 72,
     horizontalNodeHeight: 58,
+    verticalNodeHeight: 64,
     spouseGap: 10,
     verticalStep: { hStep: 40, vGap: 30 },
     horizontalStep: { levelSep: 180, nodeSep: 220 }
@@ -34,7 +34,7 @@ const GENERATION_AXIS_WIDTH = 92;
 const memberWidthCache = new Map();
 
 function memberNodeHeight() {
-    return currentLayout === 'horizontal' ? CONFIG.horizontalNodeHeight : CONFIG.nodeHeight;
+    return currentLayout === 'horizontal' ? CONFIG.horizontalNodeHeight : CONFIG.verticalNodeHeight;
 }
 
 function displayMemberName(member) {
@@ -73,13 +73,13 @@ const familyWidth = (node) => {
 const familyHeight = (node) => {
     const members = node.data.members || [];
     return currentLayout === 'vertical'
-        ? members.length * CONFIG.nodeHeight + Math.max(0, members.length - 1) * CONFIG.spouseGap
+        ? members.length * memberNodeHeight() + Math.max(0, members.length - 1) * CONFIG.spouseGap
         : memberNodeHeight();
 };
 
 function familyMemberOffset(node, index) {
     if (currentLayout === 'vertical') {
-        return (index - (node.data.members.length - 1) / 2) * (CONFIG.nodeHeight + CONFIG.spouseGap);
+        return (index - (node.data.members.length - 1) / 2) * (memberNodeHeight() + CONFIG.spouseGap);
     }
 
     const members = node.data.members || [];
@@ -592,7 +592,7 @@ function drawTree(sourceData) {
         members.forEach((m, index) => {
             const memberWidth = memberBoxWidth(m);
             const memberY = currentLayout === 'vertical'
-                ? (index - (members.length - 1) / 2) * (CONFIG.nodeHeight + CONFIG.spouseGap)
+                ? (index - (members.length - 1) / 2) * (memberNodeHeight() + CONFIG.spouseGap)
                 : 0;
             const memberX = currentLayout === 'vertical' ? -memberWidth / 2 : cX;
             const box = group.append("g").attr("class", "tree-member-box")
@@ -620,7 +620,7 @@ function drawTree(sourceData) {
                 .attr("rx", 5).attr("fill", "none").attr("stroke", strokeColor).attr("stroke-width", 1.5).attr("class", "m-rect gen-" + m.generation);
 
             const displayName = displayMemberName(m);
-            const nameFontSize = currentLayout === 'horizontal' ? 16 : 14;
+            const nameFontSize = 16;
             const nameText = box.append("text").text(displayName)
                 .attr("x", memberWidth / 2)
                 .attr("y", memberNodeHeight() / 2)
@@ -647,7 +647,7 @@ function drawTree(sourceData) {
             if (motherLabel) {
                 box.append("text").text(motherLabel)
                     .attr("x", memberWidth / 2)
-                    .attr("y", 56)
+                    .attr("y", currentLayout === 'vertical' ? 48 : 56)
                     .attr("text-anchor", "middle")
                     .attr("font-size", "10px").attr("font-weight", "600").attr("fill", textColor);
             }
@@ -681,7 +681,7 @@ function drawTree(sourceData) {
             if (metaText) {
                 box.append("text").text(metaText)
                     .attr("x", memberWidth / 2)
-                    .attr("y", 68)
+                    .attr("y", memberNodeHeight() - 4)
                     .attr("text-anchor", "middle")
                     .attr("font-size", "10px").attr("fill", textColor).attr("fill-opacity", 0.8);
             }
@@ -708,8 +708,8 @@ function drawTree(sourceData) {
                     const husbandWidth = memberBoxWidth(members[husbandIndex]);
                     const wifeWidth = memberBoxWidth(member);
                     const marriagePath = members.length === 2
-                        ? `M0,${husbandY + CONFIG.nodeHeight} V${wifeY}`
-                        : `M${husbandWidth / 2},${husbandY + CONFIG.nodeHeight / 2} H${familyWidth(d) / 2 + CONFIG.spouseGap} V${wifeY + CONFIG.nodeHeight / 2} H${wifeWidth / 2}`;
+                        ? `M0,${husbandY + memberNodeHeight()} V${wifeY}`
+                        : `M${husbandWidth / 2},${husbandY + memberNodeHeight() / 2} H${familyWidth(d) / 2 + CONFIG.spouseGap} V${wifeY + memberNodeHeight() / 2} H${wifeWidth / 2}`;
                     group.append("path")
                         .attr("class", "marriage-link")
                         .attr("stroke", "#e74c3c")
