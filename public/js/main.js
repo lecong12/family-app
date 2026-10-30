@@ -4187,7 +4187,7 @@ function generatePageContent(father) {
     const mainSpouse = spouses.length > 0 ? spouses[0] : null;
     const mainSpouseHtml = mainSpouse 
         ? `<p class="mother-info">Chính thất: <strong>${mainSpouse.full_name}</strong> ${getLifeDates(mainSpouse)} ${mainSpouse.note ? `(${mainSpouse.note})` : ''}</p>`
-        : `<p class="mother-info" style="color: #5d4037;">Chính thất: (Chưa có thông tin)</p>`;
+        : '';
 
     // --- BỔ SUNG: Hiển thị tên Phái (Nhất, Nhì, Ba, Bốn) ---
     const branchNameMap = {
