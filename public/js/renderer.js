@@ -661,7 +661,13 @@ function drawTree(sourceData) {
                 .attr("dy", "0.35em")
                 .attr("text-anchor", "middle")
                 .attr("class", "tree-member-name")
-                .attr("font-size", "14px").attr("font-weight", "bold").attr("fill", textColor);
+                .attr("font-size", "14px").attr("font-weight", "bold").attr("fill", textColor)
+                .style("cursor", "pointer")
+                .on("dblclick", (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (typeof window.editTreeMember === 'function') window.editTreeMember(m.id);
+                });
             nameText.each(function() {
                 const availableWidth = memberWidth - 24;
                 const measuredWidth = this.getComputedTextLength();
