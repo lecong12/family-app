@@ -526,7 +526,7 @@ function renderTreeTab() {
                 downloadBtn.id = 'btn-download-tree';
                 downloadBtn.className = 'btn-control';
                 downloadBtn.innerHTML = '<i class="fas fa-file-pdf"></i> <span class="btn-text">Xuất PDF</span>';
-                downloadBtn.title = 'Xuất cây gia phả thành nhiều trang A2 ngang, mỗi trang chứa một phần của cây';
+                downloadBtn.title = 'Xuất cây gia phả thành nhiều trang A2 ngang, có phần chồng lấn để dễ ghép';
                 downloadBtn.onclick = downloadTreePDF;
                 controls.appendChild(downloadBtn);
             }
@@ -3144,7 +3144,7 @@ function renderSettingsTab() {
                                     <li><strong>Tìm kiếm:</strong> Gõ tên thành viên để tìm và tự động zoom tới vị trí của họ trên cây.</li>
                                     <li><strong>Lọc theo đời:</strong> Chọn một đời cụ thể để chỉ hiển thị đời đó cùng với đời cha mẹ và con cái liền kề, giúp cây gọn gàng hơn.</li>
                                     <li><strong>Đặt lại:</strong> Đưa cây về trạng thái xem mặc định, zoom vào cụ tổ.</li>
-                                    <li><strong>Xuất PDF:</strong> Tải toàn bộ cây thành nhiều trang A2 ngang, mỗi trang chứa một phần liên tiếp để in và ghép lại.</li>
+                                    <li><strong>Xuất PDF:</strong> Tải toàn bộ cây thành nhiều trang A2 ngang, có phần chồng lấn 20 mm. Khi ghép, hãy in đúng kích thước 100%, căn theo phần sơ đồ trùng nhau rồi cắt bỏ lề; không ghép sát mép giấy.</li>
                                 </ul>
                             </li>
                         </ul>
@@ -5971,6 +5971,9 @@ async function downloadTreePDF() {
         const pageHeightMm = 420;
         const tileWidthLimit = Math.floor((pageWidthMm - marginMm * 2) / mmPerPixel) - tileBleed * 2;
         const tileHeightLimit = Math.floor((pageHeightMm - marginMm * 2) / mmPerPixel) - tileBleed * 2;
+        const tileOverlap = Math.ceil(20 / mmPerPixel);
+        const tileStepX = tileWidthLimit - tileOverlap;
+        const tileStepY = tileHeightLimit - tileOverlap;
         const pdf = new JsPdf({
             unit: 'mm',
             format: 'a2',
@@ -5986,8 +5989,8 @@ async function downloadTreePDF() {
         const image = new Image();
         const serializer = new XMLSerializer();
         let pageStarted = false;
-        for (let tileY = 0; tileY < contentHeight; tileY += tileSizeY) {
-            for (let tileX = 0; tileX < contentWidth; tileX += tileSizeX) {
+        for (let tileY = 0; tileY < contentHeight; tileY += tileStepY) {
+            for (let tileX = 0; tileX < contentWidth; tileX += tileStepX) {
                 if (pageStarted) pdf.addPage('a2', 'landscape');
                 pageStarted = true;
                 const tileWidth = Math.min(tileSizeX, contentWidth - tileX);
