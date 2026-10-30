@@ -372,24 +372,30 @@ function drawTree(sourceData) {
                     CONFIG.verticalStep.hStep + extraGap;
             });
         treeLayout(rootD3);
-        const nodeGenerations = new Map();
-        const generationStep = CONFIG.nodeHeight + CONFIG.verticalStep.vGap;
         const layoutNodes = rootD3.descendants().filter(node => node.data.id !== 'super-root');
+        const layerWidths = new Map();
         layoutNodes.forEach(node => {
-            const recordedGeneration = [
-                node.data.lineageMember,
-                ...(node.data.members || [])
-            ]
-                .map(member => Number.parseInt(member?.generation, 10))
-                .find(Number.isFinite);
-            const parentGeneration = node.parent?.data.id === 'super-root'
-                ? null
-                : nodeGenerations.get(node.parent);
-            nodeGenerations.set(node, recordedGeneration ?? (parentGeneration ?? 0) + 1);
+            layerWidths.set(
+                node.depth,
+                Math.max(layerWidths.get(node.depth) || 0, familyWidth(node))
+            );
         });
-        const minGeneration = Math.min(...nodeGenerations.values());
+
+        const layerPositions = new Map();
+        const maxDepth = Math.max(...layerWidths.keys());
+        for (let depth = 1; depth <= maxDepth; depth++) {
+            const previousPosition = layerPositions.get(depth - 1);
+            const previousWidth = layerWidths.get(depth - 1) || 0;
+            const currentWidth = layerWidths.get(depth) || 0;
+            layerPositions.set(
+                depth,
+                previousPosition === undefined
+                    ? 0
+                    : previousPosition + previousWidth / 2 + currentWidth / 2 + CONFIG.verticalStep.vGap
+            );
+        }
         layoutNodes.forEach(node => {
-            node.y = (nodeGenerations.get(node) - minGeneration) * generationStep;
+            node.y = layerPositions.get(node.depth);
         });
         treeOffsetX = 0;
         treeStartY = 0;
