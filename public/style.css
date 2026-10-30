@@ -3330,6 +3330,30 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     font-size: 0.7em !important; /* Giảm size chữ ngày tháng */
     color: #5d4037; /* Nâu đậm */
 }
+
+.notebook-page {
+    --book-ink: #123b5d;
+    color: var(--book-ink);
+}
+
+.notebook-page .generation-title,
+.notebook-page .branch-name,
+.notebook-page .main-couple .father-name,
+.notebook-page .main-couple .mother-info,
+.notebook-page .sinh-ha-title,
+.notebook-page .child-line,
+.notebook-page .child-line .order-no,
+.notebook-page .child-line .name,
+.notebook-page .child-line .note,
+.notebook-page .child-line .life-dates {
+    color: var(--book-ink) !important;
+}
+
+.notebook-page .child-line.clickable:hover {
+    color: var(--book-ink);
+    background-color: rgba(18, 59, 93, 0.06);
+}
+
 .child-line .icon-next {
     margin-left: auto;
     color: #ccc;
