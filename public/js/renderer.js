@@ -647,7 +647,7 @@ function drawTree(sourceData) {
             if (motherLabel) {
                 box.append("text").text(motherLabel)
                     .attr("x", memberWidth / 2)
-                    .attr("y", currentLayout === 'vertical' ? 48 : 56)
+                    .attr("y", currentLayout === 'vertical' ? 44 : 56)
                     .attr("text-anchor", "middle")
                     .attr("font-size", "10px").attr("font-weight", "600").attr("fill", textColor);
             }

@@ -525,7 +525,8 @@ function renderTreeTab() {
                 const downloadBtn = document.createElement('button');
                 downloadBtn.id = 'btn-download-tree';
                 downloadBtn.className = 'btn-control';
-                downloadBtn.innerHTML = '<i class="fas fa-file-download"></i> <span class="btn-text">Tải cây</span>';
+                downloadBtn.innerHTML = '<i class="fas fa-file-pdf"></i> <span class="btn-text">Xuất PDF</span>';
+                downloadBtn.title = 'Xuất cây gia phả thành PDF khổ A3 ngang';
                 downloadBtn.onclick = downloadTreePDF;
                 controls.appendChild(downloadBtn);
             }
@@ -3143,7 +3144,7 @@ function renderSettingsTab() {
                                     <li><strong>Tìm kiếm:</strong> Gõ tên thành viên để tìm và tự động zoom tới vị trí của họ trên cây.</li>
                                     <li><strong>Lọc theo đời:</strong> Chọn một đời cụ thể để chỉ hiển thị đời đó cùng với đời cha mẹ và con cái liền kề, giúp cây gọn gàng hơn.</li>
                                     <li><strong>Đặt lại:</strong> Đưa cây về trạng thái xem mặc định, zoom vào cụ tổ.</li>
-                                    <li><strong>Tải cây (PDF):</strong> Xuất toàn bộ chế độ xem cây hiện tại ra file PDF.</li>
+                                    <li><strong>Xuất PDF:</strong> Mở hộp thoại in để lưu cây gia phả thành PDF trên nhiều trang A3 nằm ngang; chọn “Lưu dưới dạng PDF” trong trình duyệt.</li>
                                 </ul>
                             </li>
                         </ul>
@@ -5921,39 +5922,91 @@ function downloadTreePDF() {
         return;
     }
 
-    // Clone SVG để xử lý
-    const clonedSvg = svgElement.cloneNode(true);
-    
-    // 1. Reset transform trên group <g> của clone để lấy nội dung gốc không bị méo/lệch do zoom
-    const clonedG = clonedSvg.querySelector('g');
-    if (clonedG) {
-        clonedG.setAttribute('transform', '');
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+        alert('Trình duyệt đã chặn cửa sổ xuất PDF. Vui lòng cho phép trang web mở cửa sổ mới.');
+        return;
     }
 
-    // 2. Lấy BBox của nội dung thật (group <g>) để tính toán viewBox chuẩn
-    const contentG = svgElement.querySelector('g');
-    if (!contentG) return;
-    
-    const bbox = contentG.getBBox();
-    const padding = 50;
+    try {
+        const contentG = Array.from(svgElement.children)
+            .find(element => element.tagName.toLowerCase() === 'g' && !element.classList.contains('generation-axis'));
+        if (!contentG) throw new Error('Không tìm thấy nội dung cây gia phả.');
 
-    // 3. Cập nhật kích thước và viewBox cho SVG clone bao trọn nội dung
-    clonedSvg.setAttribute("width", bbox.width + padding * 2);
-    clonedSvg.setAttribute("height", bbox.height + padding * 2);
-    clonedSvg.setAttribute("viewBox", `${bbox.x - padding} ${bbox.y - padding} ${bbox.width + padding * 2} ${bbox.height + padding * 2}`);
-    clonedSvg.style.backgroundColor = "#ffffff"; // Thêm nền trắng
+        const bounds = contentG.getBBox();
+        if (!bounds.width || !bounds.height) throw new Error('Cây gia phả chưa có nội dung để xuất.');
 
-    const serializer = new XMLSerializer();
-    const svgString = serializer.serializeToString(clonedSvg);
-    const blob = new Blob([svgString], {type: 'image/svg+xml;charset=utf-8'});
-    const url = URL.createObjectURL(blob);
-    
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `CayGiaPha_${new Date().toISOString().slice(0, 10)}.svg`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+        const pageWidthMm = 404;
+        const pageHeightMm = 281;
+        const pxPerMm = 96 / 25.4;
+        const pageWidth = pageWidthMm * pxPerMm;
+        const pageHeight = pageHeightMm * pxPerMm;
+        const padding = 50;
+        const minX = bounds.x - padding;
+        const minY = bounds.y - padding;
+        const contentWidth = bounds.width + padding * 2;
+        const contentHeight = bounds.height + padding * 2;
+        const columns = Math.max(1, Math.ceil(contentWidth / pageWidth));
+        const rows = Math.max(1, Math.ceil(contentHeight / pageHeight));
+        const sourceSvg = svgElement.cloneNode(true);
+        const sourceContent = Array.from(sourceSvg.children)
+            .find(element => element.tagName.toLowerCase() === 'g' && !element.classList.contains('generation-axis'));
+        sourceContent.removeAttribute('transform');
+        sourceSvg.querySelector('.generation-axis')?.remove();
+
+        const serializer = new XMLSerializer();
+        const pages = [];
+        for (let row = 0; row < rows; row++) {
+            for (let column = 0; column < columns; column++) {
+                const pageSvg = sourceSvg.cloneNode(true);
+                pageSvg.setAttribute('width', `${pageWidthMm}mm`);
+                pageSvg.setAttribute('height', `${pageHeightMm}mm`);
+                pageSvg.setAttribute(
+                    'viewBox',
+                    `${minX + column * pageWidth} ${minY + row * pageHeight} ${pageWidth} ${pageHeight}`
+                );
+                pageSvg.setAttribute('preserveAspectRatio', 'none');
+                pageSvg.style.backgroundColor = '#fff';
+                pages.push(`<section class="pdf-page">${serializer.serializeToString(pageSvg)}</section>`);
+            }
+        }
+
+        printWindow.document.open();
+        printWindow.document.write(`<!doctype html>
+            <html lang="vi">
+            <head>
+                <meta charset="utf-8">
+                <title>Cây gia phả - ${new Date().toISOString().slice(0, 10)}</title>
+                <style>
+                    @page { size: A3 landscape; margin: 8mm; }
+                    * { box-sizing: border-box; }
+                    html, body { margin: 0; padding: 0; background: #fff; }
+                    .pdf-page {
+                        width: ${pageWidthMm}mm;
+                        height: ${pageHeightMm}mm;
+                        overflow: hidden;
+                        page-break-after: always;
+                        break-after: page;
+                    }
+                    .pdf-page:last-child { page-break-after: auto; break-after: auto; }
+                    .pdf-page svg { display: block; width: 100%; height: 100%; }
+                    @media screen {
+                        body { background: #eee; }
+                        .pdf-page { margin: 12px auto; background: #fff; box-shadow: 0 1px 6px #999; }
+                    }
+                </style>
+            </head>
+            <body>${pages.join('')}</body>
+            </html>`);
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.onafterprint = () => printWindow.close();
+        printWindow.setTimeout(() => printWindow.print(), 500);
+    } catch (error) {
+        console.error('Không thể xuất cây gia phả thành PDF:', error);
+        printWindow.close();
+        alert(`Không thể xuất PDF: ${error.message}`);
+    }
 }
 
 // --- BỔ SUNG: Hàm hiển thị thông báo Toast (Fix lỗi showToast is not defined) ---
