@@ -526,7 +526,7 @@ function renderTreeTab() {
                 downloadBtn.id = 'btn-download-tree';
                 downloadBtn.className = 'btn-control';
                 downloadBtn.innerHTML = '<i class="fas fa-file-pdf"></i> <span class="btn-text">Xuất PDF</span>';
-                downloadBtn.title = 'Xuất cây gia phả thành nhiều trang A3 ngang, mỗi trang chứa một phần của cây';
+                downloadBtn.title = 'Xuất cây gia phả thành nhiều trang A2 ngang, mỗi trang chứa một phần của cây';
                 downloadBtn.onclick = downloadTreePDF;
                 controls.appendChild(downloadBtn);
             }
@@ -3144,7 +3144,7 @@ function renderSettingsTab() {
                                     <li><strong>Tìm kiếm:</strong> Gõ tên thành viên để tìm và tự động zoom tới vị trí của họ trên cây.</li>
                                     <li><strong>Lọc theo đời:</strong> Chọn một đời cụ thể để chỉ hiển thị đời đó cùng với đời cha mẹ và con cái liền kề, giúp cây gọn gàng hơn.</li>
                                     <li><strong>Đặt lại:</strong> Đưa cây về trạng thái xem mặc định, zoom vào cụ tổ.</li>
-                                    <li><strong>Xuất PDF:</strong> Tải toàn bộ cây thành nhiều trang A3 ngang, mỗi trang chứa một phần liên tiếp để in và ghép lại.</li>
+                                    <li><strong>Xuất PDF:</strong> Tải toàn bộ cây thành nhiều trang A2 ngang, mỗi trang chứa một phần liên tiếp để in và ghép lại.</li>
                                 </ul>
                             </li>
                         </ul>
@@ -5967,13 +5967,13 @@ async function downloadTreePDF() {
         const marginMm = 8;
         const mmPerPixel = 25.4 / 96;
         const tileBleed = 2;
-        const pageWidthMm = 420;
-        const pageHeightMm = 297;
+        const pageWidthMm = 594;
+        const pageHeightMm = 420;
         const tileWidthLimit = Math.floor((pageWidthMm - marginMm * 2) / mmPerPixel) - tileBleed * 2;
         const tileHeightLimit = Math.floor((pageHeightMm - marginMm * 2) / mmPerPixel) - tileBleed * 2;
         const pdf = new JsPdf({
             unit: 'mm',
-            format: 'a3',
+            format: 'a2',
             orientation: 'landscape',
             compress: true
         });
@@ -5988,7 +5988,7 @@ async function downloadTreePDF() {
         let pageStarted = false;
         for (let tileY = 0; tileY < contentHeight; tileY += tileSizeY) {
             for (let tileX = 0; tileX < contentWidth; tileX += tileSizeX) {
-                if (pageStarted) pdf.addPage('a3', 'landscape');
+                if (pageStarted) pdf.addPage('a2', 'landscape');
                 pageStarted = true;
                 const tileWidth = Math.min(tileSizeX, contentWidth - tileX);
                 const tileHeight = Math.min(tileSizeY, contentHeight - tileY);
