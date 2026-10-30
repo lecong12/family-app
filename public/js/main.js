@@ -3144,7 +3144,7 @@ function renderSettingsTab() {
                                     <li><strong>Tìm kiếm:</strong> Gõ tên thành viên để tìm và tự động zoom tới vị trí của họ trên cây.</li>
                                     <li><strong>Lọc theo đời:</strong> Chọn một đời cụ thể để chỉ hiển thị đời đó cùng với đời cha mẹ và con cái liền kề, giúp cây gọn gàng hơn.</li>
                                     <li><strong>Đặt lại:</strong> Đưa cây về trạng thái xem mặc định, zoom vào cụ tổ.</li>
-                                    <li><strong>Xuất PDF:</strong> Mở hộp thoại in để lưu cây gia phả thành PDF trên nhiều trang A3 nằm ngang; chọn “Lưu dưới dạng PDF” trong trình duyệt.</li>
+                                    <li><strong>Xuất PDF:</strong> Tải trực tiếp cây gia phả thành PDF nhiều trang khổ A3 nằm ngang.</li>
                                 </ul>
                             </li>
                         </ul>
@@ -5915,20 +5915,30 @@ function downloadMemberPDF() {
     printWindow.document.close();
 }
 
-function downloadTreePDF() {
+async function downloadTreePDF() {
     const svgElement = document.querySelector('#tree-canvas svg');
     if (!svgElement) {
         alert("Không tìm thấy cây gia phả để tải.");
         return;
     }
 
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-        alert('Trình duyệt đã chặn cửa sổ xuất PDF. Vui lòng cho phép trang web mở cửa sổ mới.');
-        return;
+    const downloadButton = document.getElementById('btn-download-tree');
+    const originalButtonText = downloadButton?.innerHTML;
+    if (downloadButton) {
+        downloadButton.disabled = true;
+        downloadButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span class="btn-text">Đang tạo PDF...</span>';
     }
 
     try {
+        if (!window.jspdf?.jsPDF) {
+            await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+        }
+        await loadScript('https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js');
+        const JsPdf = window.jspdf?.jsPDF;
+        if (typeof JsPdf !== 'function' || typeof JsPdf.prototype.svg !== 'function') {
+            throw new Error('Không thể khởi tạo thư viện tạo PDF.');
+        }
+
         const contentG = Array.from(svgElement.children)
             .find(element => element.tagName.toLowerCase() === 'g' && !element.classList.contains('generation-axis'));
         if (!contentG) throw new Error('Không tìm thấy nội dung cây gia phả.');
@@ -5954,58 +5964,52 @@ function downloadTreePDF() {
         sourceContent.removeAttribute('transform');
         sourceSvg.querySelector('.generation-axis')?.remove();
 
-        const serializer = new XMLSerializer();
-        const pages = [];
+        const pdf = new JsPdf({
+            orientation: 'landscape',
+            unit: 'mm',
+            format: 'a3',
+            compress: true
+        });
+        let isFirstPage = true;
         for (let row = 0; row < rows; row++) {
             for (let column = 0; column < columns; column++) {
                 const pageSvg = sourceSvg.cloneNode(true);
-                pageSvg.setAttribute('width', `${pageWidthMm}mm`);
-                pageSvg.setAttribute('height', `${pageHeightMm}mm`);
+                pageSvg.setAttribute('width', String(pageWidth));
+                pageSvg.setAttribute('height', String(pageHeight));
                 pageSvg.setAttribute(
                     'viewBox',
                     `${minX + column * pageWidth} ${minY + row * pageHeight} ${pageWidth} ${pageHeight}`
                 );
                 pageSvg.setAttribute('preserveAspectRatio', 'none');
-                pageSvg.style.backgroundColor = '#fff';
-                pages.push(`<section class="pdf-page">${serializer.serializeToString(pageSvg)}</section>`);
+                if (!isFirstPage) pdf.addPage('a3', 'landscape');
+                await pdf.svg(pageSvg, {
+                    x: 8,
+                    y: 8,
+                    width: pageWidthMm,
+                    height: pageHeightMm
+                });
+                isFirstPage = false;
             }
         }
 
-        printWindow.document.open();
-        printWindow.document.write(`<!doctype html>
-            <html lang="vi">
-            <head>
-                <meta charset="utf-8">
-                <title>Cây gia phả - ${new Date().toISOString().slice(0, 10)}</title>
-                <style>
-                    @page { size: A3 landscape; margin: 8mm; }
-                    * { box-sizing: border-box; }
-                    html, body { margin: 0; padding: 0; background: #fff; }
-                    .pdf-page {
-                        width: ${pageWidthMm}mm;
-                        height: ${pageHeightMm}mm;
-                        overflow: hidden;
-                        page-break-after: always;
-                        break-after: page;
-                    }
-                    .pdf-page:last-child { page-break-after: auto; break-after: auto; }
-                    .pdf-page svg { display: block; width: 100%; height: 100%; }
-                    @media screen {
-                        body { background: #eee; }
-                        .pdf-page { margin: 12px auto; background: #fff; box-shadow: 0 1px 6px #999; }
-                    }
-                </style>
-            </head>
-            <body>${pages.join('')}</body>
-            </html>`);
-        printWindow.document.close();
-        printWindow.focus();
-        printWindow.onafterprint = () => printWindow.close();
-        printWindow.setTimeout(() => printWindow.print(), 500);
+        const filename = `CayGiaPha_${new Date().toISOString().slice(0, 10)}.pdf`;
+        const pdfBlob = pdf.output('blob');
+        const downloadUrl = URL.createObjectURL(pdfBlob);
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60_000);
     } catch (error) {
         console.error('Không thể xuất cây gia phả thành PDF:', error);
-        printWindow.close();
         alert(`Không thể xuất PDF: ${error.message}`);
+    } finally {
+        if (downloadButton?.isConnected) {
+            downloadButton.disabled = false;
+            downloadButton.innerHTML = originalButtonText;
+        }
     }
 }
 
