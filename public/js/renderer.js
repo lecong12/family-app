@@ -596,41 +596,6 @@ function drawTree(sourceData) {
                 .attr("title", "Nhấp đúp để chỉnh sửa")
                 .on("click", (e) => { e.stopPropagation(); focusOnMember(m.id); });
 
-            if (typeof window.canEditTreeMember === 'function' && window.canEditTreeMember(m.id)) {
-                const editButton = box.append("g")
-                    .attr("class", "tree-member-edit-button")
-                    .attr("transform", `translate(${memberWidth - 44},2)`)
-                    .style("cursor", "pointer")
-                    .attr("role", "button")
-                    .attr("tabindex", 0)
-                    .attr("aria-label", `Sửa ${m.full_name}`)
-                    .on("pointerdown touchstart mousedown", (e) => e.stopPropagation())
-                    .on("click", (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        if (typeof window.editTreeMember === 'function') window.editTreeMember(m.id);
-                    })
-                    .on("keydown", (e) => {
-                        if (e.key !== "Enter" && e.key !== " ") return;
-                        e.preventDefault();
-                        e.stopPropagation();
-                        if (typeof window.editTreeMember === 'function') window.editTreeMember(m.id);
-                    });
-                editButton.append("title").text("Chỉnh sửa thành viên");
-                editButton.append("rect")
-                    .attr("class", "tree-member-edit-hit-area")
-                    .attr("width", 44).attr("height", 44).attr("rx", 22);
-                editButton.append("rect")
-                    .attr("class", "tree-member-edit-bg")
-                    .attr("x", 6).attr("y", 6)
-                    .attr("width", 32).attr("height", 32).attr("rx", 16);
-                editButton.append("path")
-                    .attr("d", "M3 14.5V17h2.5L13 9.5 10.5 7 3 14.5zm11.7-7.7a.7.7 0 0 0 0-1l-1.5-1.5a.7.7 0 0 0-1 0l-1.2 1.2 2.5 2.5 1.2-1.2z")
-                    .attr("transform", "translate(13,13)")
-                    .attr("fill", "#8b4513");
-            }
-
- 
             let strokeColor, textColor;
             const isWife = !!m.pid && !m.fid && !m.mid;
 
