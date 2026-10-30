@@ -22,8 +22,8 @@ let treeOffsetX = 0;
 let treeStartY = 0;
 
 const CONFIG = {
-    minNodeWidth: 145,
-    maxNodeWidth: 260,
+    minNodeWidth: 125,
+    maxNodeWidth: 220,
     nodeHeight: 72,
     spouseGap: 10,
     verticalStep: { hStep: 40, vGap: 30 },
@@ -51,7 +51,7 @@ function memberBoxWidth(member) {
         context.font = "bold 14px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
         measuredWidth = context.measureText(text).width;
     }
-    const width = Math.max(CONFIG.minNodeWidth, Math.min(CONFIG.maxNodeWidth, Math.ceil(measuredWidth + 28)));
+    const width = Math.max(CONFIG.minNodeWidth, Math.min(CONFIG.maxNodeWidth, Math.ceil(measuredWidth + 20)));
     memberWidthCache.set(cacheKey, width);
     return width;
 }
