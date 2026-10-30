@@ -526,7 +526,7 @@ function renderTreeTab() {
                 downloadBtn.id = 'btn-download-tree';
                 downloadBtn.className = 'btn-control';
                 downloadBtn.innerHTML = '<i class="fas fa-file-pdf"></i> <span class="btn-text">Xuất PDF</span>';
-                downloadBtn.title = 'Xuất toàn bộ cây trên một trang PDF khổ giấy cuộn; tự thu tỷ lệ nếu vượt giới hạn PDF';
+                downloadBtn.title = 'Xuất cây gia phả thành nhiều trang A3 ngang, mỗi trang chứa một phần của cây';
                 downloadBtn.onclick = downloadTreePDF;
                 controls.appendChild(downloadBtn);
             }
@@ -3144,7 +3144,7 @@ function renderSettingsTab() {
                                     <li><strong>Tìm kiếm:</strong> Gõ tên thành viên để tìm và tự động zoom tới vị trí của họ trên cây.</li>
                                     <li><strong>Lọc theo đời:</strong> Chọn một đời cụ thể để chỉ hiển thị đời đó cùng với đời cha mẹ và con cái liền kề, giúp cây gọn gàng hơn.</li>
                                     <li><strong>Đặt lại:</strong> Đưa cây về trạng thái xem mặc định, zoom vào cụ tổ.</li>
-                                    <li><strong>Xuất PDF:</strong> Tải toàn bộ cây trên một trang PDF dài, phù hợp để in bằng giấy cuộn. Cây sẽ tự thu tỷ lệ nếu vượt giới hạn kích thước PDF.</li>
+                                    <li><strong>Xuất PDF:</strong> Tải toàn bộ cây thành nhiều trang A3 ngang, mỗi trang chứa một phần liên tiếp để in và ghép lại.</li>
                                 </ul>
                             </li>
                         </ul>
@@ -5940,7 +5940,15 @@ async function downloadTreePDF() {
             .find(element => element.tagName.toLowerCase() === 'g' && !element.classList.contains('generation-axis'));
         if (!contentG) throw new Error('Không tìm thấy nội dung cây gia phả.');
 
-        const bounds = contentG.getBBox();
+        const sourceSvg = svgElement.cloneNode(true);
+        const sourceContent = Array.from(sourceSvg.children)
+            .find(element => element.tagName.toLowerCase() === 'g' && !element.classList.contains('generation-axis'));
+        if (!sourceContent) throw new Error('Không tìm thấy nội dung cây gia phả để xuất.');
+        sourceContent.removeAttribute('transform');
+        sourceSvg.querySelector('.generation-axis')?.remove();
+        sourceSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+
+        const bounds = sourceContent.getBBox();
         if (!bounds.width || !bounds.height) throw new Error('Cây gia phả chưa có nội dung để xuất.');
 
         const padding = 50;
@@ -5949,41 +5957,33 @@ async function downloadTreePDF() {
         const contentWidth = bounds.width + padding * 2;
         const contentHeight = bounds.height + padding * 2;
         const marginMm = 8;
-        const baseMmPerPixel = 25.4 / 96;
-        const maxPdfDimensionMm = (14_400 - 1) * 25.4 / 72;
-        const maxContentDimensionMm = maxPdfDimensionMm - marginMm * 2;
-        const scale = Math.min(
-            1,
-            maxContentDimensionMm / (contentWidth * baseMmPerPixel),
-            maxContentDimensionMm / (contentHeight * baseMmPerPixel)
-        );
-        const mmPerPixel = baseMmPerPixel * scale;
-        const pageWidthMm = contentWidth * mmPerPixel + marginMm * 2;
-        const pageHeightMm = contentHeight * mmPerPixel + marginMm * 2;
-        const sourceSvg = svgElement.cloneNode(true);
-        const sourceContent = Array.from(sourceSvg.children)
-            .find(element => element.tagName.toLowerCase() === 'g' && !element.classList.contains('generation-axis'));
-        sourceContent.removeAttribute('transform');
-        sourceSvg.querySelector('.generation-axis')?.remove();
-        sourceSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-
+        const mmPerPixel = 25.4 / 96;
+        const tileBleed = 2;
+        const pageWidthMm = 420;
+        const pageHeightMm = 297;
+        const tileWidthLimit = Math.floor((pageWidthMm - marginMm * 2) / mmPerPixel) - tileBleed * 2;
+        const tileHeightLimit = Math.floor((pageHeightMm - marginMm * 2) / mmPerPixel) - tileBleed * 2;
         const pdf = new JsPdf({
             unit: 'mm',
-            format: [pageWidthMm, pageHeightMm],
+            format: 'a3',
+            orientation: 'landscape',
             compress: true
         });
         const rasterScale = 1.5;
-        const tileSize = 1600;
-        const tileBleed = 2;
+        const tileSizeX = tileWidthLimit;
+        const tileSizeY = tileHeightLimit;
         const canvas = document.createElement('canvas');
         const context = canvas.getContext('2d');
         if (!context) throw new Error('Trình duyệt không hỗ trợ kết xuất PDF.');
         const image = new Image();
         const serializer = new XMLSerializer();
-        for (let tileY = 0; tileY < contentHeight; tileY += tileSize) {
-            for (let tileX = 0; tileX < contentWidth; tileX += tileSize) {
-                const tileWidth = Math.min(tileSize, contentWidth - tileX);
-                const tileHeight = Math.min(tileSize, contentHeight - tileY);
+        let pageStarted = false;
+        for (let tileY = 0; tileY < contentHeight; tileY += tileSizeY) {
+            for (let tileX = 0; tileX < contentWidth; tileX += tileSizeX) {
+                if (pageStarted) pdf.addPage('a3', 'landscape');
+                pageStarted = true;
+                const tileWidth = Math.min(tileSizeX, contentWidth - tileX);
+                const tileHeight = Math.min(tileSizeY, contentHeight - tileY);
                 const bleedLeft = tileX > 0 ? tileBleed : 0;
                 const bleedTop = tileY > 0 ? tileBleed : 0;
                 const bleedRight = tileX + tileWidth < contentWidth ? tileBleed : 0;
