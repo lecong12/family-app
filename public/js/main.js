@@ -1520,6 +1520,7 @@ function closeModal() {
     
     // Reset trạng thái sửa về null
     currentEditingId = null;
+    bookEditingMemberId = null;
 }
 
 function updateSmartSelectOptions() {
@@ -2199,8 +2200,10 @@ async function saveMember() {
         
         // Render lại ngay lập tức để người dùng thấy thay đổi
         renderData(allMembers);
-        if (document.querySelector('.tab-content.active')?.id === 'book-tab') {
-            bookEditMode = false;
+        const savedFromBook = memberIdForSave &&
+            String(bookEditingMemberId) === String(memberIdForSave);
+        if (savedFromBook) {
+            setBookEditMode(false);
             await refreshBookTab();
         }
 
@@ -3488,6 +3491,18 @@ async function exportToGEDCOM() {
 let currentBookId = null;
 let bookInstance = null; // Biến lưu instance của PageFlip
 let bookEditMode = false;
+let bookEditingMemberId = null;
+
+function setBookEditMode(enabled) {
+    bookEditMode = enabled;
+    document.getElementById('book-tab')?.classList.toggle('book-edit-mode', enabled);
+
+    const button = document.getElementById('btn-book-edit-mode');
+    if (!button) return;
+    button.setAttribute('aria-pressed', String(enabled));
+    button.title = enabled ? 'Ẩn nút sửa' : 'Bật chế độ sửa';
+    button.innerHTML = `<i class="fas fa-${enabled ? 'eye-slash' : 'pen'}"></i> ${enabled ? 'Ẩn nút sửa' : 'Chỉnh sửa'}`;
+}
 
 // Hàm tải script động
 function loadScript(src) {
@@ -3661,16 +3676,13 @@ async function renderBookTab() {
         event.preventDefault();
         event.stopPropagation();
         event.stopImmediatePropagation();
+        bookEditingMemberId = button.dataset.memberId;
         window.openEditModal(button.dataset.memberId);
     });
     const editModeButton = document.getElementById('btn-book-edit-mode');
     if (editModeButton) {
         editModeButton.onclick = () => {
-            bookEditMode = !bookEditMode;
-            bookTab.classList.toggle('book-edit-mode', bookEditMode);
-            editModeButton.setAttribute('aria-pressed', String(bookEditMode));
-            editModeButton.title = bookEditMode ? 'Ẩn nút sửa' : 'Bật chế độ sửa';
-            editModeButton.innerHTML = `<i class="fas fa-${bookEditMode ? 'eye-slash' : 'pen'}"></i> ${bookEditMode ? 'Ẩn nút sửa' : 'Chỉnh sửa'}`;
+            setBookEditMode(!bookEditMode);
         };
     }
 
