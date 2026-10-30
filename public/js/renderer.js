@@ -811,11 +811,31 @@ function renderGenerationAxis() {
         .attr("y2", height)
         .attr("stroke", "#d6c6b5");
 
+    const jumpToGeneration = (event, row) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const canvasHeight = d3.select("#tree-canvas").node().clientHeight;
+        const transform = d3.zoomTransform(svg.node());
+        const translateY = canvasHeight / 2 - row.y * transform.k;
+        svg.call(zoom.transform, d3.zoomIdentity
+            .translate(transform.x, translateY)
+            .scale(transform.k));
+    };
+
     const labels = generationAxis.selectAll(".generation-axis-label")
         .data(generationAxisRows)
         .enter()
         .append("g")
-        .attr("class", "generation-axis-label");
+        .attr("class", "generation-axis-label")
+        .style("pointer-events", "all")
+        .style("cursor", "pointer")
+        .attr("tabindex", 0)
+        .attr("role", "button")
+        .attr("aria-label", row => row.generation === 1 ? "Đi đến Tổ khảo" : `Đi đến đời thứ ${row.generation}`)
+        .on("click", jumpToGeneration)
+        .on("keydown", (event, row) => {
+            if (event.key === "Enter" || event.key === " ") jumpToGeneration(event, row);
+        });
 
     labels.append("rect")
         .attr("x", 4)
