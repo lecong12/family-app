@@ -5933,11 +5933,8 @@ async function downloadTreePDF() {
         if (!window.jspdf?.jsPDF) {
             await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
         }
-        await loadScript('https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js');
         const JsPdf = window.jspdf?.jsPDF;
-        if (typeof JsPdf !== 'function' || typeof JsPdf.API?.svg !== 'function') {
-            throw new Error('Không thể khởi tạo thư viện tạo PDF.');
-        }
+        if (typeof JsPdf !== 'function') throw new Error('Không thể tải thư viện tạo PDF.');
 
         const contentG = Array.from(svgElement.children)
             .find(element => element.tagName.toLowerCase() === 'g' && !element.classList.contains('generation-axis'));
@@ -5963,6 +5960,7 @@ async function downloadTreePDF() {
             .find(element => element.tagName.toLowerCase() === 'g' && !element.classList.contains('generation-axis'));
         sourceContent.removeAttribute('transform');
         sourceSvg.querySelector('.generation-axis')?.remove();
+        sourceSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
 
         const pdf = new JsPdf({
             orientation: 'landscape',
@@ -5970,27 +5968,47 @@ async function downloadTreePDF() {
             format: 'a3',
             compress: true
         });
-        if (typeof pdf.svg !== 'function') {
-            throw new Error('Thư viện chuyển đổi SVG sang PDF chưa được gắn vào tài liệu PDF.');
-        }
+        const rasterScale = 1.5;
+        const rasterWidth = Math.round(pageWidth * rasterScale);
+        const rasterHeight = Math.round(pageHeight * rasterScale);
+        const canvas = document.createElement('canvas');
+        canvas.width = rasterWidth;
+        canvas.height = rasterHeight;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Trình duyệt không hỗ trợ kết xuất PDF.');
+        const image = new Image();
         let isFirstPage = true;
         for (let row = 0; row < rows; row++) {
             for (let column = 0; column < columns; column++) {
                 const pageSvg = sourceSvg.cloneNode(true);
-                pageSvg.setAttribute('width', String(pageWidth));
-                pageSvg.setAttribute('height', String(pageHeight));
+                pageSvg.setAttribute('width', `${rasterWidth}px`);
+                pageSvg.setAttribute('height', `${rasterHeight}px`);
                 pageSvg.setAttribute(
                     'viewBox',
                     `${minX + column * pageWidth} ${minY + row * pageHeight} ${pageWidth} ${pageHeight}`
                 );
                 pageSvg.setAttribute('preserveAspectRatio', 'none');
-                if (!isFirstPage) pdf.addPage('a3', 'landscape');
-                await pdf.svg(pageSvg, {
-                    x: 8,
-                    y: 8,
-                    width: pageWidthMm,
-                    height: pageHeightMm
-                });
+                const svgUrl = URL.createObjectURL(new Blob(
+                    [new XMLSerializer().serializeToString(pageSvg)],
+                    { type: 'image/svg+xml;charset=utf-8' }
+                ));
+                try {
+                    await new Promise((resolve, reject) => {
+                        image.onload = resolve;
+                        image.onerror = () => reject(new Error('Không thể kết xuất hình cây gia phả.'));
+                        image.src = svgUrl;
+                    });
+                    context.fillStyle = '#fff';
+                    context.fillRect(0, 0, rasterWidth, rasterHeight);
+                    context.drawImage(image, 0, 0, rasterWidth, rasterHeight);
+                    if (!isFirstPage) pdf.addPage('a3', 'landscape');
+                    pdf.addImage(canvas, 'PNG', 8, 8, pageWidthMm, pageHeightMm);
+                } finally {
+                    URL.revokeObjectURL(svgUrl);
+                    image.onload = null;
+                    image.onerror = null;
+                    image.removeAttribute('src');
+                }
                 isFirstPage = false;
             }
         }
