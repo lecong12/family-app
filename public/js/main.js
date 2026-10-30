@@ -431,6 +431,25 @@ function renderData(members) {
     }
 }
 
+async function refreshBookTab() {
+    const container = document.getElementById('book-tab');
+    if (!container) return;
+
+    const previousPage = bookInstance && typeof bookInstance.getCurrentPageIndex === 'function'
+        ? bookInstance.getCurrentPageIndex()
+        : 0;
+    if (bookInstance && typeof bookInstance.destroy === 'function') {
+        bookInstance.destroy();
+    }
+    bookInstance = null;
+    container.innerHTML = '';
+    await renderBookTab();
+
+    if (previousPage > 0 && bookInstance && typeof bookInstance.getPageCount === 'function') {
+        bookInstance.flip(Math.min(previousPage, bookInstance.getPageCount() - 1));
+    }
+}
+
 function renderTreeTab() {
     const treeContainer = document.querySelector('#tree-tab #tree-canvas');
     if (!treeContainer) return;
@@ -2180,6 +2199,9 @@ async function saveMember() {
         
         // Render lại ngay lập tức để người dùng thấy thay đổi
         renderData(allMembers);
+        if (document.querySelector('.tab-content.active')?.id === 'book-tab') {
+            await refreshBookTab();
+        }
 
         showToast(memberIdForSave ? "Cập nhật thành công!" : "Thêm thành viên thành công!");
         
@@ -3614,6 +3636,38 @@ async function renderBookTab() {
     `;
 
     bookEl.innerHTML = pagesHTML;
+    bookEl.querySelectorAll('.book-member-edit').forEach(button => {
+        button.addEventListener('pointerdown', event => {
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+        });
+        button.addEventListener('touchstart', event => {
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+        });
+        button.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+            window.openEditModal(button.dataset.memberId);
+        });
+    });
+    const stopBookFlipForEditButton = event => {
+        if (!event.target.closest('.book-member-edit')) return;
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+    };
+    bookEl.addEventListener('pointerdown', stopBookFlipForEditButton, true);
+    bookEl.addEventListener('touchstart', stopBookFlipForEditButton, true);
+    bookEl.addEventListener('mousedown', stopBookFlipForEditButton, true);
+    bookEl.addEventListener('click', event => {
+        const button = event.target.closest('.book-member-edit');
+        if (!button) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        window.openEditModal(button.dataset.memberId);
+    });
 
     // 4. Khởi tạo PageFlip
     // Kích thước sách: Mobile thì full màn hình trừ lề, PC thì cố định đẹp
@@ -3950,6 +4004,7 @@ async function printGenealogyBook() {
                 color: #8d6e63;
                 font-style: italic;
             }
+            .book-member-edit { display: none !important; }
             .genealogy-ink,
             .genealogy-ink * {
                 color: #174a7e !important;
@@ -4137,6 +4192,7 @@ function generatePageContent(father) {
                     <span class="name" style="font-weight:600; color: #3e2723;">${child.full_name}</span>
                     ${getLifeDates(child)}
                     <span style="font-size: 0.85em; font-style: italic; margin-left: 5px; color: #5d4037;">${note}</span>
+                    ${renderBookEditButton(child)}
                 </div>
             `;
         }).join('');
@@ -4157,6 +4213,7 @@ function generatePageContent(father) {
                         ${title}: <strong>${fam.wife.full_name}</strong> 
                         ${getLifeDates(fam.wife)}
                         ${fam.wife.note ? `(${fam.wife.note})` : ''}
+                        ${renderBookEditButton(fam.wife)}
                     </p>`;
             }
 
@@ -4190,7 +4247,7 @@ function generatePageContent(father) {
     // Main spouse for header (Chính thất)
     const mainSpouse = spouses.length > 0 ? spouses[0] : null;
     const mainSpouseHtml = mainSpouse 
-        ? `<p class="mother-info">Chính thất: <strong>${mainSpouse.full_name}</strong> ${getLifeDates(mainSpouse)} ${mainSpouse.note ? `(${mainSpouse.note})` : ''}</p>`
+        ? `<p class="mother-info">Chính thất: <strong>${mainSpouse.full_name}</strong> ${getLifeDates(mainSpouse)} ${mainSpouse.note ? `(${mainSpouse.note})` : ''} ${renderBookEditButton(mainSpouse)}</p>`
         : '';
 
     // --- BỔ SUNG: Hiển thị tên Phái (Nhất, Nhì, Ba, Bốn) ---
@@ -4207,7 +4264,7 @@ function generatePageContent(father) {
         <div class="page-header" style="padding-top: 12px;">
             <h2 class="generation-title" style="margin-top: 0; margin-bottom: 10px;">Đời thứ <span class="generation-number">${father.generation}</span> ${branchDisplay}</h2>
             <div class="main-couple" style="margin-top: 0; margin-bottom: 12px;">
-                <p class="father-name" style="margin-top: 0; margin-bottom: 6px;">${father.full_name} <span style="display:block; margin-top:0;">${getLifeDates(father)}</span></p>
+                <p class="father-name" style="margin-top: 0; margin-bottom: 6px;">${father.full_name} <span style="display:block; margin-top:0;">${getLifeDates(father)}</span> ${renderBookEditButton(father)}</p>
                 ${mainSpouseHtml}
             </div>
         </div>
@@ -4215,6 +4272,13 @@ function generatePageContent(father) {
             ${pageContentHtml}
         </div>
     `;
+}
+
+function renderBookEditButton(member) {
+    if (typeof window.canEditTreeMember !== 'function' || !window.canEditTreeMember(member.id)) return '';
+    const memberId = escapeManagedUserText(member.id);
+    const memberName = escapeManagedUserText(member.full_name || 'thành viên');
+    return `<button type="button" class="book-member-edit" data-member-id="${memberId}" aria-label="Sửa thông tin ${memberName}" title="Sửa thông tin"><i class="fas fa-pen"></i><span>Sửa</span></button>`;
 }
 
 function navigateToChild(childId) {

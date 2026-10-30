@@ -3353,6 +3353,30 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     background-color: rgba(18, 59, 93, 0.06);
 }
 
+.book-member-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: 8px;
+    padding: 3px 9px;
+    border: 1px solid rgba(18, 59, 93, 0.35);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.72);
+    color: #123b5d;
+    font: 600 12px/1.2 'Segoe UI', Tahoma, sans-serif;
+    cursor: pointer;
+    vertical-align: middle;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.book-member-edit:hover,
+.book-member-edit:focus-visible {
+    background: #fff;
+    border-color: #123b5d;
+    outline: 2px solid rgba(18, 59, 93, 0.2);
+    outline-offset: 1px;
+}
+
 .child-line .icon-next {
     margin-left: auto;
     color: #ccc;
