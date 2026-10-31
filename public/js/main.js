@@ -6190,9 +6190,6 @@ function renderLineageMembers(generation) {
         b.classList.toggle('active', parseInt(b.dataset.gen) === generation);
     });
 
-    const title = document.getElementById('lineageTitle');
-    if (title) title.textContent = `Danh sách thành viên Đời thứ ${generation}`;
-
     const container = document.getElementById('lineageList');
     if (!container) return;
     container.innerHTML = '';
@@ -6201,6 +6198,8 @@ function renderLineageMembers(generation) {
         allMembers.filter(m => parseInt(m.generation) === generation),
         window.currentFocusMemberId
     );
+    const title = document.getElementById('lineageTitle');
+    if (title) title.textContent = `Đời thứ ${generation}: ${members.length} người`;
     
     if (members.length === 0) {
         container.innerHTML = '<div style="text-align:center; color:#666; padding:20px;">Không có thành viên nào.</div>';
