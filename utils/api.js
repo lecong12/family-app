@@ -8,8 +8,8 @@ const exportToGEDCOM = async (req, res) => {
             let text = String(value).trim();
             text = text.replace(/\\/g, '\\\\');
             text = text.replace(/\r?\n+/g, ' ');
-            text = text.replace(/@/g, '\\@');
             text = text.replace(/\s+/g, ' ');
+            text = text.replace(/@/g, '@@');
             return text;
         };
 
@@ -81,7 +81,6 @@ const exportToGEDCOM = async (req, res) => {
             ged += `0 @I${id}@ INDI\n`;
             ged += `1 NAME ${escapeGedcomValue(p.name)}\n`;
             ged += `1 SEX ${p.sex}\n`;
-            ged += `1 _IS_LIVE ${p.is_live ? 'Y' : 'N'}\n`;
 
             if (p.birth) ged += `1 BIRT\n2 DATE ${escapeGedcomValue(p.birth)}\n`;
             if (p.death) {
@@ -90,16 +89,14 @@ const exportToGEDCOM = async (req, res) => {
                 ged += `1 DEAT Y\n`;
             }
 
-            if (p.branch) ged += `1 _BRANCH ${escapeGedcomValue(p.branch)}\n`;
-            if (p.order !== undefined && p.order !== null && p.order !== '') ged += `1 _ORDER ${escapeGedcomValue(p.order)}\n`;
-            if (p.phone) ged += `1 _PHONE ${escapeGedcomValue(p.phone)}\n`;
-            if (p.address) ged += `1 _ADDRESS ${escapeGedcomValue(p.address)}\n`;
-            if (p.job) ged += `1 _JOB ${escapeGedcomValue(p.job)}\n`;
+            // Bảo toàn dữ liệu CSV bằng cách lưu vào NOTE, vì các tag custom không phải chuẩn GEDCOM
+            if (p.branch) ged += `1 NOTE Phái: ${escapeGedcomValue(p.branch)}\n`;
+            if (p.order !== undefined && p.order !== null && p.order !== '') ged += `1 NOTE Thứ tự: ${escapeGedcomValue(p.order)}\n`;
+            if (p.phone) ged += `1 NOTE SĐT: ${escapeGedcomValue(p.phone)}\n`;
+            if (p.address) ged += `1 NOTE Địa chỉ: ${escapeGedcomValue(p.address)}\n`;
+            if (p.job) ged += `1 NOTE Nghề nghiệp: ${escapeGedcomValue(p.job)}\n`;
             if (p.note) ged += `1 NOTE ${escapeGedcomValue(p.note)}\n`;
-            if (p.image) {
-                ged += `1 OBJE\n2 FILE ${escapeGedcomValue(p.image)}\n`;
-                ged += `1 _IMAGE ${escapeGedcomValue(p.image)}\n`;
-            }
+            if (p.image) ged += `1 OBJE\n2 FILE ${escapeGedcomValue(p.image)}\n`;
 
             if (indiToFamC[id]) ged += `1 FAMC @${indiToFamC[id]}@\n`;
             if (indiToFamS[id]) {
