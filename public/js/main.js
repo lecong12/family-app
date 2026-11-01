@@ -4078,6 +4078,13 @@ async function printGenealogyBook() {
                 color: #8d6e63;
                 font-style: italic;
             }
+            .genealogy-ink .page-header {
+                margin-bottom: 8px;
+                padding-bottom: 8px;
+            }
+            .genealogy-ink .page-content-body {
+                margin-top: 8px;
+            }
             .book-member-edit { display: none !important; }
             .genealogy-ink,
             .genealogy-ink * {

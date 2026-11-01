@@ -3295,6 +3295,15 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     position: relative;
 }
 
+.notebook-page .page-header {
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+}
+
+.notebook-page .page-content-body {
+    margin-top: 8px;
+}
+
 /* Đường kẻ ngang phân cách tiêu đề - Đã rút ngắn còn 50% */
 .page-header::after {
     content: "";
