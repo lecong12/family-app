@@ -635,6 +635,27 @@ body {
     border: 1px solid var(--gray-100);
 }
 
+@media (min-width: 1025px) {
+    .dashboard-page.tree-tab-active .main-content {
+        max-width: none;
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    #tree-tab > .tree-controls {
+        width: fit-content;
+        max-width: 100%;
+        gap: 8px;
+        padding: 8px 10px;
+        margin-bottom: 10px !important;
+    }
+
+    #tree-tab .tree-section {
+        padding: 12px;
+        margin-bottom: 12px;
+    }
+}
+
 .search-container {
     position: relative;
     display: flex;
