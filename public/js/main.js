@@ -4298,16 +4298,18 @@ function generatePageContent(father) {
 
     // --- GENERATE HTML ---
     let childDisplayOrder = 0;
-    const renderChildrenList = (children) => {
+    const renderChildrenList = (children, restartNumbering = false) => {
         if (children.length === 0) {
             return '<p style="font-style: italic; color: #666; padding-left: 40px;">(Chưa có thông tin)</p>';
         }
+        let displayOrder = restartNumbering ? 0 : childDisplayOrder;
         return children.map(child => {
-            childDisplayOrder += 1;
+            displayOrder += 1;
+            if (!restartNumbering) childDisplayOrder = displayOrder;
             const note = child.gender === 'Nữ' && child.note ? `<span class="note">(gả tại ${child.note})</span>` : '';
             return `
                 <div class="child-line">
-                    <span class="order-no" style="font-weight:bold; min-width:25px;">${childDisplayOrder}.</span>
+                    <span class="order-no" style="font-weight:bold; min-width:25px;">${displayOrder}.</span>
                     <span class="name" style="font-weight:600; color: #3e2723;">${child.full_name}</span>
                     ${getLifeDates(child)}
                     <span style="font-size: 0.85em; font-style: italic; margin-left: 5px; color: #5d4037;">${note}</span>
@@ -4338,7 +4340,7 @@ function generatePageContent(father) {
                 <div class="family-group" style="margin-top: 8px;">
                     ${motherInfoHtml}
                     <h3 class="sinh-ha-title" style="font-size: 1.5rem; margin-top: 2px; margin-bottom: 6px;">Sinh hạ</h3>
-                    <div class="children-grid">${renderChildrenList(fam.children)}</div>
+                    <div class="children-grid">${renderChildrenList(fam.children, index > 0)}</div>
                 </div>
             `;
         }).join('');
