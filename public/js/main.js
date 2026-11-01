@@ -127,7 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!isAdmin()) {
         document.title = "Gia phả Họ Lê Công";
         const headerTitle = document.querySelector('.header-info h1');
-        if (headerTitle) headerTitle.innerHTML = "Gia phả Họ Lê Công<br>Thôn Linh An, tỉnh Quảng Trị";
+        if (headerTitle) headerTitle.innerHTML = "Gia phả Họ Lê Công<br>Thôn Linh An, xã Nam Cửa Việt, tỉnh Quảng Trị";
     }
 
     // --- FIX: Gắn sự kiện Đăng xuất bằng Event Delegation (Chắc chắn hoạt động 100%) ---
