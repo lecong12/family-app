@@ -3473,6 +3473,11 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     color: var(--book-ink) !important;
 }
 
+.notebook-page .mother-info strong {
+    font-size: 1.1em;
+    font-weight: 700;
+}
+
 .notebook-page .child-line.clickable:hover {
     color: var(--book-ink);
     background-color: rgba(18, 59, 93, 0.06);

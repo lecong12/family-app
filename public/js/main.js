@@ -4085,6 +4085,10 @@ async function printGenealogyBook() {
             .genealogy-ink .page-content-body {
                 margin-top: 8px;
             }
+            .genealogy-ink .mother-info strong {
+                font-size: 1.1em;
+                font-weight: 700;
+            }
             .book-member-edit { display: none !important; }
             .genealogy-ink,
             .genealogy-ink * {
