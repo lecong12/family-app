@@ -3497,7 +3497,10 @@ async function exportToGEDCOM() {
             headers: { 'Authorization': `Bearer ${token}` }
         });
 
-        if (!response.ok) throw new Error('Lỗi khi tạo file GEDCOM');
+        if (!response.ok) {
+            const result = await response.json().catch(() => null);
+            throw new Error(result?.message || 'Lỗi khi tạo file GEDCOM');
+        }
 
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
@@ -3507,8 +3510,8 @@ async function exportToGEDCOM() {
         a.download = `GiaPha_LeCong_${new Date().toISOString().slice(0, 10)}.ged`;
         document.body.appendChild(a);
         a.click();
-        window.URL.revokeObjectURL(url);
         a.remove();
+        window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
     } catch (error) {
         alert('❌ Lỗi: ' + error.message);
     } finally {

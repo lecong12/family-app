@@ -1,128 +1,239 @@
-// --- Logic Xuất GEDCOM (MyHeritage Standard) ---
+const Member = require('../models/Member');
+
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+const cleanGedcomValue = (value) => {
+    if (value === null || value === undefined) return '';
+    return String(value)
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/@/g, '@@');
+};
+
+const formatGedcomDate = (value) => {
+    if (value === null || value === undefined) return '';
+    const text = String(value).replace(/\s+/g, ' ').trim();
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+    if (!match) return text;
+
+    const [, year, month, day] = match;
+    const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    if (date.getUTCFullYear() !== Number(year) ||
+        date.getUTCMonth() !== Number(month) - 1 ||
+        date.getUTCDate() !== Number(day)) {
+        return text;
+    }
+
+    return `${Number(day)} ${MONTHS[Number(month) - 1]} ${year}`;
+};
+
+const appendText = (lines, level, tag, value) => {
+    const text = cleanGedcomValue(value);
+    if (!text) return;
+
+    let prefix = `${level} ${tag} `;
+    let maxBytes = 255 - Buffer.byteLength(prefix, 'utf8');
+    let chunk = '';
+
+    for (const character of text) {
+        if (Buffer.byteLength(chunk + character, 'utf8') > maxBytes) {
+            lines.push(prefix + chunk);
+            prefix = `${level + 1} CONC `;
+            maxBytes = 255 - Buffer.byteLength(prefix, 'utf8');
+            chunk = '';
+        }
+        chunk += character;
+    }
+
+    lines.push(prefix + chunk);
+};
+
+const getSex = (gender) => {
+    const value = String(gender || '').trim().toLowerCase();
+    if (['nữ', 'nu', 'female', 'f'].includes(value)) return 'F';
+    if (['nam', 'male', 'm'].includes(value)) return 'M';
+    return 'U';
+};
+
+const isAlive = (value) => {
+    if (value === undefined || value === null || value === '') return true;
+    return ![false, 0, '0', 'false', 'no'].includes(
+        typeof value === 'string' ? value.trim().toLowerCase() : value
+    );
+};
+
+const generateGedcom = (members) => {
+    const people = [];
+    const personById = new Map();
+    const xrefById = new Map();
+
+    for (const member of members || []) {
+        if (!member || member.id === undefined || member.id === null) continue;
+        const id = String(member.id).trim();
+        if (!id || personById.has(id)) continue;
+
+        const person = {
+            source: member,
+            id,
+            xref: `I${people.length + 1}`,
+            sex: getSex(member.gender),
+            name: member.full_name || 'Unknown',
+            alive: isAlive(member.is_live)
+        };
+        people.push(person);
+        personById.set(id, person);
+        xrefById.set(id, person.xref);
+    }
+
+    const families = [];
+    const familyByParents = new Map();
+    const familiesByPerson = new Map();
+    const familyForChild = new Map();
+
+    const ensureFamily = (husbandId, wifeId) => {
+        if (husbandId && husbandId === wifeId) wifeId = null;
+        const key = JSON.stringify([husbandId || null, wifeId || null]);
+        let family = familyByParents.get(key);
+        if (!family) {
+            family = {
+                xref: `F${families.length + 1}`,
+                husbandId: husbandId || null,
+                wifeId: wifeId || null,
+                children: new Set()
+            };
+            families.push(family);
+            familyByParents.set(key, family);
+        }
+
+        for (const personId of [family.husbandId, family.wifeId]) {
+            if (!personId) continue;
+            if (!familiesByPerson.has(personId)) familiesByPerson.set(personId, new Set());
+            familiesByPerson.get(personId).add(family.xref);
+        }
+        return family;
+    };
+
+    for (const person of people) {
+        const partner = personById.get(String(person.source.pid || '').trim());
+        if (partner && partner.id !== person.id) {
+            let husbandId;
+            let wifeId;
+
+            if (person.sex === 'F' && partner.sex !== 'F') {
+                husbandId = partner.id;
+                wifeId = person.id;
+            } else if (partner.sex === 'F' && person.sex !== 'F') {
+                husbandId = person.id;
+                wifeId = partner.id;
+            } else if (Number(person.xref.slice(1)) < Number(partner.xref.slice(1))) {
+                husbandId = person.id;
+                wifeId = partner.id;
+            } else {
+                husbandId = partner.id;
+                wifeId = person.id;
+            }
+
+            ensureFamily(husbandId, wifeId);
+        }
+
+        const fatherId = xrefById.has(String(person.source.fid || '').trim())
+            ? String(person.source.fid).trim()
+            : null;
+        const motherId = xrefById.has(String(person.source.mid || '').trim())
+            ? String(person.source.mid).trim()
+            : null;
+        if (fatherId || motherId) {
+            const family = ensureFamily(fatherId, motherId);
+            family.children.add(person.id);
+            familyForChild.set(person.id, family.xref);
+        }
+    }
+
+    const lines = [
+        '0 HEAD',
+        '1 SOUR Family Tree Pro',
+        '2 VERS 1.0',
+        '1 GEDC',
+        '2 VERS 5.5.1',
+        '2 FORM LINEAGE-LINKED',
+        '1 CHAR UTF-8',
+        '1 SUBM @SUBM@',
+        '0 @SUBM@ SUBM'
+    ];
+    appendText(lines, 1, 'NAME', 'Gia Phả Lê Công App');
+
+    for (const person of people) {
+        lines.push(`0 @${person.xref}@ INDI`);
+        appendText(lines, 1, 'NAME', person.name);
+        lines.push(`1 SEX ${person.sex}`);
+
+        const birthDate = formatGedcomDate(person.source.birth_date);
+        if (birthDate) {
+            lines.push('1 BIRT');
+            appendText(lines, 2, 'DATE', birthDate);
+        }
+
+        const deathDate = formatGedcomDate(person.source.death_date);
+        if (deathDate) {
+            lines.push('1 DEAT');
+            appendText(lines, 2, 'DATE', deathDate);
+        } else if (!person.alive) {
+            lines.push('1 DEAT Y');
+        }
+
+        const notes = [
+            ['Phái', person.source.branch],
+            ['Thứ tự', person.source.order],
+            ['SĐT', person.source.phone],
+            ['Địa chỉ', person.source.address],
+            ['Nghề nghiệp', person.source.job],
+            ['', person.source.note]
+        ];
+        for (const [label, value] of notes) {
+            if (value === undefined || value === null || value === '') continue;
+            appendText(lines, 1, 'NOTE', label ? `${label}: ${value}` : value);
+        }
+
+        const image = cleanGedcomValue(person.source.image);
+        if (image) {
+            lines.push('1 OBJE');
+            appendText(lines, 2, 'FILE', image);
+        }
+
+        const parentFamily = familyForChild.get(person.id);
+        if (parentFamily) lines.push(`1 FAMC @${parentFamily}@`);
+        for (const familyXref of familiesByPerson.get(person.id) || []) {
+            lines.push(`1 FAMS @${familyXref}@`);
+        }
+    }
+
+    for (const family of families) {
+        lines.push(`0 @${family.xref}@ FAM`);
+        if (family.husbandId) lines.push(`1 HUSB @${xrefById.get(family.husbandId)}@`);
+        if (family.wifeId) lines.push(`1 WIFE @${xrefById.get(family.wifeId)}@`);
+        for (const childId of family.children) {
+            lines.push(`1 CHIL @${xrefById.get(childId)}@`);
+        }
+    }
+
+    lines.push('0 TRLR');
+    return `${lines.join('\r\n')}\r\n`;
+};
+
 const exportToGEDCOM = async (req, res) => {
     try {
         const members = await Member.find().lean();
+        const gedcom = generateGedcom(members);
+        const date = new Date().toISOString().slice(0, 10);
 
-        const escapeGedcomValue = (value) => {
-            if (value === null || value === undefined) return '';
-            let text = String(value).trim();
-            text = text.replace(/\\/g, '\\\\');
-            text = text.replace(/\r?\n+/g, ' ');
-            text = text.replace(/\s+/g, ' ');
-            text = text.replace(/@/g, '@@');
-            return text;
-        };
-
-        let allIndis = {};
-        let families = {};
-        let indiToFamC = {};
-        let indiToFamS = {};
-
-        members.forEach(m => {
-            const id = m.id;
-            if (!id) return;
-
-            let sex = 'M';
-            const genderRaw = String(m.gender || '').toLowerCase();
-            if (genderRaw === 'nữ' || genderRaw.includes('fe') || genderRaw.includes('nu')) {
-                sex = 'F';
-            } else if (genderRaw !== 'nam' && genderRaw !== 'male' && parseInt(id) >= 5000) {
-                sex = 'F';
-            }
-
-            allIndis[id] = {
-                name: m.full_name || 'Unknown',
-                sex,
-                birth: m.birth_date || '',
-                death: m.death_date || '',
-                is_live: m.is_live !== false && m.is_live !== 0 && m.is_live !== '0',
-                branch: m.branch || '',
-                order: m.order ?? '',
-                phone: m.phone || '',
-                address: m.address || '',
-                job: m.job || '',
-                note: m.note || '',
-                image: m.image || ''
-            };
-        });
-
-        members.forEach(m => {
-            const id = m.id;
-
-            if (m.pid && allIndis[id] && allIndis[m.pid]) {
-                const spouseId = m.pid;
-                const h = (allIndis[id].sex === 'M') ? id : spouseId;
-                const w = (allIndis[id].sex === 'F') ? id : spouseId;
-                const fKey = `FAM_H${h}_W${w}`;
-
-                if (!families[fKey]) families[fKey] = { h, w, ch: [] };
-
-                if (!indiToFamS[h]) indiToFamS[h] = new Set();
-                if (!indiToFamS[w]) indiToFamS[w] = new Set();
-                indiToFamS[h].add(fKey);
-                indiToFamS[w].add(fKey);
-            }
-
-            if (m.fid || m.mid) {
-                const parentH = m.fid || 'Unknown';
-                const parentW = m.mid || 'Unknown';
-                const fKey = `FAM_H${parentH}_W${parentW}`;
-
-                if (!families[fKey]) families[fKey] = { h: m.fid, w: m.mid, ch: [] };
-                families[fKey].ch.push(id);
-                indiToFamC[id] = fKey;
-            }
-        });
-
-        let ged = '0 HEAD\n1 CHAR UTF-8\n1 GEDC\n2 VERS 5.5.1\n1 SUBM @SUBM@\n0 @SUBM@ SUBM\n1 NAME Gia Pha Le Cong App\n';
-
-        for (let id in allIndis) {
-            const p = allIndis[id];
-            ged += `0 @I${id}@ INDI\n`;
-            ged += `1 NAME ${escapeGedcomValue(p.name)}\n`;
-            ged += `1 SEX ${p.sex}\n`;
-
-            if (p.birth) ged += `1 BIRT\n2 DATE ${escapeGedcomValue(p.birth)}\n`;
-            if (p.death) {
-                ged += `1 DEAT\n2 DATE ${escapeGedcomValue(p.death)}\n`;
-            } else if (!p.is_live) {
-                ged += `1 DEAT Y\n`;
-            }
-
-            // Bảo toàn dữ liệu CSV bằng cách lưu vào NOTE, vì các tag custom không phải chuẩn GEDCOM
-            if (p.branch) ged += `1 NOTE Phái: ${escapeGedcomValue(p.branch)}\n`;
-            if (p.order !== undefined && p.order !== null && p.order !== '') ged += `1 NOTE Thứ tự: ${escapeGedcomValue(p.order)}\n`;
-            if (p.phone) ged += `1 NOTE SĐT: ${escapeGedcomValue(p.phone)}\n`;
-            if (p.address) ged += `1 NOTE Địa chỉ: ${escapeGedcomValue(p.address)}\n`;
-            if (p.job) ged += `1 NOTE Nghề nghiệp: ${escapeGedcomValue(p.job)}\n`;
-            if (p.note) ged += `1 NOTE ${escapeGedcomValue(p.note)}\n`;
-            if (p.image) ged += `1 OBJE\n2 FILE ${escapeGedcomValue(p.image)}\n`;
-
-            if (indiToFamC[id]) ged += `1 FAMC @${indiToFamC[id]}@\n`;
-            if (indiToFamS[id]) {
-                indiToFamS[id].forEach(fk => ged += `1 FAMS @${fk}@\n`);
-            }
-        }
-
-        for (let fKey in families) {
-            const fam = families[fKey];
-            ged += `0 @${fKey}@ FAM\n`;
-            if (fam.h && allIndis[fam.h]) ged += `1 HUSB @I${fam.h}@\n`;
-            if (fam.w && allIndis[fam.w]) ged += `1 WIFE @I${fam.w}@\n`;
-
-            const uniqueChildren = [...new Set(fam.ch)];
-            uniqueChildren.forEach(cid => {
-                if (allIndis[cid]) ged += `1 CHIL @I${cid}@\n`;
-            });
-        }
-
-        ged += '0 TRLR';
-
-        res.header('Content-Type', 'text/plain; charset=utf-8');
-        res.header('Content-Disposition', `attachment; filename="GiaPha_LeCong_${new Date().toISOString().slice(0, 10)}.ged"`);
-        res.send(ged);
+        res.set('Content-Type', 'text/plain; charset=utf-8');
+        res.set('Content-Disposition', `attachment; filename="GiaPha_LeCong_${date}.ged"`);
+        res.send(gedcom);
     } catch (error) {
         console.error('Lỗi khi xuất GEDCOM:', error);
-        res.status(500).json({ message: 'Lỗi server khi xuất file GEDCOM: ' + error.message });
+        res.status(500).json({ message: 'Lỗi server khi xuất file GEDCOM.' });
     }
 };
+
+module.exports = { exportToGEDCOM, generateGedcom };

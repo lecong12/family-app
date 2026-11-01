@@ -4,6 +4,7 @@ const Member = require('../models/Member');
 const Post = require('../models/Post'); // Thêm Model Post
 const fs = require('fs');
 const axios = require('axios');
+const { exportToGEDCOM } = require('../utils/api');
 
 // --- FIX: Safe Require cho csv-parse (Tránh sập server nếu thiếu thư viện) ---
 let parse;
@@ -40,9 +41,14 @@ try {
 }
 
 // Xử lý riêng cho Middleware
-let upload, auth;
-try { upload = require('../middleware/upload'); } 
-catch (e) { upload = { single: () => (req, res, next) => next() }; console.error('Lỗi upload:', e.message); }
+let uploadMemberPhoto, uploadFile, auth;
+try {
+    ({ uploadMemberPhoto, uploadFile } = require('../middleware/upload'));
+} catch (e) {
+    const passThroughUpload = { single: () => (req, res, next) => next() };
+    uploadMemberPhoto = uploadFile = passThroughUpload;
+    console.error('Lỗi upload:', e.message);
+}
 
 try { auth = require('../middleware/auth'); } 
 catch (e) { auth = (req, res, next) => next(); console.error('Lỗi auth:', e.message); }
@@ -620,10 +626,10 @@ const importSheets = async (req, res) => {
 router.get('/members', auth, getMembers);
 
 // Thêm thành viên mới (Cần đăng nhập)
-router.post('/members', auth, upload.single('image'), createMember);
+router.post('/members', auth, uploadMemberPhoto.single('image'), createMember);
 
 // Cập nhật thành viên (Sửa)
-router.put('/members/:id', auth, upload.single('image'), updateMember);
+router.put('/members/:id', auth, uploadMemberPhoto.single('image'), updateMember);
 
 // Xóa thành viên
 router.delete('/members/:id', auth, deleteMember);
@@ -637,8 +643,11 @@ router.post('/export-sheets', auth, adminOnly, exportToGoogleSheets);
 // THÊM MỚI: Route để xuất dữ liệu ra file CSV
 router.get('/export-csv', auth, adminOnly, exportToCSV);
 
+// Export family data in GEDCOM format
+router.get('/export-gedcom', auth, adminOnly, exportToGEDCOM);
+
 // THÊM MỚI: Route để import từ file CSV do người dùng tải lên
-router.post('/import-csv', auth, upload.single('csvfile'), async (req, res) => {
+router.post('/import-csv', auth, uploadFile.single('csvfile'), async (req, res) => {
     // 'csvfile' phải khớp với tên field trong FormData ở frontend
     if (!req.file) {
         return res.status(400).json({ message: 'Vui lòng tải lên một file CSV.' });

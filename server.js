@@ -40,12 +40,11 @@ const connectDB = async () => {
 // Nạp Router an toàn (Tránh crash nếu thiếu file)
 let apiRouter, authRouter;
 try {
-    // 1. Ưu tiên nạp từ utils/api (Cấu trúc mới)
-    apiRouter = require('./utils/api');
-    console.log('✅ Đã nạp API Router từ utils/api');
+    apiRouter = require('./routes/api');
+    console.log('✅ Đã nạp API Router từ routes/api');
 } catch (error) {
     console.error('❌ KHÔNG THỂ NẠP API ROUTER (Kiểm tra lại thư viện hoặc đường dẫn):');
-    console.error('   - Lỗi tại utils/api:', error.message);
+    console.error('   - Lỗi tại routes/api:', error.message);
 }
 
 try {
