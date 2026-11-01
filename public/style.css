@@ -3452,8 +3452,21 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 }
 
 .notebook-page .generation-title {
-    color: #ef9a9a !important;
+    color: #e57373 !important;
+    font-size: 1.8rem;
+    font-weight: 500;
     text-shadow: none;
+}
+
+.notebook-page .generation-title .generation-number {
+    font-size: 1.6rem;
+    font-weight: 500;
+}
+
+.notebook-page .branch-name {
+    color: #e65100 !important;
+    font-size: 0.6em;
+    font-weight: 700;
 }
 
 .notebook-page .main-couple .father-name {

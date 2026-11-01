@@ -3667,9 +3667,11 @@ async function renderBookTab() {
         <div class="page" data-density="hard">
             <div class="page-content cover-page">
                 <div style="border: 3px double #d7ccc8; padding: 20px; height: 100%; display:flex; flex-direction:column; justify-content:flex-start; align-items:center; padding-top: 80px;">
-                    <h1 style="font-family: 'Times New Roman', serif; font-size: 2.5em; text-align: center; color: #d7ccc8; margin-bottom: 20px; text-shadow: 1px 1px 2px #000;">GIA PHẢ<br>HỌ LÊ CÔNG</h1>
-                    <div style="width: 50px; height: 2px; background: #5d4037; margin: 20px auto;"></div>
-                    <p style="font-size: 1.2em; color: #d7ccc8;">Thôn Linh An, Quảng Trị</p>
+                    <div style="transform: translateY(20px);">
+                        <h1 style="font-family: 'Times New Roman', serif; font-size: 2.5em; text-align: center; color: #d7ccc8; margin-bottom: 20px; text-shadow: 1px 1px 2px #000;">GIA PHẢ<br>HỌ LÊ CÔNG</h1>
+                        <div style="width: 50px; height: 2px; background: #5d4037; margin: 20px auto;"></div>
+                        <p style="font-size: 1.2em; color: #d7ccc8;">Thôn Linh An, Quảng Trị</p>
+                    </div>
                     <p style="margin-top: auto; font-size: 0.9em; color: #a1887f;">Năm ${new Date().getFullYear()}</p>
                 </div>
             </div>
@@ -4098,19 +4100,23 @@ async function printGenealogyBook() {
                 color: #ff0000 !important;
             }
             .generation-title {
-                color: #ef9a9a !important;
-                font-size: 24pt;
-                font-weight: bold;
+                color: #e57373 !important;
+                font-size: 20pt;
+                font-weight: 500;
                 text-align: center;
                 margin-bottom: 20px;
                 margin-top: 0;
                 text-shadow: none;
             }
+            .generation-title .generation-number {
+                font-size: 18pt;
+                font-weight: 500;
+            }
             .branch-name {
                 display: block;
                 font-size: 14pt;
-                color: #e65100;
-                font-weight: bold;
+                color: #e65100 !important;
+                font-weight: 700;
                 margin-top: 5px;
             }
             .main-couple {
@@ -4196,9 +4202,11 @@ async function printGenealogyBook() {
     htmlContent += `
         <div class="print-page cover-page">
             <div class="cover-border">
-                <h1 style="font-family: 'Times New Roman', serif; font-size: 40pt; margin-bottom: 30px; text-shadow: 1px 1px 2px #000;">GIA PHẢ<br>HỌ LÊ CÔNG</h1>
-                <div style="width: 150px; height: 3px; background: #d7ccc8; margin: 30px auto;"></div>
-                <p style="font-size: 20pt; margin-top: 20px; font-family: 'Times New Roman', serif;">Thôn Linh An, Tỉnh Quảng Trị</p>
+                <div style="transform: translateY(20px);">
+                    <h1 style="font-family: 'Times New Roman', serif; font-size: 40pt; margin-bottom: 30px; text-shadow: 1px 1px 2px #000;">GIA PHẢ<br>HỌ LÊ CÔNG</h1>
+                    <div style="width: 150px; height: 3px; background: #d7ccc8; margin: 30px auto;"></div>
+                    <p style="font-size: 20pt; margin-top: 20px; font-family: 'Times New Roman', serif;">Thôn Linh An, Tỉnh Quảng Trị</p>
+                </div>
                 <p style="margin-top: auto; font-size: 16pt; font-family: 'Times New Roman', serif;">Năm ${new Date().getFullYear()}</p>
             </div>
         </div>
