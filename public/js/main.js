@@ -3539,6 +3539,36 @@ function setBookEditMode(enabled) {
     button.innerHTML = `<i class="fas fa-${enabled ? 'eye-slash' : 'pen'}"></i> ${enabled ? 'Ẩn nút sửa' : 'Chỉnh sửa'}`;
 }
 
+function handleBookEditPointer(event) {
+    const target = event.target instanceof Element ? event.target.closest('.book-member-edit') : null;
+    if (!target || !bookEditMode) return;
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+}
+
+function handleBookEditClick(event) {
+    const button = event.target instanceof Element ? event.target.closest('.book-member-edit') : null;
+    if (!button || !bookEditMode) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
+    const memberId = button.dataset.memberId;
+    if (!memberId || typeof window.openEditModal !== 'function') {
+        console.error('Không thể mở form sửa thành viên từ Sổ gia phả.');
+        return;
+    }
+
+    if (typeof window.canEditTreeMember !== 'function' || !window.canEditTreeMember(memberId)) {
+        showToast('Bạn không có quyền sửa thành viên này.', 'error');
+        return;
+    }
+
+    bookEditingMemberId = memberId;
+    window.openEditModal(memberId);
+}
+
 // Hàm tải script động
 function loadScript(src) {
     if (scriptPromises.has(src)) return scriptPromises.get(src);
@@ -3700,23 +3730,12 @@ async function renderBookTab() {
     bookEl.querySelectorAll('.book-member-edit').forEach(button => {
         button.hidden = !bookEditMode;
     });
-    const stopBookFlipForEditButton = event => {
-        if (!event.target.closest('.book-member-edit')) return;
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-    };
-    bookEl.addEventListener('pointerdown', stopBookFlipForEditButton, true);
-    bookEl.addEventListener('touchstart', stopBookFlipForEditButton, true);
-    bookEl.addEventListener('mousedown', stopBookFlipForEditButton, true);
-    bookEl.addEventListener('click', event => {
-        const button = event.target.closest('.book-member-edit');
-        if (!button) return;
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        bookEditingMemberId = button.dataset.memberId;
-        window.openEditModal(button.dataset.memberId);
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(eventName => {
+        bookTab.removeEventListener(eventName, handleBookEditPointer, true);
+        bookTab.addEventListener(eventName, handleBookEditPointer, true);
     });
+    bookTab.removeEventListener('click', handleBookEditClick, true);
+    bookTab.addEventListener('click', handleBookEditClick, true);
     const editModeButton = document.getElementById('btn-book-edit-mode');
     if (editModeButton) {
         editModeButton.onclick = () => {
