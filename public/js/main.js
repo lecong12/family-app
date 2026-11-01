@@ -4024,7 +4024,7 @@ async function printGenealogyBook() {
                 margin: 0;
                 padding: 0;
                 background-color: #f4ecd8;
-                font-family: Georgia, 'Times New Roman', serif;
+                font-family: 'Dancing Script', cursive;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }

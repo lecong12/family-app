@@ -3415,7 +3415,7 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 .notebook-page {
     --book-ink: #0b2f4a;
     color: var(--book-ink);
-    font-family: Georgia, 'Times New Roman', serif;
+    font-family: 'Dancing Script', cursive;
 }
 
 .notebook-page .generation-title {
