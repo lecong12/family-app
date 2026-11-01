@@ -182,9 +182,14 @@ const generateGedcom = (members) => {
             lines.push('1 DEAT Y');
         }
 
+        if (person.source.branch !== undefined && person.source.branch !== null && person.source.branch !== '') {
+            appendText(lines, 1, '_BRANCH', person.source.branch);
+        }
+        if (person.source.order !== undefined && person.source.order !== null && person.source.order !== '') {
+            appendText(lines, 1, '_ORDER', person.source.order);
+        }
+
         const notes = [
-            ['Phái', person.source.branch],
-            ['Thứ tự', person.source.order],
             ['SĐT', person.source.phone],
             ['Địa chỉ', person.source.address],
             ['Nghề nghiệp', person.source.job],
