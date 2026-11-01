@@ -20,6 +20,7 @@ let treeFocusMemberId = null;
 let defaultHorizontalFocusApplied = false;
 let treeOffsetX = 0;
 let treeStartY = 0;
+let lastGenerationAxisWidth = null;
 
 const CONFIG = {
     minNodeWidth: 125,
@@ -32,6 +33,13 @@ const CONFIG = {
 };
 const GENERATION_AXIS_WIDTH = 92;
 const memberWidthCache = new Map();
+
+function getGenerationAxisWidth() {
+    const canvas = document.querySelector("#tree-canvas");
+    return currentLayout === "horizontal" && canvas && canvas.clientWidth > 768
+        ? GENERATION_AXIS_WIDTH
+        : 0;
+}
 
 function memberNodeHeight() {
     return currentLayout === 'horizontal' ? CONFIG.horizontalNodeHeight : CONFIG.verticalNodeHeight;
@@ -215,6 +223,15 @@ function initD3() {
     
     // TẠO THANH CÔNG CỤ (Nút chuyển và Lọc đời)
     createControls();
+    lastGenerationAxisWidth = getGenerationAxisWidth();
+    window.addEventListener("resize", () => {
+        const axisWidth = getGenerationAxisWidth();
+        if (axisWidth === lastGenerationAxisWidth) return;
+        lastGenerationAxisWidth = axisWidth;
+        if (Array.isArray(window.currentFamilyData) && window.currentFamilyData.length) {
+            drawTree(window.currentFamilyData);
+        }
+    });
     
     return true;
 }
@@ -296,6 +313,7 @@ function drawTree(sourceData) {
     if (!initD3()) return;
     const familyData = Array.isArray(sourceData) ? sourceData : [];
     window.currentFamilyData = familyData;
+    lastGenerationAxisWidth = getGenerationAxisWidth();
     const branchFilter = d3.select("#tree-branch-filter");
     const branchLabel = (value) => {
         const key = String(value).trim();
@@ -797,17 +815,18 @@ function renderGenerationAxis() {
     if (!generationAxis) return;
 
     generationAxis.selectAll("*").remove();
-    generationAxis.style("display", currentLayout === 'horizontal' && generationAxisRows.length ? null : "none");
-    if (currentLayout !== 'horizontal' || generationAxisRows.length === 0) return;
+    const axisWidth = getGenerationAxisWidth();
+    generationAxis.style("display", axisWidth && generationAxisRows.length ? null : "none");
+    if (!axisWidth || generationAxisRows.length === 0) return;
 
     const height = d3.select("#tree-canvas").node().clientHeight;
     generationAxis.append("rect")
-        .attr("width", GENERATION_AXIS_WIDTH)
+        .attr("width", axisWidth)
         .attr("height", height)
         .attr("fill", "rgba(253, 251, 247, 0.94)");
     generationAxis.append("line")
-        .attr("x1", GENERATION_AXIS_WIDTH - 1)
-        .attr("x2", GENERATION_AXIS_WIDTH - 1)
+        .attr("x1", axisWidth - 1)
+        .attr("x2", axisWidth - 1)
         .attr("y1", 0)
         .attr("y2", height)
         .attr("stroke", "#d6c6b5");
@@ -841,7 +860,7 @@ function renderGenerationAxis() {
     labels.append("rect")
         .attr("x", 4)
         .attr("y", -11)
-        .attr("width", GENERATION_AXIS_WIDTH - 12)
+        .attr("width", axisWidth - 12)
         .attr("height", 22)
         .attr("rx", 4)
         .attr("fill", "#fff")
@@ -860,7 +879,7 @@ function renderGenerationAxis() {
 
 function getHorizontalScrollRange(scale) {
     const canvas = d3.select("#tree-canvas").node();
-    const axisWidth = currentLayout === "horizontal" ? GENERATION_AXIS_WIDTH : 0;
+    const axisWidth = getGenerationAxisWidth();
     const viewportLeft = axisWidth;
     const viewportWidth = Math.max(0, canvas.clientWidth - viewportLeft);
     const minTranslateX = viewportLeft - treeBounds.minX * scale;
@@ -980,13 +999,13 @@ function zoomToNode(memberId, scale = 0.8) {
         if (d) {
             const position = nodePosition(d);
             const tx = position.x, ty = position.y;
-            const centerX = currentLayout === 'horizontal' ? (w + GENERATION_AXIS_WIDTH) / 2 : w / 2;
+            const centerX = currentLayout === 'horizontal' ? (w + getGenerationAxisWidth()) / 2 : w / 2;
             svg.transition().duration(750).call(zoom.transform, d3.zoomIdentity.translate(centerX - tx*scale, h/3 - ty*scale).scale(scale));
         }
     } else {
         const treeWidth = treeBounds.maxX - treeBounds.minX;
         const treeHeight = treeBounds.maxY - treeBounds.minY;
-        const axisWidth = currentLayout === 'horizontal' ? GENERATION_AXIS_WIDTH : 0;
+        const axisWidth = getGenerationAxisWidth();
         const availableWidth = w - axisWidth;
         const fitScale = Math.max(0.1, Math.min(1, (availableWidth - 80) / treeWidth, (h - 80) / treeHeight));
         const readabilityScale = 0.65;
