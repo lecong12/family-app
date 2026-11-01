@@ -49,6 +49,12 @@ const appendText = (lines, level, tag, value) => {
     lines.push(prefix + chunk);
 };
 
+const appendOptionalText = (lines, tag, value) => {
+    if (value !== undefined && value !== null && value !== '') {
+        appendText(lines, 1, tag, value);
+    }
+};
+
 const getSex = (gender) => {
     const value = String(gender || '').trim().toLowerCase();
     if (['nữ', 'nu', 'female', 'f'].includes(value)) return 'F';
@@ -182,23 +188,18 @@ const generateGedcom = (members) => {
             lines.push('1 DEAT Y');
         }
 
-        if (person.source.branch !== undefined && person.source.branch !== null && person.source.branch !== '') {
-            appendText(lines, 1, '_BRANCH', person.source.branch);
-        }
-        if (person.source.order !== undefined && person.source.order !== null && person.source.order !== '') {
-            appendText(lines, 1, '_ORDER', person.source.order);
-        }
-
-        const notes = [
-            ['SĐT', person.source.phone],
-            ['Địa chỉ', person.source.address],
-            ['Nghề nghiệp', person.source.job],
-            ['', person.source.note]
-        ];
-        for (const [label, value] of notes) {
-            if (value === undefined || value === null || value === '') continue;
-            appendText(lines, 1, 'NOTE', label ? `${label}: ${value}` : value);
-        }
+        appendOptionalText(lines, '_ID', person.id);
+        appendOptionalText(lines, '_FID', person.source.fid);
+        appendOptionalText(lines, '_MID', person.source.mid);
+        appendOptionalText(lines, '_PID', person.source.pid);
+        appendOptionalText(lines, '_IS_LIVE', person.alive ? '1' : '0');
+        appendOptionalText(lines, '_BRANCH', person.source.branch);
+        appendOptionalText(lines, '_GENERATION', person.source.generation);
+        appendOptionalText(lines, '_ORDER', person.source.order);
+        appendOptionalText(lines, '_PHONE', person.source.phone);
+        appendOptionalText(lines, '_ADDRESS', person.source.address);
+        appendOptionalText(lines, '_JOB', person.source.job);
+        appendOptionalText(lines, '_NOTE', person.source.note);
 
         const image = cleanGedcomValue(person.source.image);
         if (image) {
