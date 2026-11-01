@@ -2213,9 +2213,6 @@ async function saveMember() {
         
         const savedFromBook = memberIdForSave &&
             String(bookEditingMemberId) === String(memberIdForSave);
-        if (savedFromBook) {
-            setBookEditMode(false);
-        }
 
         showToast(memberIdForSave ? "Cập nhật thành công!" : "Thêm thành viên thành công!");
         closeModal();
