@@ -477,20 +477,20 @@ const importSheets = async (req, res) => {
     const clean = (v) => v ? String(v).replace(/[^\w]/g, '').trim() : "";
     
     // Hàm hỗ trợ lấy dữ liệu linh hoạt
-    const getCol = (row, keys) => {
+    const getCol = (row, keys, defaultValue = null) => {
         // row là object { normalized_header: value }
         for (const key of keys) {
-            const searchKey = key.trim().toLowerCase().replace(/[\s_]+/g, '');
+            const searchKey = String(key).trim().toLowerCase().replace(/[\s_]+/g, '');
             if (row[searchKey] !== undefined && row[searchKey] !== null && String(row[searchKey]).trim() !== '') {
                 return String(row[searchKey]).trim();
             }
         }
-        return null;
+        return defaultValue;
     };
 
     const normalizeGender = (val) => {
         const s = (val || '').trim().toLowerCase();
-        if (s === 'nữ' || s === 'nu') {
+        if (s === 'nữ' || s === 'nu' || s === 'female' || s === 'f' || s.includes('gái') || s.includes('bà') || s.includes('mẹ')) {
             return 'Nữ';
         }
         // Mặc định là "Nam" cho tất cả các trường hợp còn lại để đảm bảo dữ liệu hợp lệ.
