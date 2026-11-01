@@ -1626,8 +1626,9 @@ body {
 
 .page-number {
     position: absolute;
-    top: 16px;
+    bottom: 16px;
     right: 22px;
+    top: auto;
     z-index: 2;
     font-size: 12px;
     color: #8d6e63;
@@ -1636,6 +1637,7 @@ body {
     letter-spacing: 0.5px;
     line-height: 1;
     pointer-events: none;
+    text-align: right;
 }
 
 /* ===== RESPONSIVE ===== */
@@ -3411,8 +3413,18 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 }
 
 .notebook-page {
-    --book-ink: #123b5d;
+    --book-ink: #0b2f4a;
     color: var(--book-ink);
+    font-family: Georgia, 'Times New Roman', serif;
+}
+
+.notebook-page .generation-title {
+    color: var(--book-ink) !important;
+    text-shadow: none;
+}
+
+.notebook-page .main-couple .father-name {
+    border-bottom-color: var(--book-ink) !important;
 }
 
 .notebook-page .branch-name,

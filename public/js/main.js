@@ -3693,7 +3693,7 @@ async function renderBookTab() {
         pagesHTML += `
             <div class="page">
                 <div class="page-content notebook-page">
-                    <div class="page-number">Trang ${index + 1}/${pagesData.length}</div>
+                    <div class="page-number">${index + 1}</div>
                     ${content}
                 </div>
             </div>
@@ -4024,7 +4024,7 @@ async function printGenealogyBook() {
                 margin: 0;
                 padding: 0;
                 background-color: #f4ecd8;
-                font-family: 'Dancing Script', cursive;
+                font-family: Georgia, 'Times New Roman', serif;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
@@ -4081,15 +4081,16 @@ async function printGenealogyBook() {
             .book-member-edit { display: none !important; }
             .genealogy-ink,
             .genealogy-ink * {
-                color: #174a7e !important;
+                color: #0b2f4a !important;
             }
             .generation-title {
-                color: #b71c1c;
+                color: #0b2f4a;
                 font-size: 24pt;
                 font-weight: bold;
                 text-align: center;
                 margin-bottom: 20px;
                 margin-top: 0;
+                text-shadow: none;
             }
             .branch-name {
                 display: block;
@@ -4105,14 +4106,14 @@ async function printGenealogyBook() {
             .father-name {
                 font-size: 20pt;
                 font-weight: bold;
-                border-bottom: 2px solid #b71c1c;
+                border-bottom: 2px solid #0b2f4a;
                 display: inline-block;
                 margin-bottom: 10px;
-                color: #4b3621;
+                color: #0b2f4a;
             }
             .mother-info {
                 font-size: 16pt;
-                color: #5d4037;
+                color: #0b2f4a;
                 margin-top: 5px;
             }
             .sinh-ha-title {
@@ -4122,7 +4123,7 @@ async function printGenealogyBook() {
                 margin-bottom: 15px;
                 text-decoration: underline;
                 font-weight: bold;
-                color: #4b3621;
+                color: #0b2f4a;
             }
             .children-grid {
                 padding-left: 20px;
@@ -4134,7 +4135,7 @@ async function printGenealogyBook() {
                 border-bottom: 1px dotted #ccc;
                 display: flex;
                 align-items: baseline;
-                color: #4b3621;
+                color: #0b2f4a;
             }
             .order-no {
                 font-weight: bold;
@@ -4147,7 +4148,7 @@ async function printGenealogyBook() {
             .note {
                 font-size: 13pt;
                 font-style: italic;
-                color: #6d4c41;
+                color: #0b2f4a;
                 margin-left: 5px;
             }
             /* Ẩn các icon không cần thiết khi in */
@@ -4174,7 +4175,7 @@ async function printGenealogyBook() {
         const content = generatePageContent(member);
         htmlContent += `
             <div class="print-page">
-                <div class="page-number">${index + 1}/${pagesData.length}</div>
+                <div class="page-number">${index + 1}</div>
                 <div class="genealogy-ink">${content}</div>
             </div>
         `;
