@@ -369,6 +369,7 @@ function initTabs() {
             // Kích hoạt tab được click
             button.classList.add('active');
             const targetId = button.dataset.target;
+            document.body.classList.toggle('tree-tab-active', targetId === '#tree-tab');
             if (homeBackButton) homeBackButton.hidden = targetId === '#dashboard-tab';
             const targetContent = document.querySelector(targetId);
             if (targetContent) {

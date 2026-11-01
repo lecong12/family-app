@@ -1640,6 +1640,16 @@ body {
 
 /* ===== RESPONSIVE ===== */
 @media (max-width: 768px) {
+    .dashboard-page.tree-tab-active .main-content {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .dashboard-page.tree-tab-active #tree-tab .tree-section {
+        padding: 0;
+        border-radius: 0;
+    }
+
     .header-container {
         flex-direction: column;
         gap: 16px;
