@@ -4084,7 +4084,7 @@ async function printGenealogyBook() {
                 color: #0b2f4a !important;
             }
             .generation-title {
-                color: #0b2f4a;
+                color: #ff0000 !important;
                 font-size: 24pt;
                 font-weight: bold;
                 text-align: center;
@@ -4255,15 +4255,17 @@ function generatePageContent(father) {
         }));
 
     // --- GENERATE HTML ---
+    let childDisplayOrder = 0;
     const renderChildrenList = (children) => {
         if (children.length === 0) {
             return '<p style="font-style: italic; color: #666; padding-left: 40px;">(Chưa có thông tin)</p>';
         }
         return children.map(child => {
+            childDisplayOrder += 1;
             const note = child.gender === 'Nữ' && child.note ? `<span class="note">(gả tại ${child.note})</span>` : '';
             return `
                 <div class="child-line">
-                    <span class="order-no" style="font-weight:bold; min-width:25px;">${child.order}.</span>
+                    <span class="order-no" style="font-weight:bold; min-width:25px;">${childDisplayOrder}.</span>
                     <span class="name" style="font-weight:600; color: #3e2723;">${child.full_name}</span>
                     ${getLifeDates(child)}
                     <span style="font-size: 0.85em; font-style: italic; margin-left: 5px; color: #5d4037;">${note}</span>

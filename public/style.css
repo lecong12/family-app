@@ -3419,7 +3419,7 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 }
 
 .notebook-page .generation-title {
-    color: var(--book-ink) !important;
+    color: #ff0000 !important;
     text-shadow: none;
 }
 
