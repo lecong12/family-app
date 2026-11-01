@@ -352,6 +352,13 @@ async function loadAndRenderAll() {
 function initTabs() {
     const tabButtons = document.querySelectorAll('.tab-btn');
     const tabContents = document.querySelectorAll('.tab-content');
+    const homeBackButton = document.getElementById('homeBackButton');
+    const dashboardButton = document.querySelector('.tab-btn[data-target="#dashboard-tab"]');
+
+    if (homeBackButton && dashboardButton) {
+        homeBackButton.hidden = dashboardButton.classList.contains('active');
+        homeBackButton.addEventListener('click', () => dashboardButton.click());
+    }
 
     tabButtons.forEach(button => {
         button.addEventListener('click', () => {
@@ -362,6 +369,7 @@ function initTabs() {
             // Kích hoạt tab được click
             button.classList.add('active');
             const targetId = button.dataset.target;
+            if (homeBackButton) homeBackButton.hidden = targetId === '#dashboard-tab';
             const targetContent = document.querySelector(targetId);
             if (targetContent) {
                 targetContent.classList.add('active');
