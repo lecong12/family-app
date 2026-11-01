@@ -3640,7 +3640,7 @@ async function renderBookTab() {
             <div class="book-pagination" style="display:flex; align-items:center; gap:2px; background:white; padding:2px 5px; border-radius:8px; border:1px solid #ddd;">
                 <input type="number" id="book-page-input" min="1" style="width:65px; text-align:center; padding:4px; border:1px solid #ccc; border-radius:4px; font-weight:normal;">
                 <span id="book-total-pages" style="font-size:13px; font-weight:normal; color:#555;">/..</span>
-                <button id="btn-book-goto" class="btn-control" style="padding:4px 8px; min-width:auto; height:28px; font-weight: 300 !important; border-color: #eee; box-shadow: none;" title="Đi đến trang"><i class="fas fa-location-arrow" style="font-weight: 300 !important; opacity: 0.7;"></i></button>
+                <button id="btn-book-goto" class="btn-control" style="padding:4px 8px; min-width:auto; height:28px; font-weight: 300 !important; border-color: #eee; box-shadow: none;" title="Đi đến trang"><i class="fas fa-arrow-right" style="font-weight: 300 !important; opacity: 0.7;"></i></button>
             </div>
 
             <button class="btn-control" id="btn-book-next" title="Trang sau" style="width:32px; height:32px; padding:0; min-width:32px; flex:0 0 auto;"><i class="fas fa-chevron-right"></i></button>
