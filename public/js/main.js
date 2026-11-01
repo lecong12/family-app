@@ -6355,7 +6355,7 @@ function renderBranchSidebar() {
         const branchMap = { '0': 'Tổ khảo', '1': 'Phái Nhất', '2': 'Phái Nhì', '3': 'Phái Ba', '4': 'Phái Bốn' };
         const displayName = branchMap[br.name] || (br.name === 'Gốc' ? 'Gốc' : br.name);
 
-        btn.innerHTML = `<span>${displayName}</span><span class="gen-badge">${br.total}</span>`;
+        btn.innerHTML = `<span>${displayName}</span><span class="gen-badge">${br.total} người</span>`;
         container.appendChild(btn);
     });
 }
