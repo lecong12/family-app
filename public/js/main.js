@@ -506,6 +506,8 @@ function renderTreeTab() {
             const resetBtn = document.createElement('button');
             resetBtn.id = 'btn-reset-tree';
             resetBtn.className = 'btn-control';
+            resetBtn.title = 'Đặt lại cây gia phả';
+            resetBtn.setAttribute('aria-label', 'Đặt lại cây gia phả');
             resetBtn.innerHTML = '<i class="fas fa-sync-alt"></i> <span class="btn-text">Đặt lại</span>';
             resetBtn.onclick = () => {
                 const select = document.getElementById('tree-gen-limit');
@@ -534,6 +536,7 @@ function renderTreeTab() {
                 const downloadBtn = document.createElement('button');
                 downloadBtn.id = 'btn-download-tree';
                 downloadBtn.className = 'btn-control';
+                downloadBtn.setAttribute('aria-label', 'Xuất cây gia phả thành PDF');
                 downloadBtn.innerHTML = '<i class="fas fa-file-pdf"></i> <span class="btn-text">Xuất PDF</span>';
                 downloadBtn.title = 'Xuất cây gia phả thành nhiều trang A2 ngang, có phần chồng lấn để dễ ghép';
                 downloadBtn.onclick = downloadTreePDF;

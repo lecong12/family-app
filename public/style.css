@@ -1640,6 +1640,51 @@ body {
 
 /* ===== RESPONSIVE ===== */
 @media (max-width: 768px) {
+    #tree-tab > .tree-controls {
+        gap: 4px !important;
+        margin-bottom: 6px !important;
+        padding: 2px !important;
+        border-radius: 8px;
+    }
+
+    #tree-tab > .tree-controls .search-box {
+        flex: 1 1 120px;
+        min-width: 0;
+    }
+
+    #tree-tab > .tree-controls #tree-search-input {
+        width: 100%;
+        height: 32px !important;
+        min-height: 32px !important;
+        padding: 0 10px !important;
+        font-size: 12px !important;
+        border-radius: 8px !important;
+    }
+
+    #tree-tab > .tree-controls .tree-select {
+        min-width: 90px !important;
+        height: 32px !important;
+        padding: 0 26px 0 8px !important;
+        font-size: 12px;
+        border-radius: 8px;
+        background-position: right 6px center;
+        background-size: 14px;
+    }
+
+    #tree-tab > .tree-controls .btn-control {
+        height: 32px;
+        min-height: 32px;
+        min-width: 32px;
+        padding: 0 7px;
+        font-size: 12px;
+        border-radius: 8px;
+        gap: 5px;
+    }
+
+    #tree-tab > .tree-controls .btn-control .btn-text {
+        display: none !important;
+    }
+
     .dashboard-page.tree-tab-active .main-content {
         padding-left: 0;
         padding-right: 0;
