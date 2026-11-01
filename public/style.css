@@ -3452,16 +3452,16 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 }
 
 .notebook-page .generation-title {
-    color: #ff0000 !important;
+    color: #ef9a9a !important;
     text-shadow: none;
 }
 
 .notebook-page .main-couple .father-name {
+    color: #ff0000 !important;
     border-bottom-color: var(--book-ink) !important;
 }
 
 .notebook-page .branch-name,
-.notebook-page .main-couple .father-name,
 .notebook-page .main-couple .mother-info,
 .notebook-page .family-group .mother-info,
 .notebook-page .sinh-ha-title,

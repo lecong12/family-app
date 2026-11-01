@@ -4094,8 +4094,11 @@ async function printGenealogyBook() {
             .genealogy-ink * {
                 color: #0b2f4a !important;
             }
-            .generation-title {
+            .genealogy-ink .father-name {
                 color: #ff0000 !important;
+            }
+            .generation-title {
+                color: #ef9a9a !important;
                 font-size: 24pt;
                 font-weight: bold;
                 text-align: center;
