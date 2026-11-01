@@ -19,4 +19,22 @@ Trước khi triển khai, hãy thêm biến môi trường `CRON_SECRET` trong 
 
 Kết quả mỗi lần chạy được ghi vào mục “Hoạt động gần đây” trong ứng dụng và Vercel Function Logs. Không có pop-up trên trình duyệt khi lịch chạy tự động.
 
-Lưu ý: tác vụ nạp giữ nguyên hành vi hiện tại và thay thế toàn bộ danh sách thành viên trong database bằng dữ liệu Google Sheets. Những thay đổi chỉ có trên website có thể bị ghi đè khi tác vụ này chạy..
+Lưu ý: tác vụ nạp giữ nguyên hành vi hiện tại và thay thế toàn bộ danh sách thành viên trong database bằng dữ liệu Google Sheets. Những thay đổi chỉ có trên website có thể bị ghi đè khi tác vụ này chạy.
+
+## Commit và đẩy mã nguồn bằng `git up`
+
+Trên máy đã cấu hình alias Git `up`, dùng:
+
+```bash
+git up
+```
+
+Lệnh này chạy `git status`, thêm toàn bộ thay đổi bằng `git add .`, tạo commit với nội dung mặc định `cập nhật`, rồi `git push`.
+
+Có thể tự chọn nội dung commit:
+
+```bash
+git up "Sửa lỗi nhập dữ liệu"
+```
+
+Alias Git được lưu trong cấu hình người dùng trên từng máy, không đi kèm repository; cần cấu hình riêng trên mỗi máy muốn sử dụng.
