@@ -3345,6 +3345,30 @@ input[type="radio"][value="0"]:checked + .option-deceased {
   color: #5d4037; /* Màu nâu đậm */
 }
 
+.family-group .mother-info {
+    font-size: 1.3rem;
+    color: #5d4037;
+}
+
+.family-group .secondary-wife-info {
+    margin: 0;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.secondary-wife-divider {
+    width: 40%;
+    margin: 8px auto 4px;
+    border-top: 1px dashed #a1887f;
+    opacity: 0.4;
+}
+
+.family-group .sinh-ha-title {
+    margin-top: 2px;
+    margin-bottom: 6px;
+}
+
 .main-couple .mother-info strong {
     font-weight: 600;
 }
@@ -3430,6 +3454,7 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 .notebook-page .branch-name,
 .notebook-page .main-couple .father-name,
 .notebook-page .main-couple .mother-info,
+.notebook-page .family-group .mother-info,
 .notebook-page .sinh-ha-title,
 .notebook-page .child-line,
 .notebook-page .child-line .order-no,

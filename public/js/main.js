@@ -4116,6 +4116,22 @@ async function printGenealogyBook() {
                 color: #0b2f4a;
                 margin-top: 5px;
             }
+            .secondary-wife-divider {
+                width: 40%;
+                margin: 8px auto 4px;
+                border-top: 1px dashed #a1887f;
+                opacity: 0.4;
+            }
+            .family-group .mother-info {
+                font-size: 16pt;
+                color: #0b2f4a;
+                margin: 0;
+                line-height: 1.2;
+                text-align: center;
+            }
+            .family-group .secondary-wife-info {
+                white-space: nowrap;
+            }
             .sinh-ha-title {
                 font-size: 18pt;
                 text-align: center;
@@ -4124,6 +4140,10 @@ async function printGenealogyBook() {
                 text-decoration: underline;
                 font-weight: bold;
                 color: #0b2f4a;
+            }
+            .family-group .sinh-ha-title {
+                margin-top: 2px;
+                margin-bottom: 6px;
             }
             .children-grid {
                 padding-left: 20px;
@@ -4282,12 +4302,10 @@ function generatePageContent(father) {
             let motherInfoHtml = '';
             
             if (index > 0) {
-                // Kế thất: Hiển thị tên và canh giữa (Chính thất đã hiện ở Header nên bỏ qua ở đây)
-                const title = 'Kế thất'; 
                 motherInfoHtml = `
-                    <div style="width: 40%; margin: 25px auto 10px; border-top: 1px dashed #a1887f; opacity: 0.4;"></div>
-                    <p class="mother-info" style="text-align: center; margin-bottom: 10px; margin-top: 0; color: #5d4037;">
-                        ${title}: <strong>${fam.wife.full_name}</strong> 
+                    <div class="secondary-wife-divider"></div>
+                    <p class="mother-info secondary-wife-info">
+                        Kế thất: <strong>${fam.wife.full_name}</strong>
                         ${getLifeDates(fam.wife)}
                         ${fam.wife.note ? `(${fam.wife.note})` : ''}
                         ${renderBookEditButton(fam.wife)}
@@ -4295,9 +4313,9 @@ function generatePageContent(father) {
             }
 
             return `
-                <div class="family-group" style="margin-top: 15px;">
+                <div class="family-group" style="margin-top: 8px;">
                     ${motherInfoHtml}
-                    <h3 class="sinh-ha-title" style="font-size: 1.5rem;">Sinh hạ</h3>
+                    <h3 class="sinh-ha-title" style="font-size: 1.5rem; margin-top: 2px; margin-bottom: 6px;">Sinh hạ</h3>
                     <div class="children-grid">${renderChildrenList(fam.children)}</div>
                 </div>
             `;
@@ -4306,12 +4324,12 @@ function generatePageContent(father) {
 
     if (unknownMotherChildren.length > 0) {
         pageContentHtml += `
-            <div class="family-group" style="margin-top: 15px;">
+            <div class="family-group" style="margin-top: 8px;">
                 <div style="width: 40%; margin: 25px auto 10px; border-top: 1px dashed #a1887f; opacity: 0.4;"></div>
                 <p class="mother-info" style="text-align: center; margin-bottom: 10px; margin-top: 0; color: #5d4037;">
                     Con (không rõ mẹ)
                 </p>
-                <h3 class="sinh-ha-title" style="font-size: 1.5rem;">Sinh hạ</h3>
+                <h3 class="sinh-ha-title" style="font-size: 1.5rem; margin-top: 2px; margin-bottom: 6px;">Sinh hạ</h3>
                 <div class="children-grid">${renderChildrenList(unknownMotherChildren)}</div>
             </div>
         `;
