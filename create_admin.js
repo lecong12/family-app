@@ -17,10 +17,10 @@ async function createAccounts() {
         const accounts = [
             { username: 'admin', role: 'owner', label: 'QUẢN TRỊ VIÊN' },
             { username: 'khach', role: 'viewer', label: 'NGƯỜI XEM (KHÁCH)' },
-            { username: 'p1', role: 'branch_1', label: 'TRƯỞNG PHÁI 1' },
-            { username: 'p2', role: 'branch_2', label: 'TRƯỞNG PHÁI 2' },
-            { username: 'p3', role: 'branch_3', label: 'TRƯỞNG PHÁI 3' },
-            { username: 'p4', role: 'branch_4', label: 'TRƯỞNG PHÁI 4' },
+            { username: 'p1', role: 'branch_1', label: 'QUẢN TRỊ PHÁI NHẤT' },
+            { username: 'p2', role: 'branch_2', label: 'QUẢN TRỊ PHÁI NHÌ' },
+            { username: 'p3', role: 'branch_3', label: 'QUẢN TRỊ PHÁI BA' },
+            { username: 'p4', role: 'branch_4', label: 'QUẢN TRỊ PHÁI 4' },
             { username: 'conchau', role: 'viewer', label: 'THÀNH VIÊN (CON CHÁU)' }
         ];
 

@@ -118,7 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let roleText = 'Người xem';
         if (userRole === 'owner') roleText = 'Chủ sở hữu';
         else if (userRole === 'admin') roleText = 'Quản trị viên';
-        else if (getInputBranch()) roleText = `Trưởng Phái ${getInputBranch()}`;
+        else if (getInputBranch()) roleText = getInputBranchDisplayName(getInputBranch());
         
         document.querySelector('.user-role').textContent = roleText;
     }
@@ -2668,6 +2668,16 @@ const managedInputBranches = [
     { value: '4', label: 'Nhập liệu Phái 4' }
 ];
 
+function getInputBranchDisplayName(branch) {
+    const branchNames = {
+        '1': 'Quản trị Phái Nhất',
+        '2': 'Quản trị Phái Nhì',
+        '3': 'Quản trị Phái Ba',
+        '4': 'Quản trị Phái 4'
+    };
+    return branchNames[String(branch)] || 'Người xem';
+}
+
 function toggleCreateUserInputBranch() {
     const form = document.getElementById('managed-user-form');
     if (!form) return;
@@ -2811,7 +2821,10 @@ async function loadManagedUsers() {
                             });
                             return `
                                 <tr>
-                                    <td style="padding:10px; border-bottom:1px solid #eee;">${escapeManagedUserText(user.username)}</td>
+                                    <td style="padding:10px; border-bottom:1px solid #eee;">
+                                        ${escapeManagedUserText(user.username)}
+                                        ${user.inputBranch ? `<small style="display:block; color:#6b7280;">${escapeManagedUserText(getInputBranchDisplayName(user.inputBranch))}</small>` : ''}
+                                    </td>
                                     <td style="padding:10px; border-bottom:1px solid #eee;">
                                         <select data-user-role="${escapeManagedUserText(user._id)}" ${isPrivileged || isSelf ? 'disabled' : ''}>
                                             ${options.join('')}
@@ -4782,7 +4795,7 @@ async function loadRecentActivities() {
                 } else if (log.actor_role === 'admin') {
                     roleBadge = '<span style="background:#ffedd5; color:#c2410c; padding:2px 6px; border-radius:4px; font-size:0.75em;">Admin</span>';
                 } else if (log.actor_role && log.actor_role.startsWith('branch_')) {
-                    roleBadge = `<span style="background:#f3e8ff; color:#7e22ce; padding:2px 6px; border-radius:4px; font-size:0.75em;">Trưởng phái ${log.actor_role.split('_')[1]}</span>`;
+                    roleBadge = `<span style="background:#f3e8ff; color:#7e22ce; padding:2px 6px; border-radius:4px; font-size:0.75em;">${getInputBranchDisplayName(log.actor_role.split('_')[1])}</span>`;
                 }
 
                 html += `
