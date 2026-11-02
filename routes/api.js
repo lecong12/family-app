@@ -62,6 +62,12 @@ const ActivitySchema = new mongoose.Schema({
     created_at: { type: Date, default: Date.now }
 });
 const Activity = mongoose.models.Activity || mongoose.model('Activity', ActivitySchema);
+const VisitCounterSchema = new mongoose.Schema({
+    _id: { type: String, default: 'site' },
+    count: { type: Number, default: 0 }
+}, { collection: 'visit_counters' });
+const VisitCounter = mongoose.models.VisitCounter
+    || mongoose.model('VisitCounter', VisitCounterSchema);
 
 const logToDB = async (req, action, description) => {
     try {
@@ -81,6 +87,43 @@ const adminOnly = (req, res, next) => {
         res.status(403).json({ success: false, message: 'Bạn không có quyền thực hiện hành động này.' });
     }
 };
+
+router.get('/activities', auth, async (req, res) => {
+    try {
+        const logs = await Activity.find().sort({ created_at: -1 }).limit(100).lean();
+        res.json({ success: true, logs });
+    } catch (error) {
+        console.error('Lỗi tải hoạt động:', error);
+        res.status(500).json({ success: false, message: 'Không thể tải lịch sử hoạt động.' });
+    }
+});
+
+router.delete('/activities', auth, adminOnly, async (req, res) => {
+    try {
+        await Activity.deleteMany({});
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Lỗi xóa hoạt động:', error);
+        res.status(500).json({ success: false, message: 'Không thể xóa lịch sử hoạt động.' });
+    }
+});
+
+router.get('/stats/visit', auth, async (req, res) => {
+    try {
+        const counter = req.query.increment === 'true'
+            ? await VisitCounter.findOneAndUpdate(
+                { _id: 'site' },
+                { $inc: { count: 1 } },
+                { new: true, upsert: true, setDefaultsOnInsert: true }
+            )
+            : await VisitCounter.findById('site').lean();
+
+        res.json({ success: true, count: counter ? counter.count : 0 });
+    } catch (error) {
+        console.error('Lỗi cập nhật lượt truy cập:', error);
+        res.status(500).json({ success: false, message: 'Không thể tải lượt truy cập.' });
+    }
+});
 
 // --- HÀM ĐỒNG BỘ REAL-TIME (Copy từ utils/api.js sang để dự phòng) ---
 function mapMemberToRow(m, type) {

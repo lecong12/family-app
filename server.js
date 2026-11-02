@@ -21,6 +21,7 @@ const connectDB = async () => {
 
 const apiRouter = require('./routes/api');
 const authRouter = require('./routes/auth');
+const postsRouter = require('./routes/posts');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -86,6 +87,7 @@ const checkDBConnected = async (req, res, next) => {
 };
 
 app.use('/api/auth', checkDBConnected, authRouter);
+app.use('/api/posts', checkDBConnected, postsRouter);
 app.use('/api', checkDBConnected, apiRouter);
 
 app.use('/api/*', (req, res) => {

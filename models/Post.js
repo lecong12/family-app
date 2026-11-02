@@ -6,6 +6,7 @@ const PostSchema = new mongoose.Schema({
     category: { type: String, default: 'news' },
     image: String,
     is_pinned: { type: Boolean, default: false },
+    author: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     
     // Sửa lại trường này để tự động lấy thời gian hiện tại nếu không truyền vào
     // Giữ nguyên tên created_at để Frontend không bị lỗi "Invalid Date"
