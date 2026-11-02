@@ -2302,6 +2302,7 @@ async function deleteMember() {
 
         // --- FIX: Cập nhật danh sách local ngay lập tức ---
         allMembers = allMembers.filter(m => String(m.id) !== String(memberIdForDelete));
+        localStorage.setItem('familyData', JSON.stringify(allMembers));
         renderData(allMembers);
 
         alert(`✅ ${data.message}`);
