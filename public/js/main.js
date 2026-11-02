@@ -3249,7 +3249,7 @@ function renderSettingsTab() {
                                     <li><strong>Tải File Mẫu:</strong> Tải về file CSV với cấu trúc cột chuẩn để chuẩn bị dữ liệu.</li>
                                     <li><strong>Nhập File CSV:</strong> Tải file CSV đã có dữ liệu lên để thêm mới hoặc cập nhật hàng loạt thành viên. Chức năng này dành cho cả Khách và Admin.</li>
                                     <li><strong>Xuất File CSV (Admin):</strong> Tải toàn bộ dữ liệu thành viên trong hệ thống về máy dưới dạng file CSV.</li>
-                                    <li><strong>Xuất File GEDCOM (Admin):</strong> Xuất thông tin thành viên, các trường liên hệ và quan hệ cha/mẹ/con, hôn phối để lưu trữ hoặc nhập vào phần mềm gia phả khác. Các trường riêng của hệ thống được giữ bằng tag mở rộng GEDCOM.</li>
+                                    <li><strong>Xuất File GEDCOM (Admin):</strong> Xuất thông tin thành viên (bao gồm ngày sinh, ngày mất), các trường liên hệ và quan hệ cha/mẹ/con, hôn phối để lưu trữ hoặc nhập vào phần mềm gia phả khác. Các trường riêng của hệ thống được giữ bằng tag mở rộng GEDCOM.</li>
                                 </ul>
                             </li>
                             <li><strong>Đồng bộ Google Sheets (Admin):</strong>

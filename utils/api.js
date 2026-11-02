@@ -14,18 +14,25 @@ const cleanGedcomValue = (value) => {
 const formatGedcomDate = (value) => {
     if (value === null || value === undefined) return '';
     const text = String(value).replace(/\s+/g, ' ').trim();
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+    if (/^\d{4}$/.test(text)) return text;
+
+    const isoDate = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
+    const localDate = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
+    const match = isoDate
+        ? { year: Number(isoDate[1]), month: Number(isoDate[2]), day: Number(isoDate[3]) }
+        : localDate
+            ? { year: Number(localDate[3]), month: Number(localDate[2]), day: Number(localDate[1]) }
+            : null;
     if (!match) return text;
 
-    const [, year, month, day] = match;
-    const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
-    if (date.getUTCFullYear() !== Number(year) ||
-        date.getUTCMonth() !== Number(month) - 1 ||
-        date.getUTCDate() !== Number(day)) {
+    const { year, month, day } = match;
+    const isLeapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const daysInMonth = [31, isLeapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (month < 1 || month > 12 || day < 1 || day > daysInMonth[month - 1]) {
         return text;
     }
 
-    return `${Number(day)} ${MONTHS[Number(month) - 1]} ${year}`;
+    return `${day} ${MONTHS[month - 1]} ${year}`;
 };
 
 const appendText = (lines, level, tag, value) => {

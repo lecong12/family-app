@@ -90,6 +90,17 @@ test('exports multiple spouse families and links children to their biological pa
     assert.equal((gedcom.match(/^0 @F\d+@ FAM$/gm) || []).length, 2);
 });
 
+test('exports birth and death dates in GEDCOM format from supported member date inputs', () => {
+    const gedcom = generateGedcom([
+        { id: 'person-1', full_name: 'Leap Year', birth_date: '29/02/2000', death_date: '1/3/2024' },
+        { id: 'person-2', full_name: 'Year Only', birth_date: '1980' }
+    ]);
+
+    assert.match(gedcom, /^0 @I1@ INDI\r\n1 NAME Leap Year\r\n1 SEX U\r\n1 BIRT\r\n2 DATE 29 FEB 2000\r\n1 DEAT\r\n2 DATE 1 MAR 2024\r\n/m);
+    assert.match(gedcom, /^0 @I2@ INDI\r\n1 NAME Year Only\r\n1 SEX U\r\n1 BIRT\r\n2 DATE 1980\r\n/m);
+    assert.doesNotMatch(gedcom, /^0 @I2@ INDI[\s\S]*?1 DEAT/m);
+});
+
 test('omits unresolved parent references and duplicate member IDs', () => {
     const gedcom = generateGedcom([
         { id: 'parent', full_name: 'Parent', gender: 'unknown' },
