@@ -99,7 +99,7 @@ const generateGedcom = (members) => {
 
     const ensureFamily = (husbandId, wifeId) => {
         if (husbandId && husbandId === wifeId) wifeId = null;
-        const key = JSON.stringify([husbandId || null, wifeId || null]);
+        const key = JSON.stringify([husbandId, wifeId].filter(Boolean).sort());
         let family = familyByParents.get(key);
         if (!family) {
             family = {
@@ -200,6 +200,16 @@ const generateGedcom = (members) => {
         appendOptionalText(lines, '_ADDRESS', person.source.address);
         appendOptionalText(lines, '_JOB', person.source.job);
         appendOptionalText(lines, '_NOTE', person.source.note);
+
+        appendOptionalText(lines, 'PHON', person.source.phone);
+        if (person.source.address !== undefined &&
+            person.source.address !== null &&
+            person.source.address !== '') {
+            lines.push('1 RESI');
+            appendText(lines, 2, 'ADDR', person.source.address);
+        }
+        appendOptionalText(lines, 'OCCU', person.source.job);
+        appendOptionalText(lines, 'NOTE', person.source.note);
 
         const image = cleanGedcomValue(person.source.image);
         if (image) {

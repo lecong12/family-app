@@ -41,7 +41,7 @@ test('exports valid GEDCOM records and family relationships', () => {
     assert.match(gedcom, /^0 HEAD\r\n/m);
     assert.match(gedcom, /^2 VERS 5\.5\.1\r\n/m);
     assert.match(gedcom, /^1 CHAR UTF-8\r\n/m);
-    assert.match(gedcom, /^0 TRLR\r\n$/);
+    assert.match(gedcom, /^0 TRLR\r\n$/m);
     assert.match(gedcom, /^1 NAME Nguyễn @@Ông@@ 0 @@INJECTED@@ INDI\r\n/m);
     assert.match(gedcom, /^2 DATE 29 FEB 1980\r\n/m);
     assert.match(gedcom, /^1 DEAT Y\r\n/m);
@@ -57,15 +57,37 @@ test('exports valid GEDCOM records and family relationships', () => {
     assert.match(gedcom, /^1 _ADDRESS Hà Nội\r\n/m);
     assert.match(gedcom, /^1 _JOB Kỹ sư\r\n/m);
     assert.match(gedcom, /^1 _NOTE Ghi chú @@ riêng\r\n/m);
+    assert.match(gedcom, /^1 PHON 0900123456\r\n/m);
+    assert.match(gedcom, /^1 RESI\r\n2 ADDR Hà Nội\r\n/m);
+    assert.match(gedcom, /^1 OCCU Kỹ sư\r\n/m);
+    assert.match(gedcom, /^1 NOTE Ghi chú @@ riêng\r\n/m);
     assert.match(gedcom, /^2 FILE https:\/\/example\.test\/image\.jpg\r\n/m);
-    assert.doesNotMatch(gedcom, /^1 NOTE/m);
     assert.match(gedcom, /^1 FAMS @F1@\r\n/m);
+    assert.match(gedcom, /^0 @I2@ INDI[\s\S]*?1 FAMS @F1@\r\n/m);
     assert.match(gedcom, /^1 FAMC @F1@\r\n/m);
     assert.match(gedcom, /^1 HUSB @I1@\r\n/m);
     assert.match(gedcom, /^1 WIFE @I2@\r\n/m);
     assert.match(gedcom, /^1 CHIL @I3@\r\n/m);
+    assert.equal((gedcom.match(/^0 @F\d+@ FAM$/gm) || []).length, 1);
     assert.doesNotMatch(gedcom, /@Ifather@1@/);
     assert.doesNotMatch(gedcom, /^0 @INJECTED@ INDI/m);
+});
+
+test('exports multiple spouse families and links children to their biological parents', () => {
+    const gedcom = generateGedcom([
+        { id: 'father', full_name: 'Father', gender: 'Nam', pid: 'wife-1' },
+        { id: 'wife-1', full_name: 'Wife One', gender: 'Nữ', pid: 'father' },
+        { id: 'wife-2', full_name: 'Wife Two', gender: 'Nữ', pid: 'father' },
+        { id: 'child-1', full_name: 'Child One', gender: 'Nam', fid: 'father', mid: 'wife-1' },
+        { id: 'child-2', full_name: 'Child Two', gender: 'Nữ', fid: 'father', mid: 'wife-2' }
+    ]);
+
+    assert.match(gedcom, /^0 @F1@ FAM\r\n1 HUSB @I1@\r\n1 WIFE @I2@\r\n1 CHIL @I4@\r\n/m);
+    assert.match(gedcom, /^0 @F2@ FAM\r\n1 HUSB @I1@\r\n1 WIFE @I3@\r\n1 CHIL @I5@\r\n/m);
+    assert.match(gedcom, /^0 @I1@ INDI[\s\S]*?1 FAMS @F1@\r\n1 FAMS @F2@\r\n/m);
+    assert.match(gedcom, /^0 @I4@ INDI[\s\S]*?1 FAMC @F1@\r\n/m);
+    assert.match(gedcom, /^0 @I5@ INDI[\s\S]*?1 FAMC @F2@\r\n/m);
+    assert.equal((gedcom.match(/^0 @F\d+@ FAM$/gm) || []).length, 2);
 });
 
 test('omits unresolved parent references and duplicate member IDs', () => {
