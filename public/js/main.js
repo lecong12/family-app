@@ -3873,7 +3873,9 @@ async function renderBookTab() {
             }
 
             // Tìm trong toàn bộ thành viên
-            const matched = allMembers.filter(m => m.full_name.toLowerCase().includes(term));
+            const matched = allMembers.filter(m =>
+                String(m.full_name || '').toLocaleLowerCase('vi').includes(term)
+            );
             
             if (matched.length === 0) {
                 searchResults.innerHTML = '<div class="search-item" style="cursor:default; color:#999;">Không tìm thấy kết quả</div>';
@@ -3881,7 +3883,7 @@ async function renderBookTab() {
                 matched.slice(0, 10).forEach(m => {
                     const div = document.createElement('div');
                     div.className = 'search-item';
-                    div.innerHTML = `<strong>${m.full_name}</strong> <small>(Đời ${m.generation})</small>`;
+                    div.innerHTML = `<strong>${escapeManagedUserText(m.full_name || '')}</strong> <small>(Đời ${escapeManagedUserText(m.generation || 'Chưa rõ')})</small>`;
                     div.onclick = () => {
                         // Logic xác định trang chứa thông tin thành viên này
                         let pageIndex = -1;
@@ -3927,6 +3929,11 @@ async function renderBookTab() {
     }
 }
 
+function getBookMemberOrder(member) {
+    const order = Number.parseInt(member?.order, 10);
+    return Number.isNaN(order) ? 999 : order;
+}
+
 // --- BỔ SUNG: Hàm lấy danh sách các trang sách theo thứ tự tuyến tính ---
 function getSortedBookPages() {
     // Lọc ra những người là "Chủ hộ" (Thường là Nam giới thuộc dòng huyết thống)
@@ -3947,7 +3954,7 @@ function getSortedBookPages() {
         let safety = 0;
         while (current && safety < 10) {
             // Thêm order của người hiện tại vào đầu chuỗi
-            chain.unshift(parseInt(current.order) || 999);
+            chain.unshift(getBookMemberOrder(current));
             
             // Tìm cha/mẹ để leo lên tiếp
             if (current.fid) current = memberMap.get(String(current.fid));
@@ -4276,13 +4283,13 @@ function generatePageContent(father) {
     const spouses = Array.from(spouseIds)
         .map(id => allMembers.find(m => String(m.id) === String(id)))
         .filter(hasSpouseName)
-        .sort((a, b) => (a.order || 99) - (b.order || 99));
+        .sort((a, b) => getBookMemberOrder(a) - getBookMemberOrder(b));
 
     // --- NEW LOGIC: Group children by mother ---
     const families = spouses.map(wife => {
         const childrenOfWife = allMembers
             .filter(child => String(child.fid) === String(father.id) && String(child.mid) === String(wife.id))
-            .sort((a, b) => (a.order || 99) - (b.order || 99))
+            .sort((a, b) => getBookMemberOrder(a) - getBookMemberOrder(b))
             .map(child => ({
                 ...child,
                 hasChildren: allMembers.some(grandchild => String(grandchild.fid) === String(child.id) || String(grandchild.mid) === String(child.id))
@@ -4293,7 +4300,7 @@ function generatePageContent(father) {
     // Find children with unknown mother
     const unknownMotherChildren = allMembers
         .filter(child => String(child.fid) === String(father.id) && (!child.mid || child.mid === ''))
-        .sort((a, b) => (a.order || 99) - (b.order || 99))
+        .sort((a, b) => getBookMemberOrder(a) - getBookMemberOrder(b))
         .map(child => ({
             ...child,
             hasChildren: allMembers.some(grandchild => String(grandchild.fid) === String(child.id) || String(grandchild.mid) === String(child.id))
@@ -4309,11 +4316,13 @@ function generatePageContent(father) {
         return children.map(child => {
             displayOrder += 1;
             if (!restartNumbering) childDisplayOrder = displayOrder;
-            const note = child.gender === 'Nữ' && child.note ? `<span class="note">(gả tại ${child.note})</span>` : '';
+            const note = child.gender === 'Nữ' && child.note
+                ? `<span class="note">(gả tại ${escapeManagedUserText(child.note)})</span>`
+                : '';
             return `
                 <div class="child-line">
                     <span class="order-no" style="font-weight:bold; min-width:25px;">${displayOrder}.</span>
-                    <span class="name" style="font-weight:600; color: #3e2723;">${child.full_name}</span>
+                    <span class="name" style="font-weight:600; color: #3e2723;">${escapeManagedUserText(child.full_name || '')}</span>
                     ${getLifeDates(child)}
                     <span style="font-size: 0.85em; font-style: italic; margin-left: 5px; color: #5d4037;">${note}</span>
                     ${renderBookEditButton(child)}
@@ -4332,9 +4341,9 @@ function generatePageContent(father) {
                 motherInfoHtml = `
                     <div class="secondary-wife-divider"></div>
                     <p class="mother-info secondary-wife-info">
-                        Kế thất: <strong>${fam.wife.full_name}</strong>
+                        Kế thất: <strong>${escapeManagedUserText(fam.wife.full_name || '')}</strong>
                         ${getLifeDates(fam.wife)}
-                        ${fam.wife.note ? `(${fam.wife.note})` : ''}
+                        ${fam.wife.note ? `(${escapeManagedUserText(fam.wife.note)})` : ''}
                         ${renderBookEditButton(fam.wife)}
                     </p>`;
             }
@@ -4369,7 +4378,7 @@ function generatePageContent(father) {
     // Main spouse for header (Chính thất)
     const mainSpouse = spouses.length > 0 ? spouses[0] : null;
     const mainSpouseHtml = mainSpouse 
-        ? `<p class="mother-info">Chính thất: <strong>${mainSpouse.full_name}</strong> ${getLifeDates(mainSpouse)} ${mainSpouse.note ? `(${mainSpouse.note})` : ''} ${renderBookEditButton(mainSpouse)}</p>`
+        ? `<p class="mother-info">Chính thất: <strong>${escapeManagedUserText(mainSpouse.full_name || '')}</strong> ${getLifeDates(mainSpouse)} ${mainSpouse.note ? `(${escapeManagedUserText(mainSpouse.note)})` : ''} ${renderBookEditButton(mainSpouse)}</p>`
         : '';
 
     // --- BỔ SUNG: Hiển thị tên Phái (Nhất, Nhì, Ba, Bốn) ---
@@ -4384,9 +4393,9 @@ function generatePageContent(father) {
 
     return `
         <div class="page-header" style="padding-top: 12px;">
-            <h2 class="generation-title" style="margin-top: 0; margin-bottom: 10px;">Đời thứ <span class="generation-number">${father.generation}</span> ${branchDisplay}</h2>
+            <h2 class="generation-title" style="margin-top: 0; margin-bottom: 10px;">Đời thứ <span class="generation-number">${escapeManagedUserText(father.generation || 'Chưa rõ')}</span> ${branchDisplay}</h2>
             <div class="main-couple" style="margin-top: 0; margin-bottom: 12px;">
-                <p class="father-name" style="margin-top: 0; margin-bottom: 6px;">${father.full_name} <span style="display:block; margin-top:0;">${getLifeDates(father)}</span> ${renderBookEditButton(father)}</p>
+                <p class="father-name" style="margin-top: 0; margin-bottom: 6px;">${escapeManagedUserText(father.full_name || '')} <span style="display:block; margin-top:0;">${getLifeDates(father)}</span> ${renderBookEditButton(father)}</p>
                 ${mainSpouseHtml}
             </div>
         </div>
