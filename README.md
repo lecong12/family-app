@@ -19,6 +19,7 @@ Trước khi triển khai, hãy thêm biến môi trường `CRON_SECRET` trong 
 
 Kết quả mỗi lần chạy được ghi vào mục “Hoạt động gần đây” trong ứng dụng và Vercel Function Logs. Không có pop-up trên trình duyệt khi lịch chạy tự động.
 
+<<<<<<< HEAD
 Lưu ý: tác vụ nạp giữ nguyên hành vi hiện tại và thay thế toàn bộ danh sách thành viên trong database bằng dữ liệu Google Sheets. Những thay đổi chỉ có trên website có thể bị ghi đè khi tác vụ này chạy.
 
 ## Commit và đẩy mã nguồn bằng `git up`
@@ -38,3 +39,6 @@ git up "Sửa lỗi nhập dữ liệu"
 ```
 
 Alias Git được lưu trong cấu hình người dùng trên từng máy, không đi kèm repository; cần cấu hình riêng trên mỗi máy muốn sử dụng.
+=======
+Lưu ý: tác vụ nạp giữ nguyên hành vi hiện tại và thay thế toàn bộ danh sách thành viên trong database bằng dữ liệu Google Sheets. Những thay đổi chỉ có trên website có thể bị ghi đè khi tác vụ này chạy...Ad
+>>>>>>> cd235d6 (sưa AL)
