@@ -1,6 +1,6 @@
 // Nạp Router an toàn (Tránh crash nếu thiếu file)
 let apiRouter, authRouter;
-const tryLoadModule = (modulePath) => {
+const safeRequire = (modulePath) => {
     try {
         const loaded = require(modulePath);
         console.log(`✅ Đã nạp module từ: ${modulePath}`);
@@ -12,21 +12,9 @@ const tryLoadModule = (modulePath) => {
     }
 };
 
-try {
-    apiRouter = tryLoadModule('./routes/api');
-    if (!apiRouter) {
-        apiRouter = tryLoadModule('./utils/api');
-    }
-    if (!apiRouter) {
-        console.warn('⚠️ Không có API Router nào được nạp. Các API thống kê/hoạt động sẽ không hoạt động.');
-    }
-} catch (error) {
-    console.error('❌ KHÔNG THỂ NẠP API ROUTER (Kiểm tra lại thư viện hoặc đường dẫn):');
-    console.error('   - Lỗi tại api loaders:', error.message);
-}
+apiRouter = safeRequire('./routes/api') || safeRequire('./utils/api');
+authRouter = safeRequire('./routes/auth');
 
-try {
-    authRouter = tryLoadModule('./routes/auth');
-} catch (error) {
-    console.error('❌ Lỗi nạp Auth Router:', error.message);
+if (!apiRouter) {
+    console.warn('⚠️ Không có API Router nào được nạp. Các API thống kê/hoạt động sẽ không hoạt động.');
 }
