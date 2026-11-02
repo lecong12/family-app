@@ -23,6 +23,21 @@ let pagination = {
     data: []
 };
 
+function hasMemberDeathDate(member) {
+    const deathDate = String(member?.death_date ?? '').trim();
+    return deathDate !== '' && deathDate !== '0';
+}
+
+function isMemberDeceased(member) {
+    const isDeadByFlag = member?.is_live === 0 ||
+        member?.is_live === '0' ||
+        member?.is_live === false ||
+        member?.is_alive === 0 ||
+        member?.is_alive === '0' ||
+        member?.is_alive === false;
+    return hasMemberDeathDate(member) || isDeadByFlag;
+}
+
 // --- THÊM MỚI: CẤU HÌNH API URL TỰ ĐỘNG (FIX LỖI KẾT NỐI) ---
 let API_URL = '';
 {
@@ -1009,10 +1024,7 @@ function renderPagination() {
     }
 
     pageMembers.forEach(m => {
-        // Logic xác định sinh tử (đồng bộ với Dashboard và Cây gia phả)
-        const hasDeathDate = m.death_date && String(m.death_date).trim() !== '' && String(m.death_date).trim() !== '0';
-        const isDeadByFlag = m.is_live === 0 || m.is_live === '0' || m.is_live === false || m.is_alive === 0 || m.is_alive === '0' || m.is_alive === false;
-        const isDeceased = hasDeathDate || isDeadByFlag;
+        const isDeceased = isMemberDeceased(m);
 
         // Logic Dâu/Rể (nếu có pid mà không có fid/mid)
         // Yêu cầu: Những người có generation < 5 thì không hiển thị chữ dâu, rể (Tránh bị lỗi ở Đời 1)
@@ -1466,9 +1478,7 @@ function openViewMemberModal(memberId) {
     const genderIcon = member.gender === 'Nam' ? '<i class="fas fa-mars" style="color:#3b82f6"></i>' : '<i class="fas fa-venus" style="color:#ec4899"></i>';
     
     // Logic xác định sinh tử
-    const hasDeathDate = member.death_date && String(member.death_date).trim() !== '' && String(member.death_date).trim() !== '0';
-    const isDeadByFlag = member.is_live === 0 || member.is_live === '0' || member.is_live === false;
-    const isDeceased = hasDeathDate || isDeadByFlag;
+    const isDeceased = isMemberDeceased(member);
 
     const status = isDeceased 
         ? '<span style="color:#6b7280; background:#f3f4f6; padding:2px 8px; border-radius:10px; font-size:12px;">Đã mất</span>' 
@@ -4189,8 +4199,8 @@ async function printGenealogyBook() {
             }
             .order-no {
                 font-weight: bold;
-                margin-right: 10px;
-                min-width: 25px;
+                margin-right: 4px;
+                min-width: 20px;
             }
             .name {
                 font-weight: 600;
@@ -4321,7 +4331,7 @@ function generatePageContent(father) {
                 : '';
             return `
                 <div class="child-line">
-                    <span class="order-no" style="font-weight:bold; min-width:25px;">${displayOrder}.</span>
+                    <span class="order-no" style="font-weight:bold; min-width:20px;">${displayOrder}.</span>
                     <span class="name" style="font-weight:600; color: #3e2723;">${escapeManagedUserText(child.full_name || '')}</span>
                     ${getLifeDates(child)}
                     <span style="font-size: 0.85em; font-style: italic; margin-left: 5px; color: #5d4037;">${note}</span>
@@ -4612,10 +4622,7 @@ function renderDashboardTab() {
     let deceasedCount = 0;
     let aliveCount = 0;
     allMembers.forEach(m => {
-        const hasDeathDate = m.death_date && String(m.death_date).trim() !== '';
-        const isDeadByFlag = m.is_live === 0 || m.is_live === '0' || m.is_live === false || m.is_alive === 0 || m.is_alive === '0' || m.is_alive === false;
-
-        if (hasDeathDate || isDeadByFlag) deceasedCount++;
+        if (isMemberDeceased(m)) deceasedCount++;
         else aliveCount++;
     });
 
@@ -4753,9 +4760,8 @@ function renderDashboardTab() {
 
             // Xác định trạng thái sống/mất dựa trên dữ liệu
             // Nếu có death_date thì coi như đã mất. Nếu không, kiểm tra is_live (nếu có)
-            const hasDeathDate = m.death_date && String(m.death_date).trim() !== '' && String(m.death_date).trim() !== '0';
-            const isDeadByFlag = m.is_live === 0 || m.is_live === '0' || m.is_live === false || m.is_alive === 0 || m.is_alive === '0' || m.is_alive === false;
-            const isDeceased = hasDeathDate || isDeadByFlag;
+            const isDeceased = isMemberDeceased(m);
+            const hasDeathDate = hasMemberDeathDate(m);
 
             // 1. Kiểm tra Sinh nhật (Chỉ áp dụng cho người còn sống)
             if (!isDeceased && m.birth_date) {
@@ -5072,9 +5078,7 @@ function performAdvancedSearch() {
 
     const filtered = allMembers.filter(m => {
         // Logic xác định sinh tử
-        const hasDeathDate = m.death_date && String(m.death_date).trim() !== '' && String(m.death_date).trim() !== '0';
-        const isDeadByFlag = m.is_live === 0 || m.is_live === '0' || m.is_live === false || m.is_alive === 0 || m.is_alive === '0' || m.is_alive === false;
-        const isDeceased = hasDeathDate || isDeadByFlag;
+        const isDeceased = isMemberDeceased(m);
 
         // Kiểm tra từng tiêu chí
         if (name && !(m.full_name || '').toLowerCase().includes(name)) return false;
@@ -5180,11 +5184,7 @@ function getPrintableFamilyMembers(options = {}) {
         const memberGen = String(member.generation || '').trim();
         const memberBranch = String(member.branch || '').trim();
         const memberGender = String(member.gender || '').trim();
-        const memberStatus = (() => {
-            const hasDeathDate = !!(member.death_date && String(member.death_date).trim() !== '' && String(member.death_date).trim() !== '0');
-            const isDeadByFlag = member.is_live === 0 || member.is_live === '0' || member.is_live === false || member.is_alive === 0 || member.is_alive === '0' || member.is_alive === false;
-            return hasDeathDate || isDeadByFlag ? 'deceased' : 'alive';
-        })();
+        const memberStatus = isMemberDeceased(member) ? 'deceased' : 'alive';
 
         if (generation && String(memberGen) !== String(generation)) return false;
         if (branchStartingGeneration && (parseInt(memberGen, 10) || 0) < branchStartingGeneration) return false;

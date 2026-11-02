@@ -3434,6 +3434,10 @@ input[type="radio"][value="0"]:checked + .option-deceased {
   margin-bottom: 0; /* Bỏ margin để khớp dòng */
 }
 
+#book-tab .child-line {
+    gap: 4px;
+}
+
 .child-line.clickable {
     cursor: pointer;
     transition: all 0.2s;
