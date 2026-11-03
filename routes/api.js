@@ -90,8 +90,40 @@ const adminOnly = (req, res, next) => {
 
 router.get('/activities', auth, async (req, res) => {
     try {
-        const logs = await Activity.find().sort({ created_at: -1 }).limit(100).lean();
-        res.json({ success: true, logs });
+        const pageSize = 100;
+        const { before, beforeId } = req.query;
+        const filter = {};
+
+        if (before !== undefined || beforeId !== undefined) {
+            const beforeDate = new Date(before);
+            if (
+                typeof before !== 'string'
+                || !Number.isFinite(beforeDate.getTime())
+                || typeof beforeId !== 'string'
+                || !mongoose.isValidObjectId(beforeId)
+            ) {
+                return res.status(400).json({ success: false, message: 'Mốc lịch sử hoạt động không hợp lệ.' });
+            }
+
+            filter.$or = [
+                { created_at: { $lt: beforeDate } },
+                { created_at: beforeDate, _id: { $lt: new mongoose.Types.ObjectId(beforeId) } }
+            ];
+        }
+
+        const logs = await Activity.find(filter)
+            .sort({ created_at: -1, _id: -1 })
+            .limit(pageSize + 1)
+            .lean();
+        const hasMore = logs.length > pageSize;
+        if (hasMore) logs.pop();
+
+        const lastLog = logs[logs.length - 1];
+        const nextCursor = hasMore && lastLog
+            ? { before: lastLog.created_at, beforeId: lastLog._id }
+            : null;
+
+        res.json({ success: true, logs, hasMore, nextCursor });
     } catch (error) {
         console.error('Lỗi tải hoạt động:', error);
         res.status(500).json({ success: false, message: 'Không thể tải lịch sử hoạt động.' });

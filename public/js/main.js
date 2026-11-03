@@ -9,6 +9,7 @@ let chartInstances = {};
 const scriptPromises = new Map();
 let currentGenerationFilter = null;
 let currentBranchFilter = null;
+let activityCursor = null;
 
 // Biến trạng thái để biết đang Thêm hay Sửa
 let currentEditingId = null;
@@ -4844,72 +4845,119 @@ function renderDashboardTab() {
 
 }
 
-async function loadRecentActivities() {
+async function loadRecentActivities(loadOlder = false) {
     const container = document.getElementById('recent-activities');
     if (!container) return;
 
+    const activityList = container.querySelector('#activity-log-list');
+    if (loadOlder && (!activityList || !activityCursor)) return;
+    if (!loadOlder) {
+        activityCursor = null;
+        container.innerHTML = '<p style="text-align:center; color:#666; padding: 20px;">Đang tải...</p>';
+    }
+
+    const loadMoreButton = container.querySelector('#load-older-activities');
+    if (loadMoreButton) {
+        loadMoreButton.disabled = true;
+        loadMoreButton.textContent = 'Đang tải...';
+    }
+    container.querySelector('#activity-load-error')?.remove();
+
     try {
         const token = localStorage.getItem('token');
-        // FIX: Thêm timestamp để luôn tải hoạt động mới nhất
-        const res = await fetch(`${API_URL}/api/activities?t=${new Date().getTime()}`, {
+        const params = new URLSearchParams({ t: String(Date.now()) });
+        if (loadOlder && activityCursor) {
+            params.set('before', activityCursor.before);
+            params.set('beforeId', activityCursor.beforeId);
+        }
+        const res = await fetch(`${API_URL}/api/activities?${params}`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res.json();
 
-        if (data.success) {
-            if (!data.logs || data.logs.length === 0) {
+        if (!data.success) {
+            throw new Error(data.message || 'Không có dữ liệu hoạt động.');
+        }
+
+        if (!data.logs || data.logs.length === 0) {
+            if (!loadOlder) {
                 container.innerHTML = '<p style="text-align:center; color:#666; padding: 20px;">Chưa có hoạt động nào.</p>';
-                return;
+            } else {
+                activityCursor = null;
+                container.querySelector('#load-older-activities')?.remove();
+            }
+            return;
+        }
+
+        let html = loadOlder ? '' : '<ul id="activity-log-list" style="list-style: none; padding: 0; margin: 0;">';
+        data.logs.forEach(log => {
+            const date = new Date(log.created_at).toLocaleString('vi-VN');
+
+            let icon = '📝';
+            let colorClass = '#374151';
+            if (log.action_type === 'create') { icon = '✅'; colorClass = '#059669'; }
+            else if (log.action_type === 'update') { icon = '✏️'; colorClass = '#d97706'; }
+            else if (log.action_type === 'delete') { icon = '🗑️'; colorClass = '#dc2626'; }
+
+            const actorName = String(log.actor_name || 'Không rõ').toLowerCase() === 'admin'
+                ? 'admin'
+                : (log.actor_name || 'Không rõ');
+            const description = String(log.description || '');
+            const actorIncludedInDescription =
+                description.toLocaleLowerCase('vi').startsWith(`${actorName} đã `.toLocaleLowerCase('vi'));
+
+            let roleBadge = '<span style="background:#dbeafe; color:#0369a1; padding:2px 6px; border-radius:4px; font-size:0.75em;">Viewer</span>';
+            if (log.actor_role === 'owner') {
+                roleBadge = '<span style="background:#ede9fe; color:#6d28d9; padding:2px 6px; border-radius:4px; font-size:0.75em;">Owner</span>';
+            } else if (log.actor_role === 'admin') {
+                roleBadge = '<span style="background:#ffedd5; color:#c2410c; padding:2px 6px; border-radius:4px; font-size:0.75em;">Admin</span>';
+            } else if (log.actor_role && log.actor_role.startsWith('branch_')) {
+                roleBadge = `<span style="background:#f3e8ff; color:#7e22ce; padding:2px 6px; border-radius:4px; font-size:0.75em;">${getInputBranchDisplayName(log.actor_role.split('_')[1])}</span>`;
             }
 
-            let html = '<ul style="list-style: none; padding: 0; margin: 0;">';
-            data.logs.forEach(log => {
-                const date = new Date(log.created_at).toLocaleString('vi-VN');
-                
-                // Icon tương ứng với hành động
-                let icon = '📝';
-                let colorClass = '#374151';
-                if (log.action_type === 'create') { icon = '✅'; colorClass = '#059669'; }
-                else if (log.action_type === 'update') { icon = '✏️'; colorClass = '#d97706'; }
-                else if (log.action_type === 'delete') { icon = '🗑️'; colorClass = '#dc2626'; }
-
-                const actorName = String(log.actor_name || 'Không rõ').toLowerCase() === 'admin'
-                    ? 'admin'
-                    : (log.actor_name || 'Không rõ');
-                const description = String(log.description || '');
-                const actorIncludedInDescription =
-                    description.toLocaleLowerCase('vi').startsWith(`${actorName} đã `.toLocaleLowerCase('vi'));
-
-                // Show the recorded role distinctly; Owner is not the Admin account.
-                let roleBadge = '<span style="background:#dbeafe; color:#0369a1; padding:2px 6px; border-radius:4px; font-size:0.75em;">Viewer</span>';
-                if (log.actor_role === 'owner') {
-                    roleBadge = '<span style="background:#ede9fe; color:#6d28d9; padding:2px 6px; border-radius:4px; font-size:0.75em;">Owner</span>';
-                } else if (log.actor_role === 'admin') {
-                    roleBadge = '<span style="background:#ffedd5; color:#c2410c; padding:2px 6px; border-radius:4px; font-size:0.75em;">Admin</span>';
-                } else if (log.actor_role && log.actor_role.startsWith('branch_')) {
-                    roleBadge = `<span style="background:#f3e8ff; color:#7e22ce; padding:2px 6px; border-radius:4px; font-size:0.75em;">${getInputBranchDisplayName(log.actor_role.split('_')[1])}</span>`;
-                }
-
-                html += `
-                <li style="padding: 12px; border-bottom: 1px solid #f0f0f0;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; min-width: 0;">
-                        <span style="flex: 1 1 auto; min-width: 0; font-weight: 400; color: ${colorClass}; font-size: 0.95em; line-height: 1.5; word-break: break-word;">${icon} ${escapeManagedUserText(log.description || 'Hoạt động chưa có mô tả.')}</span>
-                        <span style="flex: 0 0 auto; max-width: 72px; font-size: 0.75em; color: #9ca3af; text-align: right; line-height: 1.4; white-space: normal;">${date}</span>
-                    </div>
-                    <div style="font-size: 0.85em; color: #6b7280; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;">
-                        <i class="fas fa-user" style="font-size: 0.8em;"></i> ${actorIncludedInDescription ? '' : escapeManagedUserText(actorName)} ${roleBadge}
-                    </div>
-                </li>`;
-            });
+            html += `
+            <li style="padding: 12px; border-bottom: 1px solid #f0f0f0;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; min-width: 0;">
+                    <span style="flex: 1 1 auto; min-width: 0; font-weight: 400; color: ${colorClass}; font-size: 0.95em; line-height: 1.5; word-break: break-word;">${icon} ${escapeManagedUserText(log.description || 'Hoạt động chưa có mô tả.')}</span>
+                    <span style="flex: 0 0 auto; max-width: 72px; font-size: 0.75em; color: #9ca3af; text-align: right; line-height: 1.4; white-space: normal;">${date}</span>
+                </div>
+                <div style="font-size: 0.85em; color: #6b7280; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;">
+                    <i class="fas fa-user" style="font-size: 0.8em;"></i> ${actorIncludedInDescription ? '' : escapeManagedUserText(actorName)} ${roleBadge}
+                </div>
+            </li>`;
+        });
+        if (loadOlder) {
+            activityList.insertAdjacentHTML('beforeend', html);
+        } else {
             html += '</ul>';
             container.innerHTML = html;
+        }
+
+        activityCursor = data.nextCursor;
+        if (data.hasMore) {
+            if (!container.querySelector('#load-older-activities')) {
+                container.insertAdjacentHTML('beforeend', '<button id="load-older-activities" onclick="loadRecentActivities(true)" style="display:block; margin:12px auto; padding:8px 14px; border:1px solid #d1d5db; border-radius:6px; background:#fff; color:#374151; cursor:pointer;">Xem hoạt động cũ hơn</button>');
+            }
         } else {
-            // Xử lý khi success = false (để không bị treo chữ Đang tải)
-            container.innerHTML = `<p style="text-align:center; color:#666; padding: 20px;">${data.message || 'Không có dữ liệu hoạt động.'}</p>`;
+            container.querySelector('#load-older-activities')?.remove();
         }
     } catch (err) {
         console.error('Lỗi tải hoạt động:', err);
-        container.innerHTML = '<p style="text-align:center; color:red; padding: 20px;">Không thể tải lịch sử hoạt động.</p>';
+        if (loadOlder) {
+            const message = document.createElement('p');
+            message.id = 'activity-load-error';
+            message.textContent = 'Không thể tải lịch sử hoạt động.';
+            message.style.cssText = 'text-align:center; color:red; padding: 12px;';
+            container.insertBefore(message, container.querySelector('#load-older-activities'));
+        } else {
+            container.innerHTML = '<p style="text-align:center; color:red; padding: 20px;">Không thể tải lịch sử hoạt động.</p>';
+        }
+    } finally {
+        const button = container.querySelector('#load-older-activities');
+        if (button) {
+            button.disabled = false;
+            button.textContent = 'Xem hoạt động cũ hơn';
+        }
     }
 }
 
