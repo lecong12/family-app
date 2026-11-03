@@ -79,6 +79,86 @@ const logToDB = async (req, action, description) => {
     }
 };
 
+const logMemberChanges = async (req, before, after) => {
+    const fields = [
+        ['full_name', 'họ tên'],
+        ['gender', 'giới tính'],
+        ['birth_date', 'ngày sinh'],
+        ['death_date', 'ngày mất'],
+        ['is_live', 'trạng thái'],
+        ['fid', 'cha'],
+        ['mid', 'mẹ'],
+        ['pid', 'vợ/chồng'],
+        ['generation', 'đời thứ'],
+        ['order', 'thứ tự con'],
+        ['branch', 'phái'],
+        ['address', 'địa chỉ'],
+        ['phone', 'số điện thoại'],
+        ['job', 'nghề nghiệp'],
+        ['note', 'ghi chú'],
+        ['image', 'ảnh đại diện']
+    ];
+    const normalize = (field, value) => {
+        if (field === 'is_live') {
+            return value === true || value === 1 || value === '1' || value === 'true';
+        }
+        return value == null ? '' : String(value).trim();
+    };
+    const changedFields = fields.filter(([field]) =>
+        normalize(field, before[field]) !== normalize(field, after[field])
+    );
+
+    if (changedFields.length === 0) return;
+
+    const relationIds = changedFields
+        .filter(([field]) => ['fid', 'mid', 'pid'].includes(field))
+        .flatMap(([field]) => [before[field], after[field]])
+        .filter(value => value != null && String(value).trim() !== '')
+        .map(String);
+    let relationNames = new Map();
+    if (relationIds.length > 0) {
+        try {
+            const relatedMembers = await Member.find({ id: { $in: relationIds } }).select('id full_name').lean();
+            relationNames = new Map(relatedMembers.map(member => [String(member.id), member.full_name]));
+        } catch (error) {
+            console.error('Lỗi tra cứu tên thành viên khi ghi lịch sử:', error);
+        }
+    }
+
+    const actorName = req.user?.username || 'Unknown';
+    const memberName = before.full_name || after.full_name || 'Không rõ';
+    const displayValue = (field, value) => {
+        if (field === 'is_live') return value ? 'Còn sống' : 'Đã mất';
+        if (['fid', 'mid', 'pid'].includes(field)) {
+            if (value == null || String(value).trim() === '') return 'chưa có';
+            return relationNames.get(String(value)) || String(value);
+        }
+        if (field === 'image') return value ? 'đã có ảnh' : 'chưa có ảnh';
+        const normalized = normalize(field, value);
+        return normalized === '' ? 'chưa có' : normalized;
+    };
+
+    const descriptions = changedFields.map(([field, label]) => {
+        const oldValue = before[field];
+        const newValue = after[field];
+        if (field === 'image') {
+            return `${actorName} đã thay ảnh đại diện của ${memberName}`;
+        }
+        if (field === 'full_name') {
+            return `${actorName} đã đổi họ tên thành viên từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
+        }
+        if (['fid', 'mid', 'pid'].includes(field)) {
+            return `${actorName} đã đổi ${label} của ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
+        }
+        if (field === 'gender') {
+            return `${actorName} đã đổi giới tính ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
+        }
+        return `${actorName} đã đổi ${label} của ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
+    });
+
+    await logToDB(req, 'update', descriptions.join('; '));
+};
+
 // --- Middleware phân quyền Admin ---
 const adminOnly = (req, res, next) => {
     if (req.user && (req.user.role === 'admin' || req.user.role === 'owner')) {
@@ -329,7 +409,7 @@ const updateMember = async (req, res) => {
         // Nếu quan hệ vợ/chồng không đổi, chỉ cần cập nhật và thoát
         if (oldPid === newPid) {
             const updatedMember = await Member.findOneAndUpdate({ id: id }, updateData, { new: true });
-            await logToDB(req, 'update', `Cập nhật thông tin: ${updatedMember.full_name}`);
+            await logMemberChanges(req, memberM_before, updatedMember);
             return res.json(updatedMember);
         }
 
@@ -358,17 +438,6 @@ const updateMember = async (req, res) => {
             await Member.updateOne({ id: newPid }, { $set: { pid: id } }); // Gán S_new trỏ về M
         }
 
-        // --- LOGIC GHI NHẬN THAY ĐỔI TÌNH TRẠNG SỐNG ---
-        let logMsg = `Cập nhật thông tin: ${memberM_before.full_name}`;
-        if (req.body.is_live !== undefined) {
-            const oldStatus = (memberM_before.is_live === true || memberM_before.is_live === 'true' || memberM_before.is_live === 1);
-            const newStatus = (req.body.is_live === true || req.body.is_live === 'true' || req.body.is_live === 1);
-            
-            if (oldStatus !== newStatus) {
-                logMsg = `Đổi trạng thái: ${memberM_before.full_name} sang ${newStatus ? 'Còn sống' : 'Đã mất'}`;
-            }
-        }
-
         // Cập nhật M với pid mới và các thông tin khác
         const updatedMember = await Member.findOneAndUpdate(
             { id: id }, 
@@ -379,7 +448,7 @@ const updateMember = async (req, res) => {
         // --- KÍCH HOẠT ĐỒNG BỘ REAL-TIME ---
         syncToSheetRealtime(updatedMember);
 
-        await logToDB(req, 'update', logMsg);
+        await logMemberChanges(req, memberM_before, updatedMember);
         res.json(updatedMember);
     } catch (err) {
         res.status(400).json({ message: "Lỗi cập nhật: " + err.message });
