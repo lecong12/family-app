@@ -475,9 +475,15 @@ const updateMember = async (req, res) => {
         const memberM_before = await Member.findOne({ id: id });
         if (!memberM_before) return res.status(404).json({ message: "Không tìm thấy thành viên" });
         const oldPid = memberM_before.pid || null;
+        const spouseAlreadyLinked = Boolean(
+            newPid
+            && String(newPid) !== String(oldPid || '')
+            && await Member.exists({ id: newPid, pid: id })
+        );
 
         // Nếu quan hệ vợ/chồng không đổi, chỉ cần cập nhật và thoát
-        if (oldPid === newPid) {
+        if (oldPid === newPid || spouseAlreadyLinked) {
+            if (spouseAlreadyLinked) delete updateData.pid;
             const updatedMember = await Member.findOneAndUpdate({ id: id }, updateData, { new: true });
             await logMemberChanges(req, memberM_before, updatedMember);
             return res.json(updatedMember);
