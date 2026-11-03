@@ -178,7 +178,6 @@ router.delete('/:id', auth, async (req, res) => {
         const post = await Post.findById(req.params.id);
         if (!post) return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
         const postTitle = post.title;
-        const postDetails = describePostDetails(post);
 
         // Kiểm tra quyền
         // Bổ sung: Admin/Owner luôn có quyền xóa
@@ -187,7 +186,7 @@ router.delete('/:id', auth, async (req, res) => {
         }
 
         await Post.findByIdAndDelete(req.params.id);
-        await logToDB(req, 'delete', `xóa bài viết: ${postTitle} (${postDetails})`);
+        await logToDB(req, 'delete', `xóa bài viết: ${postTitle}`);
         res.json({ success: true, message: 'Đã xóa bài viết' });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });

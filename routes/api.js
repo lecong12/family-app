@@ -572,8 +572,7 @@ const deleteMember = async (req, res) => {
             if (updatedMember) await logMemberChanges(req, previousMember, updatedMember);
         }
 
-        const details = await formatMemberDetails(memberToDelete);
-        await logToDB(req, 'delete', `xóa thành viên: ${memberToDelete.full_name}${details}`);
+        await logToDB(req, 'delete', `xóa thành viên: ${memberToDelete.full_name}`);
         res.json({ message: `Đã xóa thành viên "${memberToDelete.full_name}"` });
     } catch (err) {
         console.error("Lỗi xóa thành viên:", err);
