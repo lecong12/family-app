@@ -73,10 +73,67 @@ const logToDB = async (req, action, description) => {
     try {
         const actor_name = (req.user && req.user.username) ? req.user.username : 'Unknown';
         const actor_role = (req.user && req.user.role) ? req.user.role : 'viewer';
-        await Activity.create({ actor_name, actor_role, action_type: action, description });
+        const actorPrefix = `${actor_name} đã `;
+        const loggedDescription = description.toLocaleLowerCase('vi').startsWith(actorPrefix.toLocaleLowerCase('vi'))
+            ? description
+            : `${actorPrefix}${description}`;
+        await Activity.create({ actor_name, actor_role, action_type: action, description: loggedDescription });
     } catch (e) {
         console.error('Log Error:', e);
     }
+};
+
+const formatMemberDetails = async member => {
+    const fields = [
+        ['gender', 'giới tính'],
+        ['birth_date', 'ngày sinh'],
+        ['death_date', 'ngày mất'],
+        ['is_live', 'trạng thái'],
+        ['fid', 'cha'],
+        ['mid', 'mẹ'],
+        ['pid', 'vợ/chồng'],
+        ['generation', 'đời thứ'],
+        ['order', 'thứ tự con'],
+        ['branch', 'phái'],
+        ['address', 'địa chỉ'],
+        ['phone', 'số điện thoại'],
+        ['job', 'nghề nghiệp'],
+        ['note', 'ghi chú'],
+        ['image', 'ảnh đại diện']
+    ];
+    const relationIds = fields
+        .filter(([field]) => ['fid', 'mid', 'pid'].includes(field))
+        .map(([field]) => member[field])
+        .filter(value => value != null && String(value).trim() !== '')
+        .map(String);
+    let relationNames = new Map();
+    if (relationIds.length > 0) {
+        try {
+            const relatedMembers = await Member.find({ id: { $in: relationIds } }).select('id full_name').lean();
+            relationNames = new Map(relatedMembers.map(related => [String(related.id), related.full_name]));
+        } catch (error) {
+            console.error('Lỗi tra cứu quan hệ khi ghi lịch sử thành viên:', error);
+        }
+    }
+
+    const values = fields.flatMap(([field, label]) => {
+        const value = member[field];
+        if (field === 'is_live') {
+            const isLive = value === true || value === 1 || value === '1' || value === 'true';
+            return [`${label}: ${isLive ? 'Còn sống' : 'Đã mất'}`];
+        }
+        if (field === 'image') {
+            return value ? [`${label}: ${value}`] : [];
+        }
+        if (['fid', 'mid', 'pid'].includes(field)) {
+            if (value == null || String(value).trim() === '') return [];
+            return [`${label}: ${relationNames.get(String(value)) || value}`];
+        }
+        if (value == null || String(value).trim() === '') return [];
+        return [`${label}: ${String(value).trim()}`];
+    });
+
+    return values.length ? ` (${values.join('; ')})` : '';
 };
 
 const logMemberChanges = async (req, before, after) => {
@@ -128,12 +185,12 @@ const logMemberChanges = async (req, before, after) => {
     const actorName = req.user?.username || 'Unknown';
     const memberName = before.full_name || after.full_name || 'Không rõ';
     const displayValue = (field, value) => {
-        if (field === 'is_live') return value ? 'Còn sống' : 'Đã mất';
+        if (field === 'is_live') return normalize(field, value) ? 'Còn sống' : 'Đã mất';
         if (['fid', 'mid', 'pid'].includes(field)) {
             if (value == null || String(value).trim() === '') return 'chưa có';
             return relationNames.get(String(value)) || String(value);
         }
-        if (field === 'image') return value ? 'đã có ảnh' : 'chưa có ảnh';
+        if (field === 'image') return value || 'chưa có ảnh';
         const normalized = normalize(field, value);
         return normalized === '' ? 'chưa có' : normalized;
     };
@@ -142,7 +199,7 @@ const logMemberChanges = async (req, before, after) => {
         const oldValue = before[field];
         const newValue = after[field];
         if (field === 'image') {
-            return `${actorName} đã thay ảnh đại diện của ${memberName}`;
+            return `${actorName} đã đổi ảnh đại diện của ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
         }
         if (field === 'full_name') {
             return `${actorName} đã đổi họ tên thành viên từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
@@ -361,11 +418,15 @@ const createMember = async (req, res) => {
         await newMember.save();
 
         // Nếu có gán vợ/chồng, xử lý quan hệ 2 chiều và ngắt các liên kết cũ
+        const relatedMembersBefore = [];
         if (newPid) {
             // Tìm người vợ/chồng mới được gán
             const spouse = await Member.findOne({ id: newPid });
+            if (spouse) relatedMembersBefore.push(spouse.toObject());
             // Nếu người đó đang có vợ/chồng khác, ngắt liên kết đó trước
             if (spouse && spouse.pid) {
+                const previousSpouse = await Member.findOne({ id: spouse.pid });
+                if (previousSpouse) relatedMembersBefore.push(previousSpouse.toObject());
                 await Member.updateOne({ id: spouse.pid }, { $set: { pid: null } });
             }
             // Tạo liên kết 2 chiều mới
@@ -375,7 +436,16 @@ const createMember = async (req, res) => {
         // --- KÍCH HOẠT ĐỒNG BỘ REAL-TIME ---
         syncToSheetRealtime(newMember);
 
-        await logToDB(req, 'create', `Thêm thành viên: ${newMember.full_name}`);
+        const details = await formatMemberDetails(newMember);
+        await logToDB(req, 'create', `thêm thành viên: ${newMember.full_name}${details}`);
+        const relatedMembersAfter = await Member.find({
+            id: { $in: relatedMembersBefore.map(member => member.id) }
+        }).lean();
+        const relatedMembersAfterById = new Map(relatedMembersAfter.map(member => [String(member.id), member]));
+        for (const previousMember of relatedMembersBefore) {
+            const updatedMember = relatedMembersAfterById.get(String(previousMember.id));
+            if (updatedMember) await logMemberChanges(req, previousMember, updatedMember);
+        }
         res.status(201).json(newMember);
     } catch (err) {
         res.status(400).json({ message: "Lỗi tạo thành viên: " + err.message });
@@ -414,7 +484,10 @@ const updateMember = async (req, res) => {
         }
 
         // Ngắt liên kết của vợ/chồng cũ (S_old)
+        const relatedMembersBefore = [];
         if (oldPid) {
+            const oldSpouse = await Member.findOne({ id: oldPid });
+            if (oldSpouse) relatedMembersBefore.push(oldSpouse.toObject());
             await Member.updateOne({ id: oldPid }, { $set: { pid: null } });
         }
 
@@ -432,7 +505,10 @@ const updateMember = async (req, res) => {
         // Ngắt liên kết của vợ/chồng hiện tại của S_new (nếu có) và gán liên kết mới
         if (newPid) {
             const memberS_new = await Member.findOne({ id: newPid });
+            if (memberS_new) relatedMembersBefore.push(memberS_new.toObject());
             if (memberS_new && memberS_new.pid) {
+                const previousSpouse = await Member.findOne({ id: memberS_new.pid });
+                if (previousSpouse) relatedMembersBefore.push(previousSpouse.toObject());
                 await Member.updateOne({ id: memberS_new.pid }, { $set: { pid: null } });
             }
             await Member.updateOne({ id: newPid }, { $set: { pid: id } }); // Gán S_new trỏ về M
@@ -449,6 +525,18 @@ const updateMember = async (req, res) => {
         syncToSheetRealtime(updatedMember);
 
         await logMemberChanges(req, memberM_before, updatedMember);
+        const relatedMembersAfter = await Member.find({
+            id: { $in: [...new Set(relatedMembersBefore.map(member => String(member.id)))].filter(memberId => memberId !== String(id)) }
+        }).lean();
+        const relatedMembersAfterById = new Map(relatedMembersAfter.map(member => [String(member.id), member]));
+        const relatedMembersLogged = new Set();
+        for (const previousMember of relatedMembersBefore) {
+            const memberId = String(previousMember.id);
+            if (relatedMembersLogged.has(memberId) || memberId === String(id)) continue;
+            relatedMembersLogged.add(memberId);
+            const relatedMember = relatedMembersAfterById.get(memberId);
+            if (relatedMember) await logMemberChanges(req, previousMember, relatedMember);
+        }
         res.json(updatedMember);
     } catch (err) {
         res.status(400).json({ message: "Lỗi cập nhật: " + err.message });
@@ -463,6 +551,10 @@ const deleteMember = async (req, res) => {
             return res.status(404).json({ message: "Không tìm thấy thành viên để xóa" });
         }
 
+        const affectedMembers = await Member.find({
+            $or: [{ fid: id }, { mid: id }, { pid: id }]
+        }).lean();
+
         // Xóa thành viên khỏi database
         await Member.deleteOne({ id: id });
 
@@ -471,7 +563,17 @@ const deleteMember = async (req, res) => {
         await Member.updateMany({ mid: id }, { $set: { mid: null } }); // Gỡ liên kết mẹ
         await Member.updateMany({ pid: id }, { $set: { pid: null } }); // Gỡ liên kết vợ/chồng
 
-        await logToDB(req, 'delete', `Xóa thành viên: ${memberToDelete.full_name}`);
+        const updatedRelatedMembers = await Member.find({
+            id: { $in: affectedMembers.map(member => member.id) }
+        }).lean();
+        const updatedRelatedById = new Map(updatedRelatedMembers.map(member => [String(member.id), member]));
+        for (const previousMember of affectedMembers) {
+            const updatedMember = updatedRelatedById.get(String(previousMember.id));
+            if (updatedMember) await logMemberChanges(req, previousMember, updatedMember);
+        }
+
+        const details = await formatMemberDetails(memberToDelete);
+        await logToDB(req, 'delete', `xóa thành viên: ${memberToDelete.full_name}${details}`);
         res.json({ message: `Đã xóa thành viên "${memberToDelete.full_name}"` });
     } catch (err) {
         console.error("Lỗi xóa thành viên:", err);
@@ -614,7 +716,7 @@ const exportToGoogleSheets = async (req, res) => {
             resource: { values: rowsdData },
         });
 
-        await logToDB(req, 'update', `Export ${members.length} thành viên lên 2 Sheets`);
+        await logToDB(req, 'update', `đồng bộ ${members.length} thành viên lên 2 Google Sheets`);
         res.json({ success: true, message: `Đã đồng bộ ${dataMembers.length} dòng vào Data và ${dDataMembers.length} dòng vào dData.` });
 
     } catch (error) {
@@ -696,6 +798,7 @@ const importSheets = async (req, res) => {
             readSheet('dData')
         ]);
 
+        const replacedMemberCount = await Member.countDocuments({});
         await Member.deleteMany({});
 
         const allPeople = [
@@ -756,7 +859,11 @@ const importSheets = async (req, res) => {
         const uniquePeople = Array.from(uniquePeopleMap.values());
 
         const docs = await Member.insertMany(uniquePeople);
-        await logToDB(req, 'create', `Đồng bộ ${docs.length} thành viên từ Google Sheets`);
+        await logToDB(
+            req,
+            'update',
+            `thay thế danh sách bằng dữ liệu Google Sheets (xóa ${replacedMemberCount} thành viên cũ, nạp ${docs.length} thành viên mới)`
+        );
         res.json({ message: `Đã nạp thành công ${docs.length} thành viên từ Google Sheets!` });
     } catch (error) {
         console.error('Google Sheets Import Error:', error);

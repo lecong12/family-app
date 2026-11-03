@@ -17,13 +17,46 @@ const Activity = mongoose.models.Activity || mongoose.model('Activity', Activity
 
 async function logToDB(req, type, description) {
     try {
-        const name = (req.user && req.user.full_name) ? req.user.full_name : 'Admin';
-        const role = (req.user && req.user.role) ? req.user.role : 'owner';
-        await Activity.create({ actor_name: name, actor_role: role, action_type: type, description });
+        const name = (req.user && req.user.username) ? req.user.username : 'Unknown';
+        const role = (req.user && req.user.role) ? req.user.role : 'viewer';
+        const actorPrefix = `${name} đã `;
+        const loggedDescription = description.toLocaleLowerCase('vi').startsWith(actorPrefix.toLocaleLowerCase('vi'))
+            ? description
+            : `${actorPrefix}${description}`;
+        await Activity.create({ actor_name: name, actor_role: role, action_type: type, description: loggedDescription });
     } catch (e) {
         console.error("Logging failed:", e.message);
     }
 }
+
+const postActivityFields = [
+    ['title', 'tiêu đề'],
+    ['content', 'nội dung'],
+    ['category', 'danh mục'],
+    ['is_pinned', 'trạng thái ghim'],
+    ['image', 'ảnh']
+];
+
+const formatPostValue = (field, value) => {
+    if (field === 'is_pinned') return value ? 'đã ghim' : 'không ghim';
+    if (value == null || String(value).trim() === '') return 'trống';
+    return String(value);
+};
+
+const describePostChanges = (before, after) => postActivityFields
+    .filter(([field]) => {
+        const oldValue = field === 'is_pinned' ? Boolean(before[field]) : String(before[field] || '');
+        const newValue = field === 'is_pinned' ? Boolean(after[field]) : String(after[field] || '');
+        return oldValue !== newValue;
+    })
+    .map(([field, label]) =>
+        `đổi ${label} từ ${formatPostValue(field, before[field])} sang ${formatPostValue(field, after[field])}`
+    );
+
+const describePostDetails = post => postActivityFields
+    .filter(([field]) => field === 'is_pinned' || (post[field] != null && String(post[field]).trim() !== ''))
+    .map(([field, label]) => `${label}: ${formatPostValue(field, post[field])}`)
+    .join('; ');
 
 // 1. Lấy tất cả bài viết
 router.get('/', auth, async (req, res) => {
@@ -75,7 +108,7 @@ router.post('/', auth, uploadPostPhoto.single('image'), async (req, res) => {
         });
 
         await newPost.save();
-        logToDB(req, 'create', `Đăng bài viết: ${title}`); // Ghi log
+        await logToDB(req, 'create', `đăng bài viết: ${title} (${describePostDetails(newPost)})`);
         res.status(201).json({ success: true, message: 'Đã tạo bài viết', post: newPost });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
@@ -120,6 +153,7 @@ router.put('/:id', auth, uploadPostPhoto.single('image'), async (req, res) => {
             imagePath = safePath;
         }
 
+        const before = post.toObject();
         post.title = title || post.title;
         post.content = content || post.content;
         post.category = category || post.category;
@@ -128,7 +162,10 @@ router.put('/:id', auth, uploadPostPhoto.single('image'), async (req, res) => {
         post.updated_at = Date.now();
 
         await post.save();
-        logToDB(req, 'update', `Cập nhật bài viết: ${post.title}`); // Ghi log
+        const changes = describePostChanges(before, post);
+        if (changes.length > 0) {
+            await logToDB(req, 'update', `cập nhật bài viết: ${post.title} (${changes.join('; ')})`);
+        }
         res.json({ success: true, message: 'Cập nhật thành công', post });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
@@ -140,7 +177,8 @@ router.delete('/:id', auth, async (req, res) => {
     try {
         const post = await Post.findById(req.params.id);
         if (!post) return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
-        const postTitle = post.title; // Lưu lại tiêu đề để ghi log
+        const postTitle = post.title;
+        const postDetails = describePostDetails(post);
 
         // Kiểm tra quyền
         // Bổ sung: Admin/Owner luôn có quyền xóa
@@ -149,7 +187,7 @@ router.delete('/:id', auth, async (req, res) => {
         }
 
         await Post.findByIdAndDelete(req.params.id);
-        logToDB(req, 'delete', `Xóa bài viết: ${postTitle}`); // Ghi log
+        await logToDB(req, 'delete', `xóa bài viết: ${postTitle} (${postDetails})`);
         res.json({ success: true, message: 'Đã xóa bài viết' });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
