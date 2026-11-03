@@ -182,7 +182,6 @@ const logMemberChanges = async (req, before, after) => {
         }
     }
 
-    const actorName = req.user?.username || 'Unknown';
     const memberName = before.full_name || after.full_name || 'Không rõ';
     const displayValue = (field, value) => {
         if (field === 'is_live') return normalize(field, value) ? 'Còn sống' : 'Đã mất';
@@ -199,18 +198,18 @@ const logMemberChanges = async (req, before, after) => {
         const oldValue = before[field];
         const newValue = after[field];
         if (field === 'image') {
-            return `${actorName} đã đổi ảnh đại diện của ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
+            return `đổi ảnh đại diện của ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
         }
         if (field === 'full_name') {
-            return `${actorName} đã đổi họ tên thành viên từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
+            return `đổi họ tên thành viên từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
         }
         if (['fid', 'mid', 'pid'].includes(field)) {
-            return `${actorName} đã đổi ${label} của ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
+            return `đổi ${label} của ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
         }
         if (field === 'gender') {
-            return `${actorName} đã đổi giới tính ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
+            return `đổi giới tính ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
         }
-        return `${actorName} đã đổi ${label} của ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
+        return `đổi ${label} của ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
     });
 
     await logToDB(req, 'update', descriptions.join('; '));
