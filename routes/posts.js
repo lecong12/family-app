@@ -19,9 +19,10 @@ async function logToDB(req, type, description) {
     try {
         const name = (req.user && req.user.username) ? req.user.username : 'Unknown';
         const role = (req.user && req.user.role) ? req.user.role : 'viewer';
-        const actorPrefix = `${name} đã `;
-        const loggedDescription = description.toLocaleLowerCase('vi').startsWith(actorPrefix.toLocaleLowerCase('vi'))
-            ? description
+        const actorPhrase = `${name} đã `;
+        const actorPrefix = `${name.toLocaleLowerCase('vi') === 'admin' ? 'Admin' : name} đã `;
+        const loggedDescription = description.toLocaleLowerCase('vi').startsWith(actorPhrase.toLocaleLowerCase('vi'))
+            ? `${actorPrefix}${description.slice(actorPhrase.length)}`
             : `${actorPrefix}${description}`;
         await Activity.create({ actor_name: name, actor_role: role, action_type: type, description: loggedDescription });
     } catch (e) {
