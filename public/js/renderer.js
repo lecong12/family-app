@@ -638,14 +638,13 @@ function drawTree(sourceData) {
                 .attr("rx", 5).attr("fill", "none").attr("stroke", strokeColor).attr("stroke-width", 1.5).attr("class", "m-rect gen-" + m.generation);
 
             const displayName = displayMemberName(m);
-            const nameFontSize = 16;
             const nameText = box.append("text").text(displayName)
                 .attr("x", memberWidth / 2)
                 .attr("y", memberNodeHeight() / 2)
                 .attr("dy", "0.35em")
                 .attr("text-anchor", "middle")
                 .attr("class", "tree-member-name")
-                .attr("font-size", `${nameFontSize}px`).attr("font-weight", "bold").attr("fill", textColor)
+                .attr("font-size", "16px").attr("font-weight", "bold").attr("fill", textColor)
                 .style("cursor", "pointer")
                 .on("click", e => e.stopPropagation())
                 .on("dblclick", (e) => {
@@ -653,14 +652,6 @@ function drawTree(sourceData) {
                     e.stopPropagation();
                     if (typeof window.editTreeMember === 'function') window.editTreeMember(m.id);
                 });
-            nameText.each(function() {
-                const availableWidth = memberWidth - 24;
-                const measuredWidth = this.getComputedTextLength();
-                if (measuredWidth > availableWidth) {
-                    d3.select(this).attr("font-size", `${nameFontSize * availableWidth / measuredWidth}px`);
-                }
-            });
-
             const motherLabel = motherLabels.get(String(m.id));
             if (motherLabel) {
                 box.append("text").text(motherLabel)
