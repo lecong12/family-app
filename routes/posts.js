@@ -6,6 +6,12 @@ const mongoose = require('mongoose');
 const { uploadPostPhoto } = require('../middleware/upload');
 const { normalizeImagePath } = require('../utils/image-path');
 
+const serializePost = post => {
+    const postData = post.toObject();
+    postData.image = normalizeImagePath(postData.image);
+    return postData;
+};
+
 // --- Activity Model & Helper (Thêm để ghi log) ---
 const ActivitySchema = new mongoose.Schema({
     actor_name: String,
@@ -68,7 +74,7 @@ router.get('/', auth, async (req, res) => {
             .populate('author', 'username') // Lấy tên tác giả từ bảng User
             .sort({ is_pinned: -1, created_at: -1 });
         
-        res.json({ success: true, posts });
+        res.json({ success: true, posts: posts.map(serializePost) });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
@@ -104,7 +110,7 @@ router.post('/', auth, uploadPostPhoto.single('image'), async (req, res) => {
 
         await newPost.save();
         await logToDB(req, 'create', `đăng bài viết: ${title} (${describePostDetails(newPost)})`);
-        res.status(201).json({ success: true, message: 'Đã tạo bài viết', post: newPost });
+        res.status(201).json({ success: true, message: 'Đã tạo bài viết', post: serializePost(newPost) });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
@@ -115,7 +121,7 @@ router.get('/:id', auth, async (req, res) => {
     try {
         const post = await Post.findById(req.params.id).populate('author', 'username');
         if (!post) return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
-        res.json({ success: true, post });
+        res.json({ success: true, post: serializePost(post) });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
@@ -154,7 +160,7 @@ router.put('/:id', auth, uploadPostPhoto.single('image'), async (req, res) => {
         if (changes.length > 0) {
             await logToDB(req, 'update', `cập nhật bài viết: ${post.title} (${changes.join('; ')})`);
         }
-        res.json({ success: true, message: 'Cập nhật thành công', post });
+        res.json({ success: true, message: 'Cập nhật thành công', post: serializePost(post) });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
