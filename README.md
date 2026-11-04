@@ -21,6 +21,12 @@ Kết quả mỗi lần chạy được ghi vào mục “Hoạt động gần �
 
 Lưu ý: tác vụ nạp giữ nguyên hành vi hiện tại và thay thế toàn bộ danh sách thành viên trong database bằng dữ liệu Google Sheets. Những thay đổi chỉ có trên website có thể bị ghi đè khi tác vụ này chạy.
 
+## Lưu ảnh trên Cloudinary
+
+Ảnh thành viên và ảnh bài viết được server upload bằng chung các biến môi trường `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET`. Folder cấu hình lần lượt là `family-app/members` và `family-app/posts`.
+
+URL ảnh được lưu trực tiếp trong MongoDB và website tải ảnh từ URL đó. Vì vậy, ảnh bài viết vẫn có thể hiển thị dù không còn nằm trong account Cloudinary hiện tại: URL đã lưu có thể thuộc cloud account cũ. Khi kiểm tra trên Cloudinary, hãy xem folder `posts` bên trong `family-app` và đối chiếu cloud name trong hostname URL ảnh với `CLOUDINARY_CLOUD_NAME` đang cấu hình trên môi trường deploy.
+
 ## Commit và đẩy mã nguồn bằng `git up`
 
 Trên máy đã cấu hình alias Git `up`, dùng:

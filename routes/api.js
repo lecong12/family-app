@@ -5,6 +5,7 @@ const Post = require('../models/Post'); // Thêm Model Post
 const fs = require('fs');
 const axios = require('axios');
 const { exportToGEDCOM } = require('../utils/api');
+const { normalizeImagePath } = require('../utils/image-path');
 
 // --- FIX: Safe Require cho csv-parse (Tránh sập server nếu thiếu thư viện) ---
 let parse;
@@ -379,29 +380,12 @@ async function syncToSheetRealtime(member) {
 
 // --- Logic Xử lý Trực tiếp (Thay thế memberController) ---
 
-const normalizeMemberImagePath = (imagePath) => {
-    let safePath = String(imagePath || '').trim().replace(/\\/g, '/');
-    if (!safePath) return '';
-
-    safePath = safePath.replace(/^\/+(https?:\/\/)/i, '$1');
-    if (!/^https?:\/\//i.test(safePath)) {
-        if (safePath.includes('public/')) {
-            safePath = safePath.split('public/').pop();
-        } else if (safePath.includes('uploads/')) {
-            safePath = 'uploads/' + safePath.split('uploads/').pop();
-        }
-        if (!safePath.startsWith('/')) safePath = '/' + safePath;
-    }
-
-    return safePath;
-};
-
 const getMembers = async (req, res) => {
     try {
         const members = await Member.find().sort({ generation: 1, order: 1 });
         res.json(members.map(member => {
             const memberData = member.toObject();
-            memberData.image = normalizeMemberImagePath(memberData.image);
+            memberData.image = normalizeImagePath(memberData.image);
             return memberData;
         }));
     } catch (err) {
@@ -417,7 +401,7 @@ const createMember = async (req, res) => {
         // Xử lý ảnh upload
         let imagePath = '';
         if (req.file) {
-            imagePath = normalizeMemberImagePath(req.file.path);
+            imagePath = normalizeImagePath(req.file.path);
         }
         console.log('📸 Dữ liệu tạo thành viên:', { ...req.body, image: imagePath });
 
@@ -471,7 +455,7 @@ const updateMember = async (req, res) => {
         // Xử lý ảnh upload (nếu có)
         let updateData = { ...req.body };
         if (req.file) {
-            updateData.image = normalizeMemberImagePath(req.file.path);
+            updateData.image = normalizeImagePath(req.file.path);
         }
         console.log('📸 Dữ liệu cập nhật:', updateData);
 
@@ -479,7 +463,7 @@ const updateMember = async (req, res) => {
         const memberM_before = await Member.findOne({ id: id });
         if (!memberM_before) return res.status(404).json({ message: "Không tìm thấy thành viên" });
         if (!req.file && memberM_before.image) {
-            updateData.image = normalizeMemberImagePath(memberM_before.image);
+            updateData.image = normalizeImagePath(memberM_before.image);
         }
         const oldPid = memberM_before.pid || null;
         const spouseAlreadyLinked = Boolean(

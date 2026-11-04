@@ -4,6 +4,7 @@ const Post = require('../models/Post');
 const auth = require('../middleware/auth'); // Sử dụng middleware xác thực có sẵn
 const mongoose = require('mongoose');
 const { uploadPostPhoto } = require('../middleware/upload');
+const { normalizeImagePath } = require('../utils/image-path');
 
 // --- Activity Model & Helper (Thêm để ghi log) ---
 const ActivitySchema = new mongoose.Schema({
@@ -89,14 +90,7 @@ router.post('/', auth, uploadPostPhoto.single('image'), async (req, res) => {
         }
 
         if (req.file) {
-            let safePath = req.file.path.replace(/\\/g, '/');
-            if (safePath.includes('public/')) {
-                safePath = safePath.split('public/').pop();
-            } else if (safePath.includes('uploads/')) {
-                safePath = 'uploads/' + safePath.split('uploads/').pop();
-            }
-            if (!safePath.startsWith('/')) safePath = '/' + safePath;
-            imagePath = safePath;
+            imagePath = normalizeImagePath(req.file.path);
         }
 
         const newPost = new Post({
@@ -144,14 +138,7 @@ router.put('/:id', auth, uploadPostPhoto.single('image'), async (req, res) => {
         
         let imagePath = post.image;
         if (req.file) {
-            let safePath = req.file.path.replace(/\\/g, '/');
-            if (safePath.includes('public/')) {
-                safePath = safePath.split('public/').pop();
-            } else if (safePath.includes('uploads/')) {
-                safePath = 'uploads/' + safePath.split('uploads/').pop();
-            }
-            if (!safePath.startsWith('/')) safePath = '/' + safePath;
-            imagePath = safePath;
+            imagePath = normalizeImagePath(req.file.path);
         }
 
         const before = post.toObject();
