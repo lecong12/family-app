@@ -6402,11 +6402,10 @@ function renderLineageMembers(generation) {
                     <div style="flex:1">
                         <h3 class="member-name-red">${m.full_name}</h3>
                         <p class="meta-info">
-                            ${m.gender} •
+                            ${m.gender} • <span>${children.length} Con</span>
                             <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị thông tin vợ/chồng và con cái" title="Hiển thị thông tin vợ/chồng và con cái" onclick="toggleLineageDetails(this)">
                                 <i class="fas fa-chevron-down"></i>
                             </button>
-                            <span>${children.length} Con</span>
                         </p>
                     </div>
                 </div>
@@ -6622,9 +6621,8 @@ function renderBranchMembers(branchName) {
                         <div style="flex:1">
                             <h3 class="member-name-blue">${m.full_name}</h3>
                             <p class="meta-info">
-                                ${m.gender} •
+                                ${m.gender} • <span>${children.length} Con</span>
                                 <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị thông tin vợ/chồng và con cái" title="Hiển thị thông tin vợ/chồng và con cái" onclick="toggleLineageDetails(this)"><i class="fas fa-chevron-down"></i></button>
-                                <span>${children.length} Con</span>
                             </p>
                         </div>
                     </div>
