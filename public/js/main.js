@@ -16,6 +16,8 @@ let currentEditingId = null;
 let memberMutationInFlight = false;
 let postMutationInFlight = false;
 const postDeletionsInFlight = new Set();
+let postsLoadVersion = 0;
+const POSTS_PAGE_SIZE = 4;
 
 // Biến quản lý phân trang
 let pagination = {
@@ -2479,13 +2481,14 @@ function invalidatePostsCache() {
     }
 }
 
-function renderPostCards(posts, container) {
-    if (posts.length === 0) {
+function renderPostCards(posts, container, append = false, startIndex = 0) {
+    if (posts.length === 0 && !append) {
         container.innerHTML = '<p style="text-align:center; color:#666;">Chưa có bài viết nào.</p>';
         return;
     }
 
-    container.innerHTML = posts.map((post, index) => {
+    const cardsHtml = posts.map((post, pageIndex) => {
+        const index = startIndex + pageIndex;
         const createdDateStr = new Date(post.created_at).toLocaleDateString('vi-VN');
         const updatedDate = new Date(post.updated_at || post.created_at);
         const createdDate = new Date(post.created_at);
@@ -2533,20 +2536,31 @@ function renderPostCards(posts, container) {
             </div>
         </div>`;
     }).join('');
+
+    if (append) container.insertAdjacentHTML('beforeend', cardsHtml);
+    else container.innerHTML = cardsHtml;
 }
 
 async function loadPosts() {
     const container = document.getElementById('posts-list-container');
     if (!container) return;
 
+    const loadVersion = ++postsLoadVersion;
     const cacheKey = getPostsCacheKey();
-    let hasCachedPosts = false;
+    let cachedPosts = null;
     try {
         const cachedData = JSON.parse(localStorage.getItem(cacheKey) || 'null');
         if (Array.isArray(cachedData?.posts)) {
-            renderPostCards(cachedData.posts, container);
-            hasCachedPosts = true;
-            if (Date.now() - cachedData.savedAt < 30_000) return;
+            cachedPosts = cachedData.posts;
+            renderPostCards(cachedPosts.slice(0, POSTS_PAGE_SIZE), container);
+            if (Date.now() - cachedData.savedAt < 30_000) {
+                schedulePostsBackground(() => {
+                    if (loadVersion === postsLoadVersion) {
+                        renderPostCards(cachedPosts.slice(POSTS_PAGE_SIZE), container, true, POSTS_PAGE_SIZE);
+                    }
+                });
+                return;
+            }
         }
     } catch (error) {
         console.warn('Không thể đọc cache bài viết:', error);
@@ -2554,24 +2568,76 @@ async function loadPosts() {
 
     try {
         const token = localStorage.getItem('token');
-        const res = await fetch(`${API_URL}/api/posts`, {
+        const res = await fetch(`${API_URL}/api/posts?skip=0&limit=${POSTS_PAGE_SIZE}`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
+        if (!res.ok) throw new Error(`Lỗi tải bài viết (${res.status})`);
         const data = await res.json();
 
-        if (data.success) {
-            renderPostCards(data.posts, container);
+        if (!data.success) throw new Error(data.message || 'Server không tải được bài viết');
+        if (loadVersion !== postsLoadVersion) return;
+
+        const loadedPosts = data.posts;
+        renderPostCards(loadedPosts, container);
+        schedulePostsBackground(() => loadRemainingPosts({
+            container,
+            cacheKey,
+            token,
+            loadVersion,
+            loadedPosts,
+            hasMore: data.hasMore,
+            nextSkip: data.posts.length
+        }));
+    } catch (err) {
+        console.error('Lỗi tải bài viết:', err);
+        if (loadVersion !== postsLoadVersion) return;
+        if (cachedPosts) {
+            schedulePostsBackground(() => {
+                if (loadVersion === postsLoadVersion) {
+                    renderPostCards(cachedPosts.slice(POSTS_PAGE_SIZE), container, true, POSTS_PAGE_SIZE);
+                }
+            });
+        } else {
+            container.innerHTML = `<p style="color:red;">Lỗi tải bài viết: ${err.message}</p>`;
+        }
+    }
+}
+
+function schedulePostsBackground(callback) {
+    if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(callback, { timeout: 1000 });
+    } else {
+        window.setTimeout(callback, 0);
+    }
+}
+
+async function loadRemainingPosts({ container, cacheKey, token, loadVersion, loadedPosts, hasMore, nextSkip }) {
+    try {
+        while (hasMore && loadVersion === postsLoadVersion) {
+            const res = await fetch(`${API_URL}/api/posts?skip=${nextSkip}&limit=${POSTS_PAGE_SIZE}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (!res.ok) throw new Error(`Lỗi tải bài viết tiếp theo (${res.status})`);
+            const data = await res.json();
+            if (!data.success) throw new Error(data.message || 'Server không tải được các bài viết tiếp theo');
+            if (loadVersion !== postsLoadVersion) return;
+
+            renderPostCards(data.posts, container, true, loadedPosts.length);
+            loadedPosts.push(...data.posts);
+            if (data.posts.length === 0) break;
+            nextSkip += data.posts.length;
+            hasMore = data.hasMore;
+        }
+
+        if (loadVersion === postsLoadVersion) {
             try {
-                localStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), posts: data.posts }));
+                localStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), posts: loadedPosts }));
             } catch (error) {
                 console.warn('Không thể lưu cache bài viết:', error);
             }
-        } else {
-            throw new Error(data.message || 'Server không tải được bài viết');
         }
-    } catch (err) {
-        console.error('Lỗi tải bài viết:', err);
-        if (!hasCachedPosts) container.innerHTML = `<p style="color:red;">Lỗi tải bài viết: ${err.message}</p>`;
+    } catch (error) {
+        console.error('Lỗi tải các bài viết tiếp theo:', error);
     }
 }
 

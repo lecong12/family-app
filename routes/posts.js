@@ -66,17 +66,25 @@ const describePostDetails = post => postActivityFields
     .map(([field, label]) => `${label}: ${formatPostValue(field, post[field])}`)
     .join('; ');
 
-// 1. Lấy tất cả bài viết
+// 1. Lấy bài viết theo từng lô
 router.get('/', auth, async (req, res) => {
     try {
-        // Sắp xếp: Ghim lên đầu, sau đó đến ngày tạo mới nhất
+        const requestedSkip = Number.parseInt(req.query.skip, 10);
+        const requestedLimit = Number.parseInt(req.query.limit, 10);
+        const skip = Number.isSafeInteger(requestedSkip) && requestedSkip > 0 ? requestedSkip : 0;
+        const limit = Number.isSafeInteger(requestedLimit) && requestedLimit > 0
+            ? Math.min(requestedLimit, 20)
+            : 4;
         const posts = await Post.find()
             .select('_id title content category image is_pinned created_at updated_at')
-            .sort({ is_pinned: -1, created_at: -1 })
+            .sort({ is_pinned: -1, created_at: -1, _id: -1 })
+            .skip(skip)
+            .limit(limit + 1)
             .lean();
-        
-        const postCards = posts.map((post, index) => {
-            const excerptLength = index === 0 && post.is_pinned ? 300 : 120;
+
+        const hasMore = posts.length > limit;
+        const postCards = posts.slice(0, limit).map((post, index) => {
+            const excerptLength = skip === 0 && index === 0 && post.is_pinned ? 300 : 120;
             const postData = {
                 ...post,
                 image: normalizeImagePath(post.image),
@@ -85,7 +93,7 @@ router.get('/', auth, async (req, res) => {
             return postData;
         });
 
-        res.json({ success: true, posts: postCards });
+        res.json({ success: true, posts: postCards, hasMore });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
