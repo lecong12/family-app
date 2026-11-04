@@ -2463,79 +2463,115 @@ function renderPostsTab() {
     loadPosts();
 }
 
+function getPostsCacheKey() {
+    const token = localStorage.getItem('token');
+    const user = token ? parseJwt(token) : null;
+    const userId = user?.id || user?.username || localStorage.getItem('userName') || 'unknown';
+    const role = user?.role || localStorage.getItem('userRole') || 'viewer';
+    return `posts-cards-v2:${userId}:${role}`;
+}
+
+function invalidatePostsCache() {
+    try {
+        localStorage.removeItem(getPostsCacheKey());
+    } catch (error) {
+        console.warn('Không thể xóa cache bài viết:', error);
+    }
+}
+
+function renderPostCards(posts, container) {
+    if (posts.length === 0) {
+        container.innerHTML = '<p style="text-align:center; color:#666;">Chưa có bài viết nào.</p>';
+        return;
+    }
+
+    container.innerHTML = posts.map((post, index) => {
+        const createdDateStr = new Date(post.created_at).toLocaleDateString('vi-VN');
+        const updatedDate = new Date(post.updated_at || post.created_at);
+        const createdDate = new Date(post.created_at);
+        const updatedDateStr = updatedDate.toLocaleDateString('vi-VN');
+        const wasEdited = (updatedDate.getTime() - createdDate.getTime()) > 60000;
+        const pinnedIcon = post.is_pinned ? '<span class="pinned-icon">📌 Đã ghim</span>' : '';
+        const catMap = { announcement: 'Thông báo', event: 'Sự kiện', news: 'Tin tức', guide: 'Hướng dẫn' };
+        const catClass = `cat-${post.category}`;
+        const isFeatured = index === 0 && post.is_pinned;
+        const featuredClass = isFeatured ? 'featured' : '';
+        const excerptLength = isFeatured ? 300 : 120;
+        const content = String(post.content || '');
+        const shortContent = content.length > excerptLength ? content.substring(0, excerptLength) + '...' : content;
+        const imageSrc = post.image && /^https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//i.test(post.image) && !/\/s--[^/]+--\//.test(post.image)
+            ? post.image.replace('/image/upload/', '/image/upload/f_auto,q_auto,w_600,c_limit/')
+            : post.image;
+        const imageHtml = post.image
+            ? `<div class="post-thumb"><img src="${imageSrc}" alt="${post.title}" loading="${index === 0 ? 'eager' : 'lazy'}" decoding="async"${index === 0 ? ' fetchpriority="high"' : ''} onerror="this.remove()"></div>`
+            : '<div class="post-thumb post-thumb-placeholder" aria-hidden="true"><i class="fas fa-image"></i></div>';
+        const actionsHtml = isAdmin() ? `
+            <div class="post-actions">
+                <button class="btn-edit" onclick="openEditPostModal('${post._id}')" title="Sửa"><i class="fas fa-edit"></i></button>
+                <button class="btn-delete" onclick="deletePost('${post._id}')" title="Xóa"><i class="fas fa-trash"></i></button>
+            </div>
+        ` : '';
+
+        return `
+        <div class="post-card ${post.is_pinned ? 'pinned' : ''} ${featuredClass}">
+            ${imageHtml}
+            <div class="post-card-content">
+                <div class="post-meta">
+                    <span class="post-category ${catClass}">${catMap[post.category] || 'Tin tức'}</span>
+                    <span><i class="far fa-clock"></i> ${createdDateStr}</span>
+                    ${wasEdited ? `<span><i class="fas fa-pen"></i> ${updatedDateStr} (đã sửa)</span>` : ''}
+                    ${pinnedIcon}
+                </div>
+                <div class="post-header">
+                    <h3 class="post-title" style="margin:0; font-size:18px; font-weight: 700; color: #1f2937; line-height: 1.4;">${post.title}</h3>
+                    ${actionsHtml}
+                </div>
+                <div class="post-excerpt" style="flex-grow:1; color:#4b5563; margin-bottom:20px; line-height: 1.6; font-size: 14px;">${shortContent}</div>
+                <button onclick="openViewPostModal('${post._id}')" style="align-self:flex-start; background:none; border:none; color:#f97316; cursor:pointer; padding:0; font-weight:600; font-size: 14px; display: flex; align-items: center; gap: 5px;">
+                    Đọc tiếp <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
 async function loadPosts() {
     const container = document.getElementById('posts-list-container');
+    if (!container) return;
+
+    const cacheKey = getPostsCacheKey();
+    let hasCachedPosts = false;
+    try {
+        const cachedData = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+        if (Array.isArray(cachedData?.posts)) {
+            renderPostCards(cachedData.posts, container);
+            hasCachedPosts = true;
+            if (Date.now() - cachedData.savedAt < 30_000) return;
+        }
+    } catch (error) {
+        console.warn('Không thể đọc cache bài viết:', error);
+    }
+
     try {
         const token = localStorage.getItem('token');
-        // FIX: Thêm timestamp để tránh cache trình duyệt (lỗi không cập nhật bài viết sau khi sửa)
-        const res = await fetch(`${API_URL}/api/posts?t=${new Date().getTime()}`, {
+        const res = await fetch(`${API_URL}/api/posts`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res.json();
 
         if (data.success) {
-            if (data.posts.length === 0) {
-                container.innerHTML = '<p style="text-align:center; color:#666;">Chưa có bài viết nào.</p>';
-                return;
+            renderPostCards(data.posts, container);
+            try {
+                localStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), posts: data.posts }));
+            } catch (error) {
+                console.warn('Không thể lưu cache bài viết:', error);
             }
-
-            container.innerHTML = data.posts.map((post, index) => {
-                const createdDateStr = new Date(post.created_at).toLocaleDateString('vi-VN');
-                const updatedDate = new Date(post.updated_at || post.created_at);
-                const createdDate = new Date(post.created_at);
-                const updatedDateStr = updatedDate.toLocaleDateString('vi-VN');
-                // Kiểm tra nếu ngày cập nhật khác ngày tạo (hơn 1 phút) thì coi là đã sửa
-                const wasEdited = (updatedDate.getTime() - createdDate.getTime()) > 60000;
-
-                const pinnedIcon = post.is_pinned ? '<span class="pinned-icon">📌 Đã ghim</span>' : '';
-                const catMap = { 'announcement': 'Thông báo', 'event': 'Sự kiện', 'news': 'Tin tức', 'guide': 'Hướng dẫn' };
-                const catClass = `cat-${post.category}`;
-                
-                // Bài viết đầu tiên nếu được ghim sẽ là bài nổi bật (Featured)
-                const isFeatured = index === 0 && post.is_pinned;
-                const featuredClass = isFeatured ? 'featured' : '';
-                const excerptLength = isFeatured ? 300 : 120; // Bài nổi bật hiển thị dài hơn
-                
-                const shortContent = post.content.length > excerptLength ? post.content.substring(0, excerptLength) + '...' : post.content;
-                
-                const imageSrc = post.image && /^https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//i.test(post.image) && !/\/s--[^/]+--\//.test(post.image)
-                    ? post.image.replace('/image/upload/', '/image/upload/f_auto,q_auto,w_600,c_limit/')
-                    : post.image;
-                const imageHtml = post.image
-                    ? `<div class="post-thumb"><img src="${imageSrc}" alt="${post.title}" loading="${index === 0 ? 'eager' : 'lazy'}" decoding="async"${index === 0 ? ' fetchpriority="high"' : ''} onerror="this.remove()"></div>`
-                    : '<div class="post-thumb post-thumb-placeholder" aria-hidden="true"><i class="fas fa-image"></i></div>';
-                
-                const actionsHtml = isAdmin() ? `
-                    <div class="post-actions">
-                        <button class="btn-edit" onclick="openEditPostModal('${post._id}')" title="Sửa"><i class="fas fa-edit"></i></button>
-                        <button class="btn-delete" onclick="deletePost('${post._id}')" title="Xóa"><i class="fas fa-trash"></i></button>
-                    </div>
-                ` : '';
-                
-                return `
-                <div class="post-card ${post.is_pinned ? 'pinned' : ''} ${featuredClass}">
-                    ${imageHtml}
-                    <div class="post-card-content">
-                        <div class="post-meta">
-                            <span class="post-category ${catClass}">${catMap[post.category]}</span>
-                            <span><i class="far fa-clock"></i> ${createdDateStr}</span>
-                            ${wasEdited ? `<span><i class="fas fa-pen"></i> ${updatedDateStr} (đã sửa)</span>` : ''}
-                            ${pinnedIcon}
-                        </div>
-                        <div class="post-header">
-                            <h3 class="post-title" style="margin:0; font-size:18px; font-weight: 700; color: #1f2937; line-height: 1.4;">${post.title}</h3>
-                            ${actionsHtml}
-                        </div>
-                        <div class="post-excerpt" style="flex-grow:1; color:#4b5563; margin-bottom:20px; line-height: 1.6; font-size: 14px;">${shortContent}</div>
-                        <button onclick="openViewPostModal('${post._id}')" style="align-self:flex-start; background:none; border:none; color:#f97316; cursor:pointer; padding:0; font-weight:600; font-size: 14px; display: flex; align-items: center; gap: 5px;">
-                            Đọc tiếp <i class="fas fa-arrow-right"></i>
-                        </button>
-                    </div>
-                </div>`;
-            }).join('');
+        } else {
+            throw new Error(data.message || 'Server không tải được bài viết');
         }
     } catch (err) {
-        container.innerHTML = `<p style="color:red;">Lỗi tải bài viết: ${err.message}</p>`;
+        console.error('Lỗi tải bài viết:', err);
+        if (!hasCachedPosts) container.innerHTML = `<p style="color:red;">Lỗi tải bài viết: ${err.message}</p>`;
     }
 }
 
@@ -2635,6 +2671,7 @@ async function savePost() {
         if (data.success) {
             showToast('✅ Lưu bài viết thành công!');
             closePostModal();
+            invalidatePostsCache();
             loadPosts();
         } else {
             alert('❌ Lỗi: ' + data.message);
@@ -2667,6 +2704,7 @@ async function deletePost(id) {
         });
         const data = await res.json();
         if (data.success) {
+            invalidatePostsCache();
             loadPosts();
         } else {
             alert('❌ ' + data.message);
