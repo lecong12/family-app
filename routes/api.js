@@ -379,10 +379,31 @@ async function syncToSheetRealtime(member) {
 
 // --- Logic Xử lý Trực tiếp (Thay thế memberController) ---
 
+const normalizeMemberImagePath = (imagePath) => {
+    let safePath = String(imagePath || '').trim().replace(/\\/g, '/');
+    if (!safePath) return '';
+
+    safePath = safePath.replace(/^\/+(https?:\/\/)/i, '$1');
+    if (!/^https?:\/\//i.test(safePath)) {
+        if (safePath.includes('public/')) {
+            safePath = safePath.split('public/').pop();
+        } else if (safePath.includes('uploads/')) {
+            safePath = 'uploads/' + safePath.split('uploads/').pop();
+        }
+        if (!safePath.startsWith('/')) safePath = '/' + safePath;
+    }
+
+    return safePath;
+};
+
 const getMembers = async (req, res) => {
     try {
         const members = await Member.find().sort({ generation: 1, order: 1 });
-        res.json(members);
+        res.json(members.map(member => {
+            const memberData = member.toObject();
+            memberData.image = normalizeMemberImagePath(memberData.image);
+            return memberData;
+        }));
     } catch (err) {
         res.status(500).json({ message: err.message });
     }
@@ -396,14 +417,7 @@ const createMember = async (req, res) => {
         // Xử lý ảnh upload
         let imagePath = '';
         if (req.file) {
-            let safePath = req.file.path.replace(/\\/g, '/');
-            if (safePath.includes('public/')) {
-                safePath = safePath.split('public/').pop();
-            } else if (safePath.includes('uploads/')) {
-                safePath = 'uploads/' + safePath.split('uploads/').pop();
-            }
-            if (!safePath.startsWith('/')) safePath = '/' + safePath;
-            imagePath = safePath;
+            imagePath = normalizeMemberImagePath(req.file.path);
         }
         console.log('📸 Dữ liệu tạo thành viên:', { ...req.body, image: imagePath });
 
@@ -457,20 +471,16 @@ const updateMember = async (req, res) => {
         // Xử lý ảnh upload (nếu có)
         let updateData = { ...req.body };
         if (req.file) {
-            let safePath = req.file.path.replace(/\\/g, '/');
-            if (safePath.includes('public/')) {
-                safePath = safePath.split('public/').pop();
-            } else if (safePath.includes('uploads/')) {
-                safePath = 'uploads/' + safePath.split('uploads/').pop();
-            }
-            if (!safePath.startsWith('/')) safePath = '/' + safePath;
-            updateData.image = safePath;
+            updateData.image = normalizeMemberImagePath(req.file.path);
         }
         console.log('📸 Dữ liệu cập nhật:', updateData);
 
         // Lấy trạng thái cũ của M để biết vợ/chồng cũ (S_old)
         const memberM_before = await Member.findOne({ id: id });
         if (!memberM_before) return res.status(404).json({ message: "Không tìm thấy thành viên" });
+        if (!req.file && memberM_before.image) {
+            updateData.image = normalizeMemberImagePath(memberM_before.image);
+        }
         const oldPid = memberM_before.pid || null;
         const spouseAlreadyLinked = Boolean(
             newPid
