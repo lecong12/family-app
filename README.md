@@ -44,4 +44,4 @@ git up "Sửa lỗi nhập dữ liệu"
 ```
 
 Alias Git được lưu trong cấu hình người dùng trên từng máy, không đi kèm repository; cần cấu hình riêng trên mỗi máy muốn sử dụng.
-12345
+123456789
