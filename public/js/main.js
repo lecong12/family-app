@@ -6401,11 +6401,14 @@ function renderLineageMembers(generation) {
                     <img src="${avatar}" class="avatar-circle-small" onerror="this.src='https://via.placeholder.com/50'">
                     <div style="flex:1">
                         <h3 class="member-name-red">${m.full_name}</h3>
-                        <p class="meta-info">${m.gender} • ${children.length} Con</p>
+                        <p class="meta-info">
+                            ${m.gender} •
+                            <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị thông tin vợ/chồng và con cái" title="Hiển thị thông tin vợ/chồng và con cái" onclick="toggleLineageDetails(this)">
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <span>${children.length} Con</span>
+                        </p>
                     </div>
-                    <button class="expand-toggle" onclick="toggleLineageDetails(this)">
-                        <i class="fas fa-chevron-down"></i>
-                    </button>
                 </div>
             </div>
             <div class="card-details">
@@ -6426,9 +6429,15 @@ function toggleLineageDetails(btn) {
     if (details.style.display === 'block') {
         details.style.display = 'none';
         icon.style.transform = 'rotate(0deg)';
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-label', 'Hiển thị thông tin vợ/chồng và con cái');
+        btn.title = 'Hiển thị thông tin vợ/chồng và con cái';
     } else {
         details.style.display = 'block';
         icon.style.transform = 'rotate(180deg)';
+        btn.setAttribute('aria-expanded', 'true');
+        btn.setAttribute('aria-label', 'Ẩn thông tin vợ/chồng và con cái');
+        btn.title = 'Ẩn thông tin vợ/chồng và con cái';
     }
 }
 // Expose global
@@ -6612,9 +6621,12 @@ function renderBranchMembers(branchName) {
                         <img src="${avatar}" class="avatar-circle-small" onerror="this.src='https://via.placeholder.com/50'">
                         <div style="flex:1">
                             <h3 class="member-name-blue">${m.full_name}</h3>
-                            <p class="meta-info">${m.gender} • ${children.length} Con</p>
+                            <p class="meta-info">
+                                ${m.gender} •
+                                <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị thông tin vợ/chồng và con cái" title="Hiển thị thông tin vợ/chồng và con cái" onclick="toggleLineageDetails(this)"><i class="fas fa-chevron-down"></i></button>
+                                <span>${children.length} Con</span>
+                            </p>
                         </div>
-                        <button class="expand-toggle" onclick="toggleLineageDetails(this)"><i class="fas fa-chevron-down"></i></button>
                     </div>
                 </div>
                 <div class="card-details">
