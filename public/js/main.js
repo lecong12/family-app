@@ -2498,9 +2498,9 @@ async function loadPosts() {
                 
                 const shortContent = post.content.length > excerptLength ? post.content.substring(0, excerptLength) + '...' : post.content;
                 
-                // Nếu không có ảnh, dùng ảnh mặc định placeholder đẹp mắt
-                const imageSrc = post.image || 'https://via.placeholder.com/600x400/f3f4f6/9ca3af?text=Gia+Pha+Le+Cong';
-                const imageHtml = `<div class="post-thumb"><img src="${imageSrc}" alt="${post.title}" onerror="this.onerror=null;this.src='https://via.placeholder.com/600x400/f3f4f6/9ca3af?text=No+Image'"></div>`;
+                const imageHtml = post.image
+                    ? `<div class="post-thumb"><img src="${post.image}" alt="${post.title}" loading="${index === 0 ? 'eager' : 'lazy'}" decoding="async"${index === 0 ? ' fetchpriority="high"' : ''} onerror="this.remove()"></div>`
+                    : '<div class="post-thumb post-thumb-placeholder" aria-hidden="true"><i class="fas fa-image"></i></div>';
                 
                 const actionsHtml = isAdmin() ? `
                     <div class="post-actions">

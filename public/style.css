@@ -2491,6 +2491,14 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
     overflow: hidden;
 }
 
+.post-thumb-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9ca3af;
+    font-size: 32px;
+}
+
 .post-thumb img {
     width: 100%;
     height: 100%;
