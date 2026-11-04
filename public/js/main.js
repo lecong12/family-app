@@ -2498,8 +2498,11 @@ async function loadPosts() {
                 
                 const shortContent = post.content.length > excerptLength ? post.content.substring(0, excerptLength) + '...' : post.content;
                 
+                const imageSrc = post.image && /^https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//i.test(post.image) && !/\/s--[^/]+--\//.test(post.image)
+                    ? post.image.replace('/image/upload/', '/image/upload/f_auto,q_auto,w_600,c_limit/')
+                    : post.image;
                 const imageHtml = post.image
-                    ? `<div class="post-thumb"><img src="${post.image}" alt="${post.title}" loading="${index === 0 ? 'eager' : 'lazy'}" decoding="async"${index === 0 ? ' fetchpriority="high"' : ''} onerror="this.remove()"></div>`
+                    ? `<div class="post-thumb"><img src="${imageSrc}" alt="${post.title}" loading="${index === 0 ? 'eager' : 'lazy'}" decoding="async"${index === 0 ? ' fetchpriority="high"' : ''} onerror="this.remove()"></div>`
                     : '<div class="post-thumb post-thumb-placeholder" aria-hidden="true"><i class="fas fa-image"></i></div>';
                 
                 const actionsHtml = isAdmin() ? `

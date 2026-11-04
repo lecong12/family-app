@@ -71,10 +71,21 @@ router.get('/', auth, async (req, res) => {
     try {
         // Sắp xếp: Ghim lên đầu, sau đó đến ngày tạo mới nhất
         const posts = await Post.find()
-            .populate('author', 'username') // Lấy tên tác giả từ bảng User
-            .sort({ is_pinned: -1, created_at: -1 });
+            .select('_id title content category image is_pinned created_at updated_at')
+            .sort({ is_pinned: -1, created_at: -1 })
+            .lean();
         
-        res.json({ success: true, posts: posts.map(serializePost) });
+        const postCards = posts.map((post, index) => {
+            const excerptLength = index === 0 && post.is_pinned ? 300 : 120;
+            const postData = {
+                ...post,
+                image: normalizeImagePath(post.image),
+                content: String(post.content || '').slice(0, excerptLength + 1)
+            };
+            return postData;
+        });
+
+        res.json({ success: true, posts: postCards });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
