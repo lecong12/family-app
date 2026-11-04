@@ -195,25 +195,22 @@ const logMemberChanges = async (req, before, after) => {
         return normalized === '' ? 'chưa có' : normalized;
     };
 
-    const descriptions = changedFields.map(([field, label]) => {
+    const changes = changedFields.map(([field, label]) => {
         const oldValue = before[field];
         const newValue = after[field];
-        if (field === 'image') {
-            return `đổi ảnh đại diện của ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
-        }
         if (field === 'full_name') {
-            return `đổi họ tên thành viên từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
-        }
-        if (['fid', 'mid', 'pid'].includes(field)) {
-            return `đổi ${label} của ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
+            return `đổi họ tên thành ${displayValue(field, newValue)}`;
         }
         if (field === 'gender') {
-            return `đổi giới tính ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
+            return `đổi giới tính từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
         }
-        return `đổi ${label} của ${memberName} từ ${displayValue(field, oldValue)} sang ${displayValue(field, newValue)}`;
+        return `đổi ${label} từ ${displayValue(field, oldValue)} thành ${displayValue(field, newValue)}`;
     });
 
-    await logToDB(req, 'update', descriptions.join('; '));
+    const changeSummary = changes.length === 1
+        ? changes[0]
+        : `${changes.slice(0, -1).join(', ')} và ${changes[changes.length - 1]}`;
+    await logToDB(req, 'update', `chỉnh sửa thông tin thành viên ${memberName}: ${changeSummary}`);
 };
 
 // --- Middleware phân quyền Admin ---
