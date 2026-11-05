@@ -298,7 +298,7 @@ function initD3() {
         .style("border-radius", "8px")
         .style("cursor", "grab");
     
-    // TẠO THANH CÔNG CỤ (Nút chuyển và Lọc đời)
+    // TẠO THANH CÔNG CỤ (Nút chuyển và Lọc phái)
     createControls();
     const photoToggle = document.getElementById('tree-photos-toggle');
     if (photoToggle) {

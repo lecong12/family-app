@@ -3914,15 +3914,12 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     }
 
     #tree-tab > .tree-controls .search-box {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(72px, 30%);
         gap: 4px;
         width: 100%;
         min-width: 0;
     }
 
-    #tree-tab > .tree-controls #tree-search-input,
-    #tree-tab > .tree-controls #tree-gen-limit {
+    #tree-tab > .tree-controls #tree-search-input {
         width: 100% !important;
         min-width: 0 !important;
         height: 32px !important;
@@ -3930,12 +3927,6 @@ input[type="radio"][value="0"]:checked + .option-deceased {
         padding: 0 7px !important;
         font-size: 11px !important;
         border-radius: 7px !important;
-    }
-
-    #tree-tab > .tree-controls #tree-gen-limit {
-        padding-right: 20px !important;
-        background-position: right 4px center;
-        background-size: 12px;
     }
 
     #tree-tab > .tree-controls .tree-photo-toggle {

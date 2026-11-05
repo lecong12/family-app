@@ -511,88 +511,31 @@ function renderTreeTab() {
     }
     if (typeof d3 === 'undefined') return;
 
-    // 1. Tạo UI chọn số đời (nếu chưa có)
+    // 1. Tạo bộ lọc đời; bộ lọc sẽ được đặt cạnh bộ lọc phái trong thanh công cụ của cây.
     const searchInput = document.getElementById('tree-search-input');
     if (searchInput) searchInput.classList.add('search-input'); // Đảm bảo có class CSS chuẩn
-    if (searchInput && !document.getElementById('tree-gen-limit')) {
-        const select = document.createElement('select');
-        select.id = 'tree-gen-limit';
-        select.className = 'tree-select'; // Sử dụng class CSS thay vì inline style
-        
-        // Option "Tất cả"
-        const optAll = document.createElement('option');
-        optAll.value = 0;
-        optAll.textContent = 'Tất cả';
-        select.appendChild(optAll);
-
-        // FIX: Tính toán số đời tối đa từ dữ liệu thực tế để tạo option động
-        const maxGen = (allMembers && allMembers.length > 0) ? Math.max(...allMembers.map(m => parseInt(m.generation) || 0)) : 0;
-        
-        for (let i = 1; i <= maxGen; i++) {
-            const o = document.createElement('option');
-            o.value = i;
-            o.textContent = `Đời thứ ${i}`;
-            select.appendChild(o);
-        }
-        
-        select.value = maxGen >= 5 ? 5 : 0;
-        select.onchange = () => {
-            if (typeof window.prepareTreeFilterRender === 'function') {
-                window.prepareTreeFilterRender();
-            }
-            renderTreeTab();
-        };
-        
-        searchInput.parentNode.insertBefore(select, searchInput.nextSibling);
-
-        // --- BỔ SUNG: Nút Đặt lại (Reset) ---
-        const controls = document.querySelector('.tree-controls');
-        if (controls) {
-            if (!document.getElementById('btn-reset-tree')) {
-            const resetBtn = document.createElement('button');
-            resetBtn.id = 'btn-reset-tree';
-            resetBtn.className = 'btn-control';
-            resetBtn.title = 'Đặt lại cây gia phả';
-            resetBtn.setAttribute('aria-label', 'Đặt lại cây gia phả');
-            resetBtn.innerHTML = '<i class="fas fa-sync-alt"></i> <span class="btn-text">Đặt lại</span>';
-            resetBtn.onclick = () => {
-                const select = document.getElementById('tree-gen-limit');
-                if (select) select.value = 0; // Reset về Tất cả
-                renderTreeTab(); // Vẽ lại và tự động zoom chuẩn
-            };
-            
-            // Chèn vào trước nút "Xem toàn bộ"
-            const viewAllBtn = controls.querySelector('button[onclick*="zoomToNode"]');
-            
-            // --- FIX: Đảm bảo nút "Xem toàn bộ" cũng ẩn chữ trên mobile ---
-            if (viewAllBtn && !viewAllBtn.querySelector('.btn-text')) {
-                const icon = viewAllBtn.querySelector('i');
-                const text = viewAllBtn.innerText.trim();
-                viewAllBtn.innerHTML = '';
-                if(icon) viewAllBtn.appendChild(icon);
-                viewAllBtn.innerHTML += ` <span class="btn-text">${text}</span>`;
-            }
-
-            if (viewAllBtn) controls.insertBefore(resetBtn, viewAllBtn);
-            else controls.appendChild(resetBtn);
-            }
-
-            // --- BỔ SUNG: Nút Tải xuống (Download) ---
-            if (!document.getElementById('btn-download-tree')) {
-                const downloadBtn = document.createElement('button');
-                downloadBtn.id = 'btn-download-tree';
-                downloadBtn.className = 'btn-control';
-                downloadBtn.setAttribute('aria-label', 'Xuất cây gia phả thành PDF');
-                downloadBtn.innerHTML = '<i class="fas fa-file-pdf"></i> <span class="btn-text">Xuất PDF</span>';
-                downloadBtn.title = 'Xuất cây gia phả thành nhiều trang A2 ngang, có phần chồng lấn để dễ ghép';
-                downloadBtn.onclick = downloadTreePDF;
-                controls.appendChild(downloadBtn);
-            }
-        }
+    const generationSelect = document.getElementById('tree-gen-limit') || document.createElement('select');
+    generationSelect.id = 'tree-gen-limit';
+    generationSelect.className = 'tree-select';
+    const previousGeneration = generationSelect.value;
+    const maxGen = Math.max(...allMembers.map(member => parseInt(member.generation) || 0));
+    generationSelect.replaceChildren(new Option('Tất cả', '0'));
+    for (let generation = 1; generation <= maxGen; generation++) {
+        generationSelect.add(new Option(`Đời thứ ${generation}`, String(generation)));
     }
+    generationSelect.value = Array.from(generationSelect.options)
+        .some(option => option.value === previousGeneration)
+        ? previousGeneration
+        : (maxGen >= 5 ? '5' : '0');
+    generationSelect.onchange = () => {
+        if (typeof window.prepareTreeFilterRender === 'function') {
+            window.prepareTreeFilterRender();
+        }
+        renderTreeTab();
+    };
 
     // 2. Lọc dữ liệu và Vẽ cây
-    const selectedGen = document.getElementById('tree-gen-limit') ? parseInt(document.getElementById('tree-gen-limit').value) : 0;
+    const selectedGen = parseInt(generationSelect.value) || 0;
     
     let dataToDraw;
     if (selectedGen > 0) {
@@ -631,6 +574,41 @@ function renderTreeTab() {
     if (typeof drawTree === 'function') {
         drawTree(dataToDraw);
     }
+
+    const controls = treeContainer.querySelector(':scope > .tree-controls');
+    const branchSelect = controls?.querySelector('#tree-branch-filter');
+    if (controls && branchSelect) {
+        branchSelect.insertAdjacentElement('afterend', generationSelect);
+    }
+    if (controls && !document.getElementById('btn-reset-tree')) {
+        const resetBtn = document.createElement('button');
+        resetBtn.id = 'btn-reset-tree';
+        resetBtn.className = 'btn-control';
+        resetBtn.title = 'Đặt lại cây gia phả';
+        resetBtn.setAttribute('aria-label', 'Đặt lại cây gia phả');
+        resetBtn.innerHTML = '<i class="fas fa-sync-alt"></i> <span class="btn-text">Đặt lại</span>';
+        resetBtn.onclick = () => {
+            generationSelect.value = '0';
+            renderTreeTab();
+        };
+        controls.appendChild(resetBtn);
+    }
+    if (controls && !document.getElementById('btn-download-tree')) {
+        const downloadBtn = document.createElement('button');
+        downloadBtn.id = 'btn-download-tree';
+        downloadBtn.className = 'btn-control';
+        downloadBtn.setAttribute('aria-label', 'Xuất cây gia phả thành PDF');
+        downloadBtn.innerHTML = '<i class="fas fa-file-pdf"></i> <span class="btn-text">Xuất PDF</span>';
+        downloadBtn.title = 'Xuất cây gia phả thành nhiều trang A2 ngang, có phần chồng lấn để dễ ghép';
+        downloadBtn.onclick = downloadTreePDF;
+        controls.appendChild(downloadBtn);
+    }
+
+    document.querySelectorAll('#tree-canvas > .tree-controls select').forEach(select => {
+        const isObsoleteGenerationSelect = Array.from(select.options)
+            .some(option => option.textContent.trim() === '-- Chọn Đời --');
+        if (isObsoleteGenerationSelect) select.remove();
+    });
 
     // 3. Cập nhật ô tìm kiếm của cây
     const searchResults = document.getElementById('tree-search-results');
