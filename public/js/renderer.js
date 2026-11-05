@@ -17,6 +17,7 @@ let treeBounds = null;
 let currentLayout = 'horizontal'; 
 let currentTreeBranch = '';
 let treeFocusMemberId = null;
+let focusedTreeMemberId = null;
 let showTreePhotos = false;
 let defaultHorizontalFocusApplied = false;
 let treeOffsetX = 0;
@@ -237,7 +238,7 @@ function initD3() {
             photoToggle.querySelector('i').className = showTreePhotos
                 ? 'fas fa-image'
                 : 'far fa-image';
-            if (window.currentFamilyData) drawTree(window.currentFamilyData);
+            if (window.currentFamilyData) drawTree(window.currentFamilyData, { preserveView: true });
         });
     }
     lastGenerationAxisWidth = getGenerationAxisWidth();
@@ -326,8 +327,23 @@ function switchLayout(type) {
     if (window.currentFamilyData) drawTree(window.currentFamilyData);
 }
 
-function drawTree(sourceData) {
+function drawTree(sourceData, options = {}) {
     if (!initD3()) return;
+    let preservedView = null;
+    if (options.preserveView && svg) {
+        svg.interrupt();
+        const transform = d3.zoomTransform(svg.node());
+        const focusedNode = globalRootD3?.descendants().find(node =>
+            node.data.members?.some(member => String(member.id) === String(focusedTreeMemberId))
+        );
+        const focusedPosition = focusedNode ? nodePosition(focusedNode) : null;
+        preservedView = {
+            transform,
+            memberId: focusedTreeMemberId,
+            screenX: focusedPosition ? focusedPosition.x * transform.k + transform.x : null,
+            screenY: focusedPosition ? focusedPosition.y * transform.k + transform.y : null
+        };
+    }
     const familyData = Array.isArray(sourceData) ? sourceData : [];
     window.currentFamilyData = familyData;
     lastGenerationAxisWidth = getGenerationAxisWidth();
@@ -805,6 +821,24 @@ function drawTree(sourceData) {
             }
         }
     });
+    if (preservedView) {
+        const { transform, memberId, screenX, screenY } = preservedView;
+        const focusedNode = globalRootD3.descendants().find(node =>
+            node.data.members?.some(member => String(member.id) === String(memberId))
+        );
+        if (focusedNode && Number.isFinite(screenX) && Number.isFinite(screenY)) {
+            const position = nodePosition(focusedNode);
+            svg.call(zoom.transform, d3.zoomIdentity
+                .translate(screenX - position.x * transform.k, screenY - position.y * transform.k)
+                .scale(transform.k));
+            d3.selectAll(".m-rect").attr("stroke-width", 1.5);
+            d3.select(`#rect-${memberId}`).attr("stroke", "#ff9800").attr("stroke-width", 4);
+        } else {
+            svg.call(zoom.transform, transform);
+        }
+        return;
+    }
+
     zoomToNode(null);
     if (treeFocusMemberId) {
         const memberId = treeFocusMemberId;
@@ -1062,6 +1096,7 @@ function zoomToNode(memberId, scale = 0.8) {
     const parent = d3.select("#tree-canvas").node();
     const w = parent.clientWidth, h = parent.clientHeight;
     if (memberId) {
+        focusedTreeMemberId = String(memberId);
         const d = globalRootD3.descendants().find(n => n.data.members?.some(m => String(m.id) === String(memberId)));
         if (d) {
             const position = nodePosition(d);
@@ -1070,6 +1105,7 @@ function zoomToNode(memberId, scale = 0.8) {
             svg.transition().duration(750).call(zoom.transform, d3.zoomIdentity.translate(centerX - tx*scale, h/3 - ty*scale).scale(scale));
         }
     } else {
+        focusedTreeMemberId = null;
         const treeWidth = treeBounds.maxX - treeBounds.minX;
         const treeHeight = treeBounds.maxY - treeBounds.minY;
         const axisWidth = getGenerationAxisWidth();
