@@ -653,7 +653,12 @@ function drawTree(sourceData, options = {}) {
                 .attr("transform", `translate(${memberX},${memberY})`)
                 .style("cursor", "pointer")
                 .attr("title", "Nhấp đúp để chỉnh sửa")
-                .on("click", (e) => { e.stopPropagation(); focusOnMember(m.id); });
+                .on("click", (e) => { e.stopPropagation(); focusOnMember(m.id); })
+                .on("dblclick", (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (typeof window.editTreeMember === 'function') window.editTreeMember(m.id);
+                });
 
             let strokeColor, textColor;
             const isWife = !!m.pid && !m.fid && !m.mid;
@@ -745,12 +750,7 @@ function drawTree(sourceData, options = {}) {
                 .attr("class", "tree-member-name")
                 .attr("font-size", showTreePhotos ? "12px" : "16px").attr("font-weight", "bold").attr("fill", textColor)
                 .style("cursor", "pointer")
-                .on("click", e => e.stopPropagation())
-                .on("dblclick", (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (typeof window.editTreeMember === 'function') window.editTreeMember(m.id);
-                });
+                .on("click", e => e.stopPropagation());
             if (showTreePhotos) {
                 const words = displayName.trim().split(/\s+/);
                 const lines = [];
