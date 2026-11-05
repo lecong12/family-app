@@ -46,6 +46,19 @@ function isMemberDeceased(member) {
     return hasMemberDeathDate(member) || isDeadByFlag;
 }
 
+function toggleMemberDeathDate() {
+    const isAlive = document.querySelector('input[name="m-is-live"]:checked')?.value === '1';
+    const deathDateGroup = document.getElementById('m-death-date-group');
+    const birthDeathRow = document.getElementById('m-birth-death-row');
+    if (!deathDateGroup || !birthDeathRow) return;
+
+    deathDateGroup.style.display = isAlive ? 'none' : '';
+    birthDeathRow.querySelector('.form-group').style.flex = isAlive ? '1 1 100%' : '';
+    if (isAlive) {
+        document.getElementById('m-death').value = '';
+    }
+}
+
 // --- THÊM MỚI: CẤU HÌNH API URL TỰ ĐỘNG (FIX LỖI KẾT NỐI) ---
 let API_URL = '';
 {
@@ -1351,6 +1364,7 @@ function openAddModal() {
     const modalContent = document.querySelector('#add-member-modal .modal-content');
     // SỬ DỤNG FORM THÊM RIÊNG BIỆT
     modalContent.innerHTML = renderAddMemberFormHTML();
+    toggleMemberDeathDate();
     
     // Dọn dẹp form
     document.getElementById('m-name').value = '';
@@ -1448,7 +1462,7 @@ window.openEditModal = function(memberId) {
     document.getElementById('m-note').value = member.note || '';
     (Array.isArray(member.records) ? member.records : []).forEach(addMemberRecordRow);
     
-    const isDead = member.is_live === 0 || member.is_live === '0' || member.is_live === false;
+    const isDead = isMemberDeceased(member);
     if (isDead) {
         const rb = document.querySelector('input[name="m-is-live"][value="0"]');
         if(rb) rb.checked = true;
@@ -1456,6 +1470,7 @@ window.openEditModal = function(memberId) {
         const rb = document.querySelector('input[name="m-is-live"][value="1"]');
         if(rb) rb.checked = true;
     }
+    toggleMemberDeathDate();
 
     // Helper điền smart select
     const fillSmart = (id, val) => {
@@ -1753,12 +1768,12 @@ function renderAddMemberFormHTML() {
             <div class="form-group">
                 <label>Tình trạng</label>
                 <div class="status-toggle-group">
-                    <input type="radio" id="status-alive" name="m-is-live" value="1" checked class="hidden-radio" style="display:none !important;">
+                    <input type="radio" id="status-alive" name="m-is-live" value="1" checked class="hidden-radio" style="display:none !important;" onchange="toggleMemberDeathDate()">
                     <label for="status-alive" class="status-option option-alive">
                         <i class="fas fa-heartbeat"></i> Còn sống
                     </label>
 
-                    <input type="radio" id="status-deceased" name="m-is-live" value="0" class="hidden-radio" style="display:none !important;">
+                    <input type="radio" id="status-deceased" name="m-is-live" value="0" class="hidden-radio" style="display:none !important;" onchange="toggleMemberDeathDate()">
                     <label for="status-deceased" class="status-option option-deceased">
                         <i class="fas fa-praying-hands"></i> Đã mất
                     </label>
@@ -1766,12 +1781,12 @@ function renderAddMemberFormHTML() {
             </div>
 
             <!-- Hàng 3: Ngày sinh + Ngày mất -->
-            <div class="form-row-compact">
+            <div class="form-row-compact" id="m-birth-death-row">
                 <div class="form-group">
                     <label for="m-birth">Năm sinh</label>
                     <input type="text" id="m-birth" placeholder="dd/mm/yyyy hoặc yyyy">
                 </div>
-                <div class="form-group">
+                <div class="form-group" id="m-death-date-group">
                     <label for="m-death">Ngày mất âm lịch</label>
                     <input type="text" id="m-death" placeholder="DD/MM/YYYY âm lịch hoặc chỉ năm">
                 </div>
@@ -1797,7 +1812,6 @@ function renderAddMemberFormHTML() {
                 <label for="m-note">Ghi chú</label>
                 <textarea id="m-note" placeholder="Ghi chú thêm về thành viên..." rows="3"></textarea>
             </div>
-            ${renderMemberRecordsFormHTML()}
 
             <!-- Danh sách con cái (Mới) -->
             <div class="form-group" style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #e5e7eb;">
@@ -1806,6 +1820,7 @@ function renderAddMemberFormHTML() {
                     <em>Chưa có thông tin con cái.</em>
                 </div>
             </div>
+            ${renderMemberRecordsFormHTML()}
         </form>
     </div>
     <div class="modal-footer form-actions">
@@ -1901,12 +1916,12 @@ function renderEditMemberFormHTML() {
             <div class="form-group">
                 <label>Tình trạng</label>
                 <div class="status-toggle-group">
-                    <input type="radio" id="status-alive" name="m-is-live" value="1" checked class="hidden-radio" style="display:none !important;">
+                    <input type="radio" id="status-alive" name="m-is-live" value="1" checked class="hidden-radio" style="display:none !important;" onchange="toggleMemberDeathDate()">
                     <label for="status-alive" class="status-option option-alive">
                         <i class="fas fa-heartbeat"></i> Còn sống
                     </label>
 
-                    <input type="radio" id="status-deceased" name="m-is-live" value="0" class="hidden-radio" style="display:none !important;">
+                    <input type="radio" id="status-deceased" name="m-is-live" value="0" class="hidden-radio" style="display:none !important;" onchange="toggleMemberDeathDate()">
                     <label for="status-deceased" class="status-option option-deceased">
                         <i class="fas fa-praying-hands"></i> Đã mất
                     </label>
@@ -1914,12 +1929,12 @@ function renderEditMemberFormHTML() {
             </div>
 
             <!-- Hàng 3: Ngày sinh + Ngày mất -->
-            <div class="form-row-compact">
+            <div class="form-row-compact" id="m-birth-death-row">
                 <div class="form-group">
                     <label for="m-birth">Năm sinh</label>
                     <input type="text" id="m-birth" placeholder="dd/mm/yyyy hoặc yyyy">
                 </div>
-                <div class="form-group">
+                <div class="form-group" id="m-death-date-group">
                     <label for="m-death">Ngày mất âm lịch</label>
                     <input type="text" id="m-death" placeholder="DD/MM/YYYY âm lịch hoặc chỉ năm">
                 </div>
@@ -1945,7 +1960,6 @@ function renderEditMemberFormHTML() {
                 <label for="m-note">Ghi chú</label>
                 <textarea id="m-note" placeholder="Ghi chú thêm về thành viên..." rows="3"></textarea>
             </div>
-            ${renderMemberRecordsFormHTML()}
 
             <!-- Danh sách con cái (Mới) -->
             <div class="form-group" style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #e5e7eb;">
@@ -1954,6 +1968,7 @@ function renderEditMemberFormHTML() {
                     <em>Chưa có thông tin con cái.</em>
                 </div>
             </div>
+            ${renderMemberRecordsFormHTML()}
         </form>
     </div>
     <div class="modal-footer form-actions">
