@@ -27,6 +27,17 @@ test('classifies website members from IDs in the restored sheets regardless of I
     assert.deepEqual(groups.dData.map(member => member.sheet_source), ['dData']);
 });
 
+test('allows an intentionally empty sheet when every member ID matches the other sheet', () => {
+    const groups = classifyMembersBySheetIds(
+        [{ id: '1' }, { id: '2' }],
+        [['1'], ['2']],
+        []
+    );
+
+    assert.deepEqual(groups.Data.map(member => member.id), ['1', '2']);
+    assert.deepEqual(groups.dData, []);
+});
+
 test('rejects missing, extra, duplicate, or ambiguous IDs before sheet synchronization', () => {
     assert.throws(
         () => classifyMembersBySheetIds([{ id: '1' }], [], [['2']]),

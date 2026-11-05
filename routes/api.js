@@ -978,6 +978,8 @@ const exportToGoogleSheets = async (req, res) => {
             })
         ]);
         const getIds = response => (response.data.values || []).map(row => row[0]);
+        const dataRowCount = existingDataIds.data.values?.length || 0;
+        const dDataRowCount = existingDDataIds.data.values?.length || 0;
         let groups;
         try {
             groups = classifyMembersBySheetIds(
@@ -992,14 +994,36 @@ const exportToGoogleSheets = async (req, res) => {
         }
         const dataMembers = groups.Data;
         const dDataMembers = groups.dData;
-        if (!dataMembers.length || !dDataMembers.length) {
-            return res.status(409).json({
-                message: 'Đã dừng đồng bộ an toàn: cần có thành viên trên cả Data và dData để xác định đúng cấu trúc. Không có sheet nào bị thay đổi.'
-            });
-        }
 
         const rowsData = dataMembers.map(m => mapMemberToRow(m, 'Data'));
         const rowsdData = dDataMembers.map(m => mapMemberToRow(m, 'dData'));
+        const updates = [];
+        if (rowsData.length) updates.push({ range: 'Data!A2', values: rowsData });
+        if (rowsdData.length) updates.push({ range: 'dData!A2', values: rowsdData });
+
+        if (updates.length) {
+            await sheets.spreadsheets.values.batchUpdate({
+                spreadsheetId: SHEET_ID,
+                requestBody: {
+                    valueInputOption: 'USER_ENTERED',
+                    data: updates
+                }
+            });
+        }
+
+        const staleRanges = [];
+        if (dataRowCount > rowsData.length) {
+            staleRanges.push(`Data!A${rowsData.length + 2}:P${dataRowCount + 1}`);
+        }
+        if (dDataRowCount > rowsdData.length) {
+            staleRanges.push(`dData!A${rowsdData.length + 2}:O${dDataRowCount + 1}`);
+        }
+        if (staleRanges.length) {
+            await sheets.spreadsheets.values.batchClear({
+                spreadsheetId: SHEET_ID,
+                requestBody: { ranges: staleRanges }
+            });
+        }
 
         const sheetSourceById = new Map([
             ...dataMembers.map(member => [member.id, 'Data']),
@@ -1011,17 +1035,6 @@ const exportToGoogleSheets = async (req, res) => {
                 update: { $set: { sheet_source: sheetSourceById.get(member.id) } }
             }
         })), { ordered: true });
-
-        await sheets.spreadsheets.values.batchUpdate({
-            spreadsheetId: SHEET_ID,
-            requestBody: {
-                valueInputOption: 'USER_ENTERED',
-                data: [
-                    { range: 'Data!A2', values: rowsData },
-                    { range: 'dData!A2', values: rowsdData }
-                ]
-            }
-        });
 
         await logToDB(req, 'update', `đồng bộ ${members.length} thành viên lên 2 Google Sheets`);
         res.json({ success: true, message: `Đã đồng bộ ${dataMembers.length} dòng vào Data và ${dDataMembers.length} dòng vào dData.` });
