@@ -783,7 +783,7 @@ function drawTree(sourceData, options = {}) {
 
             const nameText = box.append("text")
                 .attr("x", memberWidth / 2)
-                .attr("y", showTreePhotos ? 139 : memberNodeHeight() / 2)
+                .attr("y", showTreePhotos ? 135 : memberNodeHeight() / 2)
                 .attr("text-anchor", "middle")
                 .attr("class", "tree-member-name")
                 .attr("font-size", showTreePhotos ? "12px" : "16px").attr("font-weight", "bold").attr("fill", textColor)
