@@ -373,11 +373,26 @@ body {
     gap: 5px;
     flex-wrap: wrap;
     width: 100%;
-    position: sticky;
-    top: 0;
+    position: relative;
     z-index: 100;
     background: #fff;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.tabs-container.is-fixed {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    width: 100%;
+    max-width: 1600px;
+    margin: 0;
+    transform: translateX(-50%);
+}
+
+.tabs-container-spacer {
+    display: block;
+    flex: 0 0 auto;
+    height: 0;
 }
 
 .home-back-btn {

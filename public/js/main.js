@@ -273,6 +273,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    if (tabsContainer && !tabsContainer.previousElementSibling?.classList.contains('tabs-container-spacer')) {
+        const spacer = document.createElement('div');
+        spacer.className = 'tabs-container-spacer';
+        tabsContainer.before(spacer);
+
+        const updateFixedTabs = () => {
+            const tabsTop = spacer.getBoundingClientRect().top + window.scrollY;
+            const shouldFix = window.scrollY >= tabsTop;
+            tabsContainer.classList.toggle('is-fixed', shouldFix);
+            spacer.style.height = shouldFix ? `${tabsContainer.offsetHeight}px` : '0px';
+        };
+
+        window.addEventListener('scroll', updateFixedTabs, { passive: true });
+        window.addEventListener('resize', updateFixedTabs);
+        updateFixedTabs();
+    }
+
     // Khởi tạo giao diện tab
     initTabs();
 
