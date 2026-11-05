@@ -698,7 +698,12 @@ function drawTree(sourceData, options = {}) {
                     .attr("rx", 4)
                     .attr("fill", m.gender === 'Nam' ? '#dbeafe' : '#fce7f3');
 
-                const initials = String(displayName).trim().split(/\s+/).slice(-2).map(part => part[0] || '').join('');
+                const initials = String(m.full_name || '')
+                    .trim()
+                    .split(/\s+/)
+                    .filter(Boolean)
+                    .map(part => Array.from(part)[0].toLocaleUpperCase('vi'))
+                    .join('');
                 box.append("text")
                     .text(initials)
                     .attr("x", memberWidth / 2)
