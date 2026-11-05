@@ -1096,23 +1096,45 @@ function renderMembersTab() {
 
         const button = document.getElementById('btn-renumber-member-ids');
         const confirmed = confirm(
-            `Thao tác này sẽ đổi mã của toàn bộ ${allMembers.length} thành viên thành 1–${allMembers.length} theo thứ tự card mặc định, đồng thời cập nhật liên kết cha/mẹ/vợ/chồng. Nên xuất CSV sao lưu trước. Tiếp tục?`
+            `Thao tác này sẽ bỏ tìm kiếm/bộ lọc, rồi đổi mã của toàn bộ ${allMembers.length} thành viên theo thứ tự card đang hiển thị: từ trên xuống, mỗi hàng từ trái sang phải (tự phù hợp máy tính/điện thoại). Các trang tiếp theo được nối tiếp theo thứ tự phân trang. Liên kết cha/mẹ/vợ/chồng cũng được cập nhật. Nên xuất CSV sao lưu trước. Tiếp tục?`
         );
         if (!confirmed) return;
 
         if (button) button.disabled = true;
         let migrationCommitted = false;
         try {
+            resetAllSearch();
+            await new Promise(resolve => {
+                requestAnimationFrame(() => requestAnimationFrame(resolve));
+            });
+
+            const pageCards = Array.from(document.querySelectorAll('#membersGrid > .member-card'));
+            const visibleIds = window.sortCardIdsByVisualOrder(pageCards.map(card => {
+                const rect = card.getBoundingClientRect();
+                return {
+                    id: card.dataset.memberId,
+                    top: rect.top + window.scrollY,
+                    left: rect.left + window.scrollX
+                };
+            }));
+            const visibleIdSet = new Set(visibleIds);
+            const orderedIds = [
+                ...visibleIds,
+                ...pagination.data
+                    .map(member => String(member.id))
+                    .filter(id => !visibleIdSet.has(id))
+            ];
+            if (orderedIds.length !== allMembers.length || new Set(orderedIds).size !== allMembers.length) {
+                throw new Error('Không xác định được thứ tự đầy đủ của các thẻ. Hãy tải lại trang rồi thử lại.');
+            }
+
             const response = await fetch(`${API_URL}/api/members/renumber-ids`, {
                 method: 'POST',
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem('token')}`,
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({
-                    orderedIds: window.sortMembersByCardOrder(allMembers, allMembers)
-                        .map(member => String(member.id))
-                })
+                body: JSON.stringify({ orderedIds })
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.message || `HTTP ${response.status}`);
@@ -1339,6 +1361,7 @@ function renderPagination() {
         // Tạo thẻ div thay vì chuỗi HTML để dễ gắn sự kiện onclick
         const card = document.createElement('div');
         card.className = `member-card ${m.gender === 'Nam' ? 'male' : 'female'} ${isDeceased ? 'deceased' : ''}`;
+        card.dataset.memberId = String(m.id);
         
         // Branch display
         const branchMap = { '0': 'Tổ khảo', '1': 'Phái Nhất', '2': 'Phái Nhì', '3': 'Phái Ba', '4': 'Phái Bốn' };

@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { sortMembersByCardOrder } = require('../public/js/member-card-order');
+const {
+    sortMembersByCardOrder,
+    sortCardIdsByVisualOrder
+} = require('../public/js/member-card-order');
 
 test('orders members by generation, branch, ancestry and spouse gender', () => {
     const members = [
@@ -61,4 +64,27 @@ test('breaks otherwise-equal card order by numeric member ID consistently', () =
         sortMembersByCardOrder([...members].reverse()).map(member => member.id),
         ['8', '12']
     );
+});
+
+test('orders card IDs row-by-row from left to right on desktop layouts', () => {
+    const cards = [
+        { id: '4', top: 0, left: 300 },
+        { id: '2', top: 0, left: 100 },
+        { id: '1', top: 0, left: 0 },
+        { id: '3', top: 0, left: 200 },
+        { id: '6', top: 110, left: 100 },
+        { id: '5', top: 110, left: 0 }
+    ];
+
+    assert.deepEqual(sortCardIdsByVisualOrder(cards), ['1', '2', '3', '4', '5', '6']);
+});
+
+test('uses the visual column count to keep mobile card order top-down', () => {
+    const cards = [
+        { id: '3', top: 220, left: 0 },
+        { id: '1', top: 0, left: 0 },
+        { id: '2', top: 110, left: 0 }
+    ];
+
+    assert.deepEqual(sortCardIdsByVisualOrder(cards), ['1', '2', '3']);
 });

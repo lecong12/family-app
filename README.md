@@ -35,7 +35,7 @@ Tài khoản được cấp quyền chỉnh sửa theo phái có thể thêm, s�
 
 Trong tab **Thành viên**, chọn **Ảnh hàng loạt** để chọn thư mục ảnh trên máy tính hoặc chọn nhiều ảnh trực tiếp trên điện thoại. Mã thành viên có trong form **Sửa thành viên** hoặc cột `id` của file CSV xuất dữ liệu. Tên mỗi file phải trùng chính xác với mã (ví dụ `M12345.jpg`). Công cụ xem trước kết quả ghép và đánh dấu file không khớp, trùng mã, quá 10 MB hoặc ngoài phạm vi quyền; thành viên đã có ảnh sẽ tự động bị bỏ qua. Chỉ ảnh JPG/PNG/WEBP khớp duy nhất, thuộc thành viên chưa có ảnh và được phép sửa mới được tải lần lượt. Ảnh cũ không bị thay trong quá trình này. Chọn thư mục phụ thuộc trình duyệt/thiết bị; nếu không nhận được file, hãy dùng lựa chọn nhiều ảnh.
 
-Admin/Owner có thể chọn **Đánh mã 1–N** trong tab **Thành viên** để đổi ID của toàn bộ thành viên theo thứ tự card mặc định, bỏ qua tìm kiếm/bộ lọc/phân trang. Hệ thống cập nhật liên kết cha/mẹ/vợ/chồng trong transaction và đồng bộ lại Google Sheets nếu đã cấu hình. Nên xuất CSV sao lưu trước khi thực hiện vì các ID cũ sẽ thay đổi; thành viên mới sau đó nhận số tiếp theo.
+Admin/Owner có thể chọn **Đánh mã 1–N** trong tab **Thành viên** để đổi ID toàn bộ thành viên theo vị trí card thực tế trên màn hình: từ trên xuống, từng hàng từ trái sang phải; thứ tự này tự thích ứng với số cột trên máy tính/điện thoại. Bộ lọc được đặt lại trước khi đánh mã và các trang tiếp theo được nối tiếp theo thứ tự card. Hệ thống cập nhật liên kết cha/mẹ/vợ/chồng trong transaction và đồng bộ lại Google Sheets nếu đã cấu hình. Nên xuất CSV sao lưu trước khi thực hiện vì các ID cũ sẽ thay đổi; thành viên mới sau đó nhận số tiếp theo.
 
 ## Lưu ảnh trên Cloudinary
 

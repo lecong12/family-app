@@ -1,4 +1,29 @@
 (function(root) {
+    function sortCardIdsByVisualOrder(cards) {
+        const rows = [];
+        Array.from(cards || [])
+            .map(card => ({
+                id: String(card.id),
+                top: Number(card.top) || 0,
+                left: Number(card.left) || 0
+            }))
+            .sort((a, b) => a.top - b.top || a.left - b.left)
+            .forEach(card => {
+                let row = rows.find(candidate => Math.abs(candidate.top - card.top) <= 2);
+                if (!row) {
+                    row = { top: card.top, cards: [] };
+                    rows.push(row);
+                }
+                row.cards.push(card);
+            });
+
+        return rows
+            .sort((a, b) => a.top - b.top)
+            .flatMap(row => row.cards
+                .sort((a, b) => a.left - b.left)
+                .map(card => card.id));
+    }
+
     function sortMembersByCardOrder(members, allMembers) {
         const validMembers = Array.isArray(members)
             ? members.filter(member => member && typeof member === 'object')
@@ -78,8 +103,9 @@
     }
 
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = { sortMembersByCardOrder };
+        module.exports = { sortMembersByCardOrder, sortCardIdsByVisualOrder };
     } else {
         root.sortMembersByCardOrder = sortMembersByCardOrder;
+        root.sortCardIdsByVisualOrder = sortCardIdsByVisualOrder;
     }
 })(typeof window !== 'undefined' ? window : globalThis);
