@@ -735,7 +735,7 @@ function drawTree(sourceData, options = {}) {
 
             const nameText = box.append("text")
                 .attr("x", memberWidth / 2)
-                .attr("y", showTreePhotos ? 120 : memberNodeHeight() / 2)
+                .attr("y", showTreePhotos ? 123 : memberNodeHeight() / 2)
                 .attr("text-anchor", "middle")
                 .attr("class", "tree-member-name")
                 .attr("font-size", showTreePhotos ? "12px" : "16px").attr("font-weight", "bold").attr("fill", textColor)
@@ -774,7 +774,7 @@ function drawTree(sourceData, options = {}) {
             if (motherLabel) {
                 box.append("text").text(motherLabel)
                     .attr("x", memberWidth / 2)
-                    .attr("y", showTreePhotos ? 120 + nameLineCount * 11 + 1 : (currentLayout === 'vertical' ? 44 : 56))
+                    .attr("y", showTreePhotos ? 123 + nameLineCount * 11 + 1 : (currentLayout === 'vertical' ? 44 : 56))
                     .attr("text-anchor", "middle")
                     .attr("font-size", "10px").attr("font-weight", "600").attr("fill", textColor);
             }
