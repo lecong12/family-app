@@ -1827,25 +1827,25 @@ body {
 
     .tabs-container {
         display: grid !important; /* Bắt buộc dùng Grid */
-        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-        padding: 2px; /* Giảm lề tối đa */
-        gap: 2px;     /* Giảm khoảng cách giữa các nút */
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        padding: 2px;
+        gap: 3px;
         width: 100%;
         box-sizing: border-box;
     }
 
     .tab-btn {
-        padding: 4px 2px;
-        font-size: 11px;
+        padding: 3px 1px;
+        font-size: 10px;
         flex-direction: row;
         justify-content: center;
         text-align: center;
-        white-space: normal; /* Cho phép xuống dòng nếu chữ dài */
-        min-height: 36px;
+        white-space: normal;
+        min-height: 34px;
         width: 100%;
         gap: 0;
-        min-width: 0; /* QUAN TRỌNG: Cho phép nút co nhỏ dưới kích thước nội dung */
-        word-break: break-word; /* Ngắt từ nếu quá dài */
+        min-width: 0;
+        word-break: break-word;
         line-height: 1.1;
     }
 
