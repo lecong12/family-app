@@ -19,6 +19,7 @@ const memberSchema = new mongoose.Schema({
     fid: String, // ID Cha
     mid: String, // ID Mẹ
     pid: String, // ID Vợ/Chồng
+    sheet_source: { type: String, enum: ['Data', 'dData'] },
     generation: Number, // Đời thứ mấy
     order: Number,      // Thứ tự trong gia đình
     branch: String,     // Chi/Phái

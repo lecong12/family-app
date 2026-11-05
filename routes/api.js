@@ -2,6 +2,11 @@ const express = require('express');
 const router = express.Router();
 const Member = require('../models/Member');
 const MemberSequence = require('../models/MemberSequence');
+const {
+    getMemberSheetName,
+    splitMembersBySheet,
+    getEmptyMemberSheets
+} = require('../utils/member-sheets');
 const Post = require('../models/Post'); // Thêm Model Post
 const fs = require('fs');
 const axios = require('axios');
@@ -422,11 +427,10 @@ async function syncToSheetRealtime(member) {
         const sheets = google.sheets({ version: 'v4', auth });
         const SHEET_ID = process.env.GOOGLE_SHEET_ID;
 
+        const sheetName = getMemberSheetName(member);
+        const isData = sheetName === 'Data';
         const id = parseInt(member.id);
         if (isNaN(id)) return;
-
-        const isData = id < 5001;
-        const sheetName = isData ? 'Data' : 'dData';
         const rowData = mapMemberToRow(member, sheetName);
 
         const res = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: `${sheetName}!A:A` });
@@ -547,6 +551,7 @@ const createMember = async (req, res) => {
             ...(req.body.records !== undefined
                 ? { records: normalizeMemberRecords(req.body.records) }
                 : {}),
+            sheet_source: getMemberSheetName({ id: newId }),
             image: imagePath, // Lưu đường dẫn ảnh
             id: newId
         });
@@ -641,7 +646,8 @@ const renumberMemberIds = async (req, res) => {
                             id: String(index + 1),
                             fid: remapReference(member.fid),
                             mid: remapReference(member.mid),
-                            pid: remapReference(member.pid)
+                            pid: remapReference(member.pid),
+                            sheet_source: member.sheet_source || getMemberSheetName(member)
                         }
                     }
                 }
@@ -953,18 +959,13 @@ const exportToGoogleSheets = async (req, res) => {
         }
 
         // 3. Phân loại và Map dữ liệu (Tách Data và dData)
-        const dataMembers = [];
-        const dDataMembers = [];
-
-        members.forEach(m => {
-            const idVal = parseInt(m.id);
-            if (!isNaN(idVal)) {
-                if (idVal < 5001) dataMembers.push(m);
-                else dDataMembers.push(m);
-            } else {
-                dataMembers.push(m);
-            }
-        });
+        const { Data: dataMembers, dData: dDataMembers } = splitMembersBySheet(members);
+        const emptySheets = getEmptyMemberSheets({ Data: dataMembers, dData: dDataMembers });
+        if (emptySheets.length) {
+            return res.status(409).json({
+                message: `Đã dừng đồng bộ an toàn: không xác định được thành viên cho sheet ${emptySheets.join(', ')}. Không có sheet nào bị thay đổi. Khôi phục dữ liệu từ lịch sử phiên bản Google Sheets, sau đó nạp lại dữ liệu để lưu đúng nguồn sheet trước khi đồng bộ.`
+            });
+        }
 
         const rowsData = dataMembers.map(m => mapMemberToRow(m, 'Data'));
         const rowsdData = dDataMembers.map(m => mapMemberToRow(m, 'dData'));
@@ -980,29 +981,43 @@ const exportToGoogleSheets = async (req, res) => {
 
         const sheets = google.sheets({ version: 'v4', auth });
 
-        // 5. Thực hiện Ghi đè (Clear + Update) cho Sheet Data (A2:P)
-        await sheets.spreadsheets.values.clear({
+        const [existingDataIds, existingDDataIds] = await Promise.all([
+            sheets.spreadsheets.values.get({
+                spreadsheetId: SHEET_ID,
+                range: 'Data!A2:A'
+            }),
+            sheets.spreadsheets.values.get({
+                spreadsheetId: SHEET_ID,
+                range: 'dData!A2:A'
+            })
+        ]);
+        const dataRowCount = existingDataIds.data.values?.length || 0;
+        const dDataRowCount = existingDDataIds.data.values?.length || 0;
+
+        await sheets.spreadsheets.values.batchUpdate({
             spreadsheetId: SHEET_ID,
-            range: 'Data!A2:P',
-        });
-        await sheets.spreadsheets.values.update({
-            spreadsheetId: SHEET_ID,
-            range: 'Data!A2',
-            valueInputOption: 'USER_ENTERED',
-            resource: { values: rowsData },
+            requestBody: {
+                valueInputOption: 'USER_ENTERED',
+                data: [
+                    { range: 'Data!A2', values: rowsData },
+                    { range: 'dData!A2', values: rowsdData }
+                ]
+            }
         });
 
-        // 6. Ghi vào Sheet dData (A2:O)
-        await sheets.spreadsheets.values.clear({
-            spreadsheetId: SHEET_ID,
-            range: 'dData!A2:O',
-        });
-        await sheets.spreadsheets.values.update({
-            spreadsheetId: SHEET_ID,
-            range: 'dData!A2',
-            valueInputOption: 'USER_ENTERED',
-            resource: { values: rowsdData },
-        });
+        const staleRanges = [];
+        if (dataRowCount > rowsData.length) {
+            staleRanges.push(`Data!A${rowsData.length + 2}:P${dataRowCount + 1}`);
+        }
+        if (dDataRowCount > rowsdData.length) {
+            staleRanges.push(`dData!A${rowsdData.length + 2}:O${dDataRowCount + 1}`);
+        }
+        if (staleRanges.length) {
+            await sheets.spreadsheets.values.batchClear({
+                spreadsheetId: SHEET_ID,
+                requestBody: { ranges: staleRanges }
+            });
+        }
 
         await logToDB(req, 'update', `đồng bộ ${members.length} thành viên lên 2 Google Sheets`);
         res.json({ success: true, message: `Đã đồng bộ ${dataMembers.length} dòng vào Data và ${dDataMembers.length} dòng vào dData.` });
@@ -1092,6 +1107,7 @@ const importSheets = async (req, res) => {
         const allPeople = [
             ...records.filter(hasSheetData).map(r => ({
                 ...r,
+                sheet_source: 'Data',
                 id: getCol(r, ['id', 'mã', 'ma', 'code', 'stt', 'mã thành viên']) || ('M' + Date.now() + Math.random().toString(36).substr(2, 5)),
                 fid: getCol(r, ['fid', 'father_id', 'cha', 'id cha', 'ma cha', 'mã cha', 'bố', 'id bố', 'mã bố', 'bo']),
                 mid: getCol(r, ['mid', 'mother_id', 'mẹ', 'id mẹ', 'ma me', 'mã mẹ', 'ma mẹ']),
@@ -1116,6 +1132,7 @@ const importSheets = async (req, res) => {
             })),
             ...spouseRecords.filter(hasSheetData).map(r => ({
                 ...r,
+                sheet_source: 'dData',
                 id: getCol(r, ['id', 'mã', 'ma', 'code', 'stt', 'mã thành viên']) || ('S' + Date.now() + Math.random().toString(36).substr(2, 5)),
                 // Sheet dData có pid
                 pid: getCol(r, ['pid', 'partner_id', 'vợ/chồng', 'id vợ/chồng', 'ma vo chong', 'mã vợ chồng']),
