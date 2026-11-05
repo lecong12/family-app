@@ -1,6 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { validateReplacementMembers } = require('../utils/import-safety');
+const { hasMemberIdentity, validateReplacementMembers } = require('../utils/import-safety');
+
+test('ignores sheet rows without a member ID or name', () => {
+    assert.equal(hasMemberIdentity({ phone: '0123456789', address: 'Hà Nội' }), false);
+    assert.equal(hasMemberIdentity({ id: 'S1', fullname: '' }), true);
+    assert.equal(hasMemberIdentity({ hoten: 'Thành viên' }), true);
+});
 
 test('rejects empty replacement data', () => {
     assert.throws(

@@ -1,3 +1,19 @@
+const hasMemberIdentity = row => {
+    const getValue = keys => {
+        for (const key of keys) {
+            const searchKey = key.trim().toLowerCase().replace(/[\s_]+/g, '');
+            const value = row?.[searchKey];
+            if (value !== undefined && value !== null && String(value).trim() !== '') {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    return getValue(['id', 'mã', 'ma', 'code', 'stt', 'mã thành viên'])
+        || getValue(['full_name', 'fullname', 'họ tên', 'tên', 'hoten', 'name']);
+};
+
 const validateReplacementMembers = members => {
     if (!Array.isArray(members) || members.length === 0) {
         throw new Error('Google Sheets không có thành viên hợp lệ; dữ liệu hiện tại được giữ nguyên.');
@@ -22,4 +38,4 @@ const validateReplacementMembers = members => {
     return members;
 };
 
-module.exports = { validateReplacementMembers };
+module.exports = { hasMemberIdentity, validateReplacementMembers };

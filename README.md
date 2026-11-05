@@ -1,75 +1,95 @@
-#Quản lý Gia phả Họ Lê Công....-
+# Quản lý gia phả họ Lê Công
 
+Ứng dụng hỗ trợ quản lý thành viên, quan hệ gia đình, tin tức và sự kiện của dòng họ.
 
-## Các chức năng chính
+## Chức năng chính
 
-*   **Quản lý thành viên:** Thêm, sửa, xóa thông tin các thành viên trong gia phả.
-*   **Cây gia phả trực quan:** Hiển thị cây gia phả tương tác, cho phép xem mối quan hệ, lọc theo từng đời.
-*   **Sổ gia phả điện tử:** Trình bày thông tin dưới dạng sách lật trang cổ điển, sắp xếp theo đúng thứ bậc.
-*   **Tin tức & Sự kiện:** Đăng tải và quản lý các thông báo, tin tức của dòng họ.
-*   **Đồng bộ dữ liệu:** Hỗ trợ nhập/xuất file CSV và đồng bộ với Google Sheets.
-*   **Phân quyền người dùng:** Các cấp độ truy cập khác nhau (Chủ sở hữu, Quản trị, Trưởng phái, Khách).
-*   **Thống kê:** Bảng điều khiển tổng quan với các biểu đồ và số liệu.Hiển thị bảng Dashboard trước.
+- **Quản lý thành viên:** Thêm, xem, sửa và xóa thông tin thành viên.
+- **Cây gia phả:** Xem các mối quan hệ và lọc thành viên theo đời.
+- **Sổ gia phả điện tử:** Trình bày gia phả theo dạng sách lật trang, sắp xếp theo thứ bậc.
+- **Tin tức và sự kiện:** Đăng và quản lý thông báo, tin tức của dòng họ.
+- **Nhập và đồng bộ dữ liệu:** Nhập CSV, đồng bộ với Google Sheets.
+- **Phân quyền:** Hỗ trợ các vai trò Chủ sở hữu, Quản trị viên, Trưởng phái và Khách.
+- **Thống kê:** Hiển thị bảng điều khiển với các biểu đồ và số liệu tổng quan.
 
-## Tự động đồng bộ Google Sheets trên Vercel
+## Phân quyền và tài khoản
 
-Vercel Cron gọi endpoint đồng bộ mỗi ngày lúc 15:00 giờ Việt Nam (08:00 UTC). Ứng dụng chỉ thực hiện sao lưu sau mỗi 7 ngày và nạp dữ liệu sau mỗi 3 ngày, tính từ lần chạy thành công gần nhất; trạng thái lịch được lưu trong MongoDB.
+Đặt biến môi trường `JWT_SECRET` thành chuỗi bí mật ngẫu nhiên dài ít nhất 32 ký tự cho từng môi trường. Máy chủ sẽ không khởi động nếu thiếu khóa hoặc khóa quá ngắn. Không dùng khóa mẫu và không đưa secret vào Git.
 
-Trước khi triển khai, hãy thêm biến môi trường `CRON_SECRET` trong cấu hình Production của Vercel. Đây là secret dùng để bảo vệ endpoint cron; không đưa giá trị này vào mã nguồn. Ở lần cron đầu tiên, cả hai tác vụ đều đến hạn.
+Đăng ký tài khoản công khai đã tắt. Admin/Owner có thể tạo tài khoản trong **Cài đặt → Quản lý tài khoản**; tài khoản mới được cấp quyền xem. Tài khoản viewer cũ chưa được duyệt sẽ bị chặn cho đến khi Admin/Owner chọn **Cấp quyền**. Quyền có thể bị thu hồi bất kỳ lúc nào. Máy chủ xác thực tài khoản hiện tại trên mỗi yêu cầu API, vì vậy việc xóa tài khoản, thu hồi quyền hoặc đổi vai trò có hiệu lực ngay cả khi người dùng còn token cũ.
 
-Kết quả mỗi lần chạy được ghi vào mục “Hoạt động gần đây” trong ứng dụng và Vercel Function Logs. Không có pop-up trên trình duyệt khi lịch chạy tự động.
+Tài khoản được cấp quyền chỉnh sửa theo phái có thể thêm, sửa và tải ảnh lên cho thành viên thuộc phái được giao. Admin/Owner có thể chỉnh sửa ở mọi phái. Máy chủ xác minh quyền khi tải ảnh lên và khi thêm, sửa hoặc xóa thành viên; việc kiểm tra không chỉ dựa vào giao diện.
 
-Lưu ý: tác vụ nạp giữ nguyên hành vi hiện tại và thay thế toàn bộ danh sách thành viên trong database bằng dữ liệu Google Sheets. Những thay đổi chỉ có trên website có thể bị ghi đè khi tác vụ này chạy.
+Khi dùng chung gia phả, chỉ cấp tài khoản cho người thân được phép xem hoặc chỉnh sửa. Không chia sẻ thông tin đăng nhập.
 
-Việc nạp từ Google Sheets chỉ dành cho Admin/Owner. Ứng dụng kiểm tra dữ liệu mới trước khi thay thế và dùng transaction MongoDB; nếu sheet trống, có ID trùng hoặc transaction thất bại, dữ liệu thành viên hiện tại được giữ nguyên. MongoDB cần hỗ trợ transaction (replica set hoặc sharded cluster).
+## Đồng bộ với Google Sheets
 
-ID thành viên trong database là mã thành viên dùng trên website, file CSV và Google Sheets; ứng dụng không đánh lại ID theo thứ tự card. Khi đồng bộ lên Google Sheets, ứng dụng dùng ID này và nguồn sheet đã lưu để xác định nơi ghi. Nếu không thể xác định nguồn an toàn, đồng bộ sẽ dừng trước khi ghi để tránh làm sai cấu trúc hay xóa dữ liệu.
+### Tự động đồng bộ trên Vercel
 
-Nhập CSV chỉ thêm mới/cập nhật thành viên theo ID và không xóa thành viên không có trong file. Chức năng này cũng chỉ dành cho Admin/Owner.
+Vercel Cron gọi endpoint đồng bộ mỗi ngày lúc 15:00 giờ Việt Nam (08:00 UTC). Ứng dụng sao lưu sau mỗi 7 ngày và nạp dữ liệu sau mỗi 3 ngày, tính từ lần chạy thành công gần nhất. Trạng thái lịch được lưu trong MongoDB. Ở lần chạy cron đầu tiên, cả hai tác vụ đều đến hạn.
 
-## Quyền truy cập gia phả
+Trước khi triển khai, hãy thêm biến môi trường `CRON_SECRET` vào cấu hình Production trên Vercel. Secret này dùng để bảo vệ endpoint cron; không đưa giá trị vào mã nguồn.
 
-Đặt biến môi trường `JWT_SECRET` thành chuỗi bí mật ngẫu nhiên tối thiểu 32 ký tự cho từng môi trường; server không khởi động nếu thiếu hoặc quá ngắn. Không dùng khóa mẫu và không đưa secret vào Git..
+Kết quả mỗi lần chạy được ghi trong mục **Hoạt động gần đây** và Vercel Function Logs. Tác vụ chạy tự động không hiển thị thông báo bật lên trên trình duyệt.
 
-Đăng ký công khai đã tắt. Admin/Owner tạo tài khoản trong **Cài đặt → Quản lý tài khoản**; tài khoản tạo từ đây được cấp quyền xem. Tài khoản viewer cũ chưa được duyệt sẽ bị chặn cho đến khi Admin/Owner bấm **Cấp quyền** trong danh sách tài khoản. Có thể thu hồi quyền bất kỳ lúc nào. Server xác thực người dùng hiện tại trên mỗi API request nên xóa tài khoản, thu hồi quyền hoặc đổi vai trò sẽ có hiệu lực ngay cả với token cũ.
+### Nạp dữ liệu từ Google Sheets
 
-Tài khoản được cấp quyền chỉnh sửa theo phái có thể thêm, sửa và tải ảnh lên cho thành viên trong đúng phái được giao. Admin/Owner có thể sửa ở mọi phái. Server kiểm tra quyền trước khi xử lý upload; quyền sửa/xóa và phái của thành viên mới cũng được xác minh ở API, không chỉ dựa vào giao diện.
+Chức năng nạp chỉ dành cho Admin/Owner và thay thế toàn bộ danh sách thành viên trong database bằng dữ liệu từ Google Sheets. Các thay đổi chỉ có trên website có thể bị ghi đè.
 
-Trong tab **Thành viên**, chọn **Ảnh hàng loạt** để chọn thư mục ảnh trên máy tính hoặc chọn nhiều ảnh trực tiếp trên điện thoại. Mã thành viên có trong form **Sửa thành viên** hoặc cột `id` của file CSV xuất dữ liệu. Tên mỗi file phải trùng chính xác với mã (ví dụ `M12345.jpg`). Danh sách xem trước đánh dấu ✓ cho mã đã có ảnh trên website và ↑ cho ảnh chưa tải; dấu chỉ hiển thị trong website, không thay đổi file gốc. Công cụ cũng đánh dấu file không khớp, trùng mã, quá 10 MB hoặc ngoài phạm vi quyền; thành viên đã có ảnh sẽ tự động được bỏ qua. Chỉ ảnh JPG/PNG/WEBP khớp duy nhất, thuộc thành viên chưa có ảnh và được phép sửa mới được tải lần lượt. Ảnh cũ không bị thay trong quá trình này. Chọn thư mục phụ thuộc trình duyệt/thiết bị; nếu không nhận được file, hãy dùng lựa chọn nhiều ảnh.
+Dòng không có mã thành viên lẫn họ tên sẽ được bỏ qua. Dòng có mã nhưng thiếu họ tên sẽ bị từ chối. Trước khi thay thế dữ liệu, ứng dụng kiểm tra danh sách mới và thực hiện trong transaction MongoDB. Nếu sheet trống, có ID trùng hoặc transaction thất bại, dữ liệu thành viên hiện tại được giữ nguyên. MongoDB cần hỗ trợ transaction (replica set hoặc sharded cluster).
+
+ID trong database là mã thành viên được dùng trên website, file CSV và Google Sheets; ứng dụng không đánh lại ID theo thứ tự card. Khi đồng bộ lên Google Sheets, ứng dụng dùng ID và nguồn sheet đã lưu để xác định nơi ghi. Nếu không thể xác định sheet nguồn an toàn, thao tác sẽ dừng trước khi ghi để tránh ghi sai cấu trúc hoặc xóa nhầm dữ liệu.
+
+### Nhập CSV
+
+Nhập CSV chỉ thêm mới hoặc cập nhật thành viên theo ID; thành viên không có trong file sẽ không bị xóa. Chức năng này chỉ dành cho Admin/Owner.
+
+## Tải ảnh thành viên hàng loạt
+
+Trong tab **Thành viên**, chọn **Ảnh hàng loạt** để chọn thư mục ảnh trên máy tính hoặc chọn nhiều ảnh trên điện thoại. Mã thành viên có trong biểu mẫu **Sửa thành viên** hoặc cột `id` của file CSV đã xuất. Tên tệp phải trùng chính xác với mã thành viên, ví dụ `M12345.jpg`.
+
+Danh sách xem trước đánh dấu ✓ cho mã đã có ảnh trên website và ↑ cho ảnh chưa tải. Các dấu này chỉ hiển thị trên website, không thay đổi tệp gốc. Công cụ cũng đánh dấu tệp không khớp, trùng mã, lớn hơn 10 MB hoặc nằm ngoài phạm vi quyền. Thành viên đã có ảnh được tự động bỏ qua.
+
+Chỉ ảnh JPG, PNG hoặc WEBP khớp duy nhất với mã thành viên, thuộc thành viên chưa có ảnh và được phép chỉnh sửa mới được tải lên. Ảnh cũ không bị thay trong quá trình này. Khả năng chọn thư mục phụ thuộc vào trình duyệt và thiết bị; nếu không nhận được tệp, hãy chọn nhiều ảnh thay thế.
 
 ## Lưu ảnh trên Cloudinary
 
-Ảnh thành viên và ảnh bài viết được server upload bằng chung các biến môi trường `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET`. Folder cấu hình lần lượt là `family-app/members` và `family-app/posts`.
+Ảnh thành viên và ảnh bài viết được máy chủ tải lên bằng các biến môi trường `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET`. Các thư mục lưu ảnh lần lượt là `family-app/members` và `family-app/posts`.
 
-URL ảnh được lưu trực tiếp trong MongoDB và website tải ảnh từ URL đó. Vì vậy, ảnh bài viết vẫn có thể hiển thị dù không còn nằm trong account Cloudinary hiện tại: URL đã lưu có thể thuộc cloud account cũ. Khi kiểm tra trên Cloudinary, hãy xem folder `posts` bên trong `family-app` và đối chiếu cloud name trong hostname URL ảnh với `CLOUDINARY_CLOUD_NAME` đang cấu hình trên môi trường deploy.
+URL ảnh được lưu trực tiếp trong MongoDB và website tải ảnh từ URL đó. Vì vậy, ảnh bài viết vẫn có thể hiển thị dù không còn nằm trong tài khoản Cloudinary hiện tại; URL đã lưu có thể thuộc tài khoản cloud cũ. Khi kiểm tra trên Cloudinary, hãy xem thư mục `posts` bên trong `family-app` và đối chiếu cloud name trong hostname của URL ảnh với `CLOUDINARY_CLOUD_NAME` đang cấu hình trên môi trường triển khai.
 
-Trong cây gia phả, ảnh thành viên được hiển thị trong khung dọc cùng kích thước. Ảnh được phóng vừa khung và cắt đều phần thừa từ giữa để ảnh dọc, ngang hoặc độ phân giải khác nhau không làm thay đổi kích thước thẻ hay bị kéo méo.
+Trong cây gia phả, ảnh thành viên được hiển thị trong khung dọc cùng kích thước. Ảnh được phóng vừa khung và cắt phần thừa từ giữa để ảnh dọc, ngang hoặc có độ phân giải khác nhau không làm thay đổi kích thước thẻ hay bị kéo méo.
 
 ## Kiểm tra tính nhất quán dữ liệu gia phả
 
-Admin/Owner có thể mở **Cài đặt → Kiểm tra dữ liệu gia phả** để xem báo cáo các mã thành viên bị trùng hoặc thiếu, liên kết cha/mẹ/vợ/chồng không tìm thấy, quan hệ tự trỏ, vòng lặp cha/mẹ, đời không hợp lệ hoặc không theo thứ tự, ngày tháng không hợp lệ, ngày mất trước ngày sinh và trạng thái còn sống mâu thuẫn với ngày mất. Chỉ các định dạng ngày nhận diện chắc chắn mới được so sánh; ngày ghi tự do được bỏ qua. Quan hệ vợ/chồng được suy ra từ một phía của `pid`; không bắt buộc lưu liên kết hai chiều. Báo cáo chỉ đọc: không tự sửa hoặc từ chối dữ liệu hiện có.
+Admin/Owner có thể mở **Cài đặt → Kiểm tra dữ liệu gia phả** để xem các vấn đề như:
 
-Từ bảng kết quả có thể tải báo cáo CSV đầy đủ để rà soát. API `GET /api/members/diagnostics` và `GET /api/members/diagnostics.csv` đều yêu cầu xác thực và quyền Admin/Owner. API danh sách thành viên hiện tại vẫn giữ nguyên response.
+- Mã thành viên bị trùng hoặc bị thiếu.
+- Không tìm thấy thành viên được liên kết làm cha, mẹ hoặc vợ/chồng.
+- Quan hệ tự trỏ hoặc vòng lặp cha/mẹ.
+- Đời không hợp lệ hoặc không theo thứ tự.
+- Ngày tháng không hợp lệ, ngày mất trước ngày sinh hoặc trạng thái còn sống mâu thuẫn với ngày mất.
 
-Ngày sinh tiếp tục được hiểu theo dương lịch; ngày mất được hiểu theo âm lịch Việt Nam. Ngày giỗ sắp tới được chuyển sang ngày dương tương ứng để hiển thị trong vòng 30 ngày. Nhập ngày mất theo `DD/MM/YYYY` hoặc chỉ năm; ngày trong tháng nhuận hiện được lặp theo tháng âm lịch thường vì schema cũ không lưu cờ tháng nhuận. GEDCOM lưu ngày dương tương ứng ở trường chuẩn và giữ chuỗi ngày âm gốc trong tag `_DEATH_LUNAR`; CSV giữ nguyên dữ liệu gốc.
+Chỉ các định dạng ngày được nhận diện chắc chắn mới được so sánh; ngày ghi tự do sẽ được bỏ qua. Quan hệ vợ/chồng được suy ra từ một phía của `pid`, không bắt buộc lưu liên kết hai chiều. Báo cáo chỉ đọc, không tự sửa hoặc từ chối dữ liệu hiện có.
 
-Khi dùng chung gia phả, chỉ cấp tài khoản cho người thân được phép xem hoặc chỉnh sửa; không chia sẻ thông tin đăng nhập.
+Có thể tải báo cáo CSV đầy đủ từ bảng kết quả. Hai API `GET /api/members/diagnostics` và `GET /api/members/diagnostics.csv` đều yêu cầu đăng nhập và quyền Admin/Owner. Response của API danh sách thành viên không thay đổi.
 
-## Commit và đẩy mã nguồn bằng `git up`
+Ngày sinh được hiểu theo dương lịch; ngày mất được hiểu theo âm lịch Việt Nam. Ngày giỗ sắp tới được chuyển sang ngày dương tương ứng để hiển thị trong vòng 30 ngày. Nhập ngày mất theo định dạng `DD/MM/YYYY` hoặc chỉ nhập năm. Ngày trong tháng nhuận hiện được lặp theo tháng âm lịch thường vì schema cũ không lưu cờ tháng nhuận.
 
-Trên máy đã cấu hình alias Git `up`, dùng:
+GEDCOM lưu ngày dương tương ứng ở trường chuẩn và giữ chuỗi ngày âm gốc trong tag `_DEATH_LUNAR`; CSV giữ nguyên dữ liệu gốc.
+
+## Sử dụng lệnh `git up`
+
+Trên máy đã cấu hình alias Git `up`, chạy lệnh sau để xem trạng thái, thêm toàn bộ thay đổi, tạo commit với nội dung mặc định `cập nhật` và đẩy mã nguồn:
 
 ```bash
 git up
 ```
 
-Lệnh này chạy `git status`, thêm toàn bộ thay đổi bằng `git add .`, tạo commit với nội dung mặc định `cập nhật`, rồi `git push`.
-
-Có thể tự chọn nội dung commit:
+Có thể chỉ định nội dung commit:
 
 ```bash
 git up "Sửa lỗi nhập dữ liệu"
 ```
 
-Alias Git được lưu trong cấu hình người dùng trên từng máy, không đi kèm repository; cần cấu hình riêng trên mỗi máy muốn sử dụng.
-123456789
+Alias Git được lưu trong cấu hình người dùng trên từng máy và không đi kèm repository. Hãy cấu hình alias riêng trên mỗi máy cần sử dụng.

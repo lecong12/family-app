@@ -14,7 +14,7 @@ const { normalizeImagePath } = require('../utils/image-path');
 const { extractMemberImagePublicId } = require('../utils/cloudinary-member-image');
 const { validateGenealogy } = require('../utils/genealogy-validation');
 const { toGenealogyDiagnosticsCsv } = require('../utils/genealogy-report');
-const { validateReplacementMembers } = require('../utils/import-safety');
+const { hasMemberIdentity, validateReplacementMembers } = require('../utils/import-safety');
 const { canEditMember, canCreateMember } = require('../utils/member-permissions');
 const auth = require('../middleware/auth');
 const { cloudinary } = require('../middleware/cloudinary');
@@ -1004,9 +1004,8 @@ const importSheets = async (req, res) => {
             readSheet('dData')
         ]);
 
-        const hasSheetData = row => Object.values(row).some(value => String(value ?? '').trim() !== '');
         const allPeople = [
-            ...dataSheetRows.filter(hasSheetData).map(r => ({
+            ...dataSheetRows.filter(hasMemberIdentity).map(r => ({
                 sheet_source: 'Data',
                 id: getCol(r, ['id', 'mã', 'ma', 'code', 'stt', 'mã thành viên']) || ('M' + Date.now() + Math.random().toString(36).substr(2, 5)),
                 fid: getCol(r, ['fid', 'father_id', 'cha', 'id cha', 'ma cha', 'mã cha', 'bố', 'id bố', 'mã bố', 'bo']),
@@ -1027,7 +1026,7 @@ const importSheets = async (req, res) => {
                 order: parseInt(getCol(r, ['order', 'stt', 'thứ tự'], 1)) || 1,
                 temp_id: `blood_${clean(r.id)}`
             })),
-            ...spouseRecords.filter(hasSheetData).map(r => ({
+            ...spouseRecords.filter(hasMemberIdentity).map(r => ({
                 sheet_source: 'dData',
                 id: getCol(r, ['id', 'mã', 'ma', 'code', 'stt', 'mã thành viên']) || ('S' + Date.now() + Math.random().toString(36).substr(2, 5)),
                 // Sheet dData có pid
