@@ -4061,6 +4061,12 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     cursor: pointer;
 }
 
+.member-image-files-picker {
+    margin-top: 8px;
+    border-style: solid;
+    background: white;
+}
+
 .member-image-batch-folder-picker input {
     position: absolute;
     width: 1px;

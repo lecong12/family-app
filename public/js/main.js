@@ -907,8 +907,9 @@ function renderMembersTab() {
 
         clearMemberImageBatchPreview();
         input.value = '';
+        document.getElementById('member-image-files-input').value = '';
         document.getElementById('member-image-batch-summary').textContent =
-            'Chọn một thư mục để đối chiếu ảnh với thành viên.';
+            'Chọn thư mục trên máy tính hoặc chọn nhiều ảnh trên điện thoại.';
         document.getElementById('member-image-batch-progress').textContent = '';
         document.getElementById('btn-start-member-image-batch').disabled = true;
         modal.style.display = 'flex';
@@ -934,6 +935,12 @@ function renderMembersTab() {
 
     function previewMemberImageBatch(files) {
         clearMemberImageBatchPreview();
+        if (!files || files.length === 0) {
+            document.getElementById('member-image-batch-summary').textContent =
+                'Chưa nhận được ảnh. Hãy thử chọn nhiều ảnh bằng nút bên dưới hoặc kiểm tra thư mục đã chọn.';
+            document.getElementById('btn-start-member-image-batch').disabled = true;
+            return;
+        }
         memberImageBatchEntries = window.mapMemberImageFiles(
             files,
             allMembers,
