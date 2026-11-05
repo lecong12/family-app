@@ -657,9 +657,9 @@ function drawTree(sourceData) {
 
             const displayName = displayMemberName(m);
             if (showTreePhotos) {
-                const photoWidth = 68;
+                const photoWidth = memberWidth - 10;
                 const photoHeight = 76;
-                const photoX = memberWidth / 2 - photoWidth / 2;
+                const photoX = 5;
                 const photoY = 5;
                 const photoClipId = `tree-photo-clip-${photoClipIndex++}`;
                 box.append("defs").append("clipPath")
