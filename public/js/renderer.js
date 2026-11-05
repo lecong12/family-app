@@ -234,6 +234,9 @@ function initD3() {
             showTreePhotos = !showTreePhotos;
             photoToggle.setAttribute('aria-pressed', String(showTreePhotos));
             photoToggle.classList.toggle('active', showTreePhotos);
+            photoToggle.querySelector('span').textContent = showTreePhotos
+                ? 'Ẩn ảnh'
+                : 'Hiển thị ảnh';
             photoToggle.querySelector('i').className = showTreePhotos
                 ? 'fas fa-image'
                 : 'far fa-image';
