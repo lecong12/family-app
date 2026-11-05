@@ -2,7 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
     getMemberSheetName,
-    classifyMembersBySheetIds
+    classifyMembersBySheetIds,
+    getMemberSheetSourcesFromOriginalIds
 } = require('../utils/member-sheets');
 
 test('preserves the assigned sheet after member IDs change', () => {
@@ -90,5 +91,46 @@ test('stops safely when an untagged renumbered ID collides with a different shee
             [['5001', 'Another member']]
         ),
         /không thể xác định sheet nguồn an toàn/
+    );
+});
+
+test('maps original IDs to their source sheets before renumbering', () => {
+    const sources = getMemberSheetSourcesFromOriginalIds(
+        [{ id: '12', full_name: 'Member A' }, { id: '5001', full_name: 'Member B' }],
+        [['12', 'Member A']],
+        [['5001', 'Member B']]
+    );
+
+    assert.equal(sources.get('12'), 'Data');
+    assert.equal(sources.get('5001'), 'dData');
+});
+
+test('rejects missing, duplicate, or name-mismatched original sheet IDs', () => {
+    assert.throws(
+        () => getMemberSheetSourcesFromOriginalIds([{ id: '12', full_name: 'Member A' }], [], []),
+        /Không tìm thấy mã/
+    );
+    assert.throws(
+        () => getMemberSheetSourcesFromOriginalIds([{ id: '12' }], [['12']], [['12']]),
+        /xuất hiện ở cả hai sheet gốc/
+    );
+    assert.throws(
+        () => getMemberSheetSourcesFromOriginalIds(
+            [{ id: '12', full_name: 'Different member' }],
+            [['12', 'Member A']],
+            []
+        ),
+        /họ tên không khớp/
+    );
+});
+
+test('rejects original sheet IDs that are missing from the website', () => {
+    assert.throws(
+        () => getMemberSheetSourcesFromOriginalIds(
+            [{ id: '12', full_name: 'Member A' }],
+            [['12', 'Member A'], ['13', 'Not on website']],
+            []
+        ),
+        /có trên sheet gốc nhưng không có trong dữ liệu website/
     );
 });

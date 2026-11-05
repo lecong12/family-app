@@ -1146,7 +1146,7 @@ function renderMembersTab() {
 
         const button = document.getElementById('btn-renumber-member-ids');
         const confirmed = confirm(
-            `Thao tác này sẽ bỏ tìm kiếm/bộ lọc, rồi đổi mã của toàn bộ ${allMembers.length} thành viên theo thứ tự card đang hiển thị: từ trên xuống, mỗi hàng từ trái sang phải (tự phù hợp máy tính/điện thoại). Các trang tiếp theo được nối tiếp theo thứ tự phân trang. Liên kết cha/mẹ/vợ/chồng cũng được cập nhật. Nên xuất CSV sao lưu trước. Tiếp tục?`
+            `Thao tác này sẽ bỏ tìm kiếm/bộ lọc, rồi đổi mã của toàn bộ ${allMembers.length} thành viên theo thứ tự card đang hiển thị: từ trên xuống, mỗi hàng từ trái sang phải (tự phù hợp máy tính/điện thoại). Các trang tiếp theo được nối tiếp theo thứ tự phân trang. Nếu đã cấu hình Google Sheets, hệ thống sẽ kiểm tra ID và họ tên trên hai sheet gốc trước; nếu không khớp, thao tác sẽ dừng mà không đổi dữ liệu. Liên kết cha/mẹ/vợ/chồng cũng được cập nhật. Nên xuất CSV sao lưu trước. Tiếp tục?`
         );
         if (!confirmed) return;
 

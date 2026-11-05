@@ -4,7 +4,8 @@ const Member = require('../models/Member');
 const MemberSequence = require('../models/MemberSequence');
 const {
     getMemberSheetName,
-    classifyMembersBySheetIds
+    classifyMembersBySheetIds,
+    getMemberSheetSourcesFromOriginalIds
 } = require('../utils/member-sheets');
 const Post = require('../models/Post'); // Thêm Model Post
 const fs = require('fs');
@@ -582,12 +583,57 @@ const createMember = async (req, res) => {
 const renumberMemberIds = async (req, res) => {
     let session;
     try {
+        let originalSheetRows;
+        if (process.env.GOOGLE_SHEET_ID) {
+            if (!google) {
+                throw new Error('Server thiếu thư viện "googleapis"; không thể xác định sheet gốc an toàn.');
+            }
+            const SHEET_ID = process.env.GOOGLE_SHEET_ID;
+            const CLIENT_EMAIL = process.env.GOOGLE_CLIENT_EMAIL;
+            let PRIVATE_KEY = process.env.GOOGLE_PRIVATE_KEY;
+            if (PRIVATE_KEY) {
+                if (PRIVATE_KEY.startsWith('"') && PRIVATE_KEY.endsWith('"')) {
+                    PRIVATE_KEY = PRIVATE_KEY.slice(1, -1);
+                }
+                PRIVATE_KEY = PRIVATE_KEY.replace(/\\n/g, '\n');
+            }
+            if (!CLIENT_EMAIL || !PRIVATE_KEY) {
+                throw new Error('Thiếu cấu hình tài khoản Google Sheets; không thể xác định sheet gốc an toàn.');
+            }
+
+            const auth = new google.auth.GoogleAuth({
+                credentials: { client_email: CLIENT_EMAIL, private_key: PRIVATE_KEY },
+                scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly']
+            });
+            const sheets = google.sheets({ version: 'v4', auth });
+            const [dataResponse, dDataResponse] = await Promise.all([
+                sheets.spreadsheets.values.get({
+                    spreadsheetId: SHEET_ID,
+                    range: 'Data!A2:B'
+                }),
+                sheets.spreadsheets.values.get({
+                    spreadsheetId: SHEET_ID,
+                    range: 'dData!A2:B'
+                })
+            ]);
+            originalSheetRows = [
+                dataResponse.data.values || [],
+                dDataResponse.data.values || []
+            ];
+        }
+
         session = await mongoose.startSession();
         let updatedMembers = [];
         let memberCount = 0;
 
         await session.withTransaction(async () => {
             const members = await Member.find().session(session).lean();
+            const sheetSourceById = originalSheetRows
+                ? getMemberSheetSourcesFromOriginalIds(members, ...originalSheetRows)
+                : new Map(members.map(member => [
+                    String(member.id),
+                    getMemberSheetName(member)
+                ]));
             const requestedIds = req.body && req.body.orderedIds;
             if (!Array.isArray(requestedIds) || requestedIds.length !== members.length) {
                 throw new Error('Thứ tự thành viên gửi lên không đầy đủ. Hãy tải lại trang rồi thử lại.');
@@ -634,7 +680,7 @@ const renumberMemberIds = async (req, res) => {
                             fid: remapReference(member.fid),
                             mid: remapReference(member.mid),
                             pid: remapReference(member.pid),
-                            sheet_source: member.sheet_source || getMemberSheetName(member)
+                            sheet_source: sheetSourceById.get(String(member.id))
                         }
                     }
                 }
