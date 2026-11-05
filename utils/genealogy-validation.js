@@ -1,3 +1,5 @@
+const { lunarToSolar } = require('../public/js/vietnamese-lunar-calendar');
+
 const getId = value => {
     if (value === undefined || value === null) return '';
     return String(value).trim();
@@ -32,6 +34,27 @@ const parseGenealogyDate = value => {
         return { invalid: true };
     }
     return match;
+};
+
+const parseLunarGenealogyDate = value => {
+    const text = String(value ?? '').trim();
+    if (/^\d{4}$/.test(text)) {
+        const year = Number(text);
+        return year > 0 ? { year, month: null, day: null } : { invalid: true };
+    }
+
+    const isoDate = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
+    const localDate = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(text);
+    const match = isoDate
+        ? { year: Number(isoDate[1]), month: Number(isoDate[2]), day: Number(isoDate[3]) }
+        : localDate
+            ? { year: Number(localDate[3]), month: Number(localDate[2]), day: Number(localDate[1]) }
+            : null;
+    if (!match) return null;
+    if (match.year < 1200 || match.year > 2200) return null;
+
+    const solarDate = lunarToSolar(match.day, match.month, match.year);
+    return solarDate || { invalid: true };
 };
 
 const compareGenealogyDates = (first, second) => {
@@ -139,17 +162,19 @@ const validateGenealogy = members => {
         const birthDateValue = String(member.birth_date ?? '').trim();
         const deathDateValue = String(member.death_date ?? '').trim();
         const birthDate = birthDateValue ? parseGenealogyDate(birthDateValue) : null;
-        const deathDate = deathDateValue ? parseGenealogyDate(deathDateValue) : null;
+        const deathDate = deathDateValue ? parseLunarGenealogyDate(deathDateValue) : null;
         for (const [label, value, parsedDate] of [
             ['ngày sinh', birthDateValue, birthDate],
-            ['ngày mất', deathDateValue, deathDate]
+            ['ngày mất âm lịch', deathDateValue, deathDate]
         ]) {
             if (parsedDate?.invalid) {
                 addIssue('invalid-date', 'warning', member, null,
                     `Giá trị ${label} "${value}" không phải ngày hợp lệ.`);
             }
         }
-        if (birthDate && deathDate && !birthDate.invalid && !deathDate.invalid &&
+        if (birthDate?.month !== null && birthDate?.month !== undefined &&
+            deathDate?.month !== null && deathDate?.month !== undefined &&
+            !birthDate.invalid && !deathDate.invalid &&
             compareGenealogyDates(birthDate, deathDate) > 0) {
             addIssue('death-before-birth', 'warning', member, null,
                 `Ngày mất (${deathDateValue}) trước ngày sinh (${birthDateValue}).`);

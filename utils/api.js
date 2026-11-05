@@ -1,4 +1,5 @@
 const Member = require('../models/Member');
+const { lunarToSolar } = require('../public/js/vietnamese-lunar-calendar');
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
@@ -33,6 +34,22 @@ const formatGedcomDate = (value) => {
     }
 
     return `${day} ${MONTHS[month - 1]} ${year}`;
+};
+
+const formatGedcomLunarDate = value => {
+    const text = String(value ?? '').trim();
+    const isoDate = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
+    const localDate = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(text);
+    const match = isoDate
+        ? { year: Number(isoDate[1]), month: Number(isoDate[2]), day: Number(isoDate[3]) }
+        : localDate
+            ? { year: Number(localDate[3]), month: Number(localDate[2]), day: Number(localDate[1]) }
+            : null;
+    if (!match) return '';
+
+    const solarDate = lunarToSolar(match.day, match.month, match.year);
+    if (!solarDate) return '';
+    return `${solarDate.day} ${MONTHS[solarDate.month - 1]} ${solarDate.year}`;
 };
 
 const appendText = (lines, level, tag, value) => {
@@ -187,13 +204,14 @@ const generateGedcom = (members) => {
             appendText(lines, 2, 'DATE', birthDate);
         }
 
-        const deathDate = formatGedcomDate(person.source.death_date);
+        const deathDate = formatGedcomLunarDate(person.source.death_date);
         if (deathDate) {
             lines.push('1 DEAT');
             appendText(lines, 2, 'DATE', deathDate);
-        } else if (!person.alive) {
+        } else if (!person.alive || person.source.death_date) {
             lines.push('1 DEAT Y');
         }
+        appendOptionalText(lines, '_DEATH_LUNAR', person.source.death_date);
 
         appendOptionalText(lines, '_ID', person.id);
         appendOptionalText(lines, '_FID', person.source.fid);

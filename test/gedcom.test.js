@@ -33,7 +33,7 @@ test('exports valid GEDCOM records and family relationships', () => {
             gender: 'Nam',
             fid: 'father@1',
             mid: 'mother 2',
-            death_date: '2000-01-02',
+            death_date: '1/1/2024',
             is_live: false
         }
     ]);
@@ -46,7 +46,8 @@ test('exports valid GEDCOM records and family relationships', () => {
     assert.match(gedcom, /^2 DATE 29 FEB 1980\r\n/m);
     assert.match(gedcom, /^1 DEAT Y\r\n/m);
     assert.match(gedcom, /^1 SEX M\r\n/m);
-    assert.match(gedcom, /^2 DATE 2 JAN 2000\r\n/m);
+    assert.match(gedcom, /^2 DATE 10 FEB 2024\r\n/m);
+    assert.match(gedcom, /^1 _DEATH_LUNAR 1\/1\/2024\r\n/m);
     assert.match(gedcom, /^1 _IS_LIVE 0\r\n/m);
     assert.match(gedcom, /^1 _ID father@@1\r\n/m);
     assert.match(gedcom, /^1 _PID mother 2\r\n/m);
@@ -92,11 +93,11 @@ test('exports multiple spouse families and links children to their biological pa
 
 test('exports birth and death dates in GEDCOM format from supported member date inputs', () => {
     const gedcom = generateGedcom([
-        { id: 'person-1', full_name: 'Leap Year', birth_date: '29/02/2000', death_date: '1/3/2024' },
+        { id: 'person-1', full_name: 'Leap Year', birth_date: '29/02/2000', death_date: '1/1/2024' },
         { id: 'person-2', full_name: 'Year Only', birth_date: '1980' }
     ]);
 
-    assert.match(gedcom, /^0 @I1@ INDI\r\n1 NAME Leap Year\r\n1 SEX U\r\n1 BIRT\r\n2 DATE 29 FEB 2000\r\n1 DEAT\r\n2 DATE 1 MAR 2024\r\n/m);
+    assert.match(gedcom, /^0 @I1@ INDI\r\n1 NAME Leap Year\r\n1 SEX U\r\n1 BIRT\r\n2 DATE 29 FEB 2000\r\n1 DEAT\r\n2 DATE 10 FEB 2024\r\n1 _DEATH_LUNAR 1\/1\/2024\r\n/m);
     assert.match(gedcom, /^0 @I2@ INDI\r\n1 NAME Year Only\r\n1 SEX U\r\n1 BIRT\r\n2 DATE 1980\r\n/m);
     assert.doesNotMatch(gedcom, /^0 @I2@ INDI[\s\S]*?1 DEAT/m);
 });

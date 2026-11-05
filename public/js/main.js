@@ -1129,7 +1129,7 @@ function renderPagination() {
 
             <div class="member-card-body">
                 <p><i class="fas fa-birthday-cake icon-birth"></i> ${escapeManagedUserText(m.birth_date || 'Không rõ')}</p>
-                ${isDeceased ? `<p><i class="fas fa-star-of-life icon-death"></i> Mất: ${escapeManagedUserText(m.death_date || 'Không rõ')}</p>` : ''}
+                ${isDeceased ? `<p><i class="fas fa-star-of-life icon-death"></i> Mất (âm lịch): ${escapeManagedUserText(m.death_date || 'Không rõ')}</p>` : ''}
                 ${spouseName ? `<p><i class="fas fa-ring icon-spouse"></i> ${spouseLabel}: ${escapeManagedUserText(spouseName)}</p>` : ''}
                 ${m.job ? `<p><i class="fas fa-briefcase icon-job"></i> ${escapeManagedUserText(m.job)}</p>` : ''}
             </div>
@@ -1525,7 +1525,7 @@ function openViewMemberModal(memberId) {
             <div style="grid-column: 1 / -1; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px; margin-bottom: 5px; font-weight: 600; color: #f97316;">Thông tin cá nhân</div>
             
             <div><span style="color:#6b7280;">Ngày sinh:</span><br><strong>${member.birth_date || '---'}</strong></div>
-            <div><span style="color:#6b7280;">Ngày mất:</span><br><strong>${member.death_date || '---'}</strong></div>
+            <div><span style="color:#6b7280;">Ngày mất âm lịch:</span><br><strong>${member.death_date || '---'}</strong></div>
             <div><span style="color:#6b7280;">Nghề nghiệp:</span><br><strong>${member.job || '---'}</strong></div>
             <div><span style="color:#6b7280;">Điện thoại:</span><br><strong>${member.phone || '---'}</strong></div>
             <div style="grid-column: 1 / -1;"><span style="color:#6b7280;">Địa chỉ:</span><br><strong>${member.address || '---'}</strong></div>
@@ -1680,8 +1680,8 @@ function renderAddMemberFormHTML() {
                     <input type="text" id="m-birth" placeholder="dd/mm/yyyy hoặc yyyy">
                 </div>
                 <div class="form-group">
-                    <label for="m-death">Năm mất</label>
-                    <input type="text" id="m-death" placeholder="Để trống nếu còn sống">
+                    <label for="m-death">Ngày mất âm lịch</label>
+                    <input type="text" id="m-death" placeholder="DD/MM/YYYY âm lịch hoặc chỉ năm">
                 </div>
             </div>
 
@@ -1827,8 +1827,8 @@ function renderEditMemberFormHTML() {
                     <input type="text" id="m-birth" placeholder="dd/mm/yyyy hoặc yyyy">
                 </div>
                 <div class="form-group">
-                    <label for="m-death">Năm mất</label>
-                    <input type="text" id="m-death" placeholder="Để trống nếu còn sống">
+                    <label for="m-death">Ngày mất âm lịch</label>
+                    <input type="text" id="m-death" placeholder="DD/MM/YYYY âm lịch hoặc chỉ năm">
                 </div>
             </div>
 
@@ -3302,7 +3302,7 @@ function renderSettingsTab() {
                                     <li><em>Theo Phái/Chi:</em> Liệt kê số lượng thành viên thuộc từng phái (Phái Nhất, Phái Nhì...).</li>
                                 </ul>
                             </li>
-                            <li><strong>Sự kiện sắp tới:</strong> Tự động nhắc nhở các ngày Sinh nhật (cho người còn sống) và ngày Giỗ (cho người đã mất) trong vòng 30 ngày tới.</li>
+                            <li><strong>Sự kiện sắp tới:</strong> Tự động nhắc sinh nhật theo dương lịch và ngày giỗ theo âm lịch (hiển thị ngày dương tương ứng) trong vòng 30 ngày tới.</li>
                             <li><strong>Hoạt động gần đây (Admin):</strong> Ghi lại lịch sử các thao tác quan trọng như thêm, sửa, xóa thành viên hoặc bài viết, giúp quản trị viên theo dõi các thay đổi. Admin có thể xóa lịch sử này.</li>
                         </ul>
                     </div>
@@ -3425,7 +3425,7 @@ function renderSettingsTab() {
                                     <li><strong>Tải File Mẫu:</strong> Tải về file CSV với cấu trúc cột chuẩn để chuẩn bị dữ liệu.</li>
                                     <li><strong>Nhập File CSV (Admin):</strong> Thêm mới hoặc cập nhật thành viên theo mã ID; thành viên không có trong file sẽ không bị xóa.</li>
                                     <li><strong>Xuất File CSV (Admin):</strong> Tải toàn bộ dữ liệu thành viên trong hệ thống về máy dưới dạng file CSV.</li>
-                                    <li><strong>Xuất File GEDCOM (Admin):</strong> Xuất thông tin thành viên (bao gồm ngày sinh, ngày mất), các trường liên hệ và quan hệ cha/mẹ/con, hôn phối để lưu trữ hoặc nhập vào phần mềm gia phả khác. Các trường riêng của hệ thống được giữ bằng tag mở rộng GEDCOM.</li>
+                                    <li><strong>Xuất File GEDCOM (Admin):</strong> Xuất thông tin thành viên, các trường liên hệ và quan hệ gia đình. Ngày mất âm lịch được đổi sang ngày dương trong GEDCOM và lưu nguyên ngày âm ở tag mở rộng để giữ dữ liệu gốc.</li>
                                 </ul>
                             </li>
                             <li><strong>Đồng bộ Google Sheets (Admin):</strong>
@@ -4708,7 +4708,7 @@ function renderDashboardTab() {
                 <div id="upcoming-birthdays" style="max-height: 300px; overflow-y: auto;"></div>
             </div>
             <div class="dashboard-col">
-                <h3>🕯️ Ngày giỗ sắp tới (30 ngày)</h3>
+                <h3>🕯️ Ngày giỗ âm lịch sắp tới (30 ngày)</h3>
                 <div id="upcoming-death-annivs" style="max-height: 300px; overflow-y: auto;"></div>
             </div>
         </div>
@@ -4886,13 +4886,21 @@ function renderDashboardTab() {
             // 1. Ưu tiên check format ISO: YYYY-MM-DD (để tránh nhầm năm thành ngày)
             const isoMatch = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
             if (isoMatch) {
-                return { day: parseInt(isoMatch[3]), month: parseInt(isoMatch[2]) };
+                return {
+                    day: parseInt(isoMatch[3]),
+                    month: parseInt(isoMatch[2]),
+                    year: parseInt(isoMatch[1])
+                };
             }
 
             // 2. Check format thường: DD/MM/YYYY
-            const vnMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})/);
+            const vnMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{4}))?/);
             if (vnMatch) {
-                return { day: parseInt(vnMatch[1]), month: parseInt(vnMatch[2]) };
+                return {
+                    day: parseInt(vnMatch[1]),
+                    month: parseInt(vnMatch[2]),
+                    year: vnMatch[3] ? parseInt(vnMatch[3]) : null
+                };
             }
             return null;
         };
@@ -4916,9 +4924,43 @@ function renderDashboardTab() {
             // 2. Kiểm tra Ngày giỗ (Chỉ áp dụng cho người đã mất có ngày mất)
             if (hasDeathDate) {
                 const dm = parseDayMonth(m.death_date);
-                if (dm) checkEvent(m, dm, 'death_anniv', '🕯️ Giỗ', upcomingDeathAnnivs);
+                if (dm) checkLunarDeathAnniversary(m, dm);
             }
         });
+
+        function checkLunarDeathAnniversary(member, { day, month }) {
+            const lunarCalendar = window.VietnameseLunarCalendar;
+            const storedDate = parseDayMonth(member.death_date);
+            if (storedDate?.year && !lunarCalendar?.lunarToSolar(day, month, storedDate.year)) return;
+            const todayLunar = lunarCalendar?.solarToLunar(
+                today.getDate(),
+                today.getMonth() + 1,
+                today.getFullYear()
+            );
+            if (!todayLunar) return;
+
+            for (let lunarYear = todayLunar.year; lunarYear <= todayLunar.year + 2; lunarYear += 1) {
+                const solarDate = lunarCalendar.lunarToSolar(day, month, lunarYear);
+                if (!solarDate) continue;
+
+                const eventDate = new Date(solarDate.year, solarDate.month - 1, solarDate.day);
+                if (eventDate < today) continue;
+
+                const diffTime = eventDate - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                if (diffDays <= checkDays) {
+                    upcomingDeathAnnivs.push({
+                        member,
+                        type: 'death_anniv',
+                        label: '🕯️ Giỗ',
+                        dateStr: `${day}/${month} âm lịch · ${solarDate.day}/${solarDate.month}/${solarDate.year} dương lịch`,
+                        daysLeft: diffDays,
+                        fullDate: eventDate
+                    });
+                }
+                return;
+            }
+        }
 
         function checkEvent(member, { day, month }, type, label, targetList) {
             // Tạo ngày sự kiện trong năm nay
@@ -4982,7 +5024,7 @@ function renderDashboardTab() {
 
         // Render 2 danh sách
         renderList(birthdaysContainer, upcomingBirthdays, 'Không có sinh nhật nào sắp tới.');
-        renderList(deathAnnivsContainer, upcomingDeathAnnivs, 'Không có ngày giỗ nào sắp tới.');
+        renderList(deathAnnivsContainer, upcomingDeathAnnivs, 'Không có ngày giỗ âm lịch nào sắp tới.');
     }
 
 }
@@ -6255,7 +6297,7 @@ function downloadMemberPDF() {
                     <th>Đời</th>
                     <th>Phái</th>
                     <th>Năm sinh</th>
-                    <th>Năm mất</th>
+                    <th>Ngày mất âm lịch</th>
                 </tr>
             </thead>
             <tbody>

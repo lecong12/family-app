@@ -108,13 +108,14 @@ test('reports invalid calendar dates, death before birth, and conflicting living
             death_date: '1/1/1970',
             is_live: true
         },
+        { id: 'invalid-lunar', full_name: 'Ngày âm lịch không hợp lệ', death_date: '31/2/1980' },
         { id: 'leap', full_name: 'Ngày nhuận', birth_date: '29/02/2000', death_date: '2000' },
         { id: 'legacy', full_name: 'Ngày ghi tự do', birth_date: 'khoảng năm 1900' }
     ]);
 
     assert.deepEqual(
         result.issues.map(issue => issue.code),
-        ['invalid-date', 'death-before-birth', 'death-status-conflict']
+        ['invalid-date', 'death-before-birth', 'death-status-conflict', 'invalid-date']
     );
-    assert.equal(result.summary.warningCount, 3);
+    assert.equal(result.summary.warningCount, 4);
 });

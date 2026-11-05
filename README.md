@@ -37,6 +37,8 @@ Admin/Owner có thể mở **Cài đặt → Kiểm tra dữ liệu gia phả** 
 
 Từ bảng kết quả có thể tải báo cáo CSV đầy đủ để rà soát. API `GET /api/members/diagnostics` và `GET /api/members/diagnostics.csv` đều yêu cầu xác thực và quyền Admin/Owner. API danh sách thành viên hiện tại vẫn giữ nguyên response.
 
+Ngày sinh tiếp tục được hiểu theo dương lịch; ngày mất được hiểu theo âm lịch Việt Nam. Ngày giỗ sắp tới được chuyển sang ngày dương tương ứng để hiển thị trong vòng 30 ngày. Nhập ngày mất theo `DD/MM/YYYY` hoặc chỉ năm; ngày trong tháng nhuận hiện được lặp theo tháng âm lịch thường vì schema cũ không lưu cờ tháng nhuận. GEDCOM lưu ngày dương tương ứng ở trường chuẩn và giữ chuỗi ngày âm gốc trong tag `_DEATH_LUNAR`; CSV giữ nguyên dữ liệu gốc.
+
 ## Commit và đẩy mã nguồn bằng `git up`
 
 Trên máy đã cấu hình alias Git `up`, dùng:

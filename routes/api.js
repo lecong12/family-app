@@ -92,7 +92,7 @@ const formatMemberDetails = async member => {
     const fields = [
         ['gender', 'giới tính'],
         ['birth_date', 'ngày sinh'],
-        ['death_date', 'ngày mất'],
+        ['death_date', 'ngày mất âm lịch'],
         ['is_live', 'trạng thái'],
         ['fid', 'cha'],
         ['mid', 'mẹ'],
@@ -146,7 +146,7 @@ const logMemberChanges = async (req, before, after) => {
         ['full_name', 'họ tên'],
         ['gender', 'giới tính'],
         ['birth_date', 'ngày sinh'],
-        ['death_date', 'ngày mất'],
+        ['death_date', 'ngày mất âm lịch'],
         ['is_live', 'trạng thái'],
         ['fid', 'cha'],
         ['mid', 'mẹ'],
