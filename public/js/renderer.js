@@ -45,7 +45,7 @@ function getGenerationAxisWidth() {
 
 function memberNodeHeight() {
     const baseHeight = currentLayout === 'horizontal' ? CONFIG.horizontalNodeHeight : CONFIG.verticalNodeHeight;
-    return baseHeight + (showTreePhotos ? 50 : 0);
+    return baseHeight + (showTreePhotos ? 90 : 0);
 }
 
 function displayMemberName(member) {
@@ -56,6 +56,8 @@ function displayMemberName(member) {
 }
 
 function memberBoxWidth(member) {
+    if (showTreePhotos) return 96;
+
     const text = displayMemberName(member);
     const cacheKey = `${member.id}:${text}`;
     if (memberWidthCache.has(cacheKey)) return memberWidthCache.get(cacheKey);
@@ -76,7 +78,7 @@ const familyWidth = (node) => {
     const members = node.data.members || [];
     const widths = members.map(memberBoxWidth);
     return currentLayout === 'vertical'
-        ? Math.max(...widths, CONFIG.minNodeWidth)
+        ? Math.max(...widths, showTreePhotos ? 96 : CONFIG.minNodeWidth)
         : widths.reduce((total, width) => total + width, 0) +
             Math.max(0, widths.length - 1) * CONFIG.spouseGap;
 };
@@ -674,8 +676,8 @@ function drawTree(sourceData, options = {}) {
             const displayName = displayMemberName(m);
             if (showTreePhotos) {
                 const photoWidth = memberWidth - 10;
-                const photoHeight = 76;
-                const photoX = 5;
+                const photoHeight = 88;
+                const photoX = (memberWidth - photoWidth) / 2;
                 const photoY = 5;
                 const photoClipId = `tree-photo-clip-${photoClipIndex++}`;
                 box.append("defs").append("clipPath")
@@ -730,13 +732,12 @@ function drawTree(sourceData, options = {}) {
                     .style("pointer-events", "none");
             }
 
-            const nameText = box.append("text").text(displayName)
+            const nameText = box.append("text")
                 .attr("x", memberWidth / 2)
-                .attr("y", showTreePhotos ? 94 : memberNodeHeight() / 2)
-                .attr("dy", "0.35em")
+                .attr("y", showTreePhotos ? 106 : memberNodeHeight() / 2)
                 .attr("text-anchor", "middle")
                 .attr("class", "tree-member-name")
-                .attr("font-size", "16px").attr("font-weight", "bold").attr("fill", textColor)
+                .attr("font-size", showTreePhotos ? "12px" : "16px").attr("font-weight", "bold").attr("fill", textColor)
                 .style("cursor", "pointer")
                 .on("click", e => e.stopPropagation())
                 .on("dblclick", (e) => {
@@ -744,11 +745,34 @@ function drawTree(sourceData, options = {}) {
                     e.stopPropagation();
                     if (typeof window.editTreeMember === 'function') window.editTreeMember(m.id);
                 });
+            if (showTreePhotos) {
+                const words = displayName.trim().split(/\s+/);
+                const lines = [];
+                let line = '';
+                words.forEach(word => {
+                    if (line && `${line} ${word}`.length > 12) {
+                        lines.push(line);
+                        line = word;
+                    } else {
+                        line = line ? `${line} ${word}` : word;
+                    }
+                });
+                if (line) lines.push(line);
+                nameText.selectAll("tspan")
+                    .data(lines)
+                    .enter()
+                    .append("tspan")
+                    .attr("x", memberWidth / 2)
+                    .attr("dy", (lineText, lineIndex) => lineIndex === 0 ? "0em" : "1.1em")
+                    .text(lineText => lineText);
+            } else {
+                nameText.text(displayName).attr("dy", "0.35em");
+            }
             const motherLabel = motherLabels.get(String(m.id));
             if (motherLabel) {
                 box.append("text").text(motherLabel)
                     .attr("x", memberWidth / 2)
-                    .attr("y", showTreePhotos ? 112 : (currentLayout === 'vertical' ? 44 : 56))
+                    .attr("y", showTreePhotos ? 138 : (currentLayout === 'vertical' ? 44 : 56))
                     .attr("text-anchor", "middle")
                     .attr("font-size", "10px").attr("font-weight", "600").attr("fill", textColor);
             }
