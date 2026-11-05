@@ -285,9 +285,7 @@ body {
 .header {
     background: linear-gradient(135deg, var(--primary), var(--secondary));
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-    position: sticky;
-    top: 0;
-    z-index: 100;
+    position: relative;
 }
 
 .header-container {
@@ -375,6 +373,11 @@ body {
     gap: 5px;
     flex-wrap: wrap;
     width: 100%;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .home-back-btn {
@@ -1832,16 +1835,6 @@ body {
         gap: 3px;
         width: 100%;
         box-sizing: border-box;
-        position: sticky;
-        top: 0;
-        z-index: 100;
-        background: #fff;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    }
-
-    .header {
-        position: relative;
-        top: auto;
     }
 
     .tab-btn {
