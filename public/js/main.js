@@ -240,22 +240,36 @@ document.addEventListener('DOMContentLoaded', () => {
         mainContent.appendChild(bookTabContent);
     }
 
-    // --- BỔ SUNG: Gộp Phả hệ và Phân phái trong cùng một tab ---
+    // --- Tạo các tab Phả hệ và Phân phái độc lập ---
     if (tabsContainer && mainContent) {
         if (!document.querySelector('.tab-btn[data-target="#genealogy-tab"]')) {
-            const btn = document.createElement('button');
-            btn.className = 'tab-btn';
-            btn.dataset.target = '#genealogy-tab';
-            btn.innerHTML = '<i class="fas fa-project-diagram"></i> Phả hệ';
-
+            const genealogyBtn = document.createElement('button');
+            genealogyBtn.className = 'tab-btn';
+            genealogyBtn.dataset.target = '#genealogy-tab';
+            genealogyBtn.innerHTML = '<i class="fas fa-project-diagram"></i> Phả hệ';
             const bookBtn = tabsContainer.querySelector('[data-target="#book-tab"]');
-            if (bookBtn) bookBtn.after(btn);
-            else tabsContainer.appendChild(btn);
+            if (bookBtn) bookBtn.after(genealogyBtn);
+            else tabsContainer.appendChild(genealogyBtn);
 
-            const content = document.createElement('div');
-            content.id = 'genealogy-tab';
-            content.className = 'tab-content';
-            mainContent.appendChild(content);
+            const genealogyContent = document.createElement('div');
+            genealogyContent.id = 'genealogy-tab';
+            genealogyContent.className = 'tab-content';
+            mainContent.appendChild(genealogyContent);
+        }
+
+        if (!document.querySelector('.tab-btn[data-target="#branches-tab"]')) {
+            const branchesBtn = document.createElement('button');
+            branchesBtn.className = 'tab-btn';
+            branchesBtn.dataset.target = '#branches-tab';
+            branchesBtn.innerHTML = '<i class="fas fa-code-branch"></i> Phân phái';
+            const genealogyBtn = tabsContainer.querySelector('[data-target="#genealogy-tab"]');
+            if (genealogyBtn) genealogyBtn.after(branchesBtn);
+            else tabsContainer.appendChild(branchesBtn);
+
+            const branchesContent = document.createElement('div');
+            branchesContent.id = 'branches-tab';
+            branchesContent.className = 'tab-content';
+            mainContent.appendChild(branchesContent);
         }
     }
 
@@ -455,6 +469,9 @@ function initTabs() {
                 case '#genealogy-tab':
                     renderGenealogyTab();
                     break;
+                case '#branches-tab':
+                    renderBranchesTab();
+                    break;
             }
         });
     });
@@ -478,6 +495,7 @@ function renderData(members) {
         case 'settings-tab': renderSettingsTab(); break;
         case 'book-tab': renderBookTab(); break;
         case 'genealogy-tab': renderGenealogyTab(); break;
+        case 'branches-tab': renderBranchesTab(); break;
     }
 }
 
@@ -6794,52 +6812,11 @@ function renderGenealogyTab() {
     const container = document.getElementById('genealogy-tab');
     if (!container) return;
 
-    if (!container.querySelector('#genealogyByGeneration')) {
-        container.innerHTML = `
-            <div class="genealogy-view-switch" role="group" aria-label="Cách xem phả hệ" style="display:flex; gap:8px; margin-bottom:16px;">
-                <button type="button" class="btn-control active" data-genealogy-view="generation" aria-pressed="true" onclick="showGenealogyView('generation')">
-                    <i class="fas fa-layer-group" aria-hidden="true"></i> Theo thế hệ
-                </button>
-                <button type="button" class="btn-control" data-genealogy-view="branch" aria-pressed="false" onclick="showGenealogyView('branch')">
-                    <i class="fas fa-code-branch" aria-hidden="true"></i> Theo phái
-                </button>
-            </div>
-            <div id="genealogyByGeneration"></div>
-            <div id="genealogyByBranch" hidden></div>
-        `;
-    }
-
-    const activeView = container.querySelector('[data-genealogy-view].active')?.dataset.genealogyView || 'generation';
-    showGenealogyView(activeView);
-}
-
-function showGenealogyView(view) {
-    if (view !== 'generation' && view !== 'branch') return;
-
-    const container = document.getElementById('genealogy-tab');
-    if (!container) return;
-
-    container.querySelectorAll('[data-genealogy-view]').forEach(button => {
-        const isActive = button.dataset.genealogyView === view;
-        button.classList.toggle('active', isActive);
-        button.setAttribute('aria-pressed', String(isActive));
-    });
-
-    const generationView = document.getElementById('genealogyByGeneration');
-    const branchView = document.getElementById('genealogyByBranch');
-    if (!generationView || !branchView) return;
-
-    generationView.hidden = view !== 'generation';
-    branchView.hidden = view !== 'branch';
-    if (view === 'generation') {
-        renderGenealogyView();
-    } else {
-        renderBranchesTab();
-    }
+    renderGenealogyView();
 }
 
 function renderGenealogyView() {
-    const container = document.getElementById('genealogyByGeneration');
+    const container = document.getElementById('genealogy-tab');
     if (!container) return;
 
     if (!container.querySelector('.lineage-container')) {
@@ -7035,7 +7012,7 @@ window.toggleLineageDetails = toggleLineageDetails;
 ========================================================== */
 
 function renderBranchesTab() {
-    const container = document.getElementById('genealogyByBranch');
+    const container = document.getElementById('branches-tab');
     if (!container) return;
 
     if (!container.querySelector('.branch-container')) {

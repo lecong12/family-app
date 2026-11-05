@@ -639,18 +639,33 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-height: 40px;
-    padding: 0 12px;
+    gap: 6px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0 9px;
     border: 1px solid #7c3aed;
     border-radius: 10px;
     background: #f5f3ff;
     color: #6d28d9;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
     transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+#tree-tab > .tree-controls .search-box {
+    flex: 0 1 240px;
+    width: 240px;
+    min-width: 0;
+}
+
+#tree-tab > .tree-controls #tree-search-input {
+    width: 100%;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
 }
 
 #tree-tab > .tree-controls .tree-photo-toggle.active {
@@ -743,6 +758,13 @@ body {
 .tree-select:focus {
     border-color: var(--primary);
     box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.1);
+}
+
+#tree-canvas > .tree-controls #tree-branch-filter,
+#tree-canvas > .tree-controls #tree-gen-limit {
+    width: 120px;
+    min-width: 120px;
+    box-sizing: border-box;
 }
 
 .btn-control {
@@ -3832,46 +3854,48 @@ input[type="radio"][value="0"]:checked + .option-deceased {
         border-right: none !important;
         border-bottom: 1px solid #eee;
         margin-bottom: 10px;
-        
-        /* Chuyển thành thanh cuộn ngang */
-        display: flex;
-        flex-wrap: nowrap;
-        overflow-x: auto;
+        display: block;
+        overflow: visible;
         padding: 8px 4px;
-        gap: 8px;
         background: #fff;
-        position: sticky;
-        top: 0;
-        z-index: 10;
         box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-        /* Ẩn thanh cuộn nhưng vẫn cuộn được */
-        scrollbar-width: none; /* Firefox */
-        -ms-overflow-style: none;  /* IE 10+ */
     }
-    .lineage-sidebar::-webkit-scrollbar, .branch-sidebar::-webkit-scrollbar { 
-        display: none; /* Chrome/Safari/Webkit */
+
+    #lineageGenerations, #branchListSidebar {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px !important;
+        overflow: visible !important;
     }
     
     /* Ẩn tiêu đề sidebar trên mobile để tiết kiệm chỗ */
     .lineage-sidebar h3, .branch-sidebar h3 { display: none; }
     
     .gen-btn {
-        flex: 0 0 auto; /* Không co lại */
+        width: 100%;
+        min-width: 0 !important;
         margin-bottom: 0;
-        min-width: auto;
-        flex-direction: row;
+        flex-direction: column;
         justify-content: center;
         align-items: center;
         text-align: center;
-        padding: 6px 12px;
-        font-size: 13px;
-        height: 36px;
-        border-radius: 20px;
-        gap: 6px;
-        white-space: nowrap;
+        padding: 6px 3px;
+        font-size: 11px;
+        min-height: 42px;
+        height: auto;
+        border-radius: 10px;
+        gap: 2px;
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
     
-    .gen-badge { margin-top: 0; font-size: 11px; }
+    .gen-badge {
+        margin-top: 0;
+        padding: 1px 5px;
+        font-size: 10px;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
     
     .lineage-content, .branch-content {
         padding: 0 5px !important;
@@ -3905,10 +3929,11 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 @media (max-width: 768px) {
     #tree-tab > .tree-controls {
         display: grid !important;
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, min(220px, calc(100vw - 130px))) max-content;
         align-items: center;
         gap: 5px !important;
         width: 100%;
+        justify-content: start;
         padding: 4px !important;
         box-sizing: border-box;
     }
@@ -3916,14 +3941,15 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     #tree-tab > .tree-controls .search-box {
         gap: 4px;
         width: 100%;
+        max-width: 220px;
         min-width: 0;
     }
 
     #tree-tab > .tree-controls #tree-search-input {
         width: 100% !important;
         min-width: 0 !important;
-        height: 32px !important;
-        min-height: 32px !important;
+        height: 30px !important;
+        min-height: 30px !important;
         padding: 0 7px !important;
         font-size: 11px !important;
         border-radius: 7px !important;
@@ -3931,7 +3957,8 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 
     #tree-tab > .tree-controls .tree-photo-toggle {
         min-width: 0;
-        min-height: 32px;
+        height: 30px;
+        min-height: 30px;
         gap: 4px;
         padding: 0 7px;
         font-size: 10px;
@@ -4527,5 +4554,89 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 
     .member-image-batch-actions {
         padding: 10px 14px;
+    }
+}
+
+#dashboard-tab #stats-content-wrapper > h2 {
+    margin-bottom: 14px !important;
+    font-size: 20px;
+}
+
+#dashboard-tab .stats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+#dashboard-tab .stat-card {
+    min-width: 0;
+    gap: 12px;
+    padding: 16px;
+    border-top-width: 3px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+#dashboard-tab .stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+}
+
+#dashboard-tab .stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    font-size: 22px;
+}
+
+#dashboard-tab .stat-info {
+    min-width: 0;
+}
+
+#dashboard-tab .stat-info h3 {
+    margin-bottom: 4px;
+    font-size: 12px;
+}
+
+#dashboard-tab .stat-number {
+    margin-bottom: 0;
+    font-size: 28px;
+    line-height: 1.1;
+}
+
+@media (max-width: 768px) {
+    #dashboard-tab #stats-content-wrapper > h2 {
+        margin: 8px 0 10px !important;
+        font-size: 17px !important;
+    }
+
+    #dashboard-tab .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    #dashboard-tab .stat-card {
+        gap: 8px;
+        padding: 10px;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+    }
+
+    #dashboard-tab .stat-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        font-size: 17px;
+    }
+
+    #dashboard-tab .stat-info h3 {
+        margin-bottom: 3px;
+        font-size: 10px;
+        line-height: 1.2;
+    }
+
+    #dashboard-tab .stat-number {
+        font-size: 22px;
     }
 }
