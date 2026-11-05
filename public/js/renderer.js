@@ -786,30 +786,20 @@ function drawTree(sourceData, options = {}) {
                 .attr("y", showTreePhotos ? 139 : memberNodeHeight() / 2)
                 .attr("text-anchor", "middle")
                 .attr("class", "tree-member-name")
-                .attr("font-size", showTreePhotos ? "15px" : "16px").attr("font-weight", "bold").attr("fill", textColor)
+                .attr("font-size", showTreePhotos ? "12px" : "16px").attr("font-weight", "bold").attr("fill", textColor)
                 .style("cursor", "pointer")
                 .on("click", e => e.stopPropagation());
             if (showTreePhotos) {
-                const words = displayName.trim().split(/\s+/);
-                const lines = [];
-                let line = '';
-                words.forEach(word => {
-                    if (line && `${line} ${word}`.length > 12) {
-                        lines.push(line);
-                        line = word;
-                    } else {
-                        line = line ? `${line} ${word}` : word;
+                nameText.text(displayName).attr("dy", "0.35em");
+                const maxNameWidth = memberWidth - 8;
+                const measuredNameWidth = nameText.node().getComputedTextLength();
+                if (measuredNameWidth > maxNameWidth) {
+                    const fittedFontSize = Math.max(9, 12 * maxNameWidth / measuredNameWidth);
+                    nameText.attr("font-size", `${fittedFontSize}px`);
+                    if (nameText.node().getComputedTextLength() > maxNameWidth) {
+                        nameText.attr("textLength", maxNameWidth).attr("lengthAdjust", "spacingAndGlyphs");
                     }
-                });
-                if (line) lines.push(line);
-                nameLineCount = lines.length;
-                nameText.selectAll("tspan")
-                    .data(lines)
-                    .enter()
-                    .append("tspan")
-                    .attr("x", memberWidth / 2)
-                    .attr("dy", (lineText, lineIndex) => lineIndex === 0 ? "0em" : "1.1em")
-                    .text(lineText => lineText);
+                }
             } else {
                 nameText.text(displayName).attr("dy", "0.35em");
             }
