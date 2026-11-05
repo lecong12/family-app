@@ -17,6 +17,7 @@ let treeBounds = null;
 let currentLayout = 'horizontal'; 
 let currentTreeBranch = '';
 let treeFocusMemberId = null;
+let showTreePhotos = false;
 let defaultHorizontalFocusApplied = false;
 let treeOffsetX = 0;
 let treeStartY = 0;
@@ -42,7 +43,8 @@ function getGenerationAxisWidth() {
 }
 
 function memberNodeHeight() {
-    return currentLayout === 'horizontal' ? CONFIG.horizontalNodeHeight : CONFIG.verticalNodeHeight;
+    const baseHeight = currentLayout === 'horizontal' ? CONFIG.horizontalNodeHeight : CONFIG.verticalNodeHeight;
+    return baseHeight + (showTreePhotos ? 50 : 0);
 }
 
 function displayMemberName(member) {
@@ -223,6 +225,13 @@ function initD3() {
     
     // TẠO THANH CÔNG CỤ (Nút chuyển và Lọc đời)
     createControls();
+    const photoToggle = document.getElementById('tree-photos-toggle');
+    if (photoToggle) {
+        photoToggle.addEventListener('change', () => {
+            showTreePhotos = photoToggle.checked;
+            if (window.currentFamilyData) drawTree(window.currentFamilyData);
+        });
+    }
     lastGenerationAxisWidth = getGenerationAxisWidth();
     window.addEventListener("resize", () => {
         const axisWidth = getGenerationAxisWidth();
@@ -602,6 +611,7 @@ function drawTree(sourceData) {
             return `translate(${position.x},${position.y})`;
         });
 
+    let photoClipIndex = 0;
     nodeGroup.each(function(d) {
         const group = d3.select(this);
         const members = d.data.members;
@@ -638,9 +648,60 @@ function drawTree(sourceData) {
                 .attr("rx", 5).attr("fill", "none").attr("stroke", strokeColor).attr("stroke-width", 1.5).attr("class", "m-rect gen-" + m.generation);
 
             const displayName = displayMemberName(m);
+            if (showTreePhotos) {
+                const photoSize = 42;
+                const photoX = memberWidth / 2 - photoSize / 2;
+                const photoY = 4;
+                const photoClipId = `tree-photo-clip-${photoClipIndex++}`;
+                box.append("defs").append("clipPath")
+                    .attr("id", photoClipId)
+                    .append("circle")
+                    .attr("cx", memberWidth / 2)
+                    .attr("cy", photoY + photoSize / 2)
+                    .attr("r", photoSize / 2);
+
+                box.append("circle")
+                    .attr("cx", memberWidth / 2)
+                    .attr("cy", photoY + photoSize / 2)
+                    .attr("r", photoSize / 2)
+                    .attr("fill", m.gender === 'Nam' ? '#dbeafe' : '#fce7f3');
+
+                if (m.image) {
+                    box.append("image")
+                        .attr("href", m.image)
+                        .attr("x", photoX)
+                        .attr("y", photoY)
+                        .attr("width", photoSize)
+                        .attr("height", photoSize)
+                        .attr("preserveAspectRatio", "xMidYMid slice")
+                        .attr("clip-path", `url(#${photoClipId})`)
+                        .on("error", function() { d3.select(this).remove(); });
+                } else {
+                    const initials = String(displayName).trim().split(/\s+/).slice(-2).map(part => part[0] || '').join('');
+                    box.append("text")
+                        .text(initials)
+                        .attr("x", memberWidth / 2)
+                        .attr("y", photoY + photoSize / 2)
+                        .attr("dy", "0.35em")
+                        .attr("text-anchor", "middle")
+                        .attr("font-size", "14px")
+                        .attr("font-weight", "700")
+                        .attr("fill", textColor);
+                }
+
+                box.append("circle")
+                    .attr("cx", memberWidth / 2)
+                    .attr("cy", photoY + photoSize / 2)
+                    .attr("r", photoSize / 2)
+                    .attr("fill", "none")
+                    .attr("stroke", strokeColor)
+                    .attr("stroke-width", 1.5)
+                    .style("pointer-events", "none");
+            }
+
             const nameText = box.append("text").text(displayName)
                 .attr("x", memberWidth / 2)
-                .attr("y", memberNodeHeight() / 2)
+                .attr("y", showTreePhotos ? 64 : memberNodeHeight() / 2)
                 .attr("dy", "0.35em")
                 .attr("text-anchor", "middle")
                 .attr("class", "tree-member-name")
@@ -656,7 +717,7 @@ function drawTree(sourceData) {
             if (motherLabel) {
                 box.append("text").text(motherLabel)
                     .attr("x", memberWidth / 2)
-                    .attr("y", currentLayout === 'vertical' ? 44 : 56)
+                    .attr("y", showTreePhotos ? 82 : (currentLayout === 'vertical' ? 44 : 56))
                     .attr("text-anchor", "middle")
                     .attr("font-size", "10px").attr("font-weight", "600").attr("fill", textColor);
             }

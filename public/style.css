@@ -635,6 +635,29 @@ body {
     border: 1px solid var(--gray-100);
 }
 
+#tree-tab > .tree-controls .tree-photo-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--gray-700);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+#tree-tab > .tree-controls .tree-photo-toggle input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--primary);
+}
+
 @media (min-width: 1025px) {
     .dashboard-page.tree-tab-active .main-content {
         max-width: none;
@@ -1682,6 +1705,18 @@ body {
         padding: 0 10px !important;
         font-size: 12px !important;
         border-radius: 8px !important;
+    }
+
+    #tree-tab > .tree-controls .tree-photo-toggle {
+        min-height: 32px;
+        gap: 5px;
+        padding: 0 7px;
+        font-size: 11px;
+    }
+
+    #tree-tab > .tree-controls .tree-photo-toggle input {
+        width: 14px;
+        height: 14px;
     }
 
     #tree-tab > .tree-controls .tree-select {
