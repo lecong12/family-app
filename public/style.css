@@ -3898,3 +3898,132 @@ input[type="radio"][value="0"]:checked + .option-deceased {
         margin-bottom: 4px;
     }
 }
+
+@media (max-width: 768px) {
+    #tree-tab > .tree-controls {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 5px !important;
+        width: 100%;
+        padding: 4px !important;
+        box-sizing: border-box;
+    }
+
+    #tree-tab > .tree-controls .search-box {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(72px, 30%);
+        gap: 4px;
+        width: 100%;
+        min-width: 0;
+    }
+
+    #tree-tab > .tree-controls #tree-search-input,
+    #tree-tab > .tree-controls #tree-gen-limit {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 32px !important;
+        min-height: 32px !important;
+        padding: 0 7px !important;
+        font-size: 11px !important;
+        border-radius: 7px !important;
+    }
+
+    #tree-tab > .tree-controls #tree-gen-limit {
+        padding-right: 20px !important;
+        background-position: right 4px center;
+        background-size: 12px;
+    }
+
+    #tree-tab > .tree-controls .tree-photo-toggle {
+        min-width: 0;
+        min-height: 32px;
+        gap: 4px;
+        padding: 0 7px;
+        font-size: 10px;
+        white-space: nowrap;
+    }
+
+    #tree-canvas > .tree-controls {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 4px !important;
+        width: calc(100% - 8px);
+        left: 4px !important;
+        padding: 4px !important;
+        box-sizing: border-box;
+    }
+
+    #tree-canvas > .tree-controls > button,
+    #tree-canvas > .tree-controls > select {
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 30px;
+        height: 30px;
+        padding: 2px 3px !important;
+        font-size: 10px !important;
+        line-height: 1.1;
+        text-align: center;
+        white-space: nowrap;
+        box-sizing: border-box;
+    }
+
+    #tree-canvas > .tree-controls > select {
+        padding-right: 15px !important;
+        background-position: right 2px center;
+        background-size: 11px;
+    }
+
+    .members-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 12px;
+    }
+
+    .members-header .search-bar {
+        grid-column: 1;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .members-header .search-bar input {
+        height: 36px;
+        padding-left: 34px;
+        font-size: 12px;
+    }
+
+    .members-header .search-bar i {
+        left: 11px;
+        font-size: 12px;
+    }
+
+    .members-header > .btn-add {
+        grid-column: 2;
+        min-width: 0;
+        height: 36px;
+        padding: 0 8px !important;
+        border-radius: 8px;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    #posts-tab .members-header {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    #posts-tab .members-header h2 {
+        min-width: 0;
+        font-size: 14px !important;
+        line-height: 1.2;
+    }
+
+    #posts-tab .members-header .btn-add {
+        grid-column: 2;
+        width: auto;
+        font-size: 10px;
+    }
+}
