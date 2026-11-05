@@ -2522,6 +2522,27 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
     box-shadow: 0 15px 30px rgba(0,0,0,0.1);
 }
 
+@media (max-width: 768px) {
+    .tab-content {
+        animation: none;
+    }
+
+    #posts-tab .post-card {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 420px;
+        transition: none;
+    }
+
+    #posts-tab .post-card:hover {
+        transform: none;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+
+    #posts-tab .post-card:hover .post-thumb img {
+        transform: none;
+    }
+}
+
 .post-card.pinned {
     border: 2px solid #fed7aa; /* Viền vàng nhẹ cho bài ghim */
 }
