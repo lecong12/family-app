@@ -21,7 +21,7 @@ Kết quả mỗi lần chạy được ghi vào mục “Hoạt động gần �
 
 Lưu ý: tác vụ nạp giữ nguyên hành vi hiện tại và thay thế toàn bộ danh sách thành viên trong database bằng dữ liệu Google Sheets. Những thay đổi chỉ có trên website có thể bị ghi đè khi tác vụ này chạy.
 
-Việc nạp từ Google Sheets chỉ dành cho Admin/Owner. Ứng dụng kiểm tra dữ liệu mới trước khi thay thế và dùng transaction MongoDB; nếu sheet trống, có ID trùng hoặc transaction thất bại, dữ liệu thành viên hiện tại được giữ nguyên. Ghi chép nguồn/ký ức là dữ liệu riêng của website, được giữ lại theo ID thành viên; cột `records` nếu có trên sheet sẽ bị bỏ qua. MongoDB cần hỗ trợ transaction (replica set hoặc sharded cluster).
+Việc nạp từ Google Sheets chỉ dành cho Admin/Owner. Ứng dụng kiểm tra dữ liệu mới trước khi thay thế và dùng transaction MongoDB; nếu sheet trống, có ID trùng hoặc transaction thất bại, dữ liệu thành viên hiện tại được giữ nguyên. MongoDB cần hỗ trợ transaction (replica set hoặc sharded cluster).
 
 Khi đồng bộ lên Google Sheets, ứng dụng đối chiếu ID trong database với ID của hai sheet `Data` và `dData` để xác định nơi ghi, kể cả khi mã thành viên đã được đánh lại. Nếu ID thiếu, trùng hoặc không khớp, đồng bộ sẽ dừng trước khi ghi để tránh làm sai cấu trúc hay xóa dữ liệu.
 
@@ -55,7 +55,7 @@ Từ bảng kết quả có thể tải báo cáo CSV đầy đủ để rà so�
 
 Ngày sinh tiếp tục được hiểu theo dương lịch; ngày mất được hiểu theo âm lịch Việt Nam. Ngày giỗ sắp tới được chuyển sang ngày dương tương ứng để hiển thị trong vòng 30 ngày. Nhập ngày mất theo `DD/MM/YYYY` hoặc chỉ năm; ngày trong tháng nhuận hiện được lặp theo tháng âm lịch thường vì schema cũ không lưu cờ tháng nhuận. GEDCOM lưu ngày dương tương ứng ở trường chuẩn và giữ chuỗi ngày âm gốc trong tag `_DEATH_LUNAR`; CSV giữ nguyên dữ liệu gốc.
 
-Mỗi thành viên có thể lưu tối đa 50 ghi chép, phân loại là nguồn tư liệu hoặc ký ức. Mỗi ghi chép gồm tiêu đề, thời điểm, nội dung và thông tin nguồn/người cung cấp; dữ liệu cũ không cần chuyển đổi. CSV xuất/nhập giữ các ghi chép này trong cột JSON `records`. Khi dùng chung gia phả, chỉ cấp tài khoản cho người thân được phép xem hoặc chỉnh sửa; không chia sẻ thông tin đăng nhập.
+Khi dùng chung gia phả, chỉ cấp tài khoản cho người thân được phép xem hoặc chỉnh sửa; không chia sẻ thông tin đăng nhập.
 
 ## Commit và đẩy mã nguồn bằng `git up`
 

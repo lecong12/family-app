@@ -235,15 +235,6 @@ const generateGedcom = (members) => {
         }
         appendOptionalText(lines, 'OCCU', person.source.job);
         appendOptionalText(lines, 'NOTE', person.source.note);
-        for (const record of Array.isArray(person.source.records) ? person.source.records : []) {
-            lines.push('1 _RECORD');
-            appendText(lines, 2, '_KIND', record.kind === 'memory' ? 'MEMORY' : 'SOURCE');
-            appendText(lines, 2, '_TITLE', record.title);
-            appendText(lines, 2, '_DATE', record.date);
-            appendText(lines, 2, '_REF', record.reference);
-            appendText(lines, 2, 'NOTE', record.detail);
-        }
-
         const image = cleanGedcomValue(person.source.image);
         if (image) {
             lines.push('1 OBJE');

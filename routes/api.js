@@ -15,8 +15,6 @@ const { extractMemberImagePublicId } = require('../utils/cloudinary-member-image
 const { validateGenealogy } = require('../utils/genealogy-validation');
 const { toGenealogyDiagnosticsCsv } = require('../utils/genealogy-report');
 const { validateReplacementMembers } = require('../utils/import-safety');
-const { normalizeMemberRecords } = require('../utils/member-records');
-const { preserveMemberRecords } = require('../utils/member-sheet-import');
 const { canEditMember, canCreateMember } = require('../utils/member-permissions');
 const auth = require('../middleware/auth');
 const { cloudinary } = require('../middleware/cloudinary');
@@ -112,8 +110,7 @@ const formatMemberDetails = async member => {
         ['phone', 'số điện thoại'],
         ['job', 'nghề nghiệp'],
         ['note', 'ghi chú'],
-        ['image', 'ảnh đại diện'],
-        ['records', 'nguồn tư liệu/ký ức']
+        ['image', 'ảnh đại diện']
     ];
     const relationIds = fields
         .filter(([field]) => ['fid', 'mid', 'pid'].includes(field))
@@ -138,9 +135,6 @@ const formatMemberDetails = async member => {
         }
         if (field === 'image') {
             return value ? [`${label}: ${value}`] : [];
-        }
-        if (field === 'records') {
-            return Array.isArray(value) && value.length ? [`${label}: ${value.length} ghi chép`] : [];
         }
         if (['fid', 'mid', 'pid'].includes(field)) {
             if (value == null || String(value).trim() === '') return [];
@@ -170,15 +164,11 @@ const logMemberChanges = async (req, before, after) => {
         ['phone', 'số điện thoại'],
         ['job', 'nghề nghiệp'],
         ['note', 'ghi chú'],
-        ['image', 'ảnh đại diện'],
-        ['records', 'nguồn tư liệu/ký ức']
+        ['image', 'ảnh đại diện']
     ];
     const normalize = (field, value) => {
         if (field === 'is_live') {
             return value === true || value === 1 || value === '1' || value === 'true';
-        }
-        if (field === 'records') {
-            return Array.isArray(value) ? value.length : 0;
         }
         return value == null ? '' : String(value).trim();
     };
@@ -548,9 +538,6 @@ const createMember = async (req, res) => {
 
         const newMember = new Member({
             ...req.body,
-            ...(req.body.records !== undefined
-                ? { records: normalizeMemberRecords(req.body.records) }
-                : {}),
             sheet_source: getMemberSheetName({ id: newId }),
             image: imagePath, // Lưu đường dẫn ảnh
             id: newId
@@ -695,10 +682,6 @@ const updateMember = async (req, res) => {
         
         // Xử lý ảnh upload (nếu có)
         let updateData = { ...req.body };
-        if (req.body.records !== undefined) {
-            updateData.records = normalizeMemberRecords(req.body.records);
-        }
-
         // Lấy trạng thái cũ của M để biết vợ/chồng cũ (S_old)
         const memberM_before = await Member.findOne({ id: id });
         if (!memberM_before) return res.status(404).json({ message: "Không tìm thấy thành viên" });
@@ -880,7 +863,7 @@ const exportToCSV = async (req, res) => {
         const headers = [
             'id', 'full_name', 'gender', 'fid', 'mid', 'pid',
             'birth_date', 'death_date', 'is_live', 'branch',
-            'generation', 'order', 'phone', 'address', 'job', 'note', 'image', 'records'
+            'generation', 'order', 'phone', 'address', 'job', 'note', 'image'
         ];
 
         // Helper to escape commas, quotes, and newlines
@@ -901,10 +884,6 @@ const exportToCSV = async (req, res) => {
         for (const member of members) {
             const row = headers.map(header => {
                 let val = member[header];
-                if (header === 'records') {
-                    val = JSON.stringify(Array.isArray(val) ? val : []);
-                }
-                
                 // --- FIX: Chuẩn hóa giới tính (Nam/Nữ) ---
                 if (header === 'gender') {
                     const s = String(val || '').trim().toLowerCase();
@@ -1116,15 +1095,14 @@ const importSheets = async (req, res) => {
             }
         };
 
-        const [records, spouseRecords] = await Promise.all([
+        const [dataSheetRows, spouseRecords] = await Promise.all([
             readSheet('Data'),
             readSheet('dData')
         ]);
 
         const hasSheetData = row => Object.values(row).some(value => String(value ?? '').trim() !== '');
         const allPeople = [
-            ...records.filter(hasSheetData).map(r => ({
-                ...r,
+            ...dataSheetRows.filter(hasSheetData).map(r => ({
                 sheet_source: 'Data',
                 id: getCol(r, ['id', 'mã', 'ma', 'code', 'stt', 'mã thành viên']) || ('M' + Date.now() + Math.random().toString(36).substr(2, 5)),
                 fid: getCol(r, ['fid', 'father_id', 'cha', 'id cha', 'ma cha', 'mã cha', 'bố', 'id bố', 'mã bố', 'bo']),
@@ -1146,7 +1124,6 @@ const importSheets = async (req, res) => {
                 temp_id: `blood_${clean(r.id)}`
             })),
             ...spouseRecords.filter(hasSheetData).map(r => ({
-                ...r,
                 sheet_source: 'dData',
                 id: getCol(r, ['id', 'mã', 'ma', 'code', 'stt', 'mã thành viên']) || ('S' + Date.now() + Math.random().toString(36).substr(2, 5)),
                 // Sheet dData có pid
@@ -1177,12 +1154,11 @@ const importSheets = async (req, res) => {
             await session.withTransaction(async () => {
                 replacedMemberCount = await Member.countDocuments({}).session(session);
                 const existingMembers = await Member.find({ id: { $in: uniquePeople.map(person => person.id) } })
-                    .select('id records')
+                    .select('id')
                     .session(session)
                     .lean();
-                const replacementPeople = preserveMemberRecords(uniquePeople, existingMembers);
                 await Member.deleteMany({}, { session });
-                docs = await Member.insertMany(replacementPeople, { session, ordered: true });
+                docs = await Member.insertMany(uniquePeople, { session, ordered: true });
             });
         } finally {
             await session.endSession();

@@ -1,14 +1,6 @@
 // c:\Users\129\family-app\models\Member.js
 const mongoose = require('mongoose');
 
-const memberRecordSchema = new mongoose.Schema({
-    kind: { type: String, enum: ['source', 'memory'], default: 'source' },
-    title: { type: String, default: '', maxlength: 200 },
-    date: { type: String, default: '', maxlength: 80 },
-    detail: { type: String, default: '', maxlength: 5000 },
-    reference: { type: String, default: '', maxlength: 500 }
-}, { _id: false });
-
 const memberSchema = new mongoose.Schema({
     id: { type: String, required: true, unique: true },
     full_name: { type: String, required: true },
@@ -27,7 +19,6 @@ const memberSchema = new mongoose.Schema({
     phone: { type: String, default: '' },   // Thêm số điện thoại
     job: { type: String, default: '' },     // Thêm nghề nghiệp
     note: { type: String, default: '' },    // Thêm ghi chú
-    records: { type: [memberRecordSchema], default: [] },
     image: { type: String, default: '' }    // Thêm ảnh đại diện
 });
 

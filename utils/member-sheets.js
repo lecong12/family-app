@@ -32,10 +32,7 @@ function classifyMembersBySheetIds(members, dataIds, dDataIds) {
         }
         memberIds.add(id);
 
-        const sheetName = sheetById.get(id);
-        if (!sheetName) {
-            throw new Error(`Không tìm thấy mã thành viên "${id}" trong hai sheet đã khôi phục.`);
-        }
+        const sheetName = sheetById.get(id) || getMemberSheetName(member);
         groups[sheetName].push({ ...member, sheet_source: sheetName });
     }
 

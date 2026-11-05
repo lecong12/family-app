@@ -38,11 +38,18 @@ test('allows an intentionally empty sheet when every member ID matches the other
     assert.deepEqual(groups.dData, []);
 });
 
-test('rejects missing, extra, duplicate, or ambiguous IDs before sheet synchronization', () => {
-    assert.throws(
-        () => classifyMembersBySheetIds([{ id: '1' }], [], [['2']]),
-        /Không tìm thấy mã thành viên "1"/
+test('routes IDs missing from restored sheets to their legacy sheet by ID range', () => {
+    const groups = classifyMembersBySheetIds(
+        [{ id: '781' }, { id: '5001' }],
+        [],
+        []
     );
+
+    assert.deepEqual(groups.Data.map(member => member.id), ['781']);
+    assert.deepEqual(groups.dData.map(member => member.id), ['5001']);
+});
+
+test('rejects extra, duplicate, or ambiguous IDs before sheet synchronization', () => {
     assert.throws(
         () => classifyMembersBySheetIds([{ id: '1' }], [['1'], ['1']], []),
         /xuất hiện ở nhiều sheet/

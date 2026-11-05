@@ -1575,107 +1575,6 @@ function changePage(page) {
 
 // 5. Các hàm Modal (Tách riêng Thêm/Sửa và Import)
 
-function renderMemberRecordsHTML(records) {
-    const items = Array.isArray(records) ? records.filter(record =>
-        record && (record.title || record.detail || record.reference)
-    ) : [];
-    if (!items.length) return '';
-
-    return `
-        <section style="margin-top:16px; padding-top:12px; border-top:1px solid #e5e7eb;">
-            <h4 style="margin:0 0 8px; color:#7c3aed;"><i class="fas fa-book-open"></i> Nguồn tư liệu & ký ức</h4>
-            ${items.map(record => `
-                <article style="padding:10px 0; border-bottom:1px solid #f3f4f6;">
-                    <strong>${escapeManagedUserText(record.kind === 'memory' ? 'Ký ức' : 'Nguồn tư liệu')}: ${escapeManagedUserText(record.title || 'Chưa đặt tiêu đề')}</strong>
-                    ${record.date ? `<div style="font-size:12px;color:#6b7280;">${escapeManagedUserText(record.date)}</div>` : ''}
-                    ${record.detail ? `<p style="white-space:pre-wrap;margin:6px 0;">${escapeManagedUserText(record.detail)}</p>` : ''}
-                    ${record.reference ? `<div style="font-size:12px;color:#6b7280;">Nguồn: ${escapeManagedUserText(record.reference)}</div>` : ''}
-                </article>
-            `).join('')}
-        </section>
-    `;
-}
-
-function renderMemberRecordsFormHTML() {
-    return `
-        <section class="form-group" style="margin-top:15px;padding-top:15px;border-top:1px dashed #e5e7eb;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-                <div>
-                    <strong>Nguồn tư liệu & ký ức</strong>
-                    <p style="margin:4px 0;color:#6b7280;font-size:13px;">Ghi lại câu chuyện, người cung cấp hoặc tài liệu đối chiếu.</p>
-                </div>
-                <button type="button" class="btn-add" data-action="add-member-record">Thêm ghi chép</button>
-            </div>
-            <div id="member-records-container"></div>
-        </section>
-    `;
-}
-
-function addMemberRecordRow(record = {}) {
-    const container = document.getElementById('member-records-container');
-    if (!container) {
-        console.error('Không tìm thấy vùng nhập ghi chép thành viên.');
-        return;
-    }
-    if (container.querySelectorAll('.member-record-row').length >= 50) {
-        alert('Mỗi thành viên được lưu tối đa 50 ghi chép.');
-        return;
-    }
-
-    const row = document.createElement('div');
-    row.className = 'member-record-row';
-    row.style.cssText = 'margin-top:10px;padding:12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;';
-    row.innerHTML = `
-        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;">
-            <label style="font-size:13px;">Loại
-                <select data-record-field="kind" style="width:100%;">
-                    <option value="source">Nguồn tư liệu</option>
-                    <option value="memory">Ký ức</option>
-                </select>
-            </label>
-            <label style="font-size:13px;">Ngày / thời điểm
-                <input data-record-field="date" type="text" maxlength="80" placeholder="Ví dụ: năm 1960" style="width:100%;">
-            </label>
-            <button type="button" class="btn-cancel" aria-label="Xóa ghi chép" title="Xóa ghi chép">Xóa</button>
-        </div>
-        <label style="display:block;margin-top:8px;font-size:13px;">Tiêu đề
-            <input data-record-field="title" type="text" maxlength="200" style="width:100%;">
-        </label>
-        <label style="display:block;margin-top:8px;font-size:13px;">Nội dung / chi tiết
-            <textarea data-record-field="detail" rows="3" maxlength="5000" style="width:100%;"></textarea>
-        </label>
-        <label style="display:block;margin-top:8px;font-size:13px;">Nguồn / người cung cấp / tài liệu tham khảo
-            <input data-record-field="reference" type="text" maxlength="500" style="width:100%;">
-        </label>
-    `;
-    row.querySelector('[data-record-field="kind"]').value = record.kind === 'memory' ? 'memory' : 'source';
-    for (const field of ['date', 'title', 'detail', 'reference']) {
-        row.querySelector(`[data-record-field="${field}"]`).value = record[field] || '';
-    }
-    row.querySelector('button').addEventListener('click', () => row.remove());
-    container.appendChild(row);
-}
-
-document.addEventListener('click', event => {
-    const addRecordButton = event.target.closest('[data-action="add-member-record"]');
-    if (!addRecordButton) return;
-
-    event.preventDefault();
-    addMemberRecordRow();
-});
-
-function collectMemberRecords() {
-    const container = document.getElementById('member-records-container');
-    if (!container) return [];
-    return Array.from(container.querySelectorAll('.member-record-row')).map(row => {
-        const record = {};
-        for (const field of ['kind', 'date', 'title', 'detail', 'reference']) {
-            record[field] = row.querySelector(`[data-record-field="${field}"]`).value.trim();
-        }
-        return record;
-    }).filter(record => record.title || record.detail || record.reference);
-}
-
 // Mở modal Thêm mới
 function openAddModal() {
     const branchCode = getInputBranch();
@@ -1789,7 +1688,6 @@ window.openEditModal = function(memberId) {
     
     // --- BỔ SUNG: Điền Ghi chú & Tình trạng ---
     document.getElementById('m-note').value = member.note || '';
-    (Array.isArray(member.records) ? member.records : []).forEach(addMemberRecordRow);
     
     const isDead = isMemberDeceased(member);
     if (isDead) {
@@ -1976,7 +1874,6 @@ function openViewMemberModal(memberId) {
         <div style="margin-top: 15px; background: #fff7ed; padding: 10px; border-radius: 8px; font-size: 13px; color: #9a3412;">
             <strong><i class="fas fa-sticky-note"></i> Ghi chú:</strong> ${member.note}
         </div>` : ''}
-        ${renderMemberRecordsHTML(member.records)}
     `;
 
     document.getElementById('view-member-modal').style.display = 'flex';
@@ -2141,7 +2038,6 @@ function renderAddMemberFormHTML() {
                     <em>Chưa có thông tin con cái.</em>
                 </div>
             </div>
-            ${renderMemberRecordsFormHTML()}
         </form>
     </div>
     <div class="modal-footer form-actions">
@@ -2173,7 +2069,7 @@ function renderEditMemberFormHTML() {
             <div class="form-group" style="text-align: center; margin-top: -10px; margin-bottom: 20px;">
                 <label style="display:inline-flex; align-items:center; gap: 6px; cursor:pointer; font-size:13px; color:#dc2626; font-weight:500;">
                     <input type="checkbox" id="m-remove-avatar">
-                    Xóa ảnh đại diện hiện tại
+                    Xóa ảnh
                 </label>
             </div>
 
@@ -2300,7 +2196,6 @@ function renderEditMemberFormHTML() {
                     <em>Chưa có thông tin con cái.</em>
                 </div>
             </div>
-            ${renderMemberRecordsFormHTML()}
         </form>
     </div>
     <div class="modal-footer form-actions">
@@ -2546,7 +2441,6 @@ async function saveMember() {
     const isLiveInput = document.querySelector('input[name="m-is-live"]:checked');
     const avatarInput = document.getElementById('m-avatar');
     const shouldRemoveAvatar = document.getElementById('m-remove-avatar')?.checked || false;
-    const records = collectMemberRecords();
 
     // Validate cơ bản
     if (!nameInput || !nameInput.value.trim()) { alert("Vui lòng nhập họ tên!"); return; }
@@ -2608,7 +2502,6 @@ async function saveMember() {
         formData.append('generation', generation);
         formData.append('order', finalOrder);
         formData.append('note', noteInput ? noteInput.value.trim() : '');
-        formData.append('records', JSON.stringify(records));
         formData.append('is_live', isLiveInput ? isLiveInput.value : '1');
 
         if (compressedAvatarBlob) {
@@ -2631,7 +2524,6 @@ async function saveMember() {
             generation: generation,
             order: finalOrder,
             note: noteInput ? noteInput.value.trim() : '',
-            records,
             is_live: isLiveInput ? isLiveInput.value : '1'
         };
         if (fid) data.fid = fid;
@@ -5074,15 +4966,15 @@ function downloadSampleCSV() {
     const headers = [
         'id', 'full_name', 'gender', 'fid', 'mid', 'pid',
         'birth_date', 'death_date', 'is_live', 'branch',
-        'generation', 'order', 'phone', 'address', 'job', 'note', 'image', 'records'
+        'generation', 'order', 'phone', 'address', 'job', 'note', 'image'
     ];
     
     // Dữ liệu mẫu demo
     const demoData = [
-        ['M001', 'Lê Công Tổ', 'Nam', '', '', '', '1900', '1980', '0', 'Gốc', '1', '1', '', 'Quê quán', 'Nông dân', 'Ghi chú tổ', '', ''],
-        ['S001', 'Nguyễn Thị Bà', 'Nữ', '', '', 'M001', '1905', '1985', '0', 'Gốc', '1', '1', '', 'Quê quán', 'Nội trợ', '', '', ''],
-        ['M002', 'Lê Công Con', 'Nam', 'M001', 'S001', '', '1930', '', '1', '1', '2', '1', '', 'Hà Nội', 'Giáo viên', '', '', ''],
-        ['M003', 'Lê Thị Gái', 'Nữ', 'M001', 'S001', '', '1935', '', '1', '1', '2', '2', '', 'TP.HCM', 'Bác sĩ', '', '', '']
+        ['M001', 'Lê Công Tổ', 'Nam', '', '', '', '1900', '1980', '0', 'Gốc', '1', '1', '', 'Quê quán', 'Nông dân', 'Ghi chú tổ', ''],
+        ['S001', 'Nguyễn Thị Bà', 'Nữ', '', '', 'M001', '1905', '1985', '0', 'Gốc', '1', '1', '', 'Quê quán', 'Nội trợ', '', ''],
+        ['M002', 'Lê Công Con', 'Nam', 'M001', 'S001', '', '1930', '', '1', '1', '2', '1', '', 'Hà Nội', 'Giáo viên', '', ''],
+        ['M003', 'Lê Thị Gái', 'Nữ', 'M001', 'S001', '', '1935', '', '1', '1', '2', '2', '', 'TP.HCM', 'Bác sĩ', '', '']
     ];
 
     let csvContent = headers.join(',') + '\n';
