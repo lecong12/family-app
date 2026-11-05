@@ -10,6 +10,18 @@ function getMemberSheetName(member) {
     return Number.isSafeInteger(id) && id >= 5001 ? SPOUSE_DATA_SHEET : DATA_SHEET;
 }
 
+function findMemberSheetRows(rows, memberId) {
+    const id = String(memberId ?? '').trim();
+    if (!id) return [];
+
+    return rows.reduce((matchingRows, row, index) => {
+        if (String(Array.isArray(row) ? row[0] ?? '' : row ?? '').trim() === id) {
+            matchingRows.push(index + 1);
+        }
+        return matchingRows;
+    }, []);
+}
+
 function classifyMembersBySheetIds(members, dataIds, dDataIds) {
     const sheetById = new Map();
     const sheetByName = new Map();
@@ -79,5 +91,6 @@ function normalizeMemberName(name) {
 
 module.exports = {
     getMemberSheetName,
+    findMemberSheetRows,
     classifyMembersBySheetIds
 };

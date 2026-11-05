@@ -34,11 +34,13 @@ Kết quả mỗi lần chạy được ghi trong mục **Hoạt động gần �
 
 ### Nạp dữ liệu từ Google Sheets
 
-Chức năng nạp chỉ dành cho Admin/Owner và thay thế toàn bộ danh sách thành viên trong database bằng dữ liệu từ Google Sheets. Các thay đổi chỉ có trên website có thể bị ghi đè.
+Chức năng nạp chỉ dành cho Admin/Owner và thay thế toàn bộ danh sách thành viên trong database bằng dữ liệu từ Google Sheets. Thành viên còn trên Sheets nhưng đã bị xóa trực tiếp khỏi database sẽ được nạp trở lại; thay đổi chỉ có trong database cần được đồng bộ lên Sheets trước khi nạp.
 
 Dòng không có mã thành viên lẫn họ tên sẽ được bỏ qua. Dòng có mã nhưng thiếu họ tên sẽ bị từ chối. Trước khi thay thế dữ liệu, ứng dụng kiểm tra danh sách mới và thực hiện trong transaction MongoDB. Nếu sheet trống, có ID trùng hoặc transaction thất bại, dữ liệu thành viên hiện tại được giữ nguyên. MongoDB cần hỗ trợ transaction (replica set hoặc sharded cluster).
 
 ID trong database là mã thành viên được dùng trên website, file CSV và Google Sheets; ứng dụng không đánh lại ID theo thứ tự card. Khi đồng bộ lên Google Sheets, ứng dụng dùng ID và nguồn sheet đã lưu để xác định nơi ghi. Nếu không thể xác định sheet nguồn an toàn, thao tác sẽ dừng trước khi ghi để tránh ghi sai cấu trúc hoặc xóa nhầm dữ liệu.
+
+Thêm, sửa và xóa thành viên trên website được đồng bộ tức thời lên Google Sheets khi đã cấu hình kết nối. Nếu đồng bộ khi xóa thất bại, ứng dụng vẫn giữ việc xóa trong database nhưng báo lỗi đồng bộ; hãy đồng bộ database lên Sheets trước khi nạp lại từ Sheets để tránh khôi phục thành viên đã xóa.
 
 ### Nhập CSV
 

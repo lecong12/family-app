@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
     getMemberSheetName,
+    findMemberSheetRows,
     classifyMembersBySheetIds
 } = require('../utils/member-sheets');
 
@@ -14,6 +15,15 @@ test('uses the legacy ID boundary when sheet source is not recorded', () => {
     assert.equal(getMemberSheetName({ id: '5000' }), 'Data');
     assert.equal(getMemberSheetName({ id: '5001' }), 'dData');
     assert.equal(getMemberSheetName({ id: 'new-id' }), 'Data');
+});
+
+test('matches sheet IDs exactly, including string IDs and leading zeroes', () => {
+    const rows = [['id'], ['S17938911800709h7t8'], ['001'], ['1']];
+
+    assert.deepEqual(findMemberSheetRows(rows, 'S17938911800709h7t8'), [2]);
+    assert.deepEqual(findMemberSheetRows(rows, '001'), [3]);
+    assert.deepEqual(findMemberSheetRows(rows, '1'), [4]);
+    assert.deepEqual(findMemberSheetRows(rows, ''), []);
 });
 
 test('classifies website members from IDs in the restored sheets regardless of ID range', () => {

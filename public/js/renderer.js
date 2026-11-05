@@ -1,6 +1,6 @@
 /**
  * GIA PHẢ HỌ LÊ CÔNG - PHIÊN BẢN FULL TÍNH NĂNG
- * Hỗ trợ: Chuyển đổi Ngang/Dọc + Lọc theo Đời (1-13) + Tìm kiếm
+ * Hỗ trợ: Chuyển đổi Ngang/Dọc + Tìm kiếm
  */
 
 let zoom, svg, g;
@@ -332,19 +332,6 @@ function createControls() {
     // Nút chuyển Layout
     controls.append("button").attr("id", "btn-layout-horizontal").attr("style", btnStyle).text("Cây ngang").on("click", () => switchLayout('horizontal'));
     controls.append("button").attr("id", "btn-layout-vertical").attr("style", btnStyle).text("Cây dọc").on("click", () => switchLayout('vertical'));
-
-    // Menu Lọc theo Đời
-    const selectGen = controls.append("select")
-        .attr("style", btnStyle + " background: #fdf5e6;")
-        .on("change", function() {
-            const val = d3.select(this).property("value");
-            if(val) highlightGeneration(val);
-        });
-
-    selectGen.append("option").attr("value", "").text("-- Chọn Đời --");
-    for(let i=1; i<=13; i++) {
-        selectGen.append("option").attr("value", i).text("Đời thứ " + i);
-    }
 
     controls.append("select")
         .attr("id", "tree-branch-filter")
@@ -1007,40 +994,6 @@ function drawTree(sourceData, options = {}) {
             defaultHorizontalFocusApplied = true;
             focusOnMember(String(defaultFocusMember.id), 0.85);
         }
-    }
-}
-
-// HÀM LỌC THEO ĐỜI (HIGHLIGHT)
-function highlightGeneration(gen) {
-    const generation = Number(gen);
-    d3.selectAll(".m-rect").attr("stroke", "#8b4513").attr("stroke-width", 1).style("filter", "none");
-
-    if (!Number.isFinite(generation) || !globalRootD3) return;
-
-    const memberForGeneration = globalRootD3.descendants()
-        .filter(node => node.data.id !== "super-root")
-        .map(node => {
-            const members = node.data.members || [];
-            const isInGeneration = member => Number(member.generation) === generation;
-            const lineageMember = members.find(member =>
-                String(member.id) === String(node.data.lineageMember?.id) && isInGeneration(member)
-            );
-            const familyHead = members.find(member =>
-                String(member.id) === String(node.data.id) && isInGeneration(member)
-            );
-            const otherLineageMember = members.find(member =>
-                isInGeneration(member) && !(member.pid && !member.fid && !member.mid)
-            );
-            return lineageMember || familyHead || otherLineageMember || members.find(isInGeneration);
-        })
-        .find(Boolean);
-
-    if (memberForGeneration) {
-        d3.select(`#rect-${memberForGeneration.id}`)
-            .attr("stroke", "#ff0000")
-            .attr("stroke-width", 3)
-            .style("filter", "drop-shadow(0 0 5px red)");
-        zoomToNode(memberForGeneration.id, 1.1);
     }
 }
 

@@ -2466,6 +2466,7 @@ async function saveMember() {
             throw new Error(errData.message || "Lỗi khi lưu thành viên");
         }
         const imageCleanupWarning = res.headers.get('X-Image-Cleanup-Warning') === 'true';
+        const sheetSyncWarning = res.headers.get('X-Sheet-Sync-Warning') === 'true';
 
         // --- FIX: Cập nhật giao diện ngay lập tức bằng dữ liệu Server trả về ---
         const savedMember = await res.json();
@@ -2482,10 +2483,12 @@ async function saveMember() {
         const savedFromBook = memberIdForSave &&
             String(bookEditingMemberId) === String(memberIdForSave);
 
-        showToast(imageCleanupWarning
-            ? 'Đã lưu dữ liệu nhưng không thể xóa ảnh cũ trên Cloudinary.'
-            : (memberIdForSave ? "Cập nhật thành công!" : "Thêm thành viên thành công!"),
-        imageCleanupWarning ? 'error' : 'success');
+        showToast(sheetSyncWarning
+            ? 'Đã lưu vào database nhưng không thể đồng bộ đầy đủ lên Google Sheets. Hãy đồng bộ lên Sheets trước khi nạp lại từ Sheets.'
+            : (imageCleanupWarning
+                ? 'Đã lưu dữ liệu nhưng không thể xóa ảnh cũ trên Cloudinary.'
+                : (memberIdForSave ? "Cập nhật thành công!" : "Thêm thành viên thành công!")),
+        sheetSyncWarning || imageCleanupWarning ? 'error' : 'success');
         closeModal();
 
         // Defer potentially expensive redraws so saving feedback ends as soon as the server responds.

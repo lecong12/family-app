@@ -4,6 +4,7 @@ const Member = require('../models/Member');
 const MemberSequence = require('../models/MemberSequence');
 const {
     getMemberSheetName,
+    findMemberSheetRows,
     classifyMembersBySheetIds
 } = require('../utils/member-sheets');
 const Post = require('../models/Post'); // Thêm Model Post
@@ -403,7 +404,9 @@ function mapMemberToRow(m, type) {
 }
 
 async function syncToSheetRealtime(member) {
-    if (!google || !process.env.GOOGLE_SHEET_ID) return;
+    if (!process.env.GOOGLE_SHEET_ID && !process.env.GOOGLE_CLIENT_EMAIL && !process.env.GOOGLE_PRIVATE_KEY) {
+        return true;
+    }
     try {
         let PRIVATE_KEY = process.env.GOOGLE_PRIVATE_KEY;
         if (PRIVATE_KEY) {
@@ -419,16 +422,17 @@ async function syncToSheetRealtime(member) {
 
         const sheetName = getMemberSheetName(member);
         const isData = sheetName === 'Data';
-        const id = parseInt(member.id);
-        if (isNaN(id)) return;
+        const id = String(member.id ?? '').trim();
+        if (!id) return false;
         const rowData = mapMemberToRow(member, sheetName);
 
         const res = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: `${sheetName}!A:A` });
         const rows = res.data.values || [];
-        let rowIndex = -1;
-        for (let i = 0; i < rows.length; i++) {
-            if (String(rows[i][0]).trim() === String(id)) { rowIndex = i + 1; break; }
+        const matchingRows = findMemberSheetRows(rows, id);
+        if (matchingRows.length > 1) {
+            throw new Error(`Mã thành viên "${id}" xuất hiện nhiều lần trong sheet ${sheetName}.`);
         }
+        const rowIndex = matchingRows[0] || -1;
 
         if (rowIndex > 0) {
             const rangeEnd = isData ? 'P' : 'O';
@@ -448,7 +452,51 @@ async function syncToSheetRealtime(member) {
             });
             console.log(`✅ [Real-time] Đã thêm mới ID ${id} vào sheet ${sheetName}`);
         }
-    } catch (e) { console.error('❌ [Real-time] Lỗi:', e.message); }
+        return true;
+    } catch (e) {
+        console.error('❌ [Real-time] Lỗi:', e.message);
+        return false;
+    }
+}
+
+async function deleteMemberFromSheetRealtime(member) {
+    const hasAnyGoogleConfig = process.env.GOOGLE_SHEET_ID
+        || process.env.GOOGLE_CLIENT_EMAIL
+        || process.env.GOOGLE_PRIVATE_KEY;
+    if (!hasAnyGoogleConfig) {
+        return true;
+    }
+    if (!google || !process.env.GOOGLE_SHEET_ID || !process.env.GOOGLE_CLIENT_EMAIL || !process.env.GOOGLE_PRIVATE_KEY) {
+        throw new Error('Cấu hình Google Sheets chưa đầy đủ.');
+    }
+
+    let PRIVATE_KEY = process.env.GOOGLE_PRIVATE_KEY;
+    if (PRIVATE_KEY.startsWith('"') && PRIVATE_KEY.endsWith('"')) PRIVATE_KEY = PRIVATE_KEY.slice(1, -1);
+    PRIVATE_KEY = PRIVATE_KEY.replace(/\\n/g, '\n');
+    const auth = new google.auth.GoogleAuth({
+        credentials: { client_email: process.env.GOOGLE_CLIENT_EMAIL, private_key: PRIVATE_KEY },
+        scopes: ['https://www.googleapis.com/auth/spreadsheets'],
+    });
+    const sheets = google.sheets({ version: 'v4', auth });
+    const SHEET_ID = process.env.GOOGLE_SHEET_ID;
+    const sheetName = getMemberSheetName(member);
+    const id = String(member.id ?? '').trim();
+    const response = await sheets.spreadsheets.values.get({
+        spreadsheetId: SHEET_ID,
+        range: `${sheetName}!A:A`
+    });
+    const matchingRows = findMemberSheetRows(response.data.values || [], id);
+
+    if (matchingRows.length > 1) {
+        throw new Error(`Mã thành viên "${id}" xuất hiện nhiều lần trong sheet ${sheetName}.`);
+    }
+    if (matchingRows.length === 0) return true;
+
+    await sheets.spreadsheets.values.clear({
+        spreadsheetId: SHEET_ID,
+        range: `${sheetName}!A${matchingRows[0]}:${sheetName === 'Data' ? 'P' : 'O'}${matchingRows[0]}`
+    });
+    return true;
 }
 
 // --- Logic Xử lý Trực tiếp (Thay thế memberController) ---
@@ -561,7 +609,7 @@ const createMember = async (req, res) => {
         }
 
         // --- KÍCH HOẠT ĐỒNG BỘ REAL-TIME ---
-        syncToSheetRealtime(newMember);
+        let sheetSyncFailed = !await syncToSheetRealtime(newMember);
 
         const details = await formatMemberDetails(newMember);
         await logToDB(req, 'create', `thêm thành viên: ${newMember.full_name}${details}`);
@@ -569,9 +617,15 @@ const createMember = async (req, res) => {
             id: { $in: relatedMembersBefore.map(member => member.id) }
         }).lean();
         const relatedMembersAfterById = new Map(relatedMembersAfter.map(member => [String(member.id), member]));
+        for (const relatedMember of relatedMembersAfterById.values()) {
+            if (!await syncToSheetRealtime(relatedMember)) sheetSyncFailed = true;
+        }
         for (const previousMember of relatedMembersBefore) {
             const updatedMember = relatedMembersAfterById.get(String(previousMember.id));
             if (updatedMember) await logMemberChanges(req, previousMember, updatedMember);
+        }
+        if (sheetSyncFailed) {
+            res.set('X-Sheet-Sync-Warning', 'true');
         }
         res.status(201).json(newMember);
     } catch (err) {
@@ -611,6 +665,9 @@ const updateMember = async (req, res) => {
             const updatedMember = await Member.findOneAndUpdate({ id: id }, updateData, { new: true });
             await logMemberChanges(req, memberM_before, updatedMember);
             await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
+            if (!await syncToSheetRealtime(updatedMember)) {
+                res.set('X-Sheet-Sync-Warning', 'true');
+            }
             return res.json(updatedMember);
         }
 
@@ -643,13 +700,16 @@ const updateMember = async (req, res) => {
         await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
 
         // --- KÍCH HOẠT ĐỒNG BỘ REAL-TIME ---
-        syncToSheetRealtime(updatedMember);
+        let sheetSyncFailed = !await syncToSheetRealtime(updatedMember);
 
         await logMemberChanges(req, memberM_before, updatedMember);
         const relatedMembersAfter = await Member.find({
             id: { $in: [...new Set(relatedMembersBefore.map(member => String(member.id)))].filter(memberId => memberId !== String(id)) }
         }).lean();
         const relatedMembersAfterById = new Map(relatedMembersAfter.map(member => [String(member.id), member]));
+        for (const relatedMember of relatedMembersAfterById.values()) {
+            if (!await syncToSheetRealtime(relatedMember)) sheetSyncFailed = true;
+        }
         const relatedMembersLogged = new Set();
         for (const previousMember of relatedMembersBefore) {
             const memberId = String(previousMember.id);
@@ -657,6 +717,9 @@ const updateMember = async (req, res) => {
             relatedMembersLogged.add(memberId);
             const relatedMember = relatedMembersAfterById.get(memberId);
             if (relatedMember) await logMemberChanges(req, previousMember, relatedMember);
+        }
+        if (sheetSyncFailed) {
+            res.set('X-Sheet-Sync-Warning', 'true');
         }
         res.json(updatedMember);
     } catch (err) {
@@ -717,13 +780,25 @@ const deleteMember = async (req, res) => {
             id: { $in: affectedMembers.map(member => member.id) }
         }).lean();
         const updatedRelatedById = new Map(updatedRelatedMembers.map(member => [String(member.id), member]));
+        let sheetSyncWarning = '';
+        try {
+            await deleteMemberFromSheetRealtime(memberToDelete);
+        } catch (error) {
+            console.error('Lỗi xóa thành viên khỏi Google Sheets:', error);
+            sheetSyncWarning = ' Không thể xóa thành viên khỏi Google Sheets; hãy đồng bộ lên Sheets trước khi nạp dữ liệu từ Sheets.';
+        }
         for (const previousMember of affectedMembers) {
             const updatedMember = updatedRelatedById.get(String(previousMember.id));
-            if (updatedMember) await logMemberChanges(req, previousMember, updatedMember);
+            if (updatedMember) {
+                await logMemberChanges(req, previousMember, updatedMember);
+                if (!await syncToSheetRealtime(updatedMember)) {
+                    sheetSyncWarning = ' Không thể cập nhật đầy đủ Google Sheets; hãy đồng bộ lên Sheets trước khi nạp dữ liệu từ Sheets.';
+                }
+            }
         }
 
         await logToDB(req, 'delete', `xóa thành viên: ${memberToDelete.full_name}`);
-        res.json({ message: `Đã xóa thành viên "${memberToDelete.full_name}"` });
+        res.json({ message: `Đã xóa thành viên "${memberToDelete.full_name}".${sheetSyncWarning}` });
     } catch (err) {
         console.error("Lỗi xóa thành viên:", err);
         res.status(500).json({ message: "Lỗi server khi xóa thành viên: " + err.message });
