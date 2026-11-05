@@ -779,6 +779,42 @@ function drawTree(sourceData, options = {}) {
                     .attr("stroke-width", 0.6)
                     .attr("stroke-opacity", 0.65)
                     .style("pointer-events", "none");
+
+                const memberId = String(m.id ?? '');
+                const badgeX = photoX + 4;
+                const badgeY = photoY + 4;
+                const badgeHeight = 16;
+                const maxBadgeWidth = photoWidth - 8;
+                const idLabel = box.append("g")
+                    .attr("class", "tree-member-id-badge")
+                    .attr("aria-label", `Mã thành viên ${memberId}`)
+                    .attr("pointer-events", "none");
+                const badgeText = idLabel.append("text")
+                    .text(memberId)
+                    .attr("x", badgeX + 4)
+                    .attr("y", badgeY + 11)
+                    .attr("font-size", "9px")
+                    .attr("font-weight", "700")
+                    .attr("fill", textColor);
+                const badgeWidth = Math.min(
+                    maxBadgeWidth,
+                    Math.max(24, badgeText.node().getComputedTextLength() + 8)
+                );
+                idLabel.insert("rect", "text")
+                    .attr("x", badgeX)
+                    .attr("y", badgeY)
+                    .attr("width", badgeWidth)
+                    .attr("height", badgeHeight)
+                    .attr("rx", 3)
+                    .attr("fill", "#fff")
+                    .attr("fill-opacity", 0.92)
+                    .attr("stroke", strokeColor)
+                    .attr("stroke-width", 0.6);
+                if (badgeText.node().getComputedTextLength() > badgeWidth - 8) {
+                    badgeText
+                        .attr("textLength", badgeWidth - 8)
+                        .attr("lengthAdjust", "spacingAndGlyphs");
+                }
             }
 
             const nameText = box.append("text")
