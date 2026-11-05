@@ -4162,6 +4162,22 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     background: #f8fafc;
 }
 
+.member-image-batch-folder-picker.is-disabled {
+    cursor: not-allowed;
+    opacity: .6;
+    transform: none;
+}
+
+.member-image-batch-folder-picker.is-disabled:hover {
+    border-color: #bfdbfe;
+    background: #eff6ff;
+}
+
+.member-image-files-picker.is-disabled:hover {
+    border-color: #d1d5db;
+    background: white;
+}
+
 .member-image-batch-folder-picker input {
     position: absolute;
     width: 1px;
@@ -4219,13 +4235,16 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     font-size: 11px;
 }
 
-.member-image-batch-stat.ready {
+.member-image-batch-stat.ready,
+.member-image-batch-stat.uploaded {
     border-color: #a7f3d0;
     background: #ecfdf5;
 }
 
 .member-image-batch-stat.ready strong,
-.member-image-batch-stat.ready span {
+.member-image-batch-stat.ready span,
+.member-image-batch-stat.uploaded strong,
+.member-image-batch-stat.uploaded span {
     color: #047857;
 }
 
