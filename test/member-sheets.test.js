@@ -2,8 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
     getMemberSheetName,
-    splitMembersBySheet,
-    getEmptyMemberSheets
+    classifyMembersBySheetIds
 } = require('../utils/member-sheets');
 
 test('preserves the assigned sheet after member IDs change', () => {
@@ -17,16 +16,28 @@ test('uses the legacy ID boundary when sheet source is not recorded', () => {
     assert.equal(getMemberSheetName({ id: 'new-id' }), 'Data');
 });
 
-test('splits members by saved source and detects an empty destination before sync', () => {
-    const groups = splitMembersBySheet([
-        { id: '1', sheet_source: 'dData' },
-        { id: '2', sheet_source: 'Data' }
-    ]);
+test('classifies website members from IDs in the restored sheets regardless of ID range', () => {
+    const groups = classifyMembersBySheetIds(
+        [{ id: '12', full_name: 'Member A' }, { id: '15', full_name: 'Member B' }],
+        [['12']],
+        [['15']]
+    );
 
-    assert.deepEqual(groups, {
-        Data: [{ id: '2', sheet_source: 'Data' }],
-        dData: [{ id: '1', sheet_source: 'dData' }]
-    });
-    assert.deepEqual(getEmptyMemberSheets(groups), []);
-    assert.deepEqual(getEmptyMemberSheets(splitMembersBySheet([{ id: '1' }])), ['dData']);
+    assert.deepEqual(groups.Data.map(member => member.sheet_source), ['Data']);
+    assert.deepEqual(groups.dData.map(member => member.sheet_source), ['dData']);
+});
+
+test('rejects missing, extra, duplicate, or ambiguous IDs before sheet synchronization', () => {
+    assert.throws(
+        () => classifyMembersBySheetIds([{ id: '1' }], [], [['2']]),
+        /Không tìm thấy mã thành viên "1"/
+    );
+    assert.throws(
+        () => classifyMembersBySheetIds([{ id: '1' }], [['1'], ['1']], []),
+        /xuất hiện ở nhiều sheet/
+    );
+    assert.throws(
+        () => classifyMembersBySheetIds([{ id: '1' }], [['1'], ['2']], []),
+        /có trên sheet nhưng không có/
+    );
 });

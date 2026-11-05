@@ -4,8 +4,7 @@ const Member = require('../models/Member');
 const MemberSequence = require('../models/MemberSequence');
 const {
     getMemberSheetName,
-    splitMembersBySheet,
-    getEmptyMemberSheets
+    classifyMembersBySheetIds
 } = require('../utils/member-sheets');
 const Post = require('../models/Post'); // Thêm Model Post
 const fs = require('fs');
@@ -958,19 +957,7 @@ const exportToGoogleSheets = async (req, res) => {
             return res.status(400).json({ message: 'Database trống, không có gì để đồng bộ.' });
         }
 
-        // 3. Phân loại và Map dữ liệu (Tách Data và dData)
-        const { Data: dataMembers, dData: dDataMembers } = splitMembersBySheet(members);
-        const emptySheets = getEmptyMemberSheets({ Data: dataMembers, dData: dDataMembers });
-        if (emptySheets.length) {
-            return res.status(409).json({
-                message: `Đã dừng đồng bộ an toàn: không xác định được thành viên cho sheet ${emptySheets.join(', ')}. Không có sheet nào bị thay đổi. Khôi phục dữ liệu từ lịch sử phiên bản Google Sheets, sau đó nạp lại dữ liệu để lưu đúng nguồn sheet trước khi đồng bộ.`
-            });
-        }
-
-        const rowsData = dataMembers.map(m => mapMemberToRow(m, 'Data'));
-        const rowsdData = dDataMembers.map(m => mapMemberToRow(m, 'dData'));
-
-        // 4. Kết nối API
+        // 3. Kết nối và đối chiếu mã thành viên trên hai sheet đã khôi phục
         const auth = new google.auth.GoogleAuth({
             credentials: {
                 client_email: CLIENT_EMAIL,
@@ -980,7 +967,6 @@ const exportToGoogleSheets = async (req, res) => {
         });
 
         const sheets = google.sheets({ version: 'v4', auth });
-
         const [existingDataIds, existingDDataIds] = await Promise.all([
             sheets.spreadsheets.values.get({
                 spreadsheetId: SHEET_ID,
@@ -991,8 +977,40 @@ const exportToGoogleSheets = async (req, res) => {
                 range: 'dData!A2:A'
             })
         ]);
-        const dataRowCount = existingDataIds.data.values?.length || 0;
-        const dDataRowCount = existingDDataIds.data.values?.length || 0;
+        const getIds = response => (response.data.values || []).map(row => row[0]);
+        let groups;
+        try {
+            groups = classifyMembersBySheetIds(
+                members,
+                getIds(existingDataIds),
+                getIds(existingDDataIds)
+            );
+        } catch (error) {
+            return res.status(409).json({
+                message: `Đã dừng đồng bộ an toàn: ${error.message} Không có sheet nào bị thay đổi.`
+            });
+        }
+        const dataMembers = groups.Data;
+        const dDataMembers = groups.dData;
+        if (!dataMembers.length || !dDataMembers.length) {
+            return res.status(409).json({
+                message: 'Đã dừng đồng bộ an toàn: cần có thành viên trên cả Data và dData để xác định đúng cấu trúc. Không có sheet nào bị thay đổi.'
+            });
+        }
+
+        const rowsData = dataMembers.map(m => mapMemberToRow(m, 'Data'));
+        const rowsdData = dDataMembers.map(m => mapMemberToRow(m, 'dData'));
+
+        const sheetSourceById = new Map([
+            ...dataMembers.map(member => [member.id, 'Data']),
+            ...dDataMembers.map(member => [member.id, 'dData'])
+        ]);
+        await Member.bulkWrite(members.map(member => ({
+            updateOne: {
+                filter: { id: member.id },
+                update: { $set: { sheet_source: sheetSourceById.get(member.id) } }
+            }
+        })), { ordered: true });
 
         await sheets.spreadsheets.values.batchUpdate({
             spreadsheetId: SHEET_ID,
@@ -1004,20 +1022,6 @@ const exportToGoogleSheets = async (req, res) => {
                 ]
             }
         });
-
-        const staleRanges = [];
-        if (dataRowCount > rowsData.length) {
-            staleRanges.push(`Data!A${rowsData.length + 2}:P${dataRowCount + 1}`);
-        }
-        if (dDataRowCount > rowsdData.length) {
-            staleRanges.push(`dData!A${rowsdData.length + 2}:O${dDataRowCount + 1}`);
-        }
-        if (staleRanges.length) {
-            await sheets.spreadsheets.values.batchClear({
-                spreadsheetId: SHEET_ID,
-                requestBody: { ranges: staleRanges }
-            });
-        }
 
         await logToDB(req, 'update', `đồng bộ ${members.length} thành viên lên 2 Google Sheets`);
         res.json({ success: true, message: `Đã đồng bộ ${dataMembers.length} dòng vào Data và ${dDataMembers.length} dòng vào dData.` });

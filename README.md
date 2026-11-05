@@ -23,7 +23,7 @@ Lưu ý: tác vụ nạp giữ nguyên hành vi hiện tại và thay thế toà
 
 Việc nạp từ Google Sheets chỉ dành cho Admin/Owner. Ứng dụng kiểm tra dữ liệu mới trước khi thay thế và dùng transaction MongoDB; nếu sheet trống, có ID trùng hoặc transaction thất bại, dữ liệu thành viên hiện tại được giữ nguyên. Ghi chép nguồn/ký ức trên website được giữ lại cho ID còn có trong sheet. MongoDB cần hỗ trợ transaction (replica set hoặc sharded cluster).
 
-Thành viên được ghi lại đúng sheet `Data` hoặc `dData` theo nguồn nhập, không dựa vào mã thành viên sau khi đã đánh lại mã. Nếu một sheet không có thành viên được phân loại, đồng bộ sẽ dừng trước khi ghi để tránh xóa dữ liệu sheet.
+Khi đồng bộ lên Google Sheets, ứng dụng đối chiếu ID trong database với ID của hai sheet `Data` và `dData` để xác định nơi ghi, kể cả khi mã thành viên đã được đánh lại. Nếu ID thiếu, trùng hoặc không khớp, đồng bộ sẽ dừng trước khi ghi để tránh làm sai cấu trúc hay xóa dữ liệu.
 
 Nhập CSV chỉ thêm mới/cập nhật thành viên theo ID và không xóa thành viên không có trong file. Chức năng này cũng chỉ dành cho Admin/Owner.
 
