@@ -3495,11 +3495,6 @@ function renderSettingsTab() {
                         <p>Thêm/Cập nhật từ CSV.</p>
                     </div>
                 ` : ''}
-                <div class="settings-card" onclick="downloadSampleCSV()">
-                    <i class="fas fa-file-download" style="color: #16a085;"></i>
-                    <h3>Tải File Mẫu</h3>
-                    <p>File CSV chuẩn để nhập liệu.</p>
-                </div>
                 ${isAdmin() ? `
                     <div class="settings-card" onclick="exportToCSV()">
                         <i class="fas fa-file-export" style="color: #f39c12;"></i>
@@ -3517,11 +3512,6 @@ function renderSettingsTab() {
                         <p>Phát hiện liên kết thiếu hoặc không nhất quán.</p>
                     </button>
                 ` : ''}
-                <div class="settings-card" onclick="alert('Gia Phả Họ Lê Công v2.5\\n\\nỨng dụng quản lý gia phả dòng họ.\\nPhát triển bởi: Lê Công Kỷ\\nLiên hệ: lecong12@gmail.com')">
-                    <i class="fas fa-info-circle" style="color: #8e44ad;"></i>
-                    <h3>Thông tin App</h3>
-                    <p>Phiên bản V 2.5.</p>
-                </div>
                 ${isAdmin() ? `
                     <button id="managed-users-toggle" class="settings-card settings-card-toggle" type="button" aria-expanded="false" aria-controls="managed-users-panel" onclick="toggleManagedUsersCard()">
                         <i class="fas fa-users-cog" style="color: #4b5563;" aria-hidden="true"></i>
@@ -3529,6 +3519,11 @@ function renderSettingsTab() {
                         <p>Thêm tài khoản và phân quyền nhập liệu.</p>
                     </button>
                 ` : ''}
+                <div class="settings-card" onclick="alert('Gia Phả Họ Lê Công v2.5\\n\\nỨng dụng quản lý gia phả dòng họ.\\nPhát triển bởi: Lê Công Kỷ\\nLiên hệ: lecong12@gmail.com')">
+                    <i class="fas fa-info-circle" style="color: #8e44ad;"></i>
+                    <h3>Thông tin App</h3>
+                    <p>Phiên bản V 2.5.</p>
+                </div>
             </div>
         </div>
 
@@ -3719,7 +3714,6 @@ function renderSettingsTab() {
                         <ul>
                             <li><strong>Nhập/Xuất Dữ liệu:</strong>
                                 <ul>
-                                    <li><strong>Tải File Mẫu:</strong> Tải về file CSV với cấu trúc cột chuẩn để chuẩn bị dữ liệu.</li>
                                     <li><strong>Nhập File CSV (Admin):</strong> Thêm mới hoặc cập nhật thành viên theo mã ID; thành viên không có trong file sẽ không bị xóa.</li>
                                     <li><strong>Xuất File CSV (Admin):</strong> Tải toàn bộ dữ liệu thành viên trong hệ thống về máy dưới dạng file CSV.</li>
                                     <li><strong>Xuất File GEDCOM (Admin):</strong> Xuất thông tin thành viên, các trường liên hệ và quan hệ gia đình. Ngày mất âm lịch được đổi sang ngày dương trong GEDCOM và lưu nguyên ngày âm ở tag mở rộng để giữ dữ liệu gốc.</li>
@@ -4867,38 +4861,6 @@ function navigateToChild(childId) {
     displayFamilyPage(childId);
 }
 window.navigateToChild = navigateToChild;
-
-// Hàm tải file CSV mẫu
-function downloadSampleCSV() {
-    const headers = [
-        'id', 'full_name', 'gender', 'fid', 'mid', 'pid',
-        'birth_date', 'death_date', 'is_live', 'branch',
-        'generation', 'order', 'phone', 'address', 'job', 'note', 'image'
-    ];
-    
-    // Dữ liệu mẫu demo
-    const demoData = [
-        ['M001', 'Lê Công Tổ', 'Nam', '', '', '', '1900', '1980', '0', 'Gốc', '1', '1', '', 'Quê quán', 'Nông dân', 'Ghi chú tổ', ''],
-        ['S001', 'Nguyễn Thị Bà', 'Nữ', '', '', 'M001', '1905', '1985', '0', 'Gốc', '1', '1', '', 'Quê quán', 'Nội trợ', '', ''],
-        ['M002', 'Lê Công Con', 'Nam', 'M001', 'S001', '', '1930', '', '1', '1', '2', '1', '', 'Hà Nội', 'Giáo viên', '', ''],
-        ['M003', 'Lê Thị Gái', 'Nữ', 'M001', 'S001', '', '1935', '', '1', '1', '2', '2', '', 'TP.HCM', 'Bác sĩ', '', '']
-    ];
-
-    let csvContent = headers.join(',') + '\n';
-    demoData.forEach(row => {
-        csvContent += row.join(',') + '\n';
-    });
-
-    const blob = new Blob(["\ufeff" + csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", "mau_nhap_lieu_giapha.csv");
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-}
 
 function handleTreeSearch(input, resultsContainer) {
     const filter = input.value.toLowerCase();
