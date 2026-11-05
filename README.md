@@ -21,7 +21,7 @@ Kết quả mỗi lần chạy được ghi vào mục “Hoạt động gần �
 
 Lưu ý: tác vụ nạp giữ nguyên hành vi hiện tại và thay thế toàn bộ danh sách thành viên trong database bằng dữ liệu Google Sheets. Những thay đổi chỉ có trên website có thể bị ghi đè khi tác vụ này chạy.
 
-Việc nạp từ Google Sheets chỉ dành cho Admin/Owner. Ứng dụng kiểm tra dữ liệu mới trước khi thay thế và dùng transaction MongoDB; nếu sheet trống, có ID trùng hoặc transaction thất bại, dữ liệu thành viên hiện tại được giữ nguyên. Ghi chép nguồn/ký ức trên website được giữ lại cho ID còn có trong sheet. MongoDB cần hỗ trợ transaction (replica set hoặc sharded cluster).
+Việc nạp từ Google Sheets chỉ dành cho Admin/Owner. Ứng dụng kiểm tra dữ liệu mới trước khi thay thế và dùng transaction MongoDB; nếu sheet trống, có ID trùng hoặc transaction thất bại, dữ liệu thành viên hiện tại được giữ nguyên. Ghi chép nguồn/ký ức là dữ liệu riêng của website, được giữ lại theo ID thành viên; cột `records` nếu có trên sheet sẽ bị bỏ qua. MongoDB cần hỗ trợ transaction (replica set hoặc sharded cluster).
 
 Khi đồng bộ lên Google Sheets, ứng dụng đối chiếu ID trong database với ID của hai sheet `Data` và `dData` để xác định nơi ghi, kể cả khi mã thành viên đã được đánh lại. Nếu ID thiếu, trùng hoặc không khớp, đồng bộ sẽ dừng trước khi ghi để tránh làm sai cấu trúc hay xóa dữ liệu.
 

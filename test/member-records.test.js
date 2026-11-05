@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { normalizeMemberRecords } = require('../utils/member-records');
+const { preserveMemberRecords } = require('../utils/member-sheet-import');
 
 test('accepts and normalizes source records and memories', () => {
     assert.deepEqual(normalizeMemberRecords(JSON.stringify([{
@@ -30,4 +31,30 @@ test('rejects malformed, oversized, and empty records explicitly', () => {
     assert.throws(() => normalizeMemberRecords([{ kind: 'other', title: 'x' }]), /Loại ghi chép/);
     assert.throws(() => normalizeMemberRecords([{ title: 'x'.repeat(201) }]), /vượt quá 200/);
     assert.throws(() => normalizeMemberRecords([{ kind: 'source' }]), /cần có/);
+});
+
+test('ignores malformed sheet records values and preserves website records by member ID', () => {
+    const existingRecords = [{ kind: 'memory', title: 'Ký ức cũ', detail: 'Nội dung' }];
+    const imported = preserveMemberRecords(
+        [
+            { id: '1', full_name: 'Có ghi chép', records: 'không phải JSON' },
+            { id: '2', full_name: 'Thành viên mới', records: 'text ngoài định dạng' }
+        ],
+        [{ id: '1', records: existingRecords }]
+    );
+
+    assert.deepEqual(imported, [
+        { id: '1', full_name: 'Có ghi chép', records: existingRecords },
+        { id: '2', full_name: 'Thành viên mới' }
+    ]);
+});
+
+test('preserves an intentionally empty website records list', () => {
+    assert.deepEqual(
+        preserveMemberRecords(
+            [{ id: '1', records: '[invalid sheet value]' }],
+            [{ id: '1', records: [] }]
+        ),
+        [{ id: '1', records: [] }]
+    );
 });

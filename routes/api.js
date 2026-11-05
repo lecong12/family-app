@@ -16,6 +16,7 @@ const { validateGenealogy } = require('../utils/genealogy-validation');
 const { toGenealogyDiagnosticsCsv } = require('../utils/genealogy-report');
 const { validateReplacementMembers } = require('../utils/import-safety');
 const { normalizeMemberRecords } = require('../utils/member-records');
+const { preserveMemberRecords } = require('../utils/member-sheet-import');
 const { canEditMember, canCreateMember } = require('../utils/member-permissions');
 const auth = require('../middleware/auth');
 const { cloudinary } = require('../middleware/cloudinary');
@@ -1140,9 +1141,6 @@ const importSheets = async (req, res) => {
                 job: getCol(r, ['job', 'nghề nghiệp', 'nghe nghiep', 'công việc'], ''),
                 note: getCol(r, ['note', 'ghi chú', 'ghi chu', 'notes'], ''),
                 image: getCol(r, ['image', 'photo', 'avatar', 'ảnh', 'anh', 'hình', 'hinh', 'url'], ''),
-                ...(getCol(r, ['records'], undefined) !== undefined
-                    ? { records: normalizeMemberRecords(getCol(r, ['records'], undefined)) }
-                    : {}),
                 generation: parseInt(getCol(r, ['generation', 'gen', 'đời', 'thế hệ'], 1)) || 1,
                 order: parseInt(getCol(r, ['order', 'stt', 'thứ tự'], 1)) || 1,
                 temp_id: `blood_${clean(r.id)}`
@@ -1164,9 +1162,6 @@ const importSheets = async (req, res) => {
                 job: getCol(r, ['job', 'nghề nghiệp', 'nghe nghiep', 'công việc'], ''),
                 note: getCol(r, ['note', 'ghi chú', 'ghi chu', 'notes'], ''),
                 image: getCol(r, ['image', 'photo', 'avatar', 'ảnh', 'anh', 'hình', 'hinh', 'url'], ''),
-                ...(getCol(r, ['records'], undefined) !== undefined
-                    ? { records: normalizeMemberRecords(getCol(r, ['records'], undefined)) }
-                    : {}),
                 generation: parseInt(getCol(r, ['generation', 'gen', 'đời', 'thế hệ'], 1)) || 1,
                 order: parseInt(getCol(r, ['order', 'stt', 'thứ tự'], 1)) || 1,
                 temp_id: `spouse_${clean(r.id)}`
@@ -1185,11 +1180,7 @@ const importSheets = async (req, res) => {
                     .select('id records')
                     .session(session)
                     .lean();
-                const recordsById = new Map(existingMembers.map(member => [member.id, member.records || []]));
-                const replacementPeople = uniquePeople.map(person => ({
-                    ...person,
-                    records: person.records ?? recordsById.get(person.id) ?? []
-                }));
+                const replacementPeople = preserveMemberRecords(uniquePeople, existingMembers);
                 await Member.deleteMany({}, { session });
                 docs = await Member.insertMany(replacementPeople, { session, ordered: true });
             });
