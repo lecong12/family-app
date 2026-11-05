@@ -1031,11 +1031,6 @@ function renderMembersTab() {
         const readyEntries = memberImageBatchEntries.filter(entry => entry.status === 'ready');
         if (!readyEntries.length) return;
 
-        const confirmed = confirm(
-            `Sẽ tải ${readyEntries.length} ảnh cho các thành viên đang chưa có ảnh. Ảnh đã có sẽ không bị thay đổi. Tiếp tục?`
-        );
-        if (!confirmed) return;
-
         memberImageBatchInFlight = true;
         const startButton = document.getElementById('btn-start-member-image-batch');
         const closeButton = document.querySelector('#member-image-batch-modal .btn-cancel');
@@ -1416,7 +1411,7 @@ function renderPagination() {
                 <div class="member-card-info">
                     <div class="member-card-title-row">
                         <h4 class="member-card-name">${escapeManagedUserText(m.full_name || 'Chưa có tên')}</h4>
-                        <span class="member-card-id" title="Mã thành viên">Mã ${escapeManagedUserText(m.id)}</span>
+                        <span class="member-card-id" title="Mã thành viên">${escapeManagedUserText(m.id)}</span>
                     </div>
                     <div class="member-card-gender">
                         ${m.gender === 'Nam' ? '<i class="fas fa-mars"></i> Nam' : '<i class="fas fa-venus"></i> Nữ'}
