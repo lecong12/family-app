@@ -7,6 +7,7 @@ const axios = require('axios');
 const { exportToGEDCOM } = require('../utils/api');
 const { normalizeImagePath } = require('../utils/image-path');
 const { validateGenealogy } = require('../utils/genealogy-validation');
+const { toGenealogyDiagnosticsCsv } = require('../utils/genealogy-report');
 
 // --- FIX: Safe Require cho csv-parse (Tránh sập server nếu thiếu thư viện) ---
 let parse;
@@ -397,7 +398,7 @@ const getMembers = async (req, res) => {
 const getGenealogyDiagnostics = async (req, res) => {
     try {
         const members = await Member.find()
-            .select('id full_name fid mid pid generation')
+            .select('id full_name fid mid pid generation birth_date death_date is_live')
             .lean();
         const diagnostics = validateGenealogy(members);
         const issueLimit = 200;
@@ -409,6 +410,22 @@ const getGenealogyDiagnostics = async (req, res) => {
     } catch (err) {
         console.error('Lỗi kiểm tra tính nhất quán gia phả:', err);
         res.status(500).json({ success: false, message: 'Không thể kiểm tra dữ liệu gia phả.' });
+    }
+};
+
+const exportGenealogyDiagnostics = async (req, res) => {
+    try {
+        const members = await Member.find()
+            .select('id full_name fid mid pid generation birth_date death_date is_live')
+            .lean();
+        const { issues } = validateGenealogy(members);
+        const date = new Date().toISOString().slice(0, 10);
+        res.set('Content-Type', 'text/csv; charset=utf-8');
+        res.set('Content-Disposition', `attachment; filename="genealogy-diagnostics-${date}.csv"`);
+        res.send(toGenealogyDiagnosticsCsv(issues));
+    } catch (err) {
+        console.error('Lỗi xuất báo cáo tính nhất quán gia phả:', err);
+        res.status(500).json({ success: false, message: 'Không thể xuất báo cáo dữ liệu gia phả.' });
     }
 };
 
@@ -890,6 +907,7 @@ const importSheets = async (req, res) => {
 
 // Lấy danh sách thành viên (Có thể để công khai hoặc bảo vệ tùy bạn)
 router.get('/members/diagnostics', auth, adminOnly, getGenealogyDiagnostics);
+router.get('/members/diagnostics.csv', auth, adminOnly, exportGenealogyDiagnostics);
 router.get('/members', auth, getMembers);
 
 // Thêm thành viên mới (Cần đăng nhập)

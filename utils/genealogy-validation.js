@@ -10,6 +10,46 @@ const getGeneration = value => {
     return Number.isInteger(generation) && generation > 0 ? generation : null;
 };
 
+const parseGenealogyDate = value => {
+    const text = String(value ?? '').trim();
+    if (/^\d{4}$/.test(text)) {
+        const year = Number(text);
+        return year > 0 ? { year, month: null, day: null } : { invalid: true };
+    }
+
+    const isoDate = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
+    const localDate = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(text);
+    const match = isoDate
+        ? { year: Number(isoDate[1]), month: Number(isoDate[2]), day: Number(isoDate[3]) }
+        : localDate
+            ? { year: Number(localDate[3]), month: Number(localDate[2]), day: Number(localDate[1]) }
+            : null;
+    if (!match || match.year < 1 || match.year > 9999) return null;
+
+    const leapYear = match.year % 4 === 0 && (match.year % 100 !== 0 || match.year % 400 === 0);
+    const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (match.month < 1 || match.month > 12 || match.day < 1 || match.day > daysInMonth[match.month - 1]) {
+        return { invalid: true };
+    }
+    return match;
+};
+
+const compareGenealogyDates = (first, second) => {
+    if (first.year !== second.year) return first.year - second.year;
+    if (first.month === null || second.month === null) return 0;
+    if (first.month !== second.month) return first.month - second.month;
+    return first.day - second.day;
+};
+
+const getLifeStatus = value => {
+    if (value === true || value === 1) return true;
+    if (value === false || value === 0) return false;
+    const normalized = String(value ?? '').trim().toLowerCase();
+    if (['true', '1', 'yes', 'alive', 'còn sống'].includes(normalized)) return true;
+    if (['false', '0', 'no', 'dead', 'deceased', 'đã mất', 'đã chết'].includes(normalized)) return false;
+    return null;
+};
+
 const validateGenealogy = members => {
     const records = Array.isArray(members) ? members : [];
     const memberById = new Map();
@@ -94,6 +134,29 @@ const validateGenealogy = members => {
             && getGeneration(member.generation) === null) {
             addIssue('invalid-generation', 'warning', member, null,
                 `Giá trị đời "${member.generation}" không phải số nguyên dương.`);
+        }
+
+        const birthDateValue = String(member.birth_date ?? '').trim();
+        const deathDateValue = String(member.death_date ?? '').trim();
+        const birthDate = birthDateValue ? parseGenealogyDate(birthDateValue) : null;
+        const deathDate = deathDateValue ? parseGenealogyDate(deathDateValue) : null;
+        for (const [label, value, parsedDate] of [
+            ['ngày sinh', birthDateValue, birthDate],
+            ['ngày mất', deathDateValue, deathDate]
+        ]) {
+            if (parsedDate?.invalid) {
+                addIssue('invalid-date', 'warning', member, null,
+                    `Giá trị ${label} "${value}" không phải ngày hợp lệ.`);
+            }
+        }
+        if (birthDate && deathDate && !birthDate.invalid && !deathDate.invalid &&
+            compareGenealogyDates(birthDate, deathDate) > 0) {
+            addIssue('death-before-birth', 'warning', member, null,
+                `Ngày mất (${deathDateValue}) trước ngày sinh (${birthDateValue}).`);
+        }
+        if (deathDateValue && getLifeStatus(member.is_live) === true) {
+            addIssue('death-status-conflict', 'warning', member, null,
+                'Có ngày mất nhưng trạng thái thành viên đang là còn sống.');
         }
     }
 

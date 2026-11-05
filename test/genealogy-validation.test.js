@@ -93,3 +93,28 @@ test('does not interpret boolean generation values as generation one', () => {
 
     assert.deepEqual(result.issues.map(issue => issue.code), ['invalid-generation']);
 });
+
+test('reports invalid calendar dates, death before birth, and conflicting living status', () => {
+    const result = validateGenealogy([
+        {
+            id: 'invalid',
+            full_name: 'Ngày không hợp lệ',
+            birth_date: '31/02/1980',
+        },
+        {
+            id: 'contradictory',
+            full_name: 'Ngày mất trước ngày sinh',
+            birth_date: '29/02/1980',
+            death_date: '1/1/1970',
+            is_live: true
+        },
+        { id: 'leap', full_name: 'Ngày nhuận', birth_date: '29/02/2000', death_date: '2000' },
+        { id: 'legacy', full_name: 'Ngày ghi tự do', birth_date: 'khoảng năm 1900' }
+    ]);
+
+    assert.deepEqual(
+        result.issues.map(issue => issue.code),
+        ['invalid-date', 'death-before-birth', 'death-status-conflict']
+    );
+    assert.equal(result.summary.warningCount, 3);
+});

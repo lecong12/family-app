@@ -2510,6 +2510,42 @@ async function loadGenealogyDiagnostics() {
     }
 }
 
+async function downloadGenealogyDiagnosticsCsv() {
+    if (!isAdmin()) {
+        showToast('Bạn không có quyền xuất báo cáo gia phả.', 'error');
+        return;
+    }
+
+    try {
+        const res = await fetch(`${API_URL}/api/members/diagnostics.csv`, {
+            headers: getManagedUserAuthHeaders()
+        });
+        if (!res.ok) {
+            let message = 'Không thể xuất báo cáo gia phả.';
+            try {
+                const data = await res.json();
+                message = data.message || message;
+            } catch (error) {
+                console.warn('Không đọc được thông báo lỗi xuất báo cáo:', error);
+            }
+            throw new Error(message);
+        }
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `genealogy-diagnostics-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+        console.error('Lỗi xuất báo cáo gia phả:', error);
+        showToast(error.message, 'error');
+    }
+}
+
 function getPostsCacheKey() {
     const token = localStorage.getItem('token');
     const user = token ? parseJwt(token) : null;
@@ -3207,6 +3243,7 @@ function renderSettingsTab() {
                         <p>Báo cáo chỉ đọc; không tự thay đổi dữ liệu thành viên.</p>
                     </div>
                 </div>
+                <button class="btn-add" type="button" onclick="downloadGenealogyDiagnosticsCsv()">Tải báo cáo CSV đầy đủ</button>
                 <div id="genealogy-diagnostics-results" role="status" aria-live="polite"></div>
             </section>
             <section id="managed-users-panel" class="managed-users-card" aria-labelledby="managed-users-title" hidden>
