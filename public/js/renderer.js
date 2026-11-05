@@ -701,7 +701,7 @@ function drawTree(sourceData, options = {}) {
                     .attr("width", photoWidth)
                     .attr("height", photoHeight)
                     .attr("rx", 4)
-                    .attr("fill", m.gender === 'Nam' ? '#dbeafe' : '#fce7f3');
+                    .attr("fill", "none");
 
                 const initials = String(m.full_name || '')
                     .trim()
