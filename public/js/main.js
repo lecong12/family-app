@@ -911,10 +911,12 @@ function renderMembersTab() {
         clearMemberImageBatchPreview();
         input.value = '';
         document.getElementById('member-image-files-input').value = '';
-        document.getElementById('member-image-batch-summary').textContent =
-            'Chọn thư mục trên máy tính hoặc chọn nhiều ảnh trên điện thoại.';
+        document.getElementById('member-image-batch-summary').innerHTML =
+            '<div class="member-image-batch-empty">Chưa chọn ảnh. Chọn thư mục hoặc nhiều ảnh ở phía trên để bắt đầu.</div>';
         document.getElementById('member-image-batch-progress').textContent = '';
-        document.getElementById('btn-start-member-image-batch').disabled = true;
+        const startButton = document.getElementById('btn-start-member-image-batch');
+        startButton.disabled = true;
+        startButton.textContent = 'Tải ảnh sẵn sàng';
         modal.style.display = 'flex';
     }
 
@@ -939,8 +941,8 @@ function renderMembersTab() {
     function previewMemberImageBatch(files) {
         clearMemberImageBatchPreview();
         if (!files || files.length === 0) {
-            document.getElementById('member-image-batch-summary').textContent =
-                'Chưa nhận được ảnh. Hãy thử chọn nhiều ảnh bằng nút bên dưới hoặc kiểm tra thư mục đã chọn.';
+            document.getElementById('member-image-batch-summary').innerHTML =
+                '<div class="member-image-batch-empty">Chưa nhận được ảnh. Hãy thử chọn nhiều ảnh hoặc kiểm tra thư mục đã chọn.</div>';
             document.getElementById('btn-start-member-image-batch').disabled = true;
             return;
         }
@@ -949,20 +951,38 @@ function renderMembersTab() {
             allMembers,
             memberId => canEditTreeMember(memberId)
         );
+        memberImageBatchEntries.sort((a, b) => {
+            if (a.member && b.member) {
+                return String(a.member.id).localeCompare(String(b.member.id), undefined, { numeric: true });
+            }
+            if (a.member) return -1;
+            if (b.member) return 1;
+            return a.file.name.localeCompare(b.file.name, undefined, { numeric: true });
+        });
 
         const counts = memberImageBatchEntries.reduce((result, entry) => {
             result[entry.status] = (result[entry.status] || 0) + 1;
             return result;
         }, {});
         const readyCount = counts.ready || 0;
+        const skippedCount = memberImageBatchEntries.length - readyCount;
         const summary = document.getElementById('member-image-batch-summary');
-        summary.textContent = `${memberImageBatchEntries.length} ảnh được chọn · ${readyCount} ảnh khớp và có thể tải` +
-            (counts.duplicate ? ` · ${counts.duplicate} ảnh trùng mã` : '') +
-            (counts.unmatched ? ` · ${counts.unmatched} ảnh không khớp` : '') +
-            (counts.forbidden ? ` · ${counts.forbidden} ảnh ngoài quyền sửa` : '') +
-            (counts['already-has-image'] ? ` · ${counts['already-has-image']} thành viên đã có ảnh, bỏ qua` : '') +
-            (counts['too-large'] ? ` · ${counts['too-large']} ảnh quá dung lượng` : '') +
-            (counts.invalid ? ` · ${counts.invalid} file không hợp lệ` : '');
+        summary.innerHTML = `
+            <div class="member-image-batch-stat">
+                <strong>${memberImageBatchEntries.length}</strong><span>Đã chọn</span>
+            </div>
+            <div class="member-image-batch-stat ready">
+                <strong>${readyCount}</strong><span>Sẵn sàng tải</span>
+            </div>
+            <div class="member-image-batch-stat skipped">
+                <strong>${skippedCount}</strong><span>Sẽ bỏ qua</span>
+            </div>
+            <p class="member-image-batch-summary-note">
+                ${readyCount
+                    ? 'Danh sách bên dưới đã sắp theo mã thành viên.'
+                    : 'Không có ảnh nào đủ điều kiện tải. Xem trạng thái từng ảnh bên dưới.'}
+            </p>
+        `;
 
         const list = document.getElementById('member-image-batch-list');
         const displayEntries = memberImageBatchEntries;
@@ -1001,7 +1021,9 @@ function renderMembersTab() {
             entry.row = row;
             entry.statusElement = status;
         });
-        document.getElementById('btn-start-member-image-batch').disabled = readyCount === 0;
+        const startButton = document.getElementById('btn-start-member-image-batch');
+        startButton.disabled = readyCount === 0;
+        startButton.textContent = readyCount ? `Tải lên ${readyCount} ảnh` : 'Không có ảnh để tải';
     }
 
     async function startMemberImageBatch() {
@@ -1010,7 +1032,7 @@ function renderMembersTab() {
         if (!readyEntries.length) return;
 
         const confirmed = confirm(
-            `Sẽ tải ${readyEntries.length} ảnh và thay ảnh hiện tại của các thành viên khớp mã. Tiếp tục?`
+            `Sẽ tải ${readyEntries.length} ảnh cho các thành viên đang chưa có ảnh. Ảnh đã có sẽ không bị thay đổi. Tiếp tục?`
         );
         if (!confirmed) return;
 
@@ -1019,6 +1041,7 @@ function renderMembersTab() {
         const closeButton = document.querySelector('#member-image-batch-modal .btn-cancel');
         startButton.disabled = true;
         closeButton.disabled = true;
+        startButton.textContent = 'Đang tải...';
         let uploaded = 0;
         let failed = 0;
         const progress = document.getElementById('member-image-batch-progress');
@@ -1074,6 +1097,7 @@ function renderMembersTab() {
         );
         memberImageBatchInFlight = false;
         startButton.disabled = true;
+        startButton.textContent = 'Đã hoàn tất';
         closeButton.disabled = false;
     }
 

@@ -216,25 +216,39 @@
                 <button type="button" class="close-btn" onclick="closeMemberImageBatch()">&times;</button>
             </div>
             <div class="member-image-batch-help">
-                <p>Chọn thư mục ảnh. Mỗi tên file phải trùng chính xác với <strong>mã thành viên</strong>, ví dụ <code>M12345.jpg</code>. Xem mã trong form Sửa thành viên hoặc cột <code>id</code> của file CSV xuất dữ liệu.</p>
-                <p>Chỉ ảnh JPG, PNG, WEBP tối đa 10 MB/ảnh được nhận. Ảnh trùng mã, mã không tồn tại hoặc ngoài phạm vi quyền sẽ không được tải.</p>
+                <span class="member-image-batch-step">1</span>
+                <div>
+                    <strong>Chọn ảnh để đối chiếu</strong>
+                    <p>Tên file phải trùng mã thành viên, ví dụ <code>8.jpg</code>. Thành viên đã có ảnh sẽ tự động được bỏ qua.</p>
+                </div>
             </div>
-            <label class="member-image-folder-picker" for="member-image-folder-input">
-                <i class="fas fa-folder-open"></i>
-                <span>Chọn thư mục ảnh (máy tính)</span>
-                <input type="file" id="member-image-folder-input" webkitdirectory directory multiple onchange="previewMemberImageBatch(this.files)">
-            </label>
-            <label class="member-image-folder-picker member-image-files-picker" for="member-image-files-input">
-                <i class="fas fa-images"></i>
-                <span>Hoặc chọn nhiều ảnh (điện thoại)</span>
-                <input type="file" id="member-image-files-input" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple onchange="previewMemberImageBatch(this.files)">
-            </label>
-            <div id="member-image-batch-summary" class="member-image-batch-summary" aria-live="polite"></div>
+            <div class="member-image-batch-pickers">
+                <label class="member-image-folder-picker" for="member-image-folder-input">
+                    <i class="fas fa-folder-open"></i>
+                    <span><strong>Chọn thư mục</strong><small>Phù hợp trên máy tính</small></span>
+                    <input type="file" id="member-image-folder-input" webkitdirectory directory multiple onchange="previewMemberImageBatch(this.files)">
+                </label>
+                <label class="member-image-folder-picker member-image-files-picker" for="member-image-files-input">
+                    <i class="fas fa-images"></i>
+                    <span><strong>Chọn nhiều ảnh</strong><small>Dùng trên điện thoại hoặc máy tính</small></span>
+                    <input type="file" id="member-image-files-input" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple onchange="previewMemberImageBatch(this.files)">
+                </label>
+            </div>
+            <div id="member-image-batch-summary" class="member-image-batch-summary" aria-live="polite">
+                <div class="member-image-batch-empty">Chưa chọn ảnh. Chọn thư mục hoặc nhiều ảnh ở phía trên để bắt đầu.</div>
+            </div>
+            <div class="member-image-batch-list-heading">
+                <div>
+                    <span class="member-image-batch-step">2</span>
+                    <strong>Kiểm tra kết quả ghép mã</strong>
+                </div>
+                <span>JPG / PNG / WEBP · tối đa 10 MB/ảnh</span>
+            </div>
             <div id="member-image-batch-list" class="member-image-batch-list"></div>
             <div id="member-image-batch-progress" class="member-image-batch-progress" aria-live="polite"></div>
             <div class="modal-footer member-image-batch-actions">
                 <button type="button" class="btn-cancel" onclick="closeMemberImageBatch()">Đóng</button>
-                <button type="button" class="btn-save" id="btn-start-member-image-batch" onclick="startMemberImageBatch()" disabled>Tải ảnh phù hợp</button>
+                <button type="button" class="btn-save" id="btn-start-member-image-batch" onclick="startMemberImageBatch()" disabled>Tải ảnh sẵn sàng</button>
             </div>
         </div>
     </div>
