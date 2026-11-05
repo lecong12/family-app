@@ -13,7 +13,6 @@ const { toGenealogyDiagnosticsCsv } = require('../utils/genealogy-report');
 const { validateReplacementMembers } = require('../utils/import-safety');
 const { normalizeMemberRecords } = require('../utils/member-records');
 const { canEditMember, canCreateMember } = require('../utils/member-permissions');
-const { sortMembersByCardOrder } = require('../public/js/member-card-order');
 const auth = require('../middleware/auth');
 const { cloudinary } = require('../middleware/cloudinary');
 
@@ -597,7 +596,16 @@ const renumberMemberIds = async (req, res) => {
 
         await session.withTransaction(async () => {
             const members = await Member.find().session(session).lean();
-            const orderedMembers = sortMembersByCardOrder(members, members);
+            const requestedIds = req.body && req.body.orderedIds;
+            if (!Array.isArray(requestedIds) || requestedIds.length !== members.length) {
+                throw new Error('Thứ tự thành viên gửi lên không đầy đủ. Hãy tải lại trang rồi thử lại.');
+            }
+            const membersById = new Map(members.map(member => [String(member.id), member]));
+            const orderedMembers = requestedIds.map(id => membersById.get(String(id)));
+            if (orderedMembers.some(member => !member) ||
+                new Set(requestedIds.map(String)).size !== members.length) {
+                throw new Error('Danh sách mã thành viên bị thiếu hoặc trùng. Hãy tải lại trang rồi thử lại.');
+            }
             const idMap = new Map(orderedMembers.map((member, index) => [
                 String(member.id),
                 String(index + 1)

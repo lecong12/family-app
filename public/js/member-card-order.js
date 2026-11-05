@@ -73,7 +73,7 @@
             }
 
             if (a.gender !== b.gender) return a.gender === 'Nam' ? -1 : 1;
-            return 0;
+            return String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
         });
     }
 

@@ -46,3 +46,19 @@ test('handles long ancestry chains without recursive overflow', () => {
         ['earlier', 'later']
     );
 });
+
+test('breaks otherwise-equal card order by numeric member ID consistently', () => {
+    const members = [
+        { id: '12', generation: 1, branch: '1', order: 1, gender: 'Nam' },
+        { id: '8', generation: 1, branch: '1', order: 1, gender: 'Nam' }
+    ];
+
+    assert.deepEqual(
+        sortMembersByCardOrder(members).map(member => member.id),
+        ['8', '12']
+    );
+    assert.deepEqual(
+        sortMembersByCardOrder([...members].reverse()).map(member => member.id),
+        ['8', '12']
+    );
+});

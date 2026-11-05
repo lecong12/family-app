@@ -1105,7 +1105,14 @@ function renderMembersTab() {
         try {
             const response = await fetch(`${API_URL}/api/members/renumber-ids`, {
                 method: 'POST',
-                headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem('token')}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    orderedIds: window.sortMembersByCardOrder(allMembers, allMembers)
+                        .map(member => String(member.id))
+                })
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.message || `HTTP ${response.status}`);
