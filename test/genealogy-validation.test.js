@@ -1,0 +1,95 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { validateGenealogy } = require('../utils/genealogy-validation');
+
+test('accepts a consistent family without changing its source records', () => {
+    const members = [
+        { id: 'father', full_name: 'Người cha', gender: 'Nam', generation: 1, pid: 'mother' },
+        { id: 'mother', full_name: 'Người mẹ', gender: 'Nữ', generation: 1, pid: 'father' },
+        { id: 'child', full_name: 'Người con', fid: 'father', mid: 'mother', generation: 2 }
+    ];
+    const snapshot = structuredClone(members);
+
+    const result = validateGenealogy(members);
+
+    assert.deepEqual(result.summary, {
+        memberCount: 3,
+        issueCount: 0,
+        errorCount: 0,
+        warningCount: 0
+    });
+    assert.deepEqual(members, snapshot);
+});
+
+test('reports duplicate and missing member identifiers without dropping records from counts', () => {
+    const result = validateGenealogy([
+        { id: 'same', full_name: 'Người thứ nhất' },
+        { id: 'same', full_name: 'Người trùng' },
+        { full_name: 'Thiếu mã' }
+    ]);
+
+    assert.equal(result.summary.memberCount, 3);
+    assert.deepEqual(result.issues.map(issue => issue.code), ['duplicate-id', 'missing-id']);
+    assert.equal(result.summary.errorCount, 2);
+});
+
+test('reports missing links, self-relations, and invalid generations', () => {
+    const result = validateGenealogy([{
+        id: 'member',
+        full_name: 'Thành viên',
+        fid: 'unknown-father',
+        mid: 'member',
+        pid: 'unknown-spouse',
+        generation: 0
+    }]);
+
+    assert.deepEqual(
+        result.issues.map(issue => issue.code),
+        ['missing-parent', 'self-parent', 'missing-spouse', 'invalid-generation']
+    );
+    assert.equal(result.summary.errorCount, 1);
+    assert.equal(result.summary.warningCount, 3);
+});
+
+test('reports parent cycles and inconsistent generation ordering', () => {
+    const result = validateGenealogy([
+        { id: 'first', full_name: 'Người thứ nhất', fid: 'second', generation: 2 },
+        { id: 'second', full_name: 'Người thứ hai', mid: 'first', generation: 1 },
+        { id: 'child', full_name: 'Người con', fid: 'first', generation: 2 }
+    ]);
+
+    assert.equal(result.issues.filter(issue => issue.code === 'parent-cycle').length, 1);
+    assert.equal(result.issues.filter(issue => issue.code === 'generation-order').length, 2);
+    assert.ok(result.issues.find(issue => issue.code === 'parent-cycle').cycle.length >= 3);
+});
+
+test('reports one-sided spouse links and a shared father/mother identifier', () => {
+    const result = validateGenealogy([
+        { id: 'parent', full_name: 'Cha mẹ', pid: 'spouse', generation: 1 },
+        { id: 'spouse', full_name: 'Vợ hoặc chồng', pid: 'other', generation: 1 },
+        { id: 'child', full_name: 'Người con', fid: 'parent', mid: 'parent', generation: 2 },
+        { id: 'other', full_name: 'Người khác' }
+    ]);
+
+    assert.equal(result.issues.filter(issue => issue.code === 'one-sided-spouse').length, 2);
+    assert.equal(result.issues.filter(issue => issue.code === 'same-father-mother').length, 1);
+});
+
+test('handles long ancestry chains without recursion overflow', () => {
+    const members = Array.from({ length: 2500 }, (_, index) => ({
+        id: `member-${index}`,
+        full_name: `Thành viên ${index}`,
+        ...(index > 0 ? { fid: `member-${index - 1}` } : {})
+    }));
+
+    const result = validateGenealogy(members);
+
+    assert.equal(result.summary.memberCount, 2500);
+    assert.equal(result.summary.issueCount, 0);
+});
+
+test('does not interpret boolean generation values as generation one', () => {
+    const result = validateGenealogy([{ id: 'member', full_name: 'Thành viên', generation: true }]);
+
+    assert.deepEqual(result.issues.map(issue => issue.code), ['invalid-generation']);
+});

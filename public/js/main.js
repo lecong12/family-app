@@ -2473,6 +2473,43 @@ function renderPostsTab() {
     loadPosts();
 }
 
+async function loadGenealogyDiagnostics() {
+    const panel = document.getElementById('genealogy-diagnostics-panel');
+    const results = document.getElementById('genealogy-diagnostics-results');
+    if (!panel || !results) return;
+    if (!isAdmin()) {
+        showToast('Bạn không có quyền kiểm tra dữ liệu gia phả.', 'error');
+        return;
+    }
+
+    panel.hidden = false;
+    results.innerHTML = '<p>Đang kiểm tra dữ liệu...</p>';
+    try {
+        const res = await fetch(`${API_URL}/api/members/diagnostics`, {
+            headers: getManagedUserAuthHeaders()
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Không thể kiểm tra dữ liệu gia phả.');
+
+        const { summary, issues } = data;
+        const summaryHtml = `<p>Đã kiểm tra ${Number(summary.memberCount) || 0} thành viên: `
+            + `${Number(summary.errorCount) || 0} lỗi, ${Number(summary.warningCount) || 0} cảnh báo.`
+            + `${data.truncatedIssueCount ? ` Đang hiển thị ${issues.length} trên ${summary.issueCount} vấn đề.` : ''}</p>`;
+        const issuesHtml = issues.length
+            ? `<ul>${issues.map(issue => {
+                const member = [issue.memberName, issue.memberId].filter(Boolean).join(' (');
+                const memberLabel = member ? `${member}${issue.memberName && issue.memberId ? ')' : ''}: ` : '';
+                return `<li><strong>${escapeManagedUserText(issue.severity === 'error' ? 'Lỗi' : 'Cảnh báo')}</strong> `
+                    + `${escapeManagedUserText(memberLabel)}${escapeManagedUserText(issue.message)}</li>`;
+            }).join('')}</ul>`
+            : '<p>Dữ liệu không có vấn đề nào trong các quy tắc kiểm tra hiện tại.</p>';
+        results.innerHTML = summaryHtml + issuesHtml;
+    } catch (error) {
+        console.error('Lỗi kiểm tra tính nhất quán gia phả:', error);
+        results.innerHTML = `<p role="alert">Không thể kiểm tra dữ liệu: ${escapeManagedUserText(error.message)}</p>`;
+    }
+}
+
 function getPostsCacheKey() {
     const token = localStorage.getItem('token');
     const user = token ? parseJwt(token) : null;
@@ -3140,6 +3177,11 @@ function renderSettingsTab() {
                         <h3>Xuất File GEDCOM</h3>
                         <p>Chuẩn MyHeritage.</p>
                     </div>
+                    <button class="settings-card settings-card-toggle" type="button" onclick="loadGenealogyDiagnostics()">
+                        <i class="fas fa-stethoscope" style="color: #0f766e;" aria-hidden="true"></i>
+                        <h3>Kiểm tra dữ liệu gia phả</h3>
+                        <p>Phát hiện liên kết thiếu hoặc không nhất quán.</p>
+                    </button>
                 ` : ''}
                 <div class="settings-card" onclick="alert('Gia Phả Họ Lê Công v2.5\\n\\nỨng dụng quản lý gia phả dòng họ.\\nPhát triển bởi: Lê Công Kỷ\\nLiên hệ: lecong12@gmail.com')">
                     <i class="fas fa-info-circle" style="color: #8e44ad;"></i>
@@ -3157,6 +3199,16 @@ function renderSettingsTab() {
         </div>
 
         ${isAdmin() ? `
+            <section id="genealogy-diagnostics-panel" class="managed-users-card" aria-labelledby="genealogy-diagnostics-title" hidden>
+                <div class="managed-users-card-header">
+                    <i class="fas fa-stethoscope" aria-hidden="true"></i>
+                    <div>
+                        <h3 id="genealogy-diagnostics-title">Kiểm tra tính nhất quán gia phả</h3>
+                        <p>Báo cáo chỉ đọc; không tự thay đổi dữ liệu thành viên.</p>
+                    </div>
+                </div>
+                <div id="genealogy-diagnostics-results" role="status" aria-live="polite"></div>
+            </section>
             <section id="managed-users-panel" class="managed-users-card" aria-labelledby="managed-users-title" hidden>
                 <div class="managed-users-card-header">
                     <i class="fas fa-users-cog" aria-hidden="true"></i>

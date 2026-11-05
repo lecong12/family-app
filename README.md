@@ -27,6 +27,12 @@ Lưu ý: tác vụ nạp giữ nguyên hành vi hiện tại và thay thế toà
 
 URL ảnh được lưu trực tiếp trong MongoDB và website tải ảnh từ URL đó. Vì vậy, ảnh bài viết vẫn có thể hiển thị dù không còn nằm trong account Cloudinary hiện tại: URL đã lưu có thể thuộc cloud account cũ. Khi kiểm tra trên Cloudinary, hãy xem folder `posts` bên trong `family-app` và đối chiếu cloud name trong hostname URL ảnh với `CLOUDINARY_CLOUD_NAME` đang cấu hình trên môi trường deploy.
 
+## Kiểm tra tính nhất quán dữ liệu gia phả
+
+Admin/Owner có thể mở **Cài đặt → Kiểm tra dữ liệu gia phả** để xem báo cáo các mã thành viên bị trùng hoặc thiếu, liên kết cha/mẹ/vợ/chồng không tìm thấy, quan hệ tự trỏ, vòng lặp cha/mẹ, đời không hợp lệ hoặc không theo thứ tự, và liên kết vợ/chồng một chiều. Báo cáo chỉ đọc: không tự sửa hoặc từ chối dữ liệu hiện có.
+
+API tương ứng là `GET /api/members/diagnostics`, yêu cầu xác thực và quyền Admin/Owner. API danh sách thành viên hiện tại vẫn giữ nguyên response.
+
 ## Commit và đẩy mã nguồn bằng `git up`
 
 Trên máy đã cấu hình alias Git `up`, dùng:

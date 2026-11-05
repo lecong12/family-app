@@ -6,6 +6,7 @@ const fs = require('fs');
 const axios = require('axios');
 const { exportToGEDCOM } = require('../utils/api');
 const { normalizeImagePath } = require('../utils/image-path');
+const { validateGenealogy } = require('../utils/genealogy-validation');
 
 // --- FIX: Safe Require cho csv-parse (Tránh sập server nếu thiếu thư viện) ---
 let parse;
@@ -390,6 +391,24 @@ const getMembers = async (req, res) => {
         }));
     } catch (err) {
         res.status(500).json({ message: err.message });
+    }
+};
+
+const getGenealogyDiagnostics = async (req, res) => {
+    try {
+        const members = await Member.find()
+            .select('id full_name fid mid pid generation')
+            .lean();
+        const diagnostics = validateGenealogy(members);
+        const issueLimit = 200;
+        res.json({
+            ...diagnostics,
+            issues: diagnostics.issues.slice(0, issueLimit),
+            truncatedIssueCount: Math.max(0, diagnostics.issues.length - issueLimit)
+        });
+    } catch (err) {
+        console.error('Lỗi kiểm tra tính nhất quán gia phả:', err);
+        res.status(500).json({ success: false, message: 'Không thể kiểm tra dữ liệu gia phả.' });
     }
 };
 
@@ -870,6 +889,7 @@ const importSheets = async (req, res) => {
 // --- Định nghĩa Routes ---
 
 // Lấy danh sách thành viên (Có thể để công khai hoặc bảo vệ tùy bạn)
+router.get('/members/diagnostics', auth, adminOnly, getGenealogyDiagnostics);
 router.get('/members', auth, getMembers);
 
 // Thêm thành viên mới (Cần đăng nhập)
