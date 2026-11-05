@@ -130,9 +130,11 @@ router.post('/', auth, uploadPostPhoto.single('image'), async (req, res) => {
 // 3. Lấy chi tiết 1 bài viết
 router.get('/:id', auth, async (req, res) => {
     try {
-        const post = await Post.findById(req.params.id).populate('author', 'username');
+        const post = await Post.findById(req.params.id)
+            .select('_id title content category image is_pinned created_at updated_at')
+            .lean();
         if (!post) return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
-        res.json({ success: true, post: serializePost(post) });
+        res.json({ success: true, post: { ...post, image: normalizeImagePath(post.image) } });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }

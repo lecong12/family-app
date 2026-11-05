@@ -20,6 +20,8 @@ let postsLastLoadedAt = 0;
 let postsRenderedCacheKey = null;
 let postsLoadInFlight = false;
 let postsLoadVersion = 0;
+const postDetailsCache = new Map();
+let viewPostRequestVersion = 0;
 
 // Biến quản lý phân trang
 let pagination = {
@@ -2482,6 +2484,7 @@ function invalidatePostsCache() {
     postsLastLoadedAt = 0;
     postsLoadVersion++;
     postsLoadInFlight = false;
+    postDetailsCache.clear();
     try {
         localStorage.removeItem(getPostsCacheKey());
     } catch (error) {
@@ -2537,7 +2540,7 @@ function renderPostCards(posts, container) {
                     ${actionsHtml}
                 </div>
                 <div class="post-excerpt" style="flex-grow:1; color:#4b5563; margin-bottom:20px; line-height: 1.6; font-size: 14px;">${shortContent}</div>
-                <button onclick="openViewPostModal('${post._id}')" style="align-self:flex-start; background:none; border:none; color:#f97316; cursor:pointer; padding:0; font-weight:600; font-size: 14px; display: flex; align-items: center; gap: 5px;">
+                <button onclick="openViewPostModal('${post._id}')" onpointerenter="prefetchPostDetails('${post._id}')" ontouchstart="prefetchPostDetails('${post._id}')" style="align-self:flex-start; background:none; border:none; color:#f97316; cursor:pointer; padding:0; font-weight:600; font-size: 14px; display: flex; align-items: center; gap: 5px;">
                     Đọc tiếp <i class="fas fa-arrow-right"></i>
                 </button>
             </div>
@@ -5221,6 +5224,31 @@ function performAdvancedSearch() {
 // BỔ SUNG: CHỨC NĂNG XEM CHI TIẾT BÀI VIẾT
 // ==========================================
 
+function prefetchPostDetails(postId) {
+    const id = String(postId);
+    if (postDetailsCache.has(id)) return postDetailsCache.get(id);
+
+    const request = Promise.resolve()
+        .then(() => fetch(`${API_URL}/api/posts/${encodeURIComponent(id)}`, {
+            headers: getManagedUserAuthHeaders()
+        }))
+        .then(async res => {
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Server không tải được bài viết');
+            }
+            return data.post;
+        })
+        .catch(error => {
+            if (postDetailsCache.get(id) === request) postDetailsCache.delete(id);
+            console.error('Lỗi tải bài viết:', error);
+            return null;
+        });
+
+    postDetailsCache.set(id, request);
+    return request;
+}
+
 async function openViewPostModal(postId) {
     // Tạo modal nếu chưa có
     if (!document.getElementById('view-post-modal')) {
@@ -5229,7 +5257,7 @@ async function openViewPostModal(postId) {
             <div class="modal-content" style="background-color: #fff; margin: 5% auto; padding: 30px; border: none; width: 90%; max-width: 800px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
                     <h2 id="view-post-title" style="margin: 0; color: #1f2937; font-size: 24px;"></h2>
-                    <button onclick="document.getElementById('view-post-modal').style.display='none'" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #6b7280;">&times;</button>
+                    <button onclick="closeViewPostModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #6b7280;">&times;</button>
                 </div>
                 <div style="margin-bottom: 20px; color: #6b7280; font-size: 14px; border-bottom: 1px solid #e5e7eb; padding-bottom: 10px;">
                     <span id="view-post-cat" style="background: #f3f4f6; padding: 4px 8px; border-radius: 4px; margin-right: 10px; font-weight: 600;"></span>
@@ -5245,13 +5273,46 @@ async function openViewPostModal(postId) {
         document.body.insertAdjacentHTML('beforeend', modalHtml);
     }
 
+    const requestVersion = ++viewPostRequestVersion;
+    const modal = document.getElementById('view-post-modal');
+    document.getElementById('view-post-title').innerText = 'Đang tải bài viết...';
+    document.getElementById('view-post-content').innerText = 'Đang tải nội dung...';
+    document.getElementById('view-post-image-container').style.display = 'none';
+    modal.style.display = 'block';
+
+    const cachedRequest = postDetailsCache.get(String(postId));
+    if (cachedRequest) {
+        const post = await cachedRequest;
+        if (requestVersion !== viewPostRequestVersion || modal.style.display === 'none') return;
+        if (!post) {
+            document.getElementById('view-post-title').innerText = 'Không thể tải bài viết';
+            document.getElementById('view-post-content').innerText = 'Vui lòng kiểm tra kết nối và thử mở lại bài viết.';
+            return;
+        }
+
+        document.getElementById('view-post-title').innerText = post.title;
+        const catMap = { announcement: 'Thông báo', event: 'Sự kiện', news: 'Tin tức', guide: 'Hướng dẫn' };
+        document.getElementById('view-post-cat').innerText = catMap[post.category] || post.category;
+        const date = new Date(post.created_at).toLocaleDateString('vi-VN');
+        document.getElementById('view-post-date').innerHTML = `<i class="far fa-clock"></i> ${date}`;
+        if (post.image) {
+            document.getElementById('view-post-image').src = post.image;
+            document.getElementById('view-post-image-container').style.display = 'block';
+        }
+        document.getElementById('view-post-content').innerText = post.content;
+        return;
+    }
+
     const token = localStorage.getItem('token');
     try {
         const res = await fetch(`${API_URL}/api/posts/${postId}`, { headers: { 'Authorization': `Bearer ${token}` } });
         const data = await res.json();
         
+        if (requestVersion !== viewPostRequestVersion || modal.style.display === 'none') return;
+
         if (data.success) {
             const post = data.post;
+            postDetailsCache.set(String(postId), Promise.resolve(post));
             document.getElementById('view-post-title').innerText = post.title;
             
             const catMap = { 'announcement': 'Thông báo', 'event': 'Sự kiện', 'news': 'Tin tức', 'guide': 'Hướng dẫn' };
@@ -5280,6 +5341,12 @@ async function openViewPostModal(postId) {
         console.error(err);
         alert('Lỗi tải bài viết');
     }
+}
+
+function closeViewPostModal() {
+    viewPostRequestVersion++;
+    const modal = document.getElementById('view-post-modal');
+    if (modal) modal.style.display = 'none';
 }
 
 // --- BỔ SUNG: MODUL IN MẪU GIA PHẢ THEO TIÊU CHÍ ---
