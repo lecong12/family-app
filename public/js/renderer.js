@@ -234,9 +234,6 @@ function initD3() {
             showTreePhotos = !showTreePhotos;
             photoToggle.setAttribute('aria-pressed', String(showTreePhotos));
             photoToggle.classList.toggle('active', showTreePhotos);
-            photoToggle.querySelector('span').textContent = showTreePhotos
-                ? 'Ẩn ảnh thành viên'
-                : 'Hiển thị ảnh thành viên';
             photoToggle.querySelector('i').className = showTreePhotos
                 ? 'fas fa-image'
                 : 'far fa-image';
@@ -740,7 +737,7 @@ function drawTree(sourceData, options = {}) {
 
             const nameText = box.append("text")
                 .attr("x", memberWidth / 2)
-                .attr("y", showTreePhotos ? 123 : memberNodeHeight() / 2)
+                .attr("y", showTreePhotos ? 127 : memberNodeHeight() / 2)
                 .attr("text-anchor", "middle")
                 .attr("class", "tree-member-name")
                 .attr("font-size", showTreePhotos ? "12px" : "16px").attr("font-weight", "bold").attr("fill", textColor)
@@ -779,7 +776,7 @@ function drawTree(sourceData, options = {}) {
             if (motherLabel) {
                 box.append("text").text(motherLabel)
                     .attr("x", memberWidth / 2)
-                    .attr("y", showTreePhotos ? 123 + nameLineCount * 11 + 1 : (currentLayout === 'vertical' ? 44 : 56))
+                    .attr("y", showTreePhotos ? 127 + nameLineCount * 11 + 1 : (currentLayout === 'vertical' ? 44 : 56))
                     .attr("text-anchor", "middle")
                     .attr("font-size", "10px").attr("font-weight", "600").attr("fill", textColor);
             }
