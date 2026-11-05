@@ -18,7 +18,7 @@ let currentLayout = 'horizontal';
 let currentTreeBranch = '';
 let treeFocusMemberId = null;
 let focusedTreeMemberId = null;
-let showTreePhotos = false;
+let showTreePhotos = true;
 let defaultHorizontalFocusApplied = false;
 let treeOffsetX = 0;
 let treeStartY = 0;
@@ -264,6 +264,14 @@ function initD3() {
     createControls();
     const photoToggle = document.getElementById('tree-photos-toggle');
     if (photoToggle) {
+        photoToggle.setAttribute('aria-pressed', String(showTreePhotos));
+        photoToggle.classList.toggle('active', showTreePhotos);
+        photoToggle.querySelector('span').textContent = showTreePhotos
+            ? 'Ẩn ảnh'
+            : 'Hiển thị ảnh';
+        photoToggle.querySelector('i').className = showTreePhotos
+            ? 'fas fa-image'
+            : 'far fa-image';
         photoToggle.addEventListener('click', () => {
             showTreePhotos = !showTreePhotos;
             photoToggle.setAttribute('aria-pressed', String(showTreePhotos));
@@ -779,42 +787,47 @@ function drawTree(sourceData, options = {}) {
                     .attr("stroke-width", 0.6)
                     .attr("stroke-opacity", 0.65)
                     .style("pointer-events", "none");
+            }
 
-                const memberId = String(m.id ?? '');
-                const badgeX = photoX + 4;
-                const badgeY = photoY + 4;
-                const badgeHeight = 16;
-                const maxBadgeWidth = photoWidth - 8;
-                const idLabel = box.append("g")
-                    .attr("class", "tree-member-id-badge")
-                    .attr("aria-label", `Mã thành viên ${memberId}`)
-                    .attr("pointer-events", "none");
-                const badgeText = idLabel.append("text")
-                    .text(memberId)
-                    .attr("x", badgeX + 4)
-                    .attr("y", badgeY + 11)
-                    .attr("font-size", "9px")
-                    .attr("font-weight", "700")
-                    .attr("fill", textColor);
-                const badgeWidth = Math.min(
-                    maxBadgeWidth,
-                    Math.max(24, badgeText.node().getComputedTextLength() + 8)
-                );
-                idLabel.insert("rect", "text")
-                    .attr("x", badgeX)
-                    .attr("y", badgeY)
-                    .attr("width", badgeWidth)
-                    .attr("height", badgeHeight)
-                    .attr("rx", 3)
-                    .attr("fill", "#fff")
-                    .attr("fill-opacity", 0.92)
-                    .attr("stroke", strokeColor)
-                    .attr("stroke-width", 0.6);
-                if (badgeText.node().getComputedTextLength() > badgeWidth - 8) {
-                    badgeText
-                        .attr("textLength", badgeWidth - 8)
-                        .attr("lengthAdjust", "spacingAndGlyphs");
-                }
+            const memberId = String(m.id ?? '');
+            const badgeArea = showTreePhotos
+                ? { x: 5, y: 5, width: memberWidth - 10 }
+                : { x: 0, y: 0, width: memberWidth };
+            const badgePadding = 4;
+            const badgeHeight = 16;
+            const maxBadgeWidth = badgeArea.width - badgePadding * 2;
+            const idLabel = box.append("g")
+                .attr("class", "tree-member-id-badge")
+                .attr("aria-label", `Mã thành viên ${memberId}`)
+                .attr("pointer-events", "none");
+            const badgeText = idLabel.append("text")
+                .text(memberId)
+                .attr("font-size", "9px")
+                .attr("font-weight", "700")
+                .attr("fill", textColor);
+            const badgeWidth = Math.min(
+                maxBadgeWidth,
+                Math.max(24, badgeText.node().getComputedTextLength() + 8)
+            );
+            const badgeX = badgeArea.x + badgeArea.width - badgePadding - badgeWidth;
+            const badgeY = badgeArea.y + badgePadding;
+            badgeText
+                .attr("x", badgeX + 4)
+                .attr("y", badgeY + 11);
+            idLabel.insert("rect", "text")
+                .attr("x", badgeX)
+                .attr("y", badgeY)
+                .attr("width", badgeWidth)
+                .attr("height", badgeHeight)
+                .attr("rx", 3)
+                .attr("fill", "#fff")
+                .attr("fill-opacity", 0.92)
+                .attr("stroke", strokeColor)
+                .attr("stroke-width", 0.6);
+            if (badgeText.node().getComputedTextLength() > badgeWidth - 8) {
+                badgeText
+                    .attr("textLength", badgeWidth - 8)
+                    .attr("lengthAdjust", "spacingAndGlyphs");
             }
 
             const nameText = box.append("text")
