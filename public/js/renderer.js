@@ -335,7 +335,7 @@ function createControls() {
 
     controls.append("select")
         .attr("id", "tree-branch-filter")
-        .attr("style", btnStyle + " background: #fdf5e6;")
+        .attr("class", "tree-select")
         .on("change", function() {
             currentTreeBranch = d3.select(this).property("value");
             const familyData = window.currentFamilyData || [];

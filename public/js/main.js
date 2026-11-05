@@ -557,15 +557,11 @@ function renderTreeTab() {
     
     let dataToDraw;
     if (selectedGen > 0) {
-        // Logic mới: Hiển thị đời được chọn, cùng với đời cha mẹ và đời con cái của họ.
-        const targetGenerations = new Set([selectedGen]);
-        if (selectedGen > 1) {
-            targetGenerations.add(selectedGen - 1); // Đời cha mẹ
-        }
-        targetGenerations.add(selectedGen + 1); // Đời con cái
-
-        // 1. Lọc ra tất cả thành viên thuộc các đời mục tiêu
-        const coreMembers = allMembers.filter(m => targetGenerations.has(parseInt(m.generation)));
+        // Giữ các đời trước để có thể cuộn xem đầy đủ cây gia phả.
+        const coreMembers = allMembers.filter(member => {
+            const generation = parseInt(member.generation);
+            return generation > 0 && generation <= selectedGen + 1;
+        });
         
         // 2. Lấy ID của các thành viên cốt lõi này và ID của vợ/chồng họ để đảm bảo node gia đình không bị vỡ
         const memberIdsToShow = new Set();
@@ -3631,7 +3627,7 @@ function renderSettingsTab() {
                             <li><strong>Thanh công cụ:</strong>
                                 <ul>
                                     <li><strong>Tìm kiếm:</strong> Gõ tên thành viên để tìm và tự động zoom tới vị trí của họ trên cây.</li>
-                                    <li><strong>Lọc theo đời:</strong> Chọn một đời cụ thể để chỉ hiển thị đời đó cùng với đời cha mẹ và con cái liền kề, giúp cây gọn gàng hơn.</li>
+                                    <li><strong>Lọc theo đời:</strong> Chọn một đời để hiển thị các đời trước đó cùng với đời con kế tiếp, giúp có thể cuộn xem toàn bộ phần gia phả phía trên.</li>
                                     <li><strong>Đặt lại:</strong> Đưa cây về trạng thái xem mặc định, zoom vào cụ tổ.</li>
                                     <li><strong>Xuất PDF:</strong> Tải toàn bộ cây thành nhiều trang A2 ngang, có phần chồng lấn 20 mm. Khi ghép, hãy in đúng kích thước 100%, căn theo phần sơ đồ trùng nhau rồi cắt bỏ lề; không ghép sát mép giấy.</li>
                                 </ul>
