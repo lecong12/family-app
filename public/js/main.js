@@ -1287,7 +1287,7 @@ function renderMemberRecordsFormHTML() {
                     <strong>Nguồn tư liệu & ký ức</strong>
                     <p style="margin:4px 0;color:#6b7280;font-size:13px;">Ghi lại câu chuyện, người cung cấp hoặc tài liệu đối chiếu.</p>
                 </div>
-                <button type="button" class="btn-add" onclick="addMemberRecordRow()">Thêm ghi chép</button>
+                <button type="button" class="btn-add" data-action="add-member-record">Thêm ghi chép</button>
             </div>
             <div id="member-records-container"></div>
         </section>
@@ -1296,7 +1296,10 @@ function renderMemberRecordsFormHTML() {
 
 function addMemberRecordRow(record = {}) {
     const container = document.getElementById('member-records-container');
-    if (!container) return;
+    if (!container) {
+        console.error('Không tìm thấy vùng nhập ghi chép thành viên.');
+        return;
+    }
     if (container.querySelectorAll('.member-record-row').length >= 50) {
         alert('Mỗi thành viên được lưu tối đa 50 ghi chép.');
         return;
@@ -1335,6 +1338,14 @@ function addMemberRecordRow(record = {}) {
     row.querySelector('button').addEventListener('click', () => row.remove());
     container.appendChild(row);
 }
+
+document.addEventListener('click', event => {
+    const addRecordButton = event.target.closest('[data-action="add-member-record"]');
+    if (!addRecordButton) return;
+
+    event.preventDefault();
+    addMemberRecordRow();
+});
 
 function collectMemberRecords() {
     const container = document.getElementById('member-records-container');
