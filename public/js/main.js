@@ -21,6 +21,7 @@ let postsRenderedCacheKey = null;
 let postsLoadInFlight = false;
 let postsLoadVersion = 0;
 const postDetailsCache = new Map();
+let postSummariesById = new Map();
 let viewPostRequestVersion = 0;
 
 // Biến quản lý phân trang
@@ -2485,6 +2486,7 @@ function invalidatePostsCache() {
     postsLoadVersion++;
     postsLoadInFlight = false;
     postDetailsCache.clear();
+    postSummariesById.clear();
     try {
         localStorage.removeItem(getPostsCacheKey());
     } catch (error) {
@@ -2493,6 +2495,7 @@ function invalidatePostsCache() {
 }
 
 function renderPostCards(posts, container) {
+    postSummariesById = new Map(posts.map(post => [String(post._id), post]));
     if (posts.length === 0) {
         container.innerHTML = '<p style="text-align:center; color:#666;">Chưa có bài viết nào.</p>';
         return;
@@ -5279,18 +5282,35 @@ async function openViewPostModal(postId) {
 
     const requestVersion = ++viewPostRequestVersion;
     const modal = document.getElementById('view-post-modal');
-    document.getElementById('view-post-title').innerText = 'Đang tải bài viết...';
-    document.getElementById('view-post-content').innerText = 'Đang tải nội dung...';
-    document.getElementById('view-post-image-container').style.display = 'none';
+    const summary = postSummariesById.get(String(postId));
+    if (summary) {
+        document.getElementById('view-post-title').innerText = summary.title || '';
+        const catMap = { announcement: 'Thông báo', event: 'Sự kiện', news: 'Tin tức', guide: 'Hướng dẫn' };
+        document.getElementById('view-post-cat').innerText = catMap[summary.category] || summary.category || '';
+        document.getElementById('view-post-date').innerHTML = `<i class="far fa-clock"></i> ${new Date(summary.created_at).toLocaleDateString('vi-VN')}`;
+        document.getElementById('view-post-content').innerText = summary.content || '';
+        if (summary.image) {
+            document.getElementById('view-post-image').src = summary.image;
+            document.getElementById('view-post-image-container').style.display = 'block';
+        } else {
+            document.getElementById('view-post-image-container').style.display = 'none';
+        }
+    } else {
+        document.getElementById('view-post-title').innerText = 'Đang tải bài viết...';
+        document.getElementById('view-post-content').innerText = 'Đang tải nội dung...';
+        document.getElementById('view-post-image-container').style.display = 'none';
+    }
     modal.style.display = 'block';
 
-    const cachedRequest = postDetailsCache.get(String(postId));
+    const cachedRequest = postDetailsCache.get(String(postId)) || prefetchPostDetails(postId);
     if (cachedRequest) {
         const post = await cachedRequest;
         if (requestVersion !== viewPostRequestVersion || modal.style.display === 'none') return;
         if (!post) {
-            document.getElementById('view-post-title').innerText = 'Không thể tải bài viết';
-            document.getElementById('view-post-content').innerText = 'Vui lòng kiểm tra kết nối và thử mở lại bài viết.';
+            if (!summary) {
+                document.getElementById('view-post-title').innerText = 'Không thể tải bài viết';
+                document.getElementById('view-post-content').innerText = 'Vui lòng kiểm tra kết nối và thử mở lại bài viết.';
+            }
             return;
         }
 
