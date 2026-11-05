@@ -2224,10 +2224,34 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
 .view-post-sticky-header {
     position: sticky;
     top: 0;
-    z-index: 2;
-    padding: 8px 0 12px;
+    z-index: 5;
+    margin: -30px -30px 20px;
+    padding: 12px 30px 0;
     background: #fff;
-    border-bottom: 1px solid var(--gray-200);
+    box-shadow: 0 1px 0 var(--gray-200);
+}
+
+#view-post-modal {
+    overflow: hidden !important;
+}
+
+#view-post-modal .modal-content {
+    max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+@media (max-width: 768px) {
+    #view-post-modal .modal-content {
+        max-height: calc(100vh - 20px);
+        max-height: calc(100dvh - 20px);
+    }
+
+    .view-post-sticky-header {
+        margin: -30px -30px 20px;
+        padding: 12px 20px 0;
+    }
 }
 
 /* ===== RESPONSIVE MODAL ===== */

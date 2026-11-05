@@ -5255,13 +5255,15 @@ async function openViewPostModal(postId) {
         const modalHtml = `
         <div id="view-post-modal" class="modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5);">
             <div class="modal-content" style="background-color: #fff; margin: 5% auto; padding: 30px; border: none; width: 90%; max-width: 800px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
-                <div class="view-post-sticky-header" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
-                    <h2 id="view-post-title" style="margin: 0; color: #1f2937; font-size: 24px;"></h2>
-                    <button onclick="closeViewPostModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #6b7280;">&times;</button>
-                </div>
-                <div style="margin-bottom: 20px; color: #6b7280; font-size: 14px; border-bottom: 1px solid #e5e7eb; padding-bottom: 10px;">
-                    <span id="view-post-cat" style="background: #f3f4f6; padding: 4px 8px; border-radius: 4px; margin-right: 10px; font-weight: 600;"></span>
-                    <span id="view-post-date"><i class="far fa-clock"></i> </span>
+                <div class="view-post-sticky-header">
+                    <div class="view-post-title-row" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
+                        <h2 id="view-post-title" style="margin: 0; color: #1f2937; font-size: 24px;"></h2>
+                        <button onclick="closeViewPostModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #6b7280;">&times;</button>
+                    </div>
+                    <div class="view-post-meta" style="margin-bottom: 20px; color: #6b7280; font-size: 14px; border-bottom: 1px solid #e5e7eb; padding-bottom: 10px;">
+                        <span id="view-post-cat" style="background: #f3f4f6; padding: 4px 8px; border-radius: 4px; margin-right: 10px; font-weight: 600;"></span>
+                        <span id="view-post-date"><i class="far fa-clock"></i> </span>
+                    </div>
                 </div>
                 <div id="view-post-image-container" style="margin-bottom: 20px; text-align: center; display: none;">
                     <img id="view-post-image" src="" alt="Ảnh bài viết" style="max-width: 100%; max-height: 400px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
