@@ -5,8 +5,8 @@ let hasLoadedMembers = false;
 let dashboardRenderVersion = 0;
 let chartLoadScheduled = false;
 let siteVisitCount = null;
-let siteVisitCountLoadPromise = null;
 let siteVisitIncrementPromise = null;
+let siteVisitCountLoading = false;
 let currentDisplayedMembers = []; // Biến lưu danh sách đang hiển thị để xuất PDF
 let chartInstances = {};
 const scriptPromises = new Map();
@@ -312,9 +312,21 @@ document.addEventListener('DOMContentLoaded', () => {
     initPostForm();
 
     // Tăng lượt truy cập hệ thống
-    fetch(`${API_URL}/api/stats/visit?increment=true`, {
+    siteVisitIncrementPromise = fetch(`${API_URL}/api/stats/visit?increment=true`, {
         headers: { 'Authorization': `Bearer ${token}` }
-    }).catch(e => console.error("Lỗi tăng visit:", e));
+    })
+        .then(async response => {
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            if (!data.success) throw new Error(data.message || 'Không thể cập nhật lượt truy cập.');
+            siteVisitCount = data.count;
+            renderSiteVisitCount();
+            return data.count;
+        })
+        .catch(error => {
+            console.error("Lỗi tăng visit:", error);
+            return null;
+        });
 
 });
 
@@ -5323,13 +5335,39 @@ async function loadRecentActivities(loadOlder = false) {
 async function loadVisitCount() {
     const el = document.getElementById('site-visit-count');
     if (!el) return;
+    if (siteVisitCount !== null) {
+        renderSiteVisitCount();
+        return;
+    }
+    if (siteVisitCountLoading) return;
+    siteVisitCountLoading = true;
     try {
+        if (siteVisitIncrementPromise) {
+            const incrementedCount = await siteVisitIncrementPromise;
+            if (incrementedCount !== null) {
+                siteVisitCount = incrementedCount;
+                renderSiteVisitCount();
+                return;
+            }
+        }
         const token = localStorage.getItem('token');
         const res = await fetch(`${API_URL}/api/stats/visit`, { headers: { 'Authorization': `Bearer ${token}` } });
         const data = await res.json();
-        if (data.success) el.innerText = data.count.toLocaleString('vi-VN');
+        if (data.success) {
+            siteVisitCount = data.count;
+            renderSiteVisitCount();
+        }
     } catch (e) {
-        console.error(e);
+        console.error('Lỗi tải lượt truy cập:', e);
+    } finally {
+        siteVisitCountLoading = false;
+    }
+}
+
+function renderSiteVisitCount() {
+    const el = document.getElementById('site-visit-count');
+    if (el && siteVisitCount !== null) {
+        el.innerText = siteVisitCount.toLocaleString('vi-VN');
     }
 }
 
