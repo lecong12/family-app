@@ -729,7 +729,7 @@ function drawTree(sourceData, options = {}) {
                         .attr("y", photoY)
                         .attr("width", photoWidth)
                         .attr("height", photoHeight)
-                        .attr("preserveAspectRatio", "xMidYMin slice")
+                        .attr("preserveAspectRatio", "xMidYMid slice")
                         .attr("clip-path", `url(#${photoClipId})`)
                         .on("error", function() { d3.select(this).remove(); });
                 }

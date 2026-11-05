@@ -37,6 +37,8 @@ Nhập CSV chỉ thêm mới/cập nhật thành viên theo ID và không xóa t
 
 URL ảnh được lưu trực tiếp trong MongoDB và website tải ảnh từ URL đó. Vì vậy, ảnh bài viết vẫn có thể hiển thị dù không còn nằm trong account Cloudinary hiện tại: URL đã lưu có thể thuộc cloud account cũ. Khi kiểm tra trên Cloudinary, hãy xem folder `posts` bên trong `family-app` và đối chiếu cloud name trong hostname URL ảnh với `CLOUDINARY_CLOUD_NAME` đang cấu hình trên môi trường deploy.
 
+Trong cây gia phả, ảnh thành viên được hiển thị trong khung dọc cùng kích thước. Ảnh được phóng vừa khung và cắt đều phần thừa từ giữa để ảnh dọc, ngang hoặc độ phân giải khác nhau không làm thay đổi kích thước thẻ hay bị kéo méo.
+
 ## Kiểm tra tính nhất quán dữ liệu gia phả
 
 Admin/Owner có thể mở **Cài đặt → Kiểm tra dữ liệu gia phả** để xem báo cáo các mã thành viên bị trùng hoặc thiếu, liên kết cha/mẹ/vợ/chồng không tìm thấy, quan hệ tự trỏ, vòng lặp cha/mẹ, đời không hợp lệ hoặc không theo thứ tự, ngày tháng không hợp lệ, ngày mất trước ngày sinh và trạng thái còn sống mâu thuẫn với ngày mất. Chỉ các định dạng ngày nhận diện chắc chắn mới được so sánh; ngày ghi tự do được bỏ qua. Quan hệ vợ/chồng được suy ra từ một phía của `pid`; không bắt buộc lưu liên kết hai chiều. Báo cáo chỉ đọc: không tự sửa hoặc từ chối dữ liệu hiện có.
