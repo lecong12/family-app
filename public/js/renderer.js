@@ -48,11 +48,45 @@ function memberNodeHeight() {
     return baseHeight + (showTreePhotos ? 102 : 0);
 }
 
+const memberTitlePhrases = [
+    'hiển tằng tổ khảo', 'hiển tằng tổ tỷ',
+    'hiển cao tổ khảo', 'hiển cao tổ tỷ',
+    'hiển tổ khảo', 'hiển tổ tỷ',
+    'tằng tổ khảo', 'tằng tổ tỷ', 'cao tổ khảo', 'cao tổ tỷ',
+    'chính thất', 'thứ thất', 'kế thất', 'tổ khảo', 'tổ tỷ'
+].map(phrase => phrase.normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLocaleLowerCase('vi')
+    .split(' '));
+const normalizeMemberNameWord = word => word.normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/[^\p{L}\p{N}]/gu, '')
+    .toLocaleLowerCase('vi');
+
 function displayMemberName(member) {
-    const nameParts = String(member.full_name || "").trim().split(/\s+/);
-    return nameParts[0]?.toLowerCase() === "hiển"
-        ? nameParts.slice(-3).join(" ")
-        : String(member.full_name || "");
+    const nameParts = String(member.full_name || "").trim().split(/\s+/).filter(Boolean);
+    const normalizedParts = nameParts.map(normalizeMemberNameWord);
+    const matchesTitleAt = start => memberTitlePhrases.find(phrase =>
+        phrase.every((word, index) => normalizedParts[start + index] === word)
+    );
+
+    while (normalizedParts.length && matchesTitleAt(0)) {
+        const title = matchesTitleAt(0);
+        nameParts.splice(0, title.length);
+        normalizedParts.splice(0, title.length);
+    }
+
+    let trailingTitle;
+    while (normalizedParts.length && (trailingTitle = memberTitlePhrases.find(phrase =>
+        phrase.every((word, index) =>
+            normalizedParts[normalizedParts.length - phrase.length + index] === word
+        )
+    ))) {
+        nameParts.splice(-trailingTitle.length);
+        normalizedParts.splice(-trailingTitle.length);
+    }
+
+    return nameParts.join(' ').replace(/^[,.;:()[\]{}-]+|[,.;:()[\]{}-]+$/g, '').trim();
 }
 
 function memberBoxWidth(member) {
