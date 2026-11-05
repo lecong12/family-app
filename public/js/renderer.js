@@ -45,7 +45,7 @@ function getGenerationAxisWidth() {
 
 function memberNodeHeight() {
     const baseHeight = currentLayout === 'horizontal' ? CONFIG.horizontalNodeHeight : CONFIG.verticalNodeHeight;
-    return baseHeight + (showTreePhotos ? 112 : 0);
+    return baseHeight + (showTreePhotos ? 90 : 0);
 }
 
 function displayMemberName(member) {
