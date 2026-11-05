@@ -2274,7 +2274,10 @@ async function saveMember() {
     const hasNewImage = compressedAvatarBlob || (avatarInput && avatarInput.files[0]);
     
     const token = localStorage.getItem('token');
-    const url = memberIdForSave ? `${API_URL}/api/members/${memberIdForSave}` : `${API_URL}/api/members`;
+    const createBranch = !memberIdForSave ? getInputBranch() : null;
+    const url = memberIdForSave
+        ? `${API_URL}/api/members/${encodeURIComponent(memberIdForSave)}`
+        : `${API_URL}/api/members${createBranch ? `?branch=${encodeURIComponent(createBranch)}` : ''}`;
     const method = memberIdForSave ? 'PUT' : 'POST';
     
     let body;

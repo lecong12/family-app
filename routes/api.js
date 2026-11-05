@@ -11,6 +11,7 @@ const { validateGenealogy } = require('../utils/genealogy-validation');
 const { toGenealogyDiagnosticsCsv } = require('../utils/genealogy-report');
 const { validateReplacementMembers } = require('../utils/import-safety');
 const { normalizeMemberRecords } = require('../utils/member-records');
+const { canEditMember, canCreateMember } = require('../utils/member-permissions');
 const auth = require('../middleware/auth');
 const { cloudinary } = require('../middleware/cloudinary');
 
@@ -233,6 +234,68 @@ const adminOnly = (req, res, next) => {
     } else {
         res.status(403).json({ success: false, message: 'Bạn không có quyền thực hiện hành động này.' });
     }
+};
+
+const authorizeMemberEdit = async (req, res, next) => {
+    try {
+        const member = await Member.findOne({ id: req.params.id }).select('id branch').lean();
+        if (!member) {
+            return res.status(404).json({ message: 'Không tìm thấy thành viên' });
+        }
+        if (!canEditMember(req.user, member)) {
+            return res.status(403).json({ message: 'Bạn không có quyền sửa thành viên thuộc phái này.' });
+        }
+        next();
+    } catch (error) {
+        console.error('Lỗi kiểm tra quyền sửa thành viên:', error);
+        res.status(500).json({ message: 'Không thể xác minh quyền sửa thành viên.' });
+    }
+};
+
+const authorizeMemberCreate = (req, res, next) => {
+    if (!canCreateMember(req.user, req.query.branch)) {
+        return res.status(403).json({ message: 'Bạn không có quyền thêm thành viên vào phái này.' });
+    }
+    next();
+};
+
+const cleanupUnauthorizedMemberUpload = async req => {
+    if (!req.file) return true;
+
+    const publicId = extractMemberImagePublicId(req.file.path, cloudinary.config().cloud_name);
+    if (!publicId) {
+        console.error('Không thể xác minh ảnh tải lên để dọn sau khi từ chối quyền.');
+        return false;
+    }
+
+    try {
+        const result = await cloudinary.uploader.destroy(publicId);
+        if (result.result === 'ok' || result.result === 'not found') return true;
+        console.error(`Không thể dọn ảnh tải lên không được phép (${publicId}):`, result);
+    } catch (error) {
+        console.error(`Lỗi dọn ảnh tải lên không được phép (${publicId}):`, error);
+    }
+    return false;
+};
+
+const validateCreatedMemberBranch = async (req, res, next) => {
+    if (canCreateMember(req.user, req.body.branch)) return next();
+
+    const cleanedUp = await cleanupUnauthorizedMemberUpload(req);
+    return res.status(403).json({
+        message: 'Phái của thành viên mới không khớp với quyền được cấp.',
+        ...(cleanedUp ? {} : { imageCleanupWarning: 'Không thể xác minh hoặc dọn ảnh vừa tải lên.' })
+    });
+};
+
+const validateEditedMemberBranch = async (req, res, next) => {
+    if (req.body.branch === undefined || canCreateMember(req.user, req.body.branch)) return next();
+
+    const cleanedUp = await cleanupUnauthorizedMemberUpload(req);
+    return res.status(403).json({
+        message: 'Bạn không có quyền chuyển thành viên sang phái khác.',
+        ...(cleanedUp ? {} : { imageCleanupWarning: 'Không thể xác minh hoặc dọn ảnh vừa tải lên.' })
+    });
 };
 
 router.get('/activities', auth, async (req, res) => {
@@ -968,13 +1031,27 @@ router.get('/members/diagnostics.csv', auth, adminOnly, exportGenealogyDiagnosti
 router.get('/members', auth, getMembers);
 
 // Thêm thành viên mới (Cần đăng nhập)
-router.post('/members', auth, uploadMemberPhoto.single('image'), createMember);
+router.post(
+    '/members',
+    auth,
+    authorizeMemberCreate,
+    uploadMemberPhoto.single('image'),
+    validateCreatedMemberBranch,
+    createMember
+);
 
 // Cập nhật thành viên (Sửa)
-router.put('/members/:id', auth, uploadMemberPhoto.single('image'), updateMember);
+router.put(
+    '/members/:id',
+    auth,
+    authorizeMemberEdit,
+    uploadMemberPhoto.single('image'),
+    validateEditedMemberBranch,
+    updateMember
+);
 
 // Xóa thành viên
-router.delete('/members/:id', auth, deleteMember);
+router.delete('/members/:id', auth, authorizeMemberEdit, deleteMember);
 
 // Import Google Sheets
 router.post('/import-sheets', auth, adminOnly, importSheets);

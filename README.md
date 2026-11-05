@@ -31,6 +31,8 @@ Nhập CSV chỉ thêm mới/cập nhật thành viên theo ID và không xóa t
 
 Đăng ký công khai đã tắt. Admin/Owner tạo tài khoản trong **Cài đặt → Quản lý tài khoản**; tài khoản tạo từ đây được cấp quyền xem. Tài khoản viewer cũ chưa được duyệt sẽ bị chặn cho đến khi Admin/Owner bấm **Cấp quyền** trong danh sách tài khoản. Có thể thu hồi quyền bất kỳ lúc nào. Server xác thực người dùng hiện tại trên mỗi API request nên xóa tài khoản, thu hồi quyền hoặc đổi vai trò sẽ có hiệu lực ngay cả với token cũ.
 
+Tài khoản được cấp quyền chỉnh sửa theo phái có thể thêm, sửa và tải ảnh lên cho thành viên trong đúng phái được giao. Admin/Owner có thể sửa ở mọi phái. Server kiểm tra quyền trước khi xử lý upload; quyền sửa/xóa và phái của thành viên mới cũng được xác minh ở API, không chỉ dựa vào giao diện.
+
 ## Lưu ảnh trên Cloudinary
 
 Ảnh thành viên và ảnh bài viết được server upload bằng chung các biến môi trường `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET`. Folder cấu hình lần lượt là `family-app/members` và `family-app/posts`.
