@@ -710,7 +710,7 @@ function drawTree(sourceData, options = {}) {
                 }
             }
             box.append("rect").attr("id", `rect-${m.id}`).attr("width", memberWidth).attr("height", memberNodeHeight())
-                .attr("rx", 5).attr("fill", "none").attr("stroke", strokeColor)
+                .attr("rx", 5).attr("fill", "transparent").attr("pointer-events", "all").attr("stroke", strokeColor)
                 .attr("stroke-width", showTreePhotos ? 1.2 : 1.5)
                 .attr("stroke-opacity", showTreePhotos ? 0.8 : 1)
                 .attr("class", "m-rect gen-" + m.generation);
