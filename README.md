@@ -33,7 +33,9 @@ Nhập CSV chỉ thêm mới/cập nhật thành viên theo ID và không xóa t
 
 Tài khoản được cấp quyền chỉnh sửa theo phái có thể thêm, sửa và tải ảnh lên cho thành viên trong đúng phái được giao. Admin/Owner có thể sửa ở mọi phái. Server kiểm tra quyền trước khi xử lý upload; quyền sửa/xóa và phái của thành viên mới cũng được xác minh ở API, không chỉ dựa vào giao diện.
 
-Trong tab **Thành viên**, chọn **Ảnh hàng loạt** để chọn thư mục ảnh trên máy tính hoặc chọn nhiều ảnh trực tiếp trên điện thoại. Mã thành viên có trong form **Sửa thành viên** hoặc cột `id` của file CSV xuất dữ liệu. Tên mỗi file phải trùng chính xác với mã (ví dụ `M12345.jpg`). Công cụ xem trước kết quả ghép và đánh dấu file không khớp, trùng mã, quá 10 MB hoặc ngoài phạm vi quyền; chỉ ảnh JPG/PNG/WEBP khớp duy nhất và được phép sửa mới được tải lần lượt. Ảnh cũ chỉ được thay sau khi ảnh mới lưu thành công. Chọn thư mục phụ thuộc trình duyệt/thiết bị; nếu không nhận được file, hãy dùng lựa chọn nhiều ảnh.
+Trong tab **Thành viên**, chọn **Ảnh hàng loạt** để chọn thư mục ảnh trên máy tính hoặc chọn nhiều ảnh trực tiếp trên điện thoại. Mã thành viên có trong form **Sửa thành viên** hoặc cột `id` của file CSV xuất dữ liệu. Tên mỗi file phải trùng chính xác với mã (ví dụ `M12345.jpg`). Công cụ xem trước kết quả ghép và đánh dấu file không khớp, trùng mã, quá 10 MB hoặc ngoài phạm vi quyền; thành viên đã có ảnh sẽ tự động bị bỏ qua. Chỉ ảnh JPG/PNG/WEBP khớp duy nhất, thuộc thành viên chưa có ảnh và được phép sửa mới được tải lần lượt. Ảnh cũ không bị thay trong quá trình này. Chọn thư mục phụ thuộc trình duyệt/thiết bị; nếu không nhận được file, hãy dùng lựa chọn nhiều ảnh.
+
+Admin/Owner có thể chọn **Đánh mã 1–N** trong tab **Thành viên** để đổi ID của toàn bộ thành viên theo thứ tự card mặc định, bỏ qua tìm kiếm/bộ lọc/phân trang. Hệ thống cập nhật liên kết cha/mẹ/vợ/chồng trong transaction và đồng bộ lại Google Sheets nếu đã cấu hình. Nên xuất CSV sao lưu trước khi thực hiện vì các ID cũ sẽ thay đổi; thành viên mới sau đó nhận số tiếp theo.
 
 ## Lưu ảnh trên Cloudinary
 

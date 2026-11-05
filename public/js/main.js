@@ -824,6 +824,8 @@ function renderMembersTab() {
             const hasEditScope = isAdmin() || allMembers.some(member => canEditTreeMember(member.id));
             batchPhotoButton.style.display = hasEditScope ? 'inline-flex' : 'none';
         }
+        const renumberButton = document.getElementById('btn-renumber-member-ids');
+        if (renumberButton) renumberButton.style.display = isAdmin() ? 'inline-flex' : 'none';
 
         const searchBar = header.querySelector('.search-bar');
 
@@ -891,6 +893,7 @@ function renderMembersTab() {
         duplicate: 'Trùng mã — bỏ qua',
         'too-large': 'Vượt quá 10 MB',
         forbidden: 'Ngoài phạm vi được sửa',
+        'already-has-image': 'Đã có ảnh — bỏ qua',
         uploading: 'Đang tải...',
         uploaded: 'Đã cập nhật',
         failed: 'Tải thất bại'
@@ -957,6 +960,7 @@ function renderMembersTab() {
             (counts.duplicate ? ` · ${counts.duplicate} ảnh trùng mã` : '') +
             (counts.unmatched ? ` · ${counts.unmatched} ảnh không khớp` : '') +
             (counts.forbidden ? ` · ${counts.forbidden} ảnh ngoài quyền sửa` : '') +
+            (counts['already-has-image'] ? ` · ${counts['already-has-image']} thành viên đã có ảnh, bỏ qua` : '') +
             (counts['too-large'] ? ` · ${counts['too-large']} ảnh quá dung lượng` : '') +
             (counts.invalid ? ` · ${counts.invalid} file không hợp lệ` : '');
 
@@ -1084,6 +1088,76 @@ function renderMembersTab() {
     window.closeMemberImageBatch = closeMemberImageBatch;
     window.previewMemberImageBatch = previewMemberImageBatch;
     window.startMemberImageBatch = startMemberImageBatch;
+    window.renumberMemberIds = async function() {
+        if (!isAdmin()) {
+            showToast('Chỉ Admin/Owner mới được đánh lại mã thành viên.', 'error');
+            return;
+        }
+
+        const button = document.getElementById('btn-renumber-member-ids');
+        const confirmed = confirm(
+            `Thao tác này sẽ đổi mã của toàn bộ ${allMembers.length} thành viên thành 1–${allMembers.length} theo thứ tự card mặc định, đồng thời cập nhật liên kết cha/mẹ/vợ/chồng. Nên xuất CSV sao lưu trước. Tiếp tục?`
+        );
+        if (!confirmed) return;
+
+        if (button) button.disabled = true;
+        let migrationCommitted = false;
+        try {
+            const response = await fetch(`${API_URL}/api/members/renumber-ids`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || `HTTP ${response.status}`);
+            migrationCommitted = true;
+
+            allMembers = data.members;
+            let displayUpdateFailed = false;
+            try {
+                localStorage.setItem('familyData', JSON.stringify(allMembers));
+                renderData(allMembers);
+            } catch (error) {
+                displayUpdateFailed = true;
+                console.error('Đã đánh lại mã nhưng không thể cập nhật giao diện:', error);
+            }
+
+            let sheetSyncFailed = false;
+            if (data.googleSheetsSyncRequired) {
+                try {
+                    const sheetResponse = await fetch(`${API_URL}/api/export-sheets`, {
+                        method: 'POST',
+                        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+                    });
+                    if (!sheetResponse.ok) {
+                        const sheetError = await sheetResponse.json();
+                        throw new Error(sheetError.message || `HTTP ${sheetResponse.status}`);
+                    }
+                } catch (error) {
+                    sheetSyncFailed = true;
+                    console.error('Đánh mã thành công nhưng đồng bộ Google Sheets thất bại:', error);
+                }
+            }
+
+            showToast(
+                displayUpdateFailed
+                    ? `Đã đánh lại mã ${data.count} thành viên. Vui lòng tải lại trang để làm mới dữ liệu.`
+                    : sheetSyncFailed
+                    ? `Đã đánh lại mã ${data.count} thành viên, nhưng chưa đồng bộ được Google Sheets. Hãy xuất dữ liệu lên Sheets từ Cài đặt.`
+                    : `Đã đánh lại mã ${data.count} thành viên theo thứ tự card.`,
+                displayUpdateFailed || sheetSyncFailed ? 'error' : 'success'
+            );
+        } catch (error) {
+            console.error('Lỗi đánh lại mã thành viên:', error);
+            showToast(
+                migrationCommitted
+                    ? 'Mã đã được đổi trên máy chủ nhưng không thể cập nhật giao diện. Vui lòng tải lại trang.'
+                    : `Không thể đánh lại mã thành viên: ${error.message}`,
+                'error'
+            );
+        } finally {
+            if (button) button.disabled = false;
+        }
+    };
 
     // --- FIX: Thay thế nút X bằng cụm nút Tìm kiếm & Làm mới (Layout cùng hàng) ---
     updateMemberFilterStatus();
@@ -1175,72 +1249,7 @@ function renderMemberList(members) {
     currentDisplayedMembers = validMembers; // Cập nhật danh sách hiện tại để dùng cho xuất PDF
     container.innerHTML = ''; // Xóa danh sách cũ trước khi render lại
     
-    // --- Logic sắp xếp nâng cao theo dòng huyết thống ---
-    const memberMap = new Map(allMembers
-        .filter(member => member && typeof member === 'object')
-        .map(member => [String(member.id), member]));
-    // Xóa cache sắp xếp cũ trước mỗi lần chạy để đảm bảo tính đúng đắn
-    memberMap.forEach(member => delete member._ancestryOrder);
-
-    const getBloodlineAncestryOrder = (member) => {
-        if (!member) return [];
-        if (member._ancestryOrder) return member._ancestryOrder; // Lấy từ cache nếu đã tính
-
-        let bloodlineMember = member;
-        // Nếu là dâu/rể, tìm người phối ngẫu để lấy dòng huyết thống
-        if (bloodlineMember.pid && !bloodlineMember.fid && !bloodlineMember.mid) {
-            const partner = memberMap.get(String(bloodlineMember.pid));
-            if (partner) bloodlineMember = partner;
-        }
-        
-        const getOrderChain = (m) => {
-            if (!m) return [];
-            if (m._ancestryOrder) return m._ancestryOrder;
-
-            const parentId = m.fid || m.mid;
-            const parent = parentId ? memberMap.get(String(parentId)) : null;
-            const parentOrderChain = parent ? getOrderChain(parent) : [];
-            const ancestryOrder = [...parentOrderChain, parseInt(m.order) || 999];
-            
-            m._ancestryOrder = ancestryOrder; // Cache lại kết quả
-            return ancestryOrder;
-        };
-
-        const finalOrderChain = getOrderChain(bloodlineMember);
-        member._ancestryOrder = finalOrderChain; // Cache cho cả thành viên gốc (dâu/rể)
-        return finalOrderChain;
-    };
-
-    const sortedMembers = [...validMembers].sort((a, b) => {
-        // Rule 1: Sắp xếp theo Đời (Generation)
-        const genA = parseInt(a.generation) || 999;
-        const genB = parseInt(b.generation) || 999;
-        if (genA !== genB) return genA - genB;
-
-        // Rule 1.5: Sắp xếp theo Phái (Branch)
-        // 'Gốc' hoặc '0' hoặc rỗng lên đầu, sau đó là 1, 2, 3...
-        const branchA = (a.branch === 'Gốc' || !a.branch || a.branch === '0') ? '0' : String(a.branch);
-        const branchB = (b.branch === 'Gốc' || !b.branch || b.branch === '0') ? '0' : String(b.branch);
-        if (branchA !== branchB) {
-            // Sử dụng localeCompare với numeric: true để sắp xếp chuỗi số đúng (VD: '2' < '10')
-            return branchA.localeCompare(branchB, undefined, { numeric: true });
-        }
-
-        // Rule 2: Sắp xếp theo "dòng" tổ tiên (con ông anh trước, con ông em sau)
-        const ancestryA = getBloodlineAncestryOrder(a);
-        const ancestryB = getBloodlineAncestryOrder(b);
-        const minLength = Math.min(ancestryA.length, ancestryB.length);
-        for (let i = 0; i < minLength; i++) {
-            if (ancestryA[i] !== ancestryB[i]) return ancestryA[i] - ancestryB[i];
-        }
-
-        // Rule 3: Nếu dòng họ y hệt (vợ/chồng), xếp Nam trước Nữ
-        if (a.gender !== b.gender) {
-            return a.gender === 'Nam' ? -1 : 1;
-        }
-
-        return 0;
-    });
+    const sortedMembers = window.sortMembersByCardOrder(validMembers, allMembers);
 
     // Cập nhật dữ liệu phân trang và render trang đầu tiên
     pagination.data = sortedMembers;

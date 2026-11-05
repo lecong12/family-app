@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Member = require('../models/Member');
+const MemberSequence = require('../models/MemberSequence');
 const Post = require('../models/Post'); // Thêm Model Post
 const fs = require('fs');
 const axios = require('axios');
@@ -12,6 +13,7 @@ const { toGenealogyDiagnosticsCsv } = require('../utils/genealogy-report');
 const { validateReplacementMembers } = require('../utils/import-safety');
 const { normalizeMemberRecords } = require('../utils/member-records');
 const { canEditMember, canCreateMember } = require('../utils/member-permissions');
+const { sortMembersByCardOrder } = require('../public/js/member-card-order');
 const auth = require('../middleware/auth');
 const { cloudinary } = require('../middleware/cloudinary');
 
@@ -507,7 +509,31 @@ const exportGenealogyDiagnostics = async (req, res) => {
 
 const createMember = async (req, res) => {
     try {
-        const newId = 'M' + Date.now() + Math.random().toString(36).substr(2, 9);
+        const existingIds = await Member.find().select('id').lean();
+        const maximumNumericId = existingIds.reduce((maximum, member) => {
+            const id = String(member.id || '');
+            return /^\d+$/.test(id) ? Math.max(maximum, Number(id)) : maximum;
+        }, 0);
+        const sequenceFloor = Math.max(existingIds.length, maximumNumericId);
+        await MemberSequence.findOneAndUpdate(
+            { _id: 'member' },
+            { $max: { value: sequenceFloor } },
+            { upsert: true, new: true, setDefaultsOnInsert: false }
+        );
+        let sequence = await MemberSequence.findOneAndUpdate(
+            { _id: 'member' },
+            { $inc: { value: 1 } },
+            { new: true }
+        );
+        let newId = String(sequence.value);
+        while (await Member.exists({ id: newId })) {
+            sequence = await MemberSequence.findOneAndUpdate(
+                { _id: 'member' },
+                { $inc: { value: 1 } },
+                { new: true }
+            );
+            newId = String(sequence.value);
+        }
         const newPid = req.body.pid || null;
         
         // Xử lý ảnh upload
@@ -559,6 +585,92 @@ const createMember = async (req, res) => {
         res.status(201).json(newMember);
     } catch (err) {
         res.status(400).json({ message: "Lỗi tạo thành viên: " + err.message });
+    }
+};
+
+const renumberMemberIds = async (req, res) => {
+    let session;
+    try {
+        session = await mongoose.startSession();
+        let updatedMembers = [];
+        let memberCount = 0;
+
+        await session.withTransaction(async () => {
+            const members = await Member.find().session(session).lean();
+            const orderedMembers = sortMembersByCardOrder(members, members);
+            const idMap = new Map(orderedMembers.map((member, index) => [
+                String(member.id),
+                String(index + 1)
+            ]));
+
+            if (idMap.size !== members.length || orderedMembers.some(member =>
+                member.id === undefined || member.id === null || String(member.id).trim() === ''
+            )) {
+                throw new Error('Dữ liệu mã thành viên không hợp lệ; không thể đánh lại mã.');
+            }
+
+            const temporaryUpdates = orderedMembers.map((member, index) => ({
+                updateOne: {
+                    filter: { _id: member._id },
+                    update: { $set: { id: `__renumber_${new mongoose.Types.ObjectId()}_${index}` } }
+                }
+            }));
+            if (temporaryUpdates.length) {
+                await Member.bulkWrite(temporaryUpdates, { session, ordered: true });
+            }
+
+            const remapReference = reference => {
+                if (reference === undefined || reference === null || String(reference).trim() === '') {
+                    return reference;
+                }
+                return idMap.get(String(reference)) || reference;
+            };
+            const finalUpdates = orderedMembers.map((member, index) => ({
+                updateOne: {
+                    filter: { _id: member._id },
+                    update: {
+                        $set: {
+                            id: String(index + 1),
+                            fid: remapReference(member.fid),
+                            mid: remapReference(member.mid),
+                            pid: remapReference(member.pid)
+                        }
+                    }
+                }
+            }));
+            if (finalUpdates.length) {
+                await Member.bulkWrite(finalUpdates, { session, ordered: true });
+            }
+            await MemberSequence.findOneAndUpdate(
+                { _id: 'member' },
+                { $set: { value: members.length } },
+                { upsert: true, new: true, session, setDefaultsOnInsert: false }
+            );
+
+            updatedMembers = await Member.find().select('-__v -_id').session(session).lean();
+            memberCount = members.length;
+        });
+
+        await logToDB(req, 'update', `đánh lại mã số 1-${memberCount} theo thứ tự thẻ thành viên`);
+        return res.json({
+            success: true,
+            count: memberCount,
+            members: updatedMembers,
+            googleSheetsSyncRequired: Boolean(process.env.GOOGLE_SHEET_ID)
+        });
+    } catch (error) {
+        console.error('Lỗi đánh lại mã thành viên:', error);
+        return res.status(500).json({
+            message: error.message || 'Không thể đánh lại mã thành viên; dữ liệu chưa được thay đổi.'
+        });
+    } finally {
+        if (session) {
+            try {
+                await session.endSession();
+            } catch (error) {
+                console.error('Lỗi đóng phiên giao dịch đánh mã thành viên:', error);
+            }
+        }
     }
 };
 
@@ -1059,6 +1171,7 @@ const importSheets = async (req, res) => {
 // Lấy danh sách thành viên (Có thể để công khai hoặc bảo vệ tùy bạn)
 router.get('/members/diagnostics', auth, adminOnly, getGenealogyDiagnostics);
 router.get('/members/diagnostics.csv', auth, adminOnly, exportGenealogyDiagnostics);
+router.post('/members/renumber-ids', auth, adminOnly, renumberMemberIds);
 router.get('/members', auth, getMembers);
 
 // Thêm thành viên mới (Cần đăng nhập)

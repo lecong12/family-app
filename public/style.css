@@ -4149,6 +4149,10 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     color: #047857;
 }
 
+.member-image-batch-status.already-has-image {
+    color: #6b7280;
+}
+
 .member-image-batch-status.forbidden,
 .member-image-batch-status.invalid,
 .member-image-batch-status.unmatched,
@@ -4175,6 +4179,13 @@ input[type="radio"][value="0"]:checked + .option-deceased {
         min-width: 36px;
         height: 36px;
         padding: 0 8px;
+        font-size: 11px;
+    }
+
+    #members-tab .members-header #btn-renumber-member-ids {
+        grid-column: 1 / -1;
+        justify-self: stretch;
+        min-height: 36px;
         font-size: 11px;
     }
 

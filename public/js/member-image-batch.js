@@ -15,6 +15,7 @@
             else if (!member) status = 'unmatched';
             else if (file.size > 10 * 1024 * 1024) status = 'too-large';
             else if (typeof canEditMember === 'function' && !canEditMember(member.id)) status = 'forbidden';
+            else if (String(member.image || '').trim()) status = 'already-has-image';
             else status = 'ready';
 
             return { file, member, memberId, status };

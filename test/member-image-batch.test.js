@@ -27,6 +27,18 @@ test('marks every duplicate member image instead of choosing one arbitrarily', (
     assert.deepEqual(results.map(result => result.status), ['duplicate', 'duplicate']);
 });
 
+test('skips members that already have an image', () => {
+    const results = mapMemberImageFiles([
+        { name: 'M100.jpg', size: 100, type: 'image/jpeg' },
+        { name: 'M200.jpg', size: 100, type: 'image/jpeg' }
+    ], [
+        { ...members[0], image: 'https://res.cloudinary.com/family/image/upload/family-app/members/M100.jpg' },
+        members[1]
+    ]);
+
+    assert.deepEqual(results.map(result => result.status), ['already-has-image', 'ready']);
+});
+
 test('rejects unsupported, oversized, and unauthorized files', () => {
     const results = mapMemberImageFiles([
         { name: 'M100.gif', size: 100, type: 'image/gif' },
