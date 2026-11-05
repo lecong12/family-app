@@ -1780,7 +1780,7 @@ body {
 
     .tabs-container {
         display: grid !important; /* Bắt buộc dùng Grid */
-        grid-template-columns: repeat(4, 1fr) !important; /* Bắt buộc chia 4 cột đều nhau */
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         padding: 2px; /* Giảm lề tối đa */
         gap: 2px;     /* Giảm khoảng cách giữa các nút */
         width: 100%;
@@ -4012,6 +4012,7 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     }
 
     #posts-tab .members-header {
+        display: grid !important;
         grid-template-columns: minmax(0, 1fr) auto;
     }
 
