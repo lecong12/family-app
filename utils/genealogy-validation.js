@@ -86,9 +86,6 @@ const validateGenealogy = members => {
                 if (!spouse) {
                     addIssue('missing-spouse', 'warning', member, { id: spouseId },
                         `Không tìm thấy mã vợ/chồng "${spouseId}".`);
-                } else if (getId(spouse.pid) !== id) {
-                    addIssue('one-sided-spouse', 'warning', member, spouse,
-                        'Liên kết vợ/chồng chưa được khai báo hai chiều.');
                 }
             }
         }

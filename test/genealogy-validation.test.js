@@ -63,7 +63,7 @@ test('reports parent cycles and inconsistent generation ordering', () => {
     assert.ok(result.issues.find(issue => issue.code === 'parent-cycle').cycle.length >= 3);
 });
 
-test('reports one-sided spouse links and a shared father/mother identifier', () => {
+test('accepts one-way spouse references and reports a shared father/mother identifier', () => {
     const result = validateGenealogy([
         { id: 'parent', full_name: 'Cha mẹ', pid: 'spouse', generation: 1 },
         { id: 'spouse', full_name: 'Vợ hoặc chồng', pid: 'other', generation: 1 },
@@ -71,7 +71,7 @@ test('reports one-sided spouse links and a shared father/mother identifier', () 
         { id: 'other', full_name: 'Người khác' }
     ]);
 
-    assert.equal(result.issues.filter(issue => issue.code === 'one-sided-spouse').length, 2);
+    assert.equal(result.issues.some(issue => issue.code === 'one-sided-spouse'), false);
     assert.equal(result.issues.filter(issue => issue.code === 'same-father-mother').length, 1);
 });
 

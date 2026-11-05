@@ -29,7 +29,7 @@ URL ảnh được lưu trực tiếp trong MongoDB và website tải ảnh từ
 
 ## Kiểm tra tính nhất quán dữ liệu gia phả
 
-Admin/Owner có thể mở **Cài đặt → Kiểm tra dữ liệu gia phả** để xem báo cáo các mã thành viên bị trùng hoặc thiếu, liên kết cha/mẹ/vợ/chồng không tìm thấy, quan hệ tự trỏ, vòng lặp cha/mẹ, đời không hợp lệ hoặc không theo thứ tự, và liên kết vợ/chồng một chiều. Báo cáo chỉ đọc: không tự sửa hoặc từ chối dữ liệu hiện có.
+Admin/Owner có thể mở **Cài đặt → Kiểm tra dữ liệu gia phả** để xem báo cáo các mã thành viên bị trùng hoặc thiếu, liên kết cha/mẹ/vợ/chồng không tìm thấy, quan hệ tự trỏ, vòng lặp cha/mẹ và đời không hợp lệ hoặc không theo thứ tự. Quan hệ vợ/chồng được suy ra từ một phía của `pid`; không bắt buộc lưu liên kết hai chiều. Báo cáo chỉ đọc: không tự sửa hoặc từ chối dữ liệu hiện có.
 
 API tương ứng là `GET /api/members/diagnostics`, yêu cầu xác thực và quyền Admin/Owner. API danh sách thành viên hiện tại vẫn giữ nguyên response.
 
