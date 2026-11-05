@@ -45,7 +45,7 @@ function getGenerationAxisWidth() {
 
 function memberNodeHeight() {
     const baseHeight = currentLayout === 'horizontal' ? CONFIG.horizontalNodeHeight : CONFIG.verticalNodeHeight;
-    return baseHeight + (showTreePhotos ? 90 : 0);
+    return baseHeight + (showTreePhotos ? 112 : 0);
 }
 
 function displayMemberName(member) {
@@ -674,9 +674,10 @@ function drawTree(sourceData, options = {}) {
                 .attr("rx", 5).attr("fill", "none").attr("stroke", strokeColor).attr("stroke-width", 1.5).attr("class", "m-rect gen-" + m.generation);
 
             const displayName = displayMemberName(m);
+            let nameLineCount = 1;
             if (showTreePhotos) {
                 const photoWidth = memberWidth - 10;
-                const photoHeight = 88;
+                const photoHeight = 104;
                 const photoX = (memberWidth - photoWidth) / 2;
                 const photoY = 5;
                 const photoClipId = `tree-photo-clip-${photoClipIndex++}`;
@@ -734,7 +735,7 @@ function drawTree(sourceData, options = {}) {
 
             const nameText = box.append("text")
                 .attr("x", memberWidth / 2)
-                .attr("y", showTreePhotos ? 106 : memberNodeHeight() / 2)
+                .attr("y", showTreePhotos ? 120 : memberNodeHeight() / 2)
                 .attr("text-anchor", "middle")
                 .attr("class", "tree-member-name")
                 .attr("font-size", showTreePhotos ? "12px" : "16px").attr("font-weight", "bold").attr("fill", textColor)
@@ -758,6 +759,7 @@ function drawTree(sourceData, options = {}) {
                     }
                 });
                 if (line) lines.push(line);
+                nameLineCount = lines.length;
                 nameText.selectAll("tspan")
                     .data(lines)
                     .enter()
@@ -772,7 +774,7 @@ function drawTree(sourceData, options = {}) {
             if (motherLabel) {
                 box.append("text").text(motherLabel)
                     .attr("x", memberWidth / 2)
-                    .attr("y", showTreePhotos ? 138 : (currentLayout === 'vertical' ? 44 : 56))
+                    .attr("y", showTreePhotos ? 120 + nameLineCount * 13 + 3 : (currentLayout === 'vertical' ? 44 : 56))
                     .attr("text-anchor", "middle")
                     .attr("font-size", "10px").attr("font-weight", "600").attr("fill", textColor);
             }
