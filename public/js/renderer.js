@@ -748,7 +748,7 @@ function drawTree(sourceData, options = {}) {
                 .attr("y", showTreePhotos ? 139 : memberNodeHeight() / 2)
                 .attr("text-anchor", "middle")
                 .attr("class", "tree-member-name")
-                .attr("font-size", showTreePhotos ? "12px" : "16px").attr("font-weight", "bold").attr("fill", textColor)
+                .attr("font-size", showTreePhotos ? "15px" : "16px").attr("font-weight", "bold").attr("fill", textColor)
                 .style("cursor", "pointer")
                 .on("click", e => e.stopPropagation());
             if (showTreePhotos) {
