@@ -5,31 +5,16 @@ const bcrypt = require('bcryptjs'); // Thêm thư viện để kiểm tra mật 
 const User = require('../models/User'); // Import model User
 const auth = require('../middleware/auth'); // Import middleware xác thực
 const { BRANCHES, getPermissions } = require('../utils/permissions');
+const { canViewGenealogy } = require('../utils/access-policy');
 const generatePassword = require('../utils/password');
 
 const JWT_SECRET = require('../utils/jwt-secret');
 const VALID_ROLES = ['viewer', 'admin', 'owner'];
 
-// Route: POST /api/auth/register (Thêm mới)
-router.post('/register', async (req, res) => {
-    try {
-        const { username, password } = req.body;
-        if (!username || !password) return res.status(400).json({ message: 'Vui lòng nhập đủ thông tin' });
-
-        // Kiểm tra user tồn tại
-        const existing = await User.findOne({ username });
-        if (existing) return res.status(400).json({ message: 'Tên đăng nhập đã tồn tại' });
-
-        // Tài khoản đăng ký mới mặc định chỉ có quyền xem.
-        const hashedPassword = await bcrypt.hash(password, 10);
-        const newUser = new User({ username, password: hashedPassword, role: 'viewer' });
-        await newUser.save();
-
-        res.json({ message: 'Đăng ký thành công! Vui lòng đăng nhập.' });
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'Lỗi server khi đăng ký' });
-    }
+router.post('/register', (req, res) => {
+    res.status(403).json({
+        message: 'Đăng ký công khai đã tắt. Vui lòng liên hệ quản trị viên để được cấp tài khoản.'
+    });
 });
 
 // Route: POST /api/auth/login
@@ -54,8 +39,15 @@ router.post('/login', async (req, res) => {
             return res.status(401).json({ message: 'Sai tên đăng nhập hoặc mật khẩu' });
         }
 
+        const permissions = getPermissions(user);
+        if (!canViewGenealogy(user)) {
+            return res.status(403).json({
+                message: 'Tài khoản chưa được quản trị viên cấp quyền xem gia phả.'
+            });
+        }
+
         // QUAN TRỌNG: Thêm 'role' vào payload của Token để middleware adminOnly hoạt động
-        const { role, inputBranch } = getPermissions(user);
+        const { role, inputBranch } = permissions;
         const token = jwt.sign({ username: user.username, id: user._id, role, inputBranch }, JWT_SECRET, { expiresIn: '30d' });
         res.json({
             message: 'Đăng nhập thành công',
@@ -91,6 +83,7 @@ router.get('/users', auth, adminOnly, async (req, res) => {
             return {
                 _id: user._id,
                 username: user.username,
+                accessApproved: user.accessApproved === true,
                 ...permissions
             };
         });
@@ -129,7 +122,8 @@ router.post('/users', auth, adminOnly, async (req, res) => {
             username, 
             password: hashedPassword, 
             role: assignedRole,
-            inputBranch: assignedRole === 'viewer' && inputBranch ? String(inputBranch) : null
+            inputBranch: assignedRole === 'viewer' && inputBranch ? String(inputBranch) : null,
+            accessApproved: true
         });
         await newUser.save();
 
@@ -175,7 +169,10 @@ router.put('/users/:id/password', auth, adminOnly, resetManagedUserPassword);
 
 router.put('/users/:id', auth, adminOnly, async (req, res) => {
     try {
-        const { password, role, inputBranch, resetPassword } = req.body;
+        const { password, role, inputBranch, resetPassword, accessApproved } = req.body;
+        if (accessApproved !== undefined && typeof accessApproved !== 'boolean') {
+            return res.status(400).json({ success: false, message: 'Trạng thái cấp quyền xem không hợp lệ.' });
+        }
         if (resetPassword !== undefined && typeof resetPassword !== 'boolean') {
             return res.status(400).json({ success: false, message: 'Yêu cầu tạo mật khẩu mới không hợp lệ.' });
         }
@@ -216,6 +213,10 @@ router.put('/users/:id', auth, adminOnly, async (req, res) => {
             }
             userToUpdate.role = role;
             if (role === 'admin' || role === 'owner') userToUpdate.inputBranch = null;
+        }
+
+        if (accessApproved !== undefined) {
+            userToUpdate.accessApproved = accessApproved;
         }
 
         if (inputBranch !== undefined && userToUpdate.role !== 'admin' && userToUpdate.role !== 'owner') {

@@ -21,9 +21,15 @@ Kết quả mỗi lần chạy được ghi vào mục “Hoạt động gần �
 
 Lưu ý: tác vụ nạp giữ nguyên hành vi hiện tại và thay thế toàn bộ danh sách thành viên trong database bằng dữ liệu Google Sheets. Những thay đổi chỉ có trên website có thể bị ghi đè khi tác vụ này chạy.
 
-Việc nạp từ Google Sheets chỉ dành cho Admin/Owner. Ứng dụng kiểm tra dữ liệu mới trước khi thay thế và dùng transaction MongoDB; nếu sheet trống, có ID trùng hoặc transaction thất bại, dữ liệu thành viên hiện tại được giữ nguyên. MongoDB cần hỗ trợ transaction (replica set hoặc sharded cluster).
+Việc nạp từ Google Sheets chỉ dành cho Admin/Owner. Ứng dụng kiểm tra dữ liệu mới trước khi thay thế và dùng transaction MongoDB; nếu sheet trống, có ID trùng hoặc transaction thất bại, dữ liệu thành viên hiện tại được giữ nguyên. Ghi chép nguồn/ký ức trên website được giữ lại cho ID còn có trong sheet. MongoDB cần hỗ trợ transaction (replica set hoặc sharded cluster).
 
 Nhập CSV chỉ thêm mới/cập nhật thành viên theo ID và không xóa thành viên không có trong file. Chức năng này cũng chỉ dành cho Admin/Owner.
+
+## Quyền truy cập gia phả
+
+Đặt biến môi trường `JWT_SECRET` thành chuỗi bí mật ngẫu nhiên tối thiểu 32 ký tự cho từng môi trường; server không khởi động nếu thiếu hoặc quá ngắn. Không dùng khóa mẫu và không đưa secret vào Git.
+
+Đăng ký công khai đã tắt. Admin/Owner tạo tài khoản trong **Cài đặt → Quản lý tài khoản**; tài khoản tạo từ đây được cấp quyền xem. Tài khoản viewer cũ chưa được duyệt sẽ bị chặn cho đến khi Admin/Owner bấm **Cấp quyền** trong danh sách tài khoản. Có thể thu hồi quyền bất kỳ lúc nào. Server xác thực người dùng hiện tại trên mỗi API request nên xóa tài khoản, thu hồi quyền hoặc đổi vai trò sẽ có hiệu lực ngay cả với token cũ.
 
 ## Lưu ảnh trên Cloudinary
 
@@ -38,6 +44,8 @@ Admin/Owner có thể mở **Cài đặt → Kiểm tra dữ liệu gia phả** 
 Từ bảng kết quả có thể tải báo cáo CSV đầy đủ để rà soát. API `GET /api/members/diagnostics` và `GET /api/members/diagnostics.csv` đều yêu cầu xác thực và quyền Admin/Owner. API danh sách thành viên hiện tại vẫn giữ nguyên response.
 
 Ngày sinh tiếp tục được hiểu theo dương lịch; ngày mất được hiểu theo âm lịch Việt Nam. Ngày giỗ sắp tới được chuyển sang ngày dương tương ứng để hiển thị trong vòng 30 ngày. Nhập ngày mất theo `DD/MM/YYYY` hoặc chỉ năm; ngày trong tháng nhuận hiện được lặp theo tháng âm lịch thường vì schema cũ không lưu cờ tháng nhuận. GEDCOM lưu ngày dương tương ứng ở trường chuẩn và giữ chuỗi ngày âm gốc trong tag `_DEATH_LUNAR`; CSV giữ nguyên dữ liệu gốc.
+
+Mỗi thành viên có thể lưu tối đa 50 ghi chép, phân loại là nguồn tư liệu hoặc ký ức. Mỗi ghi chép gồm tiêu đề, thời điểm, nội dung và thông tin nguồn/người cung cấp; dữ liệu cũ không cần chuyển đổi. CSV xuất/nhập giữ các ghi chép này trong cột JSON `records`. Khi dùng chung gia phả, chỉ cấp tài khoản cho người thân được phép xem hoặc chỉnh sửa; không chia sẻ thông tin đăng nhập.
 
 ## Commit và đẩy mã nguồn bằng `git up`
 

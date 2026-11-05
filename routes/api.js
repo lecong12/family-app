@@ -9,6 +9,8 @@ const { normalizeImagePath } = require('../utils/image-path');
 const { validateGenealogy } = require('../utils/genealogy-validation');
 const { toGenealogyDiagnosticsCsv } = require('../utils/genealogy-report');
 const { validateReplacementMembers } = require('../utils/import-safety');
+const { normalizeMemberRecords } = require('../utils/member-records');
+const auth = require('../middleware/auth');
 
 // --- FIX: Safe Require cho csv-parse (Tránh sập server nếu thiếu thư viện) ---
 let parse;
@@ -45,7 +47,7 @@ try {
 }
 
 // Xử lý riêng cho Middleware
-let uploadMemberPhoto, uploadFile, auth;
+let uploadMemberPhoto, uploadFile;
 try {
     ({ uploadMemberPhoto, uploadFile } = require('../middleware/upload'));
 } catch (e) {
@@ -53,9 +55,6 @@ try {
     uploadMemberPhoto = uploadFile = passThroughUpload;
     console.error('Lỗi upload:', e.message);
 }
-
-try { auth = require('../middleware/auth'); } 
-catch (e) { auth = (req, res, next) => next(); console.error('Lỗi auth:', e.message); }
 
 // --- Activity Model & Helper ---
 const ActivitySchema = new mongoose.Schema({
@@ -104,7 +103,8 @@ const formatMemberDetails = async member => {
         ['phone', 'số điện thoại'],
         ['job', 'nghề nghiệp'],
         ['note', 'ghi chú'],
-        ['image', 'ảnh đại diện']
+        ['image', 'ảnh đại diện'],
+        ['records', 'nguồn tư liệu/ký ức']
     ];
     const relationIds = fields
         .filter(([field]) => ['fid', 'mid', 'pid'].includes(field))
@@ -129,6 +129,9 @@ const formatMemberDetails = async member => {
         }
         if (field === 'image') {
             return value ? [`${label}: ${value}`] : [];
+        }
+        if (field === 'records') {
+            return Array.isArray(value) && value.length ? [`${label}: ${value.length} ghi chép`] : [];
         }
         if (['fid', 'mid', 'pid'].includes(field)) {
             if (value == null || String(value).trim() === '') return [];
@@ -158,11 +161,15 @@ const logMemberChanges = async (req, before, after) => {
         ['phone', 'số điện thoại'],
         ['job', 'nghề nghiệp'],
         ['note', 'ghi chú'],
-        ['image', 'ảnh đại diện']
+        ['image', 'ảnh đại diện'],
+        ['records', 'nguồn tư liệu/ký ức']
     ];
     const normalize = (field, value) => {
         if (field === 'is_live') {
             return value === true || value === 1 || value === '1' || value === 'true';
+        }
+        if (field === 'records') {
+            return Array.isArray(value) ? value.length : 0;
         }
         return value == null ? '' : String(value).trim();
     };
@@ -444,6 +451,9 @@ const createMember = async (req, res) => {
 
         const newMember = new Member({
             ...req.body,
+            ...(req.body.records !== undefined
+                ? { records: normalizeMemberRecords(req.body.records) }
+                : {}),
             image: imagePath, // Lưu đường dẫn ảnh
             id: newId
         });
@@ -491,6 +501,9 @@ const updateMember = async (req, res) => {
         
         // Xử lý ảnh upload (nếu có)
         let updateData = { ...req.body };
+        if (req.body.records !== undefined) {
+            updateData.records = normalizeMemberRecords(req.body.records);
+        }
         if (req.file) {
             updateData.image = normalizeImagePath(req.file.path);
         }
@@ -622,7 +635,7 @@ const exportToCSV = async (req, res) => {
         const headers = [
             'id', 'full_name', 'gender', 'fid', 'mid', 'pid',
             'birth_date', 'death_date', 'is_live', 'branch',
-            'generation', 'order', 'phone', 'address', 'job', 'note', 'image'
+            'generation', 'order', 'phone', 'address', 'job', 'note', 'image', 'records'
         ];
 
         // Helper to escape commas, quotes, and newlines
@@ -643,6 +656,9 @@ const exportToCSV = async (req, res) => {
         for (const member of members) {
             const row = headers.map(header => {
                 let val = member[header];
+                if (header === 'records') {
+                    val = JSON.stringify(Array.isArray(val) ? val : []);
+                }
                 
                 // --- FIX: Chuẩn hóa giới tính (Nam/Nữ) ---
                 if (header === 'gender') {
@@ -852,6 +868,9 @@ const importSheets = async (req, res) => {
                 job: getCol(r, ['job', 'nghề nghiệp', 'nghe nghiep', 'công việc'], ''),
                 note: getCol(r, ['note', 'ghi chú', 'ghi chu', 'notes'], ''),
                 image: getCol(r, ['image', 'photo', 'avatar', 'ảnh', 'anh', 'hình', 'hinh', 'url'], ''),
+                ...(getCol(r, ['records'], undefined) !== undefined
+                    ? { records: normalizeMemberRecords(getCol(r, ['records'], undefined)) }
+                    : {}),
                 generation: parseInt(getCol(r, ['generation', 'gen', 'đời', 'thế hệ'], 1)) || 1,
                 order: parseInt(getCol(r, ['order', 'stt', 'thứ tự'], 1)) || 1,
                 temp_id: `blood_${clean(r.id)}`
@@ -872,6 +891,9 @@ const importSheets = async (req, res) => {
                 job: getCol(r, ['job', 'nghề nghiệp', 'nghe nghiep', 'công việc'], ''),
                 note: getCol(r, ['note', 'ghi chú', 'ghi chu', 'notes'], ''),
                 image: getCol(r, ['image', 'photo', 'avatar', 'ảnh', 'anh', 'hình', 'hinh', 'url'], ''),
+                ...(getCol(r, ['records'], undefined) !== undefined
+                    ? { records: normalizeMemberRecords(getCol(r, ['records'], undefined)) }
+                    : {}),
                 generation: parseInt(getCol(r, ['generation', 'gen', 'đời', 'thế hệ'], 1)) || 1,
                 order: parseInt(getCol(r, ['order', 'stt', 'thứ tự'], 1)) || 1,
                 temp_id: `spouse_${clean(r.id)}`
@@ -886,8 +908,17 @@ const importSheets = async (req, res) => {
         try {
             await session.withTransaction(async () => {
                 replacedMemberCount = await Member.countDocuments({}).session(session);
+                const existingMembers = await Member.find({ id: { $in: uniquePeople.map(person => person.id) } })
+                    .select('id records')
+                    .session(session)
+                    .lean();
+                const recordsById = new Map(existingMembers.map(member => [member.id, member.records || []]));
+                const replacementPeople = uniquePeople.map(person => ({
+                    ...person,
+                    records: person.records ?? recordsById.get(person.id) ?? []
+                }));
                 await Member.deleteMany({}, { session });
-                docs = await Member.insertMany(uniquePeople, { session, ordered: true });
+                docs = await Member.insertMany(replacementPeople, { session, ordered: true });
             });
         } finally {
             await session.endSession();

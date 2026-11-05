@@ -1,7 +1,10 @@
 const jwt = require('jsonwebtoken');
 const JWT_SECRET = require('../utils/jwt-secret');
+const User = require('../models/User');
+const { getPermissions } = require('../utils/permissions');
+const { canViewGenealogy } = require('../utils/access-policy');
 
-const auth = (req, res, next) => {
+const auth = async (req, res, next) => {
     const authorization = req.header('Authorization') || '';
     const token = authorization.trim().replace(/^(?:Bearer\s+)+/i, '').trim();
 
@@ -10,11 +13,32 @@ const auth = (req, res, next) => {
     }
 
     try {
-        // Xác thực token
         const decoded = jwt.verify(token, JWT_SECRET);
-        req.user = decoded; // Lưu thông tin user vào request để dùng sau này
+        if (!decoded.id || !/^[a-f\d]{24}$/i.test(String(decoded.id))) {
+            return res.status(401).json({ message: 'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.' });
+        }
+
+        const user = await User.findById(decoded.id);
+        if (!user) {
+            return res.status(401).json({ message: 'Tài khoản không còn tồn tại. Vui lòng đăng nhập lại.' });
+        }
+
+        const permissions = getPermissions(user);
+        if (!canViewGenealogy(user)) {
+            return res.status(403).json({ message: 'Tài khoản này chưa được cấp quyền xem gia phả.' });
+        }
+
+        req.user = {
+            id: String(user._id),
+            username: user.username,
+            ...permissions
+        };
         next();
     } catch (e) {
+        if (e.name !== 'JsonWebTokenError' && e.name !== 'TokenExpiredError' && e.name !== 'NotBeforeError') {
+            console.error('Lỗi xác thực tài khoản:', e);
+            return res.status(500).json({ message: 'Không thể xác thực tài khoản.' });
+        }
         const message = e.name === 'TokenExpiredError'
             ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
             : 'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.';

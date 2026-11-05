@@ -2,6 +2,7 @@
 const csv = require('csv-parser');
 const xlsx = require('xlsx');
 const Member = require('../models/Member');
+const { normalizeMemberRecords } = require('./member-records');
 
 // Hàm hỗ trợ lấy dữ liệu từ nhiều tên cột khác nhau (Tiếng Anh/Tiếng Việt)
 const getCol = (row, keys, defaultVal = null) => {
@@ -48,6 +49,8 @@ const saveMember = async (row) => {
         note: getCol(row, ['note', 'ghi chú', 'ghi chu', 'notes'], ''),
         image: getCol(row, ['image', 'photo', 'avatar', 'ảnh', 'anh', 'hình', 'hinh', 'url'], '')
     };
+    const records = getCol(row, ['records', 'nguồn tư liệu', 'ky uc', 'ghi chép'], undefined);
+    if (records !== undefined) memberData.records = normalizeMemberRecords(records);
 
     if (memberData.full_name !== 'Unknown') {
         await Member.findOneAndUpdate({ id: memberData.id }, memberData, { upsert: true, new: true });

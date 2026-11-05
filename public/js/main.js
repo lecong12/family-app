@@ -1245,6 +1245,96 @@ function changePage(page) {
 
 // 5. Các hàm Modal (Tách riêng Thêm/Sửa và Import)
 
+function renderMemberRecordsHTML(records) {
+    const items = Array.isArray(records) ? records.filter(record =>
+        record && (record.title || record.detail || record.reference)
+    ) : [];
+    if (!items.length) return '';
+
+    return `
+        <section style="margin-top:16px; padding-top:12px; border-top:1px solid #e5e7eb;">
+            <h4 style="margin:0 0 8px; color:#7c3aed;"><i class="fas fa-book-open"></i> Nguồn tư liệu & ký ức</h4>
+            ${items.map(record => `
+                <article style="padding:10px 0; border-bottom:1px solid #f3f4f6;">
+                    <strong>${escapeManagedUserText(record.kind === 'memory' ? 'Ký ức' : 'Nguồn tư liệu')}: ${escapeManagedUserText(record.title || 'Chưa đặt tiêu đề')}</strong>
+                    ${record.date ? `<div style="font-size:12px;color:#6b7280;">${escapeManagedUserText(record.date)}</div>` : ''}
+                    ${record.detail ? `<p style="white-space:pre-wrap;margin:6px 0;">${escapeManagedUserText(record.detail)}</p>` : ''}
+                    ${record.reference ? `<div style="font-size:12px;color:#6b7280;">Nguồn: ${escapeManagedUserText(record.reference)}</div>` : ''}
+                </article>
+            `).join('')}
+        </section>
+    `;
+}
+
+function renderMemberRecordsFormHTML() {
+    return `
+        <section class="form-group" style="margin-top:15px;padding-top:15px;border-top:1px dashed #e5e7eb;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                <div>
+                    <strong>Nguồn tư liệu & ký ức</strong>
+                    <p style="margin:4px 0;color:#6b7280;font-size:13px;">Ghi lại câu chuyện, người cung cấp hoặc tài liệu đối chiếu.</p>
+                </div>
+                <button type="button" class="btn-add" onclick="addMemberRecordRow()">Thêm ghi chép</button>
+            </div>
+            <div id="member-records-container"></div>
+        </section>
+    `;
+}
+
+function addMemberRecordRow(record = {}) {
+    const container = document.getElementById('member-records-container');
+    if (!container) return;
+    if (container.querySelectorAll('.member-record-row').length >= 50) {
+        alert('Mỗi thành viên được lưu tối đa 50 ghi chép.');
+        return;
+    }
+
+    const row = document.createElement('div');
+    row.className = 'member-record-row';
+    row.style.cssText = 'margin-top:10px;padding:12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;';
+    row.innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;">
+            <label style="font-size:13px;">Loại
+                <select data-record-field="kind" style="width:100%;">
+                    <option value="source">Nguồn tư liệu</option>
+                    <option value="memory">Ký ức</option>
+                </select>
+            </label>
+            <label style="font-size:13px;">Ngày / thời điểm
+                <input data-record-field="date" type="text" maxlength="80" placeholder="Ví dụ: năm 1960" style="width:100%;">
+            </label>
+            <button type="button" class="btn-cancel" aria-label="Xóa ghi chép" title="Xóa ghi chép">Xóa</button>
+        </div>
+        <label style="display:block;margin-top:8px;font-size:13px;">Tiêu đề
+            <input data-record-field="title" type="text" maxlength="200" style="width:100%;">
+        </label>
+        <label style="display:block;margin-top:8px;font-size:13px;">Nội dung / chi tiết
+            <textarea data-record-field="detail" rows="3" maxlength="5000" style="width:100%;"></textarea>
+        </label>
+        <label style="display:block;margin-top:8px;font-size:13px;">Nguồn / người cung cấp / tài liệu tham khảo
+            <input data-record-field="reference" type="text" maxlength="500" style="width:100%;">
+        </label>
+    `;
+    row.querySelector('[data-record-field="kind"]').value = record.kind === 'memory' ? 'memory' : 'source';
+    for (const field of ['date', 'title', 'detail', 'reference']) {
+        row.querySelector(`[data-record-field="${field}"]`).value = record[field] || '';
+    }
+    row.querySelector('button').addEventListener('click', () => row.remove());
+    container.appendChild(row);
+}
+
+function collectMemberRecords() {
+    const container = document.getElementById('member-records-container');
+    if (!container) return [];
+    return Array.from(container.querySelectorAll('.member-record-row')).map(row => {
+        const record = {};
+        for (const field of ['kind', 'date', 'title', 'detail', 'reference']) {
+            record[field] = row.querySelector(`[data-record-field="${field}"]`).value.trim();
+        }
+        return record;
+    }).filter(record => record.title || record.detail || record.reference);
+}
+
 // Mở modal Thêm mới
 function openAddModal() {
     const branchCode = getInputBranch();
@@ -1356,6 +1446,7 @@ window.openEditModal = function(memberId) {
     
     // --- BỔ SUNG: Điền Ghi chú & Tình trạng ---
     document.getElementById('m-note').value = member.note || '';
+    (Array.isArray(member.records) ? member.records : []).forEach(addMemberRecordRow);
     
     const isDead = member.is_live === 0 || member.is_live === '0' || member.is_live === false;
     if (isDead) {
@@ -1541,6 +1632,7 @@ function openViewMemberModal(memberId) {
         <div style="margin-top: 15px; background: #fff7ed; padding: 10px; border-radius: 8px; font-size: 13px; color: #9a3412;">
             <strong><i class="fas fa-sticky-note"></i> Ghi chú:</strong> ${member.note}
         </div>` : ''}
+        ${renderMemberRecordsHTML(member.records)}
     `;
 
     document.getElementById('view-member-modal').style.display = 'flex';
@@ -1705,6 +1797,7 @@ function renderAddMemberFormHTML() {
                 <label for="m-note">Ghi chú</label>
                 <textarea id="m-note" placeholder="Ghi chú thêm về thành viên..." rows="3"></textarea>
             </div>
+            ${renderMemberRecordsFormHTML()}
 
             <!-- Danh sách con cái (Mới) -->
             <div class="form-group" style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #e5e7eb;">
@@ -1852,6 +1945,7 @@ function renderEditMemberFormHTML() {
                 <label for="m-note">Ghi chú</label>
                 <textarea id="m-note" placeholder="Ghi chú thêm về thành viên..." rows="3"></textarea>
             </div>
+            ${renderMemberRecordsFormHTML()}
 
             <!-- Danh sách con cái (Mới) -->
             <div class="form-group" style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #e5e7eb;">
@@ -2105,6 +2199,7 @@ async function saveMember() {
     const isLiveInput = document.querySelector('input[name="m-is-live"]:checked');
     const avatarInput = document.getElementById('m-avatar');
     const shouldRemoveAvatar = document.getElementById('m-remove-avatar')?.checked || false;
+    const records = collectMemberRecords();
 
     // Validate cơ bản
     if (!nameInput || !nameInput.value.trim()) { alert("Vui lòng nhập họ tên!"); return; }
@@ -2163,6 +2258,7 @@ async function saveMember() {
         formData.append('generation', generation);
         formData.append('order', finalOrder);
         formData.append('note', noteInput ? noteInput.value.trim() : '');
+        formData.append('records', JSON.stringify(records));
         formData.append('is_live', isLiveInput ? isLiveInput.value : '1');
 
         if (compressedAvatarBlob) {
@@ -2185,6 +2281,7 @@ async function saveMember() {
             generation: generation,
             order: finalOrder,
             note: noteInput ? noteInput.value.trim() : '',
+            records,
             is_live: isLiveInput ? isLiveInput.value : '1'
         };
         if (fid) data.fid = fid;
@@ -2962,12 +3059,13 @@ async function loadManagedUsers() {
 
         container.innerHTML = `
             <div style="overflow-x:auto;">
-                <table style="width:100%; border-collapse:collapse; min-width:820px;">
+                <table style="width:100%; border-collapse:collapse; min-width:960px;">
                     <thead>
                         <tr>
                             <th style="text-align:left; padding:10px; border-bottom:1px solid #ddd;">Tên đăng nhập</th>
                             <th style="text-align:left; padding:10px; border-bottom:1px solid #ddd;">Vai trò</th>
                             <th style="text-align:left; padding:10px; border-bottom:1px solid #ddd;">Quyền nhập liệu</th>
+                            <th style="text-align:left; padding:10px; border-bottom:1px solid #ddd;">Quyền xem gia phả</th>
                             <th style="text-align:left; padding:10px; border-bottom:1px solid #ddd;">Đổi mật khẩu (nếu cần)</th>
                             <th style="padding:10px; border-bottom:1px solid #ddd;">Thao tác</th>
                         </tr>
@@ -2977,6 +3075,7 @@ async function loadManagedUsers() {
                             const role = user.role || 'viewer';
                             const isPrivileged = (role === 'admin' || role === 'owner') && !isOwner();
                             const isSelf = currentUserId && String(user._id) === String(currentUserId);
+                            const accessApproved = role === 'admin' || role === 'owner' || user.accessApproved === true;
                             const options = roles.map(option =>
                                 `<option value="${option.value}" ${role === option.value ? 'selected' : ''}>${option.label}</option>`
                             );
@@ -3003,6 +3102,17 @@ async function loadManagedUsers() {
                                         </select>
                                     </td>
                                     <td style="padding:10px; border-bottom:1px solid #eee;">
+                                        <span style="color:${accessApproved ? '#15803d' : '#b91c1c'};font-weight:600;">
+                                            ${accessApproved ? 'Đã cấp quyền' : 'Chưa được duyệt'}
+                                        </span>
+                                        ${role !== 'admin' && role !== 'owner' ? `
+                                            <button type="button" class="btn-save" data-toggle-user-access="${escapeManagedUserText(user._id)}"
+                                                data-access-approved="${accessApproved}" ${isSelf ? 'disabled' : ''}>
+                                                ${accessApproved ? 'Thu hồi' : 'Cấp quyền'}
+                                            </button>
+                                        ` : ''}
+                                    </td>
+                                    <td style="padding:10px; border-bottom:1px solid #eee;">
                                         <input type="password" data-user-password="${escapeManagedUserText(user._id)}" placeholder="Để trống nếu giữ nguyên" ${isPrivileged ? 'disabled' : ''}>
                                     </td>
                                     <td style="padding:10px; border-bottom:1px solid #eee; white-space:nowrap;">
@@ -3020,6 +3130,12 @@ async function loadManagedUsers() {
 
         container.querySelectorAll('[data-save-user]').forEach(button => {
             button.addEventListener('click', () => updateManagedUser(button.dataset.saveUser));
+        });
+        container.querySelectorAll('[data-toggle-user-access]').forEach(button => {
+            button.addEventListener('click', () => updateManagedUserAccess(
+                button.dataset.toggleUserAccess,
+                button.dataset.accessApproved !== 'true'
+            ));
         });
         container.querySelectorAll('[data-user-role]').forEach(select => {
             select.addEventListener('change', () => {
@@ -3042,6 +3158,33 @@ async function loadManagedUsers() {
         });
     } catch (error) {
         container.innerHTML = `<p style="color:#dc2626;">${escapeManagedUserText(error.message)}</p>`;
+    }
+}
+
+async function updateManagedUserAccess(userId, accessApproved) {
+    const action = accessApproved ? 'cấp quyền xem gia phả cho' : 'thu hồi quyền xem gia phả của';
+    const username = Array.from(document.querySelectorAll('[data-toggle-user-access]'))
+        .find(button => button.dataset.toggleUserAccess === userId)
+        ?.closest('tr')?.querySelector('td')?.textContent?.trim() || 'tài khoản này';
+    if (!confirm(`Bạn có chắc muốn ${action} ${username}?`)) return;
+
+    try {
+        const response = await fetch(`${API_URL}/api/auth/users/${encodeURIComponent(userId)}`, {
+            method: 'PUT',
+            headers: {
+                ...getManagedUserAuthHeaders(),
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ accessApproved })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Không thể cập nhật quyền xem.');
+        }
+        showToast(data.message || 'Đã cập nhật quyền xem gia phả.');
+        await loadManagedUsers();
+    } catch (error) {
+        showToast(error.message, 'error');
     }
 }
 
@@ -3254,6 +3397,7 @@ function renderSettingsTab() {
                     <div>
                         <h3 id="managed-users-title">Quản lý tài khoản & quyền nhập liệu</h3>
                         <p>Tạo tài khoản, phân quyền xem hoặc nhập liệu theo từng chi phái, và cập nhật mật khẩu.</p>
+                        <p>Tài khoản cũ chưa được duyệt sẽ không xem được gia phả; hãy cấp quyền cho đúng người.</p>
                     </div>
                 </div>
                 <button id="managed-user-create-toggle" class="btn-add managed-user-create-toggle" type="button" aria-expanded="false" aria-controls="managed-user-form" onclick="toggleManagedUserCreateForm()">Tạo tài khoản mới</button>
@@ -4576,15 +4720,15 @@ function downloadSampleCSV() {
     const headers = [
         'id', 'full_name', 'gender', 'fid', 'mid', 'pid',
         'birth_date', 'death_date', 'is_live', 'branch',
-        'generation', 'order', 'phone', 'address', 'job', 'note', 'image'
+        'generation', 'order', 'phone', 'address', 'job', 'note', 'image', 'records'
     ];
     
     // Dữ liệu mẫu demo
     const demoData = [
-        ['M001', 'Lê Công Tổ', 'Nam', '', '', '', '1900', '1980', '0', 'Gốc', '1', '1', '', 'Quê quán', 'Nông dân', 'Ghi chú tổ', ''],
-        ['S001', 'Nguyễn Thị Bà', 'Nữ', '', '', 'M001', '1905', '1985', '0', 'Gốc', '1', '1', '', 'Quê quán', 'Nội trợ', '', ''],
-        ['M002', 'Lê Công Con', 'Nam', 'M001', 'S001', '', '1930', '', '1', '1', '2', '1', '', 'Hà Nội', 'Giáo viên', '', ''],
-        ['M003', 'Lê Thị Gái', 'Nữ', 'M001', 'S001', '', '1935', '', '1', '1', '2', '2', '', 'TP.HCM', 'Bác sĩ', '', '']
+        ['M001', 'Lê Công Tổ', 'Nam', '', '', '', '1900', '1980', '0', 'Gốc', '1', '1', '', 'Quê quán', 'Nông dân', 'Ghi chú tổ', '', ''],
+        ['S001', 'Nguyễn Thị Bà', 'Nữ', '', '', 'M001', '1905', '1985', '0', 'Gốc', '1', '1', '', 'Quê quán', 'Nội trợ', '', '', ''],
+        ['M002', 'Lê Công Con', 'Nam', 'M001', 'S001', '', '1930', '', '1', '1', '2', '1', '', 'Hà Nội', 'Giáo viên', '', '', ''],
+        ['M003', 'Lê Thị Gái', 'Nữ', 'M001', 'S001', '', '1935', '', '1', '1', '2', '2', '', 'TP.HCM', 'Bác sĩ', '', '', '']
     ];
 
     let csvContent = headers.join(',') + '\n';

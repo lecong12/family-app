@@ -19,6 +19,17 @@ test('exports valid GEDCOM records and family relationships', () => {
             address: 'Hà Nội',
             job: 'Kỹ sư',
             note: 'Ghi chú @ riêng',
+            records: [{
+                kind: 'source',
+                title: 'Sổ họ',
+                date: 'năm 1930',
+                detail: 'Có ghi tên trong sổ',
+                reference: 'Trang 4'
+            }, {
+                kind: 'memory',
+                title: 'Ký ức',
+                detail: 'Câu chuyện gia đình'
+            }],
             image: 'https://example.test/image.jpg'
         },
         {
@@ -58,6 +69,8 @@ test('exports valid GEDCOM records and family relationships', () => {
     assert.match(gedcom, /^1 _ADDRESS Hà Nội\r\n/m);
     assert.match(gedcom, /^1 _JOB Kỹ sư\r\n/m);
     assert.match(gedcom, /^1 _NOTE Ghi chú @@ riêng\r\n/m);
+    assert.match(gedcom, /^1 _RECORD\r\n2 _KIND SOURCE\r\n2 _TITLE Sổ họ\r\n2 _DATE năm 1930\r\n2 _REF Trang 4\r\n2 NOTE Có ghi tên trong sổ\r\n/m);
+    assert.match(gedcom, /^1 _RECORD\r\n2 _KIND MEMORY\r\n2 _TITLE Ký ức\r\n2 NOTE Câu chuyện gia đình\r\n/m);
     assert.match(gedcom, /^1 PHON 0900123456\r\n/m);
     assert.match(gedcom, /^1 RESI\r\n2 ADDR Hà Nội\r\n/m);
     assert.match(gedcom, /^1 OCCU Kỹ sư\r\n/m);
