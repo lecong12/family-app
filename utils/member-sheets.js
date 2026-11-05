@@ -12,14 +12,25 @@ function getMemberSheetName(member) {
 
 function classifyMembersBySheetIds(members, dataIds, dDataIds) {
     const sheetById = new Map();
-    for (const [sheetName, ids] of [[DATA_SHEET, dataIds], [SPOUSE_DATA_SHEET, dDataIds]]) {
-        for (const value of ids) {
-            const id = String(value ?? '').trim();
+    const sheetByName = new Map();
+    for (const [sheetName, rows] of [[DATA_SHEET, dataIds], [SPOUSE_DATA_SHEET, dDataIds]]) {
+        for (const row of rows) {
+            const id = String(Array.isArray(row) ? row[0] ?? '' : row ?? '').trim();
             if (!id) continue;
             if (sheetById.has(id)) {
                 throw new Error(`Mã thành viên "${id}" xuất hiện ở nhiều sheet Google Sheets.`);
             }
             sheetById.set(id, sheetName);
+
+            const name = normalizeMemberName(Array.isArray(row) ? row[1] : '');
+            if (name) {
+                const existing = sheetByName.get(name);
+                if (existing && existing !== sheetName) {
+                    sheetByName.set(name, null);
+                } else if (!sheetByName.has(name)) {
+                    sheetByName.set(name, sheetName);
+                }
+            }
         }
     }
 
@@ -32,17 +43,38 @@ function classifyMembersBySheetIds(members, dataIds, dDataIds) {
         }
         memberIds.add(id);
 
-        const sheetName = sheetById.get(id) || getMemberSheetName(member);
+        const memberName = normalizeMemberName(member.full_name);
+        let sheetName;
+        if (member.sheet_source === DATA_SHEET || member.sheet_source === SPOUSE_DATA_SHEET) {
+            sheetName = member.sheet_source;
+        } else if (sheetByName.has(memberName)) {
+            sheetName = sheetByName.get(memberName);
+            if (!sheetName) {
+                throw new Error(`Tên "${member.full_name}" xuất hiện ở cả hai sheet; không thể xác định sheet nguồn an toàn.`);
+            }
+        } else if (sheetById.has(id)) {
+            const matchedSheetName = sheetById.get(id);
+            const matchedName = normalizeMemberName(
+                (matchedSheetName === DATA_SHEET ? dataIds : dDataIds)
+                    .find(row => String(Array.isArray(row) ? row[0] ?? '' : row ?? '').trim() === id)?.[1]
+            );
+            if (memberName && matchedName && memberName !== matchedName) {
+                throw new Error(`Mã "${id}" khớp sheet ${matchedSheetName} nhưng tên không khớp; không thể xác định sheet nguồn an toàn.`);
+            }
+            sheetName = matchedSheetName;
+        } else if (sheetById.size) {
+            throw new Error(`Không xác định được sheet nguồn cho thành viên "${member.full_name || id}".`);
+        } else {
+            sheetName = getMemberSheetName({ id });
+        }
         groups[sheetName].push({ ...member, sheet_source: sheetName });
     }
 
-    for (const id of sheetById.keys()) {
-        if (!memberIds.has(id)) {
-            throw new Error(`Mã "${id}" có trên sheet nhưng không có trong dữ liệu website; cần đối chiếu trước khi đồng bộ.`);
-        }
-    }
-
     return groups;
+}
+
+function normalizeMemberName(name) {
+    return String(name ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi');
 }
 
 module.exports = {

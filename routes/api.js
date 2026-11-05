@@ -950,22 +950,22 @@ const exportToGoogleSheets = async (req, res) => {
         const [existingDataIds, existingDDataIds] = await Promise.all([
             sheets.spreadsheets.values.get({
                 spreadsheetId: SHEET_ID,
-                range: 'Data!A2:A'
+                range: 'Data!A2:B'
             }),
             sheets.spreadsheets.values.get({
                 spreadsheetId: SHEET_ID,
-                range: 'dData!A2:A'
+                range: 'dData!A2:B'
             })
         ]);
-        const getIds = response => (response.data.values || []).map(row => row[0]);
+        const getRows = response => response.data.values || [];
         const dataRowCount = existingDataIds.data.values?.length || 0;
         const dDataRowCount = existingDDataIds.data.values?.length || 0;
         let groups;
         try {
             groups = classifyMembersBySheetIds(
                 members,
-                getIds(existingDataIds),
-                getIds(existingDDataIds)
+                getRows(existingDataIds),
+                getRows(existingDDataIds)
             );
         } catch (error) {
             return res.status(409).json({
