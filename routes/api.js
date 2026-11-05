@@ -6,11 +6,13 @@ const fs = require('fs');
 const axios = require('axios');
 const { exportToGEDCOM } = require('../utils/api');
 const { normalizeImagePath } = require('../utils/image-path');
+const { extractMemberImagePublicId } = require('../utils/cloudinary-member-image');
 const { validateGenealogy } = require('../utils/genealogy-validation');
 const { toGenealogyDiagnosticsCsv } = require('../utils/genealogy-report');
 const { validateReplacementMembers } = require('../utils/import-safety');
 const { normalizeMemberRecords } = require('../utils/member-records');
 const auth = require('../middleware/auth');
+const { cloudinary } = require('../middleware/cloudinary');
 
 // --- FIX: Safe Require cho csv-parse (Tránh sập server nếu thiếu thư viện) ---
 let parse;
@@ -504,15 +506,17 @@ const updateMember = async (req, res) => {
         if (req.body.records !== undefined) {
             updateData.records = normalizeMemberRecords(req.body.records);
         }
-        if (req.file) {
-            updateData.image = normalizeImagePath(req.file.path);
-        }
-        console.log('📸 Dữ liệu cập nhật:', updateData);
 
         // Lấy trạng thái cũ của M để biết vợ/chồng cũ (S_old)
         const memberM_before = await Member.findOne({ id: id });
         if (!memberM_before) return res.status(404).json({ message: "Không tìm thấy thành viên" });
-        if (!req.file && memberM_before.image) {
+        const removeImage = req.body.remove_image === true || req.body.remove_image === 'true';
+        delete updateData.remove_image;
+        if (req.file) {
+            updateData.image = normalizeImagePath(req.file.path);
+        } else if (removeImage) {
+            updateData.image = '';
+        } else if (memberM_before.image) {
             updateData.image = normalizeImagePath(memberM_before.image);
         }
         const oldPid = memberM_before.pid || null;
@@ -527,6 +531,7 @@ const updateMember = async (req, res) => {
             if (spouseAlreadyLinked) delete updateData.pid;
             const updatedMember = await Member.findOneAndUpdate({ id: id }, updateData, { new: true });
             await logMemberChanges(req, memberM_before, updatedMember);
+            await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
             return res.json(updatedMember);
         }
 
@@ -536,17 +541,6 @@ const updateMember = async (req, res) => {
             const oldSpouse = await Member.findOne({ id: oldPid });
             if (oldSpouse) relatedMembersBefore.push(oldSpouse.toObject());
             await Member.updateOne({ id: oldPid }, { $set: { pid: null } });
-        }
-
-        // Xóa ảnh cũ trên Cloudinary nếu có và không trùng tên với ảnh mới
-        if (req.file && memberM_before.image && memberM_before.image.includes('cloudinary')) {
-            const publicId = memberM_before.image.substring(memberM_before.image.indexOf('family-app'), memberM_before.image.lastIndexOf('.'));
-            if (publicId !== req.file.filename) {
-                const { cloudinary } = require('../middleware/cloudinary'); // Đảm bảo import cloudinary
-                cloudinary.uploader.destroy(publicId, (err) => {
-                    if (err) console.error('Lỗi xóa ảnh cũ:', err);
-                });
-            }
         }
 
         // Ngắt liên kết của vợ/chồng hiện tại của S_new (nếu có) và gán liên kết mới
@@ -567,6 +561,7 @@ const updateMember = async (req, res) => {
             updateData, 
             { new: true } // Trả về dữ liệu mới sau khi update
         );
+        await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
 
         // --- KÍCH HOẠT ĐỒNG BỘ REAL-TIME ---
         syncToSheetRealtime(updatedMember);
@@ -604,6 +599,7 @@ const deleteMember = async (req, res) => {
 
         // Xóa thành viên khỏi database
         await Member.deleteOne({ id: id });
+        await cleanupMemberImageIfUnused(memberToDelete.image, id, res);
 
         // Cập nhật lại các thành viên khác có liên quan (gỡ bỏ liên kết)
         await Member.updateMany({ fid: id }, { $set: { fid: null } }); // Gỡ liên kết cha
@@ -626,6 +622,35 @@ const deleteMember = async (req, res) => {
         res.status(500).json({ message: "Lỗi server khi xóa thành viên: " + err.message });
     }
 };
+
+async function cleanupPreviousMemberImage(previousMember, updatedMember, res) {
+    if (previousMember.image && previousMember.image !== updatedMember.image) {
+        await cleanupMemberImageIfUnused(previousMember.image, previousMember.id, res);
+    }
+}
+
+async function cleanupMemberImageIfUnused(imageUrl, excludedMemberId, res) {
+    const cloudName = cloudinary.config().cloud_name;
+    const publicId = extractMemberImagePublicId(imageUrl, cloudName);
+    if (!publicId) return;
+
+    try {
+        const stillReferenced = await Member.exists({
+            id: { $ne: excludedMemberId },
+            image: imageUrl
+        });
+        if (stillReferenced) return;
+
+        const result = await cloudinary.uploader.destroy(publicId);
+        if (result.result !== 'ok' && result.result !== 'not found') {
+            console.error(`Không thể xóa ảnh thành viên trên Cloudinary (${publicId}):`, result);
+            res.set('X-Image-Cleanup-Warning', 'true');
+        }
+    } catch (error) {
+        console.error(`Lỗi xóa ảnh thành viên trên Cloudinary (${publicId}):`, error);
+        res.set('X-Image-Cleanup-Warning', 'true');
+    }
+}
 
 const exportToCSV = async (req, res) => {
     try {

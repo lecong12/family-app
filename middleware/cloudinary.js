@@ -1,5 +1,6 @@
 const cloudinary = require('cloudinary').v2;
 const { CloudinaryStorage } = require('multer-storage-cloudinary');
+const crypto = require('crypto');
 
 // Cấu hình Cloudinary từ biến môi trường
 cloudinary.config({
@@ -25,13 +26,12 @@ const memberStorage = new CloudinaryStorage({
         const branch = req.body.branch || 'b';
 
         const baseName = slugify(fullName);
-        // Tên file theo quy tắc mới: hoten_g<đời>_p<phái> (vd: lecongbien_g8_p4)
-        const fileName = `${baseName}_g${generation}_p${branch}`;
+        const fileName = `${baseName}_g${generation}_p${branch}_${crypto.randomUUID()}`;
 
         return {
             folder: 'family-app/members',
             public_id: fileName,
-            overwrite: true, // Tự động ghi đè nếu file đã tồn tại
+            overwrite: false,
             format: 'jpg', // Tự động chuyển đổi mọi định dạng ảnh sang JPG để tối ưu
             transformation: [{ width: 400, height: 400, crop: "fill", gravity: "face" }] // Tự động resize và crop vào khuôn mặt
         };

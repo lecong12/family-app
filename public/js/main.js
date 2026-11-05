@@ -1703,14 +1703,6 @@ function renderAddMemberFormHTML() {
                 <span style="font-size: 12px; color: #6b7280;">Nhấn vào hình tròn để tải ảnh</span>
             </div>
 
-            <!-- BỔ SUNG: Nút xóa ảnh -->
-            <div class="form-group" style="text-align: center; margin-top: -10px; margin-bottom: 20px;">
-                <label style="display:inline-flex; align-items:center; gap: 6px; cursor:pointer; font-size:13px; color:#dc2626; font-weight:500;">
-                    <input type="checkbox" id="m-remove-avatar">
-                    Xóa ảnh đại diện hiện tại
-                </label>
-            </div>
-
 
             <!-- Hàng 1: Họ tên + Giới tính -->
             <div class="form-row-compact">
@@ -1859,6 +1851,12 @@ function renderEditMemberFormHTML() {
                 </label>
                 <input type="file" id="m-avatar" accept="image/*" style="display: none;" onchange="handleAvatarSelect(this)">
                 <span style="font-size: 12px; color: #6b7280;">Nhấn vào hình tròn để tải ảnh</span>
+            </div>
+            <div class="form-group" style="text-align: center; margin-top: -10px; margin-bottom: 20px;">
+                <label style="display:inline-flex; align-items:center; gap: 6px; cursor:pointer; font-size:13px; color:#dc2626; font-weight:500;">
+                    <input type="checkbox" id="m-remove-avatar">
+                    Xóa ảnh đại diện hiện tại
+                </label>
             </div>
 
             <!-- Hàng 1: Họ tên + Giới tính -->
@@ -2258,7 +2256,7 @@ async function saveMember() {
     const finalOrder = isNaN(orderVal) ? 1 : orderVal;
 
     // --- FIX: Kiểm tra xem có ảnh mới không để chọn phương thức gửi (FormData vs JSON) ---
-    const hasNewImage = !shouldRemoveAvatar && (compressedAvatarBlob || (avatarInput && avatarInput.files[0]));
+    const hasNewImage = compressedAvatarBlob || (avatarInput && avatarInput.files[0]);
     
     const token = localStorage.getItem('token');
     const url = memberIdForSave ? `${API_URL}/api/members/${memberIdForSave}` : `${API_URL}/api/members`;
@@ -2342,6 +2340,7 @@ async function saveMember() {
             const errData = await res.json();
             throw new Error(errData.message || "Lỗi khi lưu thành viên");
         }
+        const imageCleanupWarning = res.headers.get('X-Image-Cleanup-Warning') === 'true';
 
         // --- FIX: Cập nhật giao diện ngay lập tức bằng dữ liệu Server trả về ---
         const savedMember = await res.json();
@@ -2358,7 +2357,10 @@ async function saveMember() {
         const savedFromBook = memberIdForSave &&
             String(bookEditingMemberId) === String(memberIdForSave);
 
-        showToast(memberIdForSave ? "Cập nhật thành công!" : "Thêm thành viên thành công!");
+        showToast(imageCleanupWarning
+            ? 'Đã lưu dữ liệu nhưng không thể xóa ảnh cũ trên Cloudinary.'
+            : (memberIdForSave ? "Cập nhật thành công!" : "Thêm thành viên thành công!"),
+        imageCleanupWarning ? 'error' : 'success');
         closeModal();
 
         // Defer potentially expensive redraws so saving feedback ends as soon as the server responds.
