@@ -64,6 +64,11 @@ window.prepareDefaultTreeView = () => {
     updateTreePhotoToggle();
     if (typeof d3 !== 'undefined' && svg) updateLayoutButtons(currentLayout);
 };
+window.focusTreeMember = (memberId, members) => {
+    currentTreeBranch = '';
+    treeFocusMemberId = String(memberId);
+    drawTree(members);
+};
 
 function getGenerationAxisWidth() {
     const canvas = document.querySelector("#tree-canvas");

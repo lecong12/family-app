@@ -4938,7 +4938,13 @@ function handleTreeSearch(input, resultsContainer) {
             div.className = 'search-item';
             div.innerHTML = `${member.full_name} (Đời thứ ${member.generation})`;
             div.onclick = () => {
-                if (typeof zoomToNode === 'function') zoomToNode(member.id);
+                const generationSelect = document.getElementById('tree-gen-limit');
+                if (generationSelect) generationSelect.value = '0';
+                if (typeof window.focusTreeMember === 'function') {
+                    window.focusTreeMember(member.id, allMembers);
+                } else if (typeof zoomToNode === 'function') {
+                    zoomToNode(member.id);
+                }
                 input.value = '';
                 resultsContainer.style.display = 'none';
             };
