@@ -3192,11 +3192,13 @@ function renderSettingsTab() {
                         <p>Lưu dữ liệu từ web lên Sheet.</p>
                     </div>
                 ` : ''}
-                <div class="settings-card" onclick="openImportModal()">
-                    <i class="fas fa-file-csv" style="color: #27ae60;"></i>
-                    <h3>Nhập File CSV</h3>
-                    <p>Thêm/Cập nhật từ CSV.</p>
-                </div>
+                ${isAdmin() ? `
+                    <div class="settings-card" onclick="openImportModal()">
+                        <i class="fas fa-file-csv" style="color: #27ae60;"></i>
+                        <h3>Nhập File CSV</h3>
+                        <p>Thêm/Cập nhật từ CSV.</p>
+                    </div>
+                ` : ''}
                 <div class="settings-card" onclick="downloadSampleCSV()">
                     <i class="fas fa-file-download" style="color: #16a085;"></i>
                     <h3>Tải File Mẫu</h3>
@@ -3421,14 +3423,14 @@ function renderSettingsTab() {
                             <li><strong>Nhập/Xuất Dữ liệu:</strong>
                                 <ul>
                                     <li><strong>Tải File Mẫu:</strong> Tải về file CSV với cấu trúc cột chuẩn để chuẩn bị dữ liệu.</li>
-                                    <li><strong>Nhập File CSV:</strong> Tải file CSV đã có dữ liệu lên để thêm mới hoặc cập nhật hàng loạt thành viên. Chức năng này dành cho cả Khách và Admin.</li>
+                                    <li><strong>Nhập File CSV (Admin):</strong> Thêm mới hoặc cập nhật thành viên theo mã ID; thành viên không có trong file sẽ không bị xóa.</li>
                                     <li><strong>Xuất File CSV (Admin):</strong> Tải toàn bộ dữ liệu thành viên trong hệ thống về máy dưới dạng file CSV.</li>
                                     <li><strong>Xuất File GEDCOM (Admin):</strong> Xuất thông tin thành viên (bao gồm ngày sinh, ngày mất), các trường liên hệ và quan hệ cha/mẹ/con, hôn phối để lưu trữ hoặc nhập vào phần mềm gia phả khác. Các trường riêng của hệ thống được giữ bằng tag mở rộng GEDCOM.</li>
                                 </ul>
                             </li>
                             <li><strong>Đồng bộ Google Sheets (Admin):</strong>
                                 <ul>
-                                    <li><strong>Nạp từ Google Sheet:</strong> Xóa toàn bộ dữ liệu hiện tại trên web và nạp lại từ Google Sheet.</li>
+                                    <li><strong>Nạp từ Google Sheet:</strong> Thay thế danh sách thành viên sau khi xác thực dữ liệu; thao tác chỉ hoàn tất toàn bộ hoặc không thay đổi dữ liệu hiện tại.</li>
                                     <li><strong>Sao lưu lên Google Sheet:</strong> Ghi đè toàn bộ dữ liệu từ web lên Google Sheet để lưu trữ.</li>
                                 </ul>
                             </li>
@@ -3496,22 +3498,6 @@ function openImportModal() {
         const uploadBtn = document.getElementById('btn-upload-csv');
         uploadBtn.innerHTML = 'Tải lên & Xử lý';
 
-        // --- THÊM: Checkbox tùy chọn thay thế dữ liệu ---
-        if (uploadBtn && !document.getElementById('chk-replace-data')) {
-            const wrapper = document.createElement('div');
-            wrapper.style.margin = '15px 0';
-            wrapper.innerHTML = `
-                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#c0392b; font-weight:600;">
-                    <input type="checkbox" id="chk-replace-data">
-                    Xóa toàn bộ dữ liệu cũ và thay thế bằng file này
-                </label>
-            `;
-            uploadBtn.parentNode.insertBefore(wrapper, uploadBtn);
-        }
-        if (document.getElementById('chk-replace-data')) {
-            document.getElementById('chk-replace-data').checked = false;
-        }
-
         modal.style.display = 'block';
     }
 }
@@ -3543,12 +3529,6 @@ async function handleFileUpload() {
     const file = fileInput.files[0];
     const formData = new FormData();
     formData.append('csvfile', file); // 'csvfile' phải khớp với tên field trong upload.single() ở backend
-
-    // Gửi kèm tùy chọn thay thế
-    const replaceChk = document.getElementById('chk-replace-data');
-    if (replaceChk && replaceChk.checked) {
-        formData.append('replace', 'true');
-    }
 
     uploadBtn.disabled = true;
     uploadBtn.innerHTML = '⌛ Đang xử lý...';

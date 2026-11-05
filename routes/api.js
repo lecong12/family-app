@@ -8,6 +8,7 @@ const { exportToGEDCOM } = require('../utils/api');
 const { normalizeImagePath } = require('../utils/image-path');
 const { validateGenealogy } = require('../utils/genealogy-validation');
 const { toGenealogyDiagnosticsCsv } = require('../utils/genealogy-report');
+const { validateReplacementMembers } = require('../utils/import-safety');
 
 // --- FIX: Safe Require cho csv-parse (Tránh sập server nếu thiếu thư viện) ---
 let parse;
@@ -822,7 +823,9 @@ const importSheets = async (req, res) => {
                     });
                     return obj;
                 });
-            } catch (e) { return []; }
+            } catch (error) {
+                throw new Error(`Không thể đọc sheet "${sheetName}": ${error.message}`);
+            }
         };
 
         const [records, spouseRecords] = await Promise.all([
@@ -830,17 +833,15 @@ const importSheets = async (req, res) => {
             readSheet('dData')
         ]);
 
-        const replacedMemberCount = await Member.countDocuments({});
-        await Member.deleteMany({});
-
+        const hasSheetData = row => Object.values(row).some(value => String(value ?? '').trim() !== '');
         const allPeople = [
-            ...records.map(r => ({
+            ...records.filter(hasSheetData).map(r => ({
                 ...r,
                 id: getCol(r, ['id', 'mã', 'ma', 'code', 'stt', 'mã thành viên']) || ('M' + Date.now() + Math.random().toString(36).substr(2, 5)),
                 fid: getCol(r, ['fid', 'father_id', 'cha', 'id cha', 'ma cha', 'mã cha', 'bố', 'id bố', 'mã bố', 'bo']),
                 mid: getCol(r, ['mid', 'mother_id', 'mẹ', 'id mẹ', 'ma me', 'mã mẹ', 'ma mẹ']),
                 // Sheet Data không có pid, nhưng nếu có thì vẫn đọc
-                full_name: getCol(r, ['full_name', 'fullname', 'họ tên', 'tên', 'hoten', 'name']) || 'Chưa có tên',
+                full_name: getCol(r, ['full_name', 'fullname', 'họ tên', 'tên', 'hoten', 'name']) || '',
                 is_live: getCol(r, ['is_live', 'is_alive', 'alive', 'còn sống', 'con song'], '1') !== '0',
                 gender: normalizeGender(getCol(r, ['gender', 'sex', 'giới tính', 'phái'])),
                 birth_date: getCol(r, ['birth_date', 'birth', 'ngày sinh', 'ngay sinh', 'dob'], ''),
@@ -855,12 +856,12 @@ const importSheets = async (req, res) => {
                 order: parseInt(getCol(r, ['order', 'stt', 'thứ tự'], 1)) || 1,
                 temp_id: `blood_${clean(r.id)}`
             })),
-            ...spouseRecords.map(r => ({
+            ...spouseRecords.filter(hasSheetData).map(r => ({
                 ...r,
                 id: getCol(r, ['id', 'mã', 'ma', 'code', 'stt', 'mã thành viên']) || ('S' + Date.now() + Math.random().toString(36).substr(2, 5)),
                 // Sheet dData có pid
                 pid: getCol(r, ['pid', 'partner_id', 'vợ/chồng', 'id vợ/chồng', 'ma vo chong', 'mã vợ chồng']),
-                full_name: getCol(r, ['full_name', 'fullname', 'họ tên', 'tên', 'hoten', 'name']) || 'Chưa có tên',
+                full_name: getCol(r, ['full_name', 'fullname', 'họ tên', 'tên', 'hoten', 'name']) || '',
                 is_live: getCol(r, ['is_live', 'is_alive', 'alive', 'còn sống', 'con song'], '1') !== '0',
                 gender: normalizeGender(getCol(r, ['gender', 'sex', 'giới tính', 'phái'])),
                 birth_date: getCol(r, ['birth_date', 'birth', 'ngày sinh', 'ngay sinh', 'dob'], ''),
@@ -877,20 +878,20 @@ const importSheets = async (req, res) => {
             }))
         ];
 
-        // Lọc trùng lặp và loại bỏ dữ liệu rác (dòng trống)
-        const uniquePeopleMap = new Map();
-        allPeople.forEach(person => {
-            // Bỏ qua nếu tên là "Chưa có tên" (do dòng trống sinh ra)
-            if (person.full_name === 'Chưa có tên') return;
+        const uniquePeople = validateReplacementMembers(allPeople);
 
-            // Chỉ thêm vào nếu ID chưa có trong Map
-            if (person.id && !uniquePeopleMap.has(person.id)) {
-                uniquePeopleMap.set(person.id, person);
-            }
-        });
-        const uniquePeople = Array.from(uniquePeopleMap.values());
-
-        const docs = await Member.insertMany(uniquePeople);
+        let replacedMemberCount = 0;
+        let docs = [];
+        const session = await mongoose.startSession();
+        try {
+            await session.withTransaction(async () => {
+                replacedMemberCount = await Member.countDocuments({}).session(session);
+                await Member.deleteMany({}, { session });
+                docs = await Member.insertMany(uniquePeople, { session, ordered: true });
+            });
+        } finally {
+            await session.endSession();
+        }
         await logToDB(
             req,
             'update',
@@ -920,7 +921,7 @@ router.put('/members/:id', auth, uploadMemberPhoto.single('image'), updateMember
 router.delete('/members/:id', auth, deleteMember);
 
 // Import Google Sheets
-router.post('/import-sheets', auth, importSheets);
+router.post('/import-sheets', auth, adminOnly, importSheets);
 
 // Export to Google Sheets (Sync Up)
 router.post('/export-sheets', auth, adminOnly, exportToGoogleSheets);
@@ -932,7 +933,7 @@ router.get('/export-csv', auth, adminOnly, exportToCSV);
 router.get('/export-gedcom', auth, adminOnly, exportToGEDCOM);
 
 // THÊM MỚI: Route để import từ file CSV do người dùng tải lên
-router.post('/import-csv', auth, uploadFile.single('csvfile'), async (req, res) => {
+router.post('/import-csv', auth, adminOnly, uploadFile.single('csvfile'), async (req, res) => {
     // 'csvfile' phải khớp với tên field trong FormData ở frontend
     if (!req.file) {
         return res.status(400).json({ message: 'Vui lòng tải lên một file CSV.' });

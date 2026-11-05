@@ -21,6 +21,10 @@ Kết quả mỗi lần chạy được ghi vào mục “Hoạt động gần �
 
 Lưu ý: tác vụ nạp giữ nguyên hành vi hiện tại và thay thế toàn bộ danh sách thành viên trong database bằng dữ liệu Google Sheets. Những thay đổi chỉ có trên website có thể bị ghi đè khi tác vụ này chạy.
 
+Việc nạp từ Google Sheets chỉ dành cho Admin/Owner. Ứng dụng kiểm tra dữ liệu mới trước khi thay thế và dùng transaction MongoDB; nếu sheet trống, có ID trùng hoặc transaction thất bại, dữ liệu thành viên hiện tại được giữ nguyên. MongoDB cần hỗ trợ transaction (replica set hoặc sharded cluster).
+
+Nhập CSV chỉ thêm mới/cập nhật thành viên theo ID và không xóa thành viên không có trong file. Chức năng này cũng chỉ dành cho Admin/Owner.
+
 ## Lưu ảnh trên Cloudinary
 
 Ảnh thành viên và ảnh bài viết được server upload bằng chung các biến môi trường `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET`. Folder cấu hình lần lượt là `family-app/members` và `family-app/posts`.
