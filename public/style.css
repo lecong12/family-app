@@ -2591,8 +2591,16 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
     gap: 10px;
+}
+
+.post-card .post-title {
+    line-height: 1.2 !important;
+}
+
+.post-card.featured .post-title {
+    margin-bottom: 8px !important;
 }
 
 .post-meta {
