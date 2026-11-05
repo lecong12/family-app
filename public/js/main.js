@@ -850,6 +850,7 @@ function renderMembersTab() {
         
         // 2. Nút Tải xuống PDF
         const pdfBtn = document.createElement('button');
+        pdfBtn.id = 'btn-export-member-pdf';
         pdfBtn.innerHTML = '<i class="fas fa-file-pdf"></i><span class="btn-text"> Xuất PDF</span>';
         pdfBtn.title = 'Xuất danh sách PDF';
         pdfBtn.className = 'btn-control';
