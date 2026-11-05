@@ -739,7 +739,8 @@ function drawTree(sourceData, options = {}) {
                     .attr("rx", 4)
                     .attr("fill", "none")
                     .attr("stroke", strokeColor)
-                    .attr("stroke-width", 1.5)
+                    .attr("stroke-width", 0.6)
+                    .attr("stroke-opacity", 0.65)
                     .style("pointer-events", "none");
             }
 
