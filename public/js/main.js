@@ -4910,6 +4910,15 @@ function renderDashboardTab() {
                 </div>
             </div>
             <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #10b981, #34d399);">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>Số Thế Hệ</h3>
+                    <div class="stat-number" id="generationCount">—</div>
+                </div>
+            </div>
+            <div class="stat-card">
                 <div class="stat-icon" style="background: linear-gradient(135deg, #06b6d4, #0ea5e9);">
                     <i class="fa-solid fa-male"></i>
                 </div>
@@ -4925,15 +4934,6 @@ function renderDashboardTab() {
                 <div class="stat-info">
                     <h3>Nữ</h3>
                     <div class="stat-number" id="femaleCount">—</div>
-                </div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon" style="background: linear-gradient(135deg, #10b981, #34d399);">
-                    <i class="fa-solid fa-layer-group"></i>
-                </div>
-                <div class="stat-info">
-                    <h3>Số Thế Hệ</h3>
-                    <div class="stat-number" id="generationCount">—</div>
                 </div>
             </div>
         </div>
