@@ -36,6 +36,35 @@ const CONFIG = {
 const GENERATION_AXIS_WIDTH = 92;
 const memberWidthCache = new Map();
 
+function updateTreePhotoToggle() {
+    const photoToggle = document.getElementById('tree-photos-toggle');
+    if (!photoToggle) return;
+    photoToggle.setAttribute('aria-pressed', String(showTreePhotos));
+    photoToggle.classList.toggle('active', showTreePhotos);
+    photoToggle.querySelector('span').textContent = showTreePhotos ? 'Ẩn ảnh' : 'Hiển thị ảnh';
+    photoToggle.querySelector('i').className = showTreePhotos ? 'fas fa-image' : 'far fa-image';
+}
+
+function setTreePhotosVisible(visible) {
+    const changed = showTreePhotos !== visible;
+    showTreePhotos = visible;
+    updateTreePhotoToggle();
+    if (changed && window.currentFamilyData) {
+        drawTree(window.currentFamilyData, { preserveView: true });
+    }
+}
+
+window.showTreePhotosByDefault = () => setTreePhotosVisible(true);
+window.prepareDefaultTreeView = () => {
+    showTreePhotos = true;
+    currentLayout = 'horizontal';
+    currentTreeBranch = '4';
+    treeFocusMemberId = null;
+    defaultHorizontalFocusApplied = false;
+    updateTreePhotoToggle();
+    if (typeof d3 !== 'undefined' && svg) updateLayoutButtons(currentLayout);
+};
+
 function getGenerationAxisWidth() {
     const canvas = document.querySelector("#tree-canvas");
     return currentLayout === "horizontal" && canvas && canvas.clientWidth > 768
@@ -264,25 +293,9 @@ function initD3() {
     createControls();
     const photoToggle = document.getElementById('tree-photos-toggle');
     if (photoToggle) {
-        photoToggle.setAttribute('aria-pressed', String(showTreePhotos));
-        photoToggle.classList.toggle('active', showTreePhotos);
-        photoToggle.querySelector('span').textContent = showTreePhotos
-            ? 'Ẩn ảnh'
-            : 'Hiển thị ảnh';
-        photoToggle.querySelector('i').className = showTreePhotos
-            ? 'fas fa-image'
-            : 'far fa-image';
+        updateTreePhotoToggle();
         photoToggle.addEventListener('click', () => {
-            showTreePhotos = !showTreePhotos;
-            photoToggle.setAttribute('aria-pressed', String(showTreePhotos));
-            photoToggle.classList.toggle('active', showTreePhotos);
-            photoToggle.querySelector('span').textContent = showTreePhotos
-                ? 'Ẩn ảnh'
-                : 'Hiển thị ảnh';
-            photoToggle.querySelector('i').className = showTreePhotos
-                ? 'fas fa-image'
-                : 'far fa-image';
-            if (window.currentFamilyData) drawTree(window.currentFamilyData, { preserveView: true });
+            setTreePhotosVisible(!showTreePhotos);
         });
     }
     lastGenerationAxisWidth = getGenerationAxisWidth();
@@ -793,8 +806,8 @@ function drawTree(sourceData, options = {}) {
             const badgeArea = showTreePhotos
                 ? { x: 5, y: 5, width: memberWidth - 10 }
                 : { x: 0, y: 0, width: memberWidth };
-            const badgePadding = 4;
-            const badgeHeight = 16;
+            const badgePadding = 2;
+            const badgeHeight = 13;
             const maxBadgeWidth = badgeArea.width - badgePadding * 2;
             const idLabel = box.append("g")
                 .attr("class", "tree-member-id-badge")
@@ -802,31 +815,33 @@ function drawTree(sourceData, options = {}) {
                 .attr("pointer-events", "none");
             const badgeText = idLabel.append("text")
                 .text(memberId)
-                .attr("font-size", "9px")
-                .attr("font-weight", "700")
+                .attr("font-size", "7px")
+                .attr("font-weight", "600")
                 .attr("fill", textColor);
             const badgeWidth = Math.min(
                 maxBadgeWidth,
-                Math.max(24, badgeText.node().getComputedTextLength() + 8)
+                Math.max(20, badgeText.node().getComputedTextLength() + 6)
             );
             const badgeX = badgeArea.x + badgeArea.width - badgePadding - badgeWidth;
             const badgeY = badgeArea.y + badgePadding;
             badgeText
-                .attr("x", badgeX + 4)
-                .attr("y", badgeY + 11);
+                .attr("x", badgeX + 3)
+                .attr("y", badgeY + 9)
+                .attr("fill-opacity", 0.65);
             idLabel.insert("rect", "text")
                 .attr("x", badgeX)
                 .attr("y", badgeY)
                 .attr("width", badgeWidth)
                 .attr("height", badgeHeight)
-                .attr("rx", 3)
+                .attr("rx", 2)
                 .attr("fill", "#fff")
-                .attr("fill-opacity", 0.92)
+                .attr("fill-opacity", 0.72)
                 .attr("stroke", strokeColor)
-                .attr("stroke-width", 0.6);
-            if (badgeText.node().getComputedTextLength() > badgeWidth - 8) {
+                .attr("stroke-width", 0.4)
+                .attr("stroke-opacity", 0.5);
+            if (badgeText.node().getComputedTextLength() > badgeWidth - 6) {
                 badgeText
-                    .attr("textLength", badgeWidth - 8)
+                    .attr("textLength", badgeWidth - 6)
                     .attr("lengthAdjust", "spacingAndGlyphs");
             }
 

@@ -439,6 +439,16 @@ function initTabs() {
                     renderDashboardTab();
                     break;
                 case '#tree-tab':
+                    if (typeof window.prepareDefaultTreeView === 'function') {
+                        window.prepareDefaultTreeView();
+                    } else if (typeof window.showTreePhotosByDefault === 'function') {
+                        window.showTreePhotosByDefault();
+                    }
+                    const generationSelect = document.getElementById('tree-gen-limit');
+                    if (generationSelect) {
+                        generationSelect.value = Array.from(generationSelect.options)
+                            .some(option => option.value === '5') ? '5' : '0';
+                    }
                     loadScript('https://d3js.org/d3.v7.min.js')
                         .then(() => {
                             if (document.querySelector('#tree-tab.active')) renderTreeTab();
@@ -551,7 +561,7 @@ function renderTreeTab() {
             select.appendChild(o);
         }
         
-        select.value = 0; // Mặc định hiển thị tất cả
+        select.value = maxGen >= 5 ? 5 : 0;
         select.onchange = () => renderTreeTab(); // Vẽ lại khi thay đổi
         
         searchInput.parentNode.insertBefore(select, searchInput.nextSibling);
@@ -890,7 +900,7 @@ function renderMembersTab() {
         duplicate: 'Trùng mã — bỏ qua',
         'too-large': 'Vượt quá 10 MB',
         forbidden: 'Ngoài phạm vi được sửa',
-        'already-has-image': 'Đã có ảnh — bỏ qua',
+        'already-has-image': 'Đã có ảnh trên website — bỏ qua',
         uploading: 'Đang tải...',
         uploaded: 'Đã cập nhật',
         failed: 'Tải thất bại'
@@ -986,6 +996,8 @@ function renderMembersTab() {
             const thumbnail = index < 100
                 ? document.createElement('img')
                 : document.createElement('div');
+            const thumbnailWrapper = document.createElement('div');
+            thumbnailWrapper.className = 'member-image-batch-thumbnail';
             if (index < 100) {
                 const objectUrl = URL.createObjectURL(entry.file);
                 memberImageBatchObjectUrls.push(objectUrl);
@@ -994,6 +1006,11 @@ function renderMembersTab() {
             } else {
                 thumbnail.className = 'member-image-batch-placeholder';
             }
+            thumbnailWrapper.appendChild(thumbnail);
+            const thumbnailStatus = document.createElement('span');
+            thumbnailStatus.className = 'member-image-batch-thumbnail-status';
+            thumbnailStatus.setAttribute('aria-hidden', 'true');
+            thumbnailWrapper.appendChild(thumbnailStatus);
 
             const detail = document.createElement('div');
             detail.className = 'member-image-batch-detail';
@@ -1008,10 +1025,12 @@ function renderMembersTab() {
             const status = document.createElement('span');
             status.className = `member-image-batch-status ${entry.status}`;
             status.textContent = memberImageBatchStatusLabels[entry.status];
-            row.append(thumbnail, detail, status);
+            row.append(thumbnailWrapper, detail, status);
             list.appendChild(row);
             entry.row = row;
             entry.statusElement = status;
+            entry.thumbnailStatusElement = thumbnailStatus;
+            updateMemberImageBatchRow(entry);
         });
         const startButton = document.getElementById('btn-start-member-image-batch');
         startButton.disabled = readyCount === 0;
@@ -1125,10 +1144,22 @@ function renderMembersTab() {
     }
 
     function updateMemberImageBatchRow(entry) {
-        if (!entry.statusElement) return;
-        entry.statusElement.className = `member-image-batch-status ${entry.status}`;
-        entry.statusElement.textContent = memberImageBatchStatusLabels[entry.status] +
-            (entry.error ? `: ${entry.error}` : '');
+        if (entry.statusElement) {
+            entry.statusElement.className = `member-image-batch-status ${entry.status}`;
+            entry.statusElement.textContent = memberImageBatchStatusLabels[entry.status] +
+                (entry.error ? `: ${entry.error}` : '');
+        }
+        if (entry.thumbnailStatusElement) {
+            const isUploaded = entry.status === 'uploaded' || entry.status === 'already-has-image';
+            const isReady = entry.status === 'ready';
+            entry.thumbnailStatusElement.className = `member-image-batch-thumbnail-status ${
+                isUploaded ? 'uploaded' : isReady ? 'ready' : ''
+            }`;
+            entry.thumbnailStatusElement.textContent = isUploaded ? '✓' : isReady ? '↑' : '';
+            entry.thumbnailStatusElement.title = isUploaded
+                ? 'Mã thành viên này đã có ảnh trên website'
+                : isReady ? 'Ảnh chưa tải lên' : '';
+        }
     }
 
     window.openMemberImageBatch = openMemberImageBatch;
