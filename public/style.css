@@ -4297,6 +4297,24 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     font-size: 11px;
 }
 
+.member-image-batch-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 10px;
+    color: #64748b;
+    font-size: 11px;
+}
+
+.member-image-batch-legend i {
+    margin-right: 2px;
+    color: #059669;
+}
+
+.member-image-batch-legend span:nth-child(2) i {
+    color: #d97706;
+}
+
 .member-image-batch-list {
     display: grid;
     flex: 1 1 auto;
