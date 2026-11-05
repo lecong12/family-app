@@ -73,55 +73,11 @@ function classifyMembersBySheetIds(members, dataIds, dDataIds) {
     return groups;
 }
 
-function getMemberSheetSourcesFromOriginalIds(members, dataRows, dDataRows) {
-    const sheetById = new Map();
-    const nameById = new Map();
-    for (const [sheetName, rows] of [['Data', dataRows], ['dData', dDataRows]]) {
-        for (const row of rows) {
-            const id = String(Array.isArray(row) ? row[0] ?? '' : row ?? '').trim();
-            if (!id) continue;
-            if (sheetById.has(id)) {
-                throw new Error(`Mã thành viên "${id}" xuất hiện ở cả hai sheet gốc.`);
-            }
-            sheetById.set(id, sheetName);
-            nameById.set(id, normalizeMemberName(Array.isArray(row) ? row[1] : ''));
-        }
-    }
-
-    const sourceByMemberId = new Map();
-    for (const member of members) {
-        const id = String(member.id ?? '').trim();
-        if (!id || sourceByMemberId.has(id)) {
-            throw new Error(`Mã thành viên "${id}" bị thiếu hoặc trùng trong dữ liệu website.`);
-        }
-        const sheetName = sheetById.get(id);
-        if (!sheetName) {
-            throw new Error(`Không tìm thấy mã thành viên "${id}" trong hai sheet gốc.`);
-        }
-
-        const memberName = normalizeMemberName(member.full_name);
-        const sheetNameValue = nameById.get(id);
-        if (memberName && sheetNameValue && memberName !== sheetNameValue) {
-            throw new Error(`Mã "${id}" khớp sheet ${sheetName} nhưng họ tên không khớp.`);
-        }
-        sourceByMemberId.set(id, sheetName);
-    }
-
-    for (const id of sheetById.keys()) {
-        if (!sourceByMemberId.has(id)) {
-            throw new Error(`Mã thành viên "${id}" có trên sheet gốc nhưng không có trong dữ liệu website.`);
-        }
-    }
-
-    return sourceByMemberId;
-}
-
 function normalizeMemberName(name) {
     return String(name ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi');
 }
 
 module.exports = {
     getMemberSheetName,
-    classifyMembersBySheetIds,
-    getMemberSheetSourcesFromOriginalIds
+    classifyMembersBySheetIds
 };

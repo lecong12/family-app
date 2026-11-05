@@ -4,8 +4,7 @@ const Member = require('../models/Member');
 const MemberSequence = require('../models/MemberSequence');
 const {
     getMemberSheetName,
-    classifyMembersBySheetIds,
-    getMemberSheetSourcesFromOriginalIds
+    classifyMembersBySheetIds
 } = require('../utils/member-sheets');
 const Post = require('../models/Post'); // Thêm Model Post
 const fs = require('fs');
@@ -580,147 +579,6 @@ const createMember = async (req, res) => {
     }
 };
 
-const renumberMemberIds = async (req, res) => {
-    let session;
-    try {
-        let originalSheetRows;
-        if (process.env.GOOGLE_SHEET_ID) {
-            if (!google) {
-                throw new Error('Server thiếu thư viện "googleapis"; không thể xác định sheet gốc an toàn.');
-            }
-            const SHEET_ID = process.env.GOOGLE_SHEET_ID;
-            const CLIENT_EMAIL = process.env.GOOGLE_CLIENT_EMAIL;
-            let PRIVATE_KEY = process.env.GOOGLE_PRIVATE_KEY;
-            if (PRIVATE_KEY) {
-                if (PRIVATE_KEY.startsWith('"') && PRIVATE_KEY.endsWith('"')) {
-                    PRIVATE_KEY = PRIVATE_KEY.slice(1, -1);
-                }
-                PRIVATE_KEY = PRIVATE_KEY.replace(/\\n/g, '\n');
-            }
-            if (!CLIENT_EMAIL || !PRIVATE_KEY) {
-                throw new Error('Thiếu cấu hình tài khoản Google Sheets; không thể xác định sheet gốc an toàn.');
-            }
-
-            const auth = new google.auth.GoogleAuth({
-                credentials: { client_email: CLIENT_EMAIL, private_key: PRIVATE_KEY },
-                scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly']
-            });
-            const sheets = google.sheets({ version: 'v4', auth });
-            const [dataResponse, dDataResponse] = await Promise.all([
-                sheets.spreadsheets.values.get({
-                    spreadsheetId: SHEET_ID,
-                    range: 'Data!A2:B'
-                }),
-                sheets.spreadsheets.values.get({
-                    spreadsheetId: SHEET_ID,
-                    range: 'dData!A2:B'
-                })
-            ]);
-            originalSheetRows = [
-                dataResponse.data.values || [],
-                dDataResponse.data.values || []
-            ];
-        }
-
-        session = await mongoose.startSession();
-        let updatedMembers = [];
-        let memberCount = 0;
-
-        await session.withTransaction(async () => {
-            const members = await Member.find().session(session).lean();
-            const sheetSourceById = originalSheetRows
-                ? getMemberSheetSourcesFromOriginalIds(members, ...originalSheetRows)
-                : new Map(members.map(member => [
-                    String(member.id),
-                    getMemberSheetName(member)
-                ]));
-            const requestedIds = req.body && req.body.orderedIds;
-            if (!Array.isArray(requestedIds) || requestedIds.length !== members.length) {
-                throw new Error('Thứ tự thành viên gửi lên không đầy đủ. Hãy tải lại trang rồi thử lại.');
-            }
-            const membersById = new Map(members.map(member => [String(member.id), member]));
-            const orderedMembers = requestedIds.map(id => membersById.get(String(id)));
-            if (orderedMembers.some(member => !member) ||
-                new Set(requestedIds.map(String)).size !== members.length) {
-                throw new Error('Danh sách mã thành viên bị thiếu hoặc trùng. Hãy tải lại trang rồi thử lại.');
-            }
-            const idMap = new Map(orderedMembers.map((member, index) => [
-                String(member.id),
-                String(index + 1)
-            ]));
-
-            if (idMap.size !== members.length || orderedMembers.some(member =>
-                member.id === undefined || member.id === null || String(member.id).trim() === ''
-            )) {
-                throw new Error('Dữ liệu mã thành viên không hợp lệ; không thể đánh lại mã.');
-            }
-
-            const temporaryUpdates = orderedMembers.map((member, index) => ({
-                updateOne: {
-                    filter: { _id: member._id },
-                    update: { $set: { id: `__renumber_${new mongoose.Types.ObjectId()}_${index}` } }
-                }
-            }));
-            if (temporaryUpdates.length) {
-                await Member.bulkWrite(temporaryUpdates, { session, ordered: true });
-            }
-
-            const remapReference = reference => {
-                if (reference === undefined || reference === null || String(reference).trim() === '') {
-                    return reference;
-                }
-                return idMap.get(String(reference)) || reference;
-            };
-            const finalUpdates = orderedMembers.map((member, index) => ({
-                updateOne: {
-                    filter: { _id: member._id },
-                    update: {
-                        $set: {
-                            id: String(index + 1),
-                            fid: remapReference(member.fid),
-                            mid: remapReference(member.mid),
-                            pid: remapReference(member.pid),
-                            sheet_source: sheetSourceById.get(String(member.id))
-                        }
-                    }
-                }
-            }));
-            if (finalUpdates.length) {
-                await Member.bulkWrite(finalUpdates, { session, ordered: true });
-            }
-            await MemberSequence.findOneAndUpdate(
-                { _id: 'member' },
-                { $set: { value: members.length } },
-                { upsert: true, new: true, session, setDefaultsOnInsert: false }
-            );
-
-            updatedMembers = await Member.find().select('-__v -_id').session(session).lean();
-            memberCount = members.length;
-        });
-
-        await logToDB(req, 'update', `đánh lại mã số 1-${memberCount} theo thứ tự thẻ thành viên`);
-        return res.json({
-            success: true,
-            count: memberCount,
-            members: updatedMembers,
-            googleSheetsSyncRequired: Boolean(process.env.GOOGLE_SHEET_ID)
-        });
-    } catch (error) {
-        console.error('Lỗi đánh lại mã thành viên:', error);
-        return res.status(500).json({
-            message: error.message || 'Không thể đánh lại mã thành viên; dữ liệu chưa được thay đổi.'
-        });
-    } finally {
-        if (session) {
-            try {
-                await session.endSession();
-            } catch (error) {
-                console.error('Lỗi đóng phiên giao dịch đánh mã thành viên:', error);
-            }
-        }
-    }
-};
-
 const updateMember = async (req, res) => {
     try {
         const { id } = req.params; // ID của member đang sửa (M)
@@ -1226,7 +1084,6 @@ const importSheets = async (req, res) => {
 // Lấy danh sách thành viên (Có thể để công khai hoặc bảo vệ tùy bạn)
 router.get('/members/diagnostics', auth, adminOnly, getGenealogyDiagnostics);
 router.get('/members/diagnostics.csv', auth, adminOnly, exportGenealogyDiagnostics);
-router.post('/members/renumber-ids', auth, adminOnly, renumberMemberIds);
 router.get('/members', auth, getMembers);
 
 // Thêm thành viên mới (Cần đăng nhập)

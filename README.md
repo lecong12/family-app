@@ -23,7 +23,7 @@ Lưu ý: tác vụ nạp giữ nguyên hành vi hiện tại và thay thế toà
 
 Việc nạp từ Google Sheets chỉ dành cho Admin/Owner. Ứng dụng kiểm tra dữ liệu mới trước khi thay thế và dùng transaction MongoDB; nếu sheet trống, có ID trùng hoặc transaction thất bại, dữ liệu thành viên hiện tại được giữ nguyên. MongoDB cần hỗ trợ transaction (replica set hoặc sharded cluster).
 
-Khi đồng bộ lên Google Sheets, ứng dụng đối chiếu ID trong database với ID của hai sheet `Data` và `dData` để xác định nơi ghi, kể cả khi mã thành viên đã được đánh lại. Nếu ID thiếu, trùng hoặc không khớp, đồng bộ sẽ dừng trước khi ghi để tránh làm sai cấu trúc hay xóa dữ liệu.
+ID thành viên trong database là mã thành viên dùng trên website, file CSV và Google Sheets; ứng dụng không đánh lại ID theo thứ tự card. Khi đồng bộ lên Google Sheets, ứng dụng dùng ID này và nguồn sheet đã lưu để xác định nơi ghi. Nếu không thể xác định nguồn an toàn, đồng bộ sẽ dừng trước khi ghi để tránh làm sai cấu trúc hay xóa dữ liệu.
 
 Nhập CSV chỉ thêm mới/cập nhật thành viên theo ID và không xóa thành viên không có trong file. Chức năng này cũng chỉ dành cho Admin/Owner.
 
@@ -36,8 +36,6 @@ Nhập CSV chỉ thêm mới/cập nhật thành viên theo ID và không xóa t
 Tài khoản được cấp quyền chỉnh sửa theo phái có thể thêm, sửa và tải ảnh lên cho thành viên trong đúng phái được giao. Admin/Owner có thể sửa ở mọi phái. Server kiểm tra quyền trước khi xử lý upload; quyền sửa/xóa và phái của thành viên mới cũng được xác minh ở API, không chỉ dựa vào giao diện.
 
 Trong tab **Thành viên**, chọn **Ảnh hàng loạt** để chọn thư mục ảnh trên máy tính hoặc chọn nhiều ảnh trực tiếp trên điện thoại. Mã thành viên có trong form **Sửa thành viên** hoặc cột `id` của file CSV xuất dữ liệu. Tên mỗi file phải trùng chính xác với mã (ví dụ `M12345.jpg`). Công cụ xem trước kết quả ghép và đánh dấu file không khớp, trùng mã, quá 10 MB hoặc ngoài phạm vi quyền; thành viên đã có ảnh sẽ tự động bị bỏ qua. Chỉ ảnh JPG/PNG/WEBP khớp duy nhất, thuộc thành viên chưa có ảnh và được phép sửa mới được tải lần lượt. Ảnh cũ không bị thay trong quá trình này. Chọn thư mục phụ thuộc trình duyệt/thiết bị; nếu không nhận được file, hãy dùng lựa chọn nhiều ảnh.
-
-Admin/Owner có thể chọn **Đánh mã 1–N** trong tab **Thành viên** để đổi ID toàn bộ thành viên theo vị trí card thực tế trên màn hình: từ trên xuống, từng hàng từ trái sang phải; thứ tự này tự thích ứng với số cột trên máy tính/điện thoại. Bộ lọc được đặt lại trước khi đánh mã và các trang tiếp theo được nối tiếp theo thứ tự card. Nếu đã cấu hình Google Sheets, ứng dụng đọc ID và họ tên từ hai sheet gốc để xác định nguồn từng thành viên trước khi đánh mã; nếu ID thiếu, trùng hoặc họ tên không khớp, thao tác sẽ dừng trước khi thay đổi database. Hệ thống cập nhật liên kết cha/mẹ/vợ/chồng trong transaction và đồng bộ lại Google Sheets nếu đã cấu hình. Nên xuất CSV sao lưu trước khi thực hiện vì các ID cũ sẽ thay đổi; thành viên mới sau đó nhận số tiếp theo.
 
 ## Lưu ảnh trên Cloudinary
 

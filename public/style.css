@@ -4406,13 +4406,6 @@ input[type="radio"][value="0"]:checked + .option-deceased {
         font-size: 11px;
     }
 
-    #members-tab .members-header #btn-renumber-member-ids {
-        grid-column: 1 / -1;
-        justify-self: stretch;
-        min-height: 36px;
-        font-size: 11px;
-    }
-
     .member-image-batch-dialog {
         width: min(560px, calc(100vw - 16px));
         max-height: 90vh;

@@ -824,9 +824,6 @@ function renderMembersTab() {
             const hasEditScope = isAdmin() || allMembers.some(member => canEditTreeMember(member.id));
             batchPhotoButton.style.display = hasEditScope ? 'inline-flex' : 'none';
         }
-        const renumberButton = document.getElementById('btn-renumber-member-ids');
-        if (renumberButton) renumberButton.style.display = isAdmin() ? 'inline-flex' : 'none';
-
         const searchBar = header.querySelector('.search-bar');
 
         // --- KHÔI PHỤC: Dropdown lọc Huyết thống / Dâu rể ---
@@ -1138,106 +1135,6 @@ function renderMembersTab() {
     window.closeMemberImageBatch = closeMemberImageBatch;
     window.previewMemberImageBatch = previewMemberImageBatch;
     window.startMemberImageBatch = startMemberImageBatch;
-    window.renumberMemberIds = async function() {
-        if (!isAdmin()) {
-            showToast('Chỉ Admin/Owner mới được đánh lại mã thành viên.', 'error');
-            return;
-        }
-
-        const button = document.getElementById('btn-renumber-member-ids');
-        const confirmed = confirm(
-            `Thao tác này sẽ bỏ tìm kiếm/bộ lọc, rồi đổi mã của toàn bộ ${allMembers.length} thành viên theo thứ tự card đang hiển thị: từ trên xuống, mỗi hàng từ trái sang phải (tự phù hợp máy tính/điện thoại). Các trang tiếp theo được nối tiếp theo thứ tự phân trang. Nếu đã cấu hình Google Sheets, hệ thống sẽ kiểm tra ID và họ tên trên hai sheet gốc trước; nếu không khớp, thao tác sẽ dừng mà không đổi dữ liệu. Liên kết cha/mẹ/vợ/chồng cũng được cập nhật. Nên xuất CSV sao lưu trước. Tiếp tục?`
-        );
-        if (!confirmed) return;
-
-        if (button) button.disabled = true;
-        let migrationCommitted = false;
-        try {
-            resetAllSearch();
-            await new Promise(resolve => {
-                requestAnimationFrame(() => requestAnimationFrame(resolve));
-            });
-
-            const pageCards = Array.from(document.querySelectorAll('#membersGrid > .member-card'));
-            const visibleIds = window.sortCardIdsByVisualOrder(pageCards.map(card => {
-                const rect = card.getBoundingClientRect();
-                return {
-                    id: card.dataset.memberId,
-                    top: rect.top + window.scrollY,
-                    left: rect.left + window.scrollX
-                };
-            }));
-            const visibleIdSet = new Set(visibleIds);
-            const orderedIds = [
-                ...visibleIds,
-                ...pagination.data
-                    .map(member => String(member.id))
-                    .filter(id => !visibleIdSet.has(id))
-            ];
-            if (orderedIds.length !== allMembers.length || new Set(orderedIds).size !== allMembers.length) {
-                throw new Error('Không xác định được thứ tự đầy đủ của các thẻ. Hãy tải lại trang rồi thử lại.');
-            }
-
-            const response = await fetch(`${API_URL}/api/members/renumber-ids`, {
-                method: 'POST',
-                headers: {
-                    Authorization: `Bearer ${localStorage.getItem('token')}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ orderedIds })
-            });
-            const data = await response.json();
-            if (!response.ok) throw new Error(data.message || `HTTP ${response.status}`);
-            migrationCommitted = true;
-
-            allMembers = data.members;
-            let displayUpdateFailed = false;
-            try {
-                localStorage.setItem('familyData', JSON.stringify(allMembers));
-                renderData(allMembers);
-            } catch (error) {
-                displayUpdateFailed = true;
-                console.error('Đã đánh lại mã nhưng không thể cập nhật giao diện:', error);
-            }
-
-            let sheetSyncFailed = false;
-            if (data.googleSheetsSyncRequired) {
-                try {
-                    const sheetResponse = await fetch(`${API_URL}/api/export-sheets`, {
-                        method: 'POST',
-                        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-                    });
-                    if (!sheetResponse.ok) {
-                        const sheetError = await sheetResponse.json();
-                        throw new Error(sheetError.message || `HTTP ${sheetResponse.status}`);
-                    }
-                } catch (error) {
-                    sheetSyncFailed = true;
-                    console.error('Đánh mã thành công nhưng đồng bộ Google Sheets thất bại:', error);
-                }
-            }
-
-            showToast(
-                displayUpdateFailed
-                    ? `Đã đánh lại mã ${data.count} thành viên. Vui lòng tải lại trang để làm mới dữ liệu.`
-                    : sheetSyncFailed
-                    ? `Đã đánh lại mã ${data.count} thành viên, nhưng chưa đồng bộ được Google Sheets. Hãy xuất dữ liệu lên Sheets từ Cài đặt.`
-                    : `Đã đánh lại mã ${data.count} thành viên theo thứ tự card.`,
-                displayUpdateFailed || sheetSyncFailed ? 'error' : 'success'
-            );
-        } catch (error) {
-            console.error('Lỗi đánh lại mã thành viên:', error);
-            showToast(
-                migrationCommitted
-                    ? 'Mã đã được đổi trên máy chủ nhưng không thể cập nhật giao diện. Vui lòng tải lại trang.'
-                    : `Không thể đánh lại mã thành viên: ${error.message}`,
-                'error'
-            );
-        } finally {
-            if (button) button.disabled = false;
-        }
-    };
-
     // --- FIX: Thay thế nút X bằng cụm nút Tìm kiếm & Làm mới (Layout cùng hàng) ---
     updateMemberFilterStatus();
 
