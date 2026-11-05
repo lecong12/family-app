@@ -2221,6 +2221,15 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
     max-height: calc(90vh - 100px);
 }
 
+.view-post-sticky-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 8px 0 12px;
+    background: #fff;
+    border-bottom: 1px solid var(--gray-200);
+}
+
 /* ===== RESPONSIVE MODAL ===== */
 @media (max-width: 768px) {
     .modal {
