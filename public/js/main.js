@@ -240,16 +240,14 @@ document.addEventListener('DOMContentLoaded', () => {
         mainContent.appendChild(bookTabContent);
     }
 
-    // --- BỔ SUNG: Tab Phả hệ & Phân phái (Bên phải Sổ Gia phả) ---
+    // --- BỔ SUNG: Gộp Phả hệ và Phân phái trong cùng một tab ---
     if (tabsContainer && mainContent) {
-        // 1. Tab Phả hệ
         if (!document.querySelector('.tab-btn[data-target="#genealogy-tab"]')) {
             const btn = document.createElement('button');
             btn.className = 'tab-btn';
             btn.dataset.target = '#genealogy-tab';
             btn.innerHTML = '<i class="fas fa-project-diagram"></i> Phả hệ';
-            
-            // Chèn sau tab Sổ Gia phả
+
             const bookBtn = tabsContainer.querySelector('[data-target="#book-tab"]');
             if (bookBtn) bookBtn.after(btn);
             else tabsContainer.appendChild(btn);
@@ -257,26 +255,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const content = document.createElement('div');
             content.id = 'genealogy-tab';
             content.className = 'tab-content';
-            content.innerHTML = '<div style="text-align:center; padding:50px; color:#666;"><i class="fas fa-tools" style="font-size:48px; margin-bottom:20px; color:#ddd;"></i><h3>Chức năng Phả hệ</h3><p>Tính năng đang được phát triển.</p></div>';
-            mainContent.appendChild(content);
-        }
-
-        // 2. Tab Phân phái
-        if (!document.querySelector('.tab-btn[data-target="#branches-tab"]')) {
-            const btn = document.createElement('button');
-            btn.className = 'tab-btn';
-            btn.dataset.target = '#branches-tab';
-            btn.innerHTML = '<i class="fas fa-code-branch"></i> Phân phái';
-            
-            // Chèn sau tab Phả hệ
-            const genBtn = tabsContainer.querySelector('[data-target="#genealogy-tab"]');
-            if (genBtn) genBtn.after(btn);
-            else tabsContainer.appendChild(btn);
-
-            const content = document.createElement('div');
-            content.id = 'branches-tab';
-            content.className = 'tab-content';
-            content.innerHTML = '<div style="text-align:center; padding:50px; color:#666;"><i class="fas fa-tools" style="font-size:48px; margin-bottom:20px; color:#ddd;"></i><h3>Chức năng Phân phái</h3><p>Tính năng đang được phát triển.</p></div>';
             mainContent.appendChild(content);
         }
     }
@@ -477,9 +455,6 @@ function initTabs() {
                 case '#genealogy-tab':
                     renderGenealogyTab();
                     break;
-                case '#branches-tab':
-                    renderBranchesTab();
-                    break;
             }
         });
     });
@@ -503,7 +478,6 @@ function renderData(members) {
         case 'settings-tab': renderSettingsTab(); break;
         case 'book-tab': renderBookTab(); break;
         case 'genealogy-tab': renderGenealogyTab(); break;
-        case 'branches-tab': renderBranchesTab(); break;
     }
 }
 
@@ -6876,11 +6850,58 @@ function showToast(message, type = 'success') {
 function renderGenealogyTab() {
     const container = document.getElementById('genealogy-tab');
     if (!container) return;
-    
-    // Khởi tạo cấu trúc nếu chưa có hoặc đang hiển thị placeholder
+
+    if (!container.querySelector('#genealogyByGeneration')) {
+        container.innerHTML = `
+            <div class="genealogy-view-switch" role="group" aria-label="Cách xem phả hệ" style="display:flex; gap:8px; margin-bottom:16px;">
+                <button type="button" class="btn-control active" data-genealogy-view="generation" aria-pressed="true" onclick="showGenealogyView('generation')">
+                    <i class="fas fa-layer-group" aria-hidden="true"></i> Theo thế hệ
+                </button>
+                <button type="button" class="btn-control" data-genealogy-view="branch" aria-pressed="false" onclick="showGenealogyView('branch')">
+                    <i class="fas fa-code-branch" aria-hidden="true"></i> Theo phái
+                </button>
+            </div>
+            <div id="genealogyByGeneration"></div>
+            <div id="genealogyByBranch" hidden></div>
+        `;
+    }
+
+    const activeView = container.querySelector('[data-genealogy-view].active')?.dataset.genealogyView || 'generation';
+    showGenealogyView(activeView);
+}
+
+function showGenealogyView(view) {
+    if (view !== 'generation' && view !== 'branch') return;
+
+    const container = document.getElementById('genealogy-tab');
+    if (!container) return;
+
+    container.querySelectorAll('[data-genealogy-view]').forEach(button => {
+        const isActive = button.dataset.genealogyView === view;
+        button.classList.toggle('active', isActive);
+        button.setAttribute('aria-pressed', String(isActive));
+    });
+
+    const generationView = document.getElementById('genealogyByGeneration');
+    const branchView = document.getElementById('genealogyByBranch');
+    if (!generationView || !branchView) return;
+
+    generationView.hidden = view !== 'generation';
+    branchView.hidden = view !== 'branch';
+    if (view === 'generation') {
+        renderGenealogyView();
+    } else {
+        renderBranchesTab();
+    }
+}
+
+function renderGenealogyView() {
+    const container = document.getElementById('genealogyByGeneration');
+    if (!container) return;
+
     if (!container.querySelector('.lineage-container')) {
         container.innerHTML = `
-            <div class="lineage-container" style="display:flex; gap:20px; height: calc(100vh - 180px); flex-direction: column;">
+            <div class="lineage-container" style="display:flex; gap:20px; height: calc(100vh - 230px); flex-direction: column;">
                 <div class="lineage-sidebar" style="width:100%; flex-shrink:0; border-bottom:1px solid #eee; padding-bottom: 10px;">
                     <div id="lineageGenerations" style="display:flex; gap:10px; overflow-x:auto; padding: 5px 0; align-items: center;"></div>
                 </div>
@@ -7071,12 +7092,12 @@ window.toggleLineageDetails = toggleLineageDetails;
 ========================================================== */
 
 function renderBranchesTab() {
-    const container = document.getElementById('branches-tab');
+    const container = document.getElementById('genealogyByBranch');
     if (!container) return;
 
     if (!container.querySelector('.branch-container')) {
         container.innerHTML = `
-            <div class="branch-container" style="display:flex; gap:20px; height: calc(100vh - 180px); flex-direction: column;">
+            <div class="branch-container" style="display:flex; gap:20px; height: calc(100vh - 230px); flex-direction: column;">
                 <div class="branch-sidebar" style="width:100%; flex-shrink:0; border-bottom:1px solid #eee; padding-bottom: 10px;">
                     <div id="branchListSidebar" style="display:flex; gap:10px; overflow-x:auto; padding: 5px 0; align-items: center;"></div>
                 </div>
