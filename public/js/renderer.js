@@ -69,6 +69,10 @@ window.focusTreeMember = (memberId, members) => {
     treeFocusMemberId = String(memberId);
     drawTree(members);
 };
+window.prepareTreeFilterRender = () => {
+    treeFocusMemberId = null;
+    defaultHorizontalFocusApplied = true;
+};
 
 function getGenerationAxisWidth() {
     const canvas = document.querySelector("#tree-canvas");
@@ -366,6 +370,7 @@ function createControls() {
                     return (Number(a.order) || Number.MAX_SAFE_INTEGER) - (Number(b.order) || Number.MAX_SAFE_INTEGER);
                 })[0];
             treeFocusMemberId = branchFounder ? String(branchFounder.id) : null;
+            defaultHorizontalFocusApplied = true;
             if (window.currentFamilyData) drawTree(window.currentFamilyData);
         });
 
@@ -391,9 +396,10 @@ function switchLayout(type) {
 
 function drawTree(sourceData, options = {}) {
     if (!initD3()) return;
+    if (svg) svg.interrupt();
+    const focusMemberIdAfterRender = treeFocusMemberId;
     let preservedView = null;
     if (options.preserveView && svg) {
-        svg.interrupt();
         const transform = d3.zoomTransform(svg.node());
         const focusedNode = globalRootD3?.descendants().find(node =>
             node.data.members?.some(member => String(member.id) === String(focusedTreeMemberId))
@@ -967,9 +973,13 @@ function drawTree(sourceData, options = {}) {
         return;
     }
 
+    const focusMemberExists = focusMemberIdAfterRender &&
+        globalRootD3.descendants().some(node =>
+            node.data.members?.some(member => String(member.id) === String(focusMemberIdAfterRender))
+        );
     zoomToNode(null);
-    if (treeFocusMemberId) {
-        const memberId = treeFocusMemberId;
+    if (focusMemberExists) {
+        const memberId = focusMemberIdAfterRender;
         treeFocusMemberId = null;
         defaultHorizontalFocusApplied = true;
         focusOnMember(memberId, 0.85);
@@ -1224,6 +1234,7 @@ function zoomToNode(memberId, scale = 0.8) {
     const parent = d3.select("#tree-canvas").node();
     const w = parent.clientWidth, h = parent.clientHeight;
     if (memberId) {
+        svg.interrupt();
         focusedTreeMemberId = String(memberId);
         const d = globalRootD3.descendants().find(n => n.data.members?.some(m => String(m.id) === String(memberId)));
         if (d) {
@@ -1233,6 +1244,7 @@ function zoomToNode(memberId, scale = 0.8) {
             svg.transition().duration(750).call(zoom.transform, d3.zoomIdentity.translate(centerX - tx*scale, h/3 - ty*scale).scale(scale));
         }
     } else {
+        svg.interrupt();
         focusedTreeMemberId = null;
         const treeWidth = treeBounds.maxX - treeBounds.minX;
         const treeHeight = treeBounds.maxY - treeBounds.minY;

@@ -562,7 +562,12 @@ function renderTreeTab() {
         }
         
         select.value = maxGen >= 5 ? 5 : 0;
-        select.onchange = () => renderTreeTab(); // Vẽ lại khi thay đổi
+        select.onchange = () => {
+            if (typeof window.prepareTreeFilterRender === 'function') {
+                window.prepareTreeFilterRender();
+            }
+            renderTreeTab();
+        };
         
         searchInput.parentNode.insertBefore(select, searchInput.nextSibling);
 
