@@ -238,13 +238,16 @@ const adminOnly = (req, res, next) => {
 
 const authorizeMemberEdit = async (req, res, next) => {
     try {
-        const member = await Member.findOne({ id: req.params.id }).select('id branch').lean();
+        const member = await Member.findOne({ id: req.params.id })
+            .select('id branch image full_name')
+            .lean();
         if (!member) {
             return res.status(404).json({ message: 'Không tìm thấy thành viên' });
         }
         if (!canEditMember(req.user, member)) {
             return res.status(403).json({ message: 'Bạn không có quyền sửa thành viên thuộc phái này.' });
         }
+        req.memberToEdit = member;
         next();
     } catch (error) {
         console.error('Lỗi kiểm tra quyền sửa thành viên:', error);
@@ -648,6 +651,34 @@ const updateMember = async (req, res) => {
     }
 };
 
+const updateMemberImage = async (req, res) => {
+    if (!req.file) {
+        return res.status(400).json({ message: 'Vui lòng chọn ảnh thành viên.' });
+    }
+
+    const newImage = normalizeImagePath(req.file.path);
+    try {
+        const updatedMember = await Member.findOneAndUpdate(
+            { id: req.params.id },
+            { $set: { image: newImage } },
+            { new: true, runValidators: true }
+        );
+        if (!updatedMember) {
+            await cleanupMemberImageIfUnused(newImage, req.params.id, res);
+            return res.status(404).json({ message: 'Không tìm thấy thành viên' });
+        }
+
+        await cleanupPreviousMemberImage(req.memberToEdit, updatedMember, res);
+        syncToSheetRealtime(updatedMember);
+        await logToDB(req, 'update', `cập nhật ảnh thành viên ${updatedMember.full_name}`);
+        return res.json(updatedMember);
+    } catch (error) {
+        await cleanupMemberImageIfUnused(newImage, req.params.id, res);
+        console.error('Lỗi cập nhật ảnh thành viên:', error);
+        return res.status(500).json({ message: 'Không thể lưu ảnh thành viên.' });
+    }
+};
+
 const deleteMember = async (req, res) => {
     try {
         const { id } = req.params;
@@ -1048,6 +1079,14 @@ router.put(
     uploadMemberPhoto.single('image'),
     validateEditedMemberBranch,
     updateMember
+);
+
+router.post(
+    '/members/:id/image',
+    auth,
+    authorizeMemberEdit,
+    uploadMemberPhoto.single('image'),
+    updateMemberImage
 );
 
 // Xóa thành viên

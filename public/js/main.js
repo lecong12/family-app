@@ -13,6 +13,9 @@ const scriptPromises = new Map();
 let currentGenerationFilter = null;
 let currentBranchFilter = null;
 let activityCursor = null;
+let memberImageBatchEntries = [];
+let memberImageBatchObjectUrls = [];
+let memberImageBatchInFlight = false;
 
 // Biến trạng thái để biết đang Thêm hay Sửa
 let currentEditingId = null;
@@ -816,6 +819,12 @@ function renderMembersTab() {
             addBtn.innerHTML = '<i class="fas fa-plus"></i><span class="btn-text"> Thêm mới</span>';
         }
 
+        const batchPhotoButton = document.getElementById('btn-batch-member-photos');
+        if (batchPhotoButton) {
+            const hasEditScope = isAdmin() || allMembers.some(member => canEditTreeMember(member.id));
+            batchPhotoButton.style.display = hasEditScope ? 'inline-flex' : 'none';
+        }
+
         const searchBar = header.querySelector('.search-bar');
 
         // --- KHÔI PHỤC: Dropdown lọc Huyết thống / Dâu rể ---
@@ -874,6 +883,200 @@ function renderMembersTab() {
         header.insertBefore(printTemplateBtn, addBtn);
         header.insertBefore(pdfBtn, addBtn);
     }
+
+    const memberImageBatchStatusLabels = {
+        ready: 'Sẵn sàng',
+        invalid: 'Không phải ảnh JPG/PNG/WEBP',
+        unmatched: 'Không tìm thấy mã thành viên',
+        duplicate: 'Trùng mã — bỏ qua',
+        'too-large': 'Vượt quá 10 MB',
+        forbidden: 'Ngoài phạm vi được sửa',
+        uploading: 'Đang tải...',
+        uploaded: 'Đã cập nhật',
+        failed: 'Tải thất bại'
+    };
+
+    function openMemberImageBatch() {
+        if (!isAdmin() && !getInputBranch()) {
+            showToast('Bạn không có quyền cập nhật ảnh thành viên.', 'error');
+            return;
+        }
+        const modal = document.getElementById('member-image-batch-modal');
+        const input = document.getElementById('member-image-folder-input');
+        if (!modal || !input) return;
+
+        clearMemberImageBatchPreview();
+        input.value = '';
+        document.getElementById('member-image-batch-summary').textContent =
+            'Chọn một thư mục để đối chiếu ảnh với thành viên.';
+        document.getElementById('member-image-batch-progress').textContent = '';
+        document.getElementById('btn-start-member-image-batch').disabled = true;
+        modal.style.display = 'flex';
+    }
+
+    function closeMemberImageBatch() {
+        if (memberImageBatchInFlight) {
+            showToast('Vui lòng đợi tải xong các ảnh đang xử lý.', 'error');
+            return;
+        }
+        const modal = document.getElementById('member-image-batch-modal');
+        if (modal) modal.style.display = 'none';
+        clearMemberImageBatchPreview();
+    }
+
+    function clearMemberImageBatchPreview() {
+        memberImageBatchObjectUrls.forEach(url => URL.revokeObjectURL(url));
+        memberImageBatchObjectUrls = [];
+        memberImageBatchEntries = [];
+        const list = document.getElementById('member-image-batch-list');
+        if (list) list.replaceChildren();
+    }
+
+    function previewMemberImageBatch(files) {
+        clearMemberImageBatchPreview();
+        memberImageBatchEntries = window.mapMemberImageFiles(
+            files,
+            allMembers,
+            memberId => canEditTreeMember(memberId)
+        );
+
+        const counts = memberImageBatchEntries.reduce((result, entry) => {
+            result[entry.status] = (result[entry.status] || 0) + 1;
+            return result;
+        }, {});
+        const readyCount = counts.ready || 0;
+        const summary = document.getElementById('member-image-batch-summary');
+        summary.textContent = `${memberImageBatchEntries.length} ảnh được chọn · ${readyCount} ảnh khớp và có thể tải` +
+            (counts.duplicate ? ` · ${counts.duplicate} ảnh trùng mã` : '') +
+            (counts.unmatched ? ` · ${counts.unmatched} ảnh không khớp` : '') +
+            (counts.forbidden ? ` · ${counts.forbidden} ảnh ngoài quyền sửa` : '') +
+            (counts['too-large'] ? ` · ${counts['too-large']} ảnh quá dung lượng` : '') +
+            (counts.invalid ? ` · ${counts.invalid} file không hợp lệ` : '');
+
+        const list = document.getElementById('member-image-batch-list');
+        const displayEntries = memberImageBatchEntries;
+        displayEntries.forEach((entry, index) => {
+            const row = document.createElement('div');
+            row.className = 'member-image-batch-row';
+            row.dataset.batchIndex = String(index);
+
+            const thumbnail = index < 100
+                ? document.createElement('img')
+                : document.createElement('div');
+            if (index < 100) {
+                const objectUrl = URL.createObjectURL(entry.file);
+                memberImageBatchObjectUrls.push(objectUrl);
+                thumbnail.src = objectUrl;
+                thumbnail.alt = '';
+            } else {
+                thumbnail.className = 'member-image-batch-placeholder';
+            }
+
+            const detail = document.createElement('div');
+            detail.className = 'member-image-batch-detail';
+            const title = document.createElement('strong');
+            title.textContent = entry.member
+                ? `${entry.member.full_name} (${entry.member.id})`
+                : entry.file.name;
+            const fileName = document.createElement('span');
+            fileName.textContent = entry.member ? entry.file.name : '';
+            detail.append(title, fileName);
+
+            const status = document.createElement('span');
+            status.className = `member-image-batch-status ${entry.status}`;
+            status.textContent = memberImageBatchStatusLabels[entry.status];
+            row.append(thumbnail, detail, status);
+            list.appendChild(row);
+            entry.row = row;
+            entry.statusElement = status;
+        });
+        document.getElementById('btn-start-member-image-batch').disabled = readyCount === 0;
+    }
+
+    async function startMemberImageBatch() {
+        if (memberImageBatchInFlight) return;
+        const readyEntries = memberImageBatchEntries.filter(entry => entry.status === 'ready');
+        if (!readyEntries.length) return;
+
+        const confirmed = confirm(
+            `Sẽ tải ${readyEntries.length} ảnh và thay ảnh hiện tại của các thành viên khớp mã. Tiếp tục?`
+        );
+        if (!confirmed) return;
+
+        memberImageBatchInFlight = true;
+        const startButton = document.getElementById('btn-start-member-image-batch');
+        const closeButton = document.querySelector('#member-image-batch-modal .btn-cancel');
+        startButton.disabled = true;
+        closeButton.disabled = true;
+        let uploaded = 0;
+        let failed = 0;
+        const progress = document.getElementById('member-image-batch-progress');
+
+        for (const [index, entry] of readyEntries.entries()) {
+            entry.status = 'uploading';
+            updateMemberImageBatchRow(entry);
+            progress.textContent = `Đang tải ${index + 1}/${readyEntries.length}: ${entry.member.full_name}`;
+
+            try {
+                const formData = new FormData();
+                formData.append('image', entry.file, entry.file.name);
+                const response = await fetch(
+                    `${API_URL}/api/members/${encodeURIComponent(entry.member.id)}/image`,
+                    {
+                        method: 'POST',
+                        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+                        body: formData
+                    }
+                );
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || `HTTP ${response.status}`);
+
+                const memberIndex = allMembers.findIndex(member => String(member.id) === String(data.id));
+                if (memberIndex !== -1) allMembers[memberIndex] = data;
+                entry.status = 'uploaded';
+                uploaded++;
+            } catch (error) {
+                console.error(`Lỗi tải ảnh cho ${entry.member.id}:`, error);
+                entry.status = 'failed';
+                entry.error = error.message;
+                failed++;
+            }
+            updateMemberImageBatchRow(entry);
+        }
+
+        let renderFailed = false;
+        try {
+            localStorage.setItem('familyData', JSON.stringify(allMembers));
+            renderData(allMembers);
+        } catch (error) {
+            renderFailed = true;
+            console.error('Đã tải ảnh nhưng không thể cập nhật giao diện:', error);
+        }
+        progress.textContent = `Hoàn tất: ${uploaded} ảnh đã cập nhật${failed ? `, ${failed} ảnh thất bại` : ''}.`;
+        showToast(
+            renderFailed
+                ? `Đã tải ${uploaded} ảnh lên nhưng chưa cập nhật được giao diện. Vui lòng tải lại trang.`
+                : failed
+                ? `Đã cập nhật ${uploaded}/${readyEntries.length} ảnh. Xem chi tiết các ảnh thất bại bên trên.`
+                : `Đã cập nhật ${uploaded} ảnh thành viên.`,
+            renderFailed || failed ? 'error' : 'success'
+        );
+        memberImageBatchInFlight = false;
+        startButton.disabled = true;
+        closeButton.disabled = false;
+    }
+
+    function updateMemberImageBatchRow(entry) {
+        if (!entry.statusElement) return;
+        entry.statusElement.className = `member-image-batch-status ${entry.status}`;
+        entry.statusElement.textContent = memberImageBatchStatusLabels[entry.status] +
+            (entry.error ? `: ${entry.error}` : '');
+    }
+
+    window.openMemberImageBatch = openMemberImageBatch;
+    window.closeMemberImageBatch = closeMemberImageBatch;
+    window.previewMemberImageBatch = previewMemberImageBatch;
+    window.startMemberImageBatch = startMemberImageBatch;
 
     // --- FIX: Thay thế nút X bằng cụm nút Tìm kiếm & Làm mới (Layout cùng hàng) ---
     updateMemberFilterStatus();
@@ -1452,6 +1655,7 @@ window.openEditModal = function(memberId) {
     modalContent.innerHTML = renderEditMemberFormHTML();
 
     // Điền dữ liệu cơ bản
+    document.getElementById('m-id').value = member.id;
     document.getElementById('m-name').value = member.full_name;
     document.getElementById('m-gender').value = member.gender;
     document.getElementById('m-birth').value = member.birth_date || '';
@@ -1872,6 +2076,11 @@ function renderEditMemberFormHTML() {
                     <input type="checkbox" id="m-remove-avatar">
                     Xóa ảnh đại diện hiện tại
                 </label>
+            </div>
+
+            <div class="form-group">
+                <label for="m-id">Mã thành viên (dùng để đặt tên file ảnh)</label>
+                <input type="text" id="m-id" readonly>
             </div>
 
             <!-- Hàng 1: Họ tên + Giới tính -->

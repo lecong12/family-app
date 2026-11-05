@@ -33,6 +33,8 @@ Nhập CSV chỉ thêm mới/cập nhật thành viên theo ID và không xóa t
 
 Tài khoản được cấp quyền chỉnh sửa theo phái có thể thêm, sửa và tải ảnh lên cho thành viên trong đúng phái được giao. Admin/Owner có thể sửa ở mọi phái. Server kiểm tra quyền trước khi xử lý upload; quyền sửa/xóa và phái của thành viên mới cũng được xác minh ở API, không chỉ dựa vào giao diện.
 
+Trong tab **Thành viên**, chọn **Ảnh hàng loạt** để chọn thư mục ảnh. Mã thành viên có trong form **Sửa thành viên** hoặc cột `id` của file CSV xuất dữ liệu. Tên mỗi file phải trùng chính xác với mã (ví dụ `M12345.jpg`). Công cụ xem trước kết quả ghép và đánh dấu file không khớp, trùng mã, quá 10 MB hoặc ngoài phạm vi quyền; chỉ ảnh JPG/PNG/WEBP khớp duy nhất và được phép sửa mới được tải lần lượt. Ảnh cũ chỉ được thay sau khi ảnh mới lưu thành công. Tính năng chọn thư mục phụ thuộc trình duyệt/thiết bị; có thể chọn nhiều file ảnh bằng form chuẩn nếu trình duyệt không hỗ trợ.
+
 ## Lưu ảnh trên Cloudinary
 
 Ảnh thành viên và ảnh bài viết được server upload bằng chung các biến môi trường `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET`. Folder cấu hình lần lượt là `family-app/members` và `family-app/posts`.

@@ -75,6 +75,9 @@
                     <i class="fas fa-search"></i>
                     <input type="text" id="member-search-input" placeholder="Tìm kiếm thành viên...">
                 </div>
+                <button type="button" class="btn-control" id="btn-batch-member-photos" onclick="openMemberImageBatch()">
+                    <i class="fas fa-images"></i><span class="btn-text"> Ảnh hàng loạt</span>
+                </button>
                 <button class="btn-add" onclick="openAddModal()">+ Thêm Thành viên</button>
             </div>
             <div class="members-grid" id="membersGrid"></div>
@@ -203,9 +206,35 @@
         </div>
     </div>
 
+    <div id="member-image-batch-modal" class="modal" style="display: none;">
+        <div class="modal-content member-image-batch-dialog">
+            <div class="modal-header">
+                <h2>Tải ảnh thành viên hàng loạt</h2>
+                <button type="button" class="close-btn" onclick="closeMemberImageBatch()">&times;</button>
+            </div>
+            <div class="member-image-batch-help">
+                <p>Chọn thư mục ảnh. Mỗi tên file phải trùng chính xác với <strong>mã thành viên</strong>, ví dụ <code>M12345.jpg</code>. Xem mã trong form Sửa thành viên hoặc cột <code>id</code> của file CSV xuất dữ liệu.</p>
+                <p>Chỉ ảnh JPG, PNG, WEBP tối đa 10 MB/ảnh được nhận. Ảnh trùng mã, mã không tồn tại hoặc ngoài phạm vi quyền sẽ không được tải.</p>
+            </div>
+            <label class="member-image-folder-picker" for="member-image-folder-input">
+                <i class="fas fa-folder-open"></i>
+                <span>Chọn thư mục ảnh</span>
+                <input type="file" id="member-image-folder-input" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" webkitdirectory directory multiple onchange="previewMemberImageBatch(this.files)">
+            </label>
+            <div id="member-image-batch-summary" class="member-image-batch-summary" aria-live="polite"></div>
+            <div id="member-image-batch-list" class="member-image-batch-list"></div>
+            <div id="member-image-batch-progress" class="member-image-batch-progress" aria-live="polite"></div>
+            <div class="modal-footer member-image-batch-actions">
+                <button type="button" class="btn-cancel" onclick="closeMemberImageBatch()">Đóng</button>
+                <button type="button" class="btn-save" id="btn-start-member-image-batch" onclick="startMemberImageBatch()" disabled>Tải ảnh phù hợp</button>
+            </div>
+        </div>
+    </div>
+
     <button id="btn-back-to-top" onclick="scrollToTop()" title="Lên đầu trang"><i class="fas fa-chevron-up"></i></button>
 
     <script defer src="js/renderer.js"></script>
+    <script defer src="js/member-image-batch.js"></script>
     <script defer src="js/vietnamese-lunar-calendar.js"></script>
     <script defer src="js/main.js"></script>
 </body>
