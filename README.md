@@ -29,7 +29,7 @@ Nhập CSV chỉ thêm mới/cập nhật thành viên theo ID và không xóa t
 
 ## Quyền truy cập gia phả
 
-Đặt biến môi trường `JWT_SECRET` thành chuỗi bí mật ngẫu nhiên tối thiểu 32 ký tự cho từng môi trường; server không khởi động nếu thiếu hoặc quá ngắn. Không dùng khóa mẫu và không đưa secret vào Git.
+Đặt biến môi trường `JWT_SECRET` thành chuỗi bí mật ngẫu nhiên tối thiểu 32 ký tự cho từng môi trường; server không khởi động nếu thiếu hoặc quá ngắn. Không dùng khóa mẫu và không đưa secret vào Git..
 
 Đăng ký công khai đã tắt. Admin/Owner tạo tài khoản trong **Cài đặt → Quản lý tài khoản**; tài khoản tạo từ đây được cấp quyền xem. Tài khoản viewer cũ chưa được duyệt sẽ bị chặn cho đến khi Admin/Owner bấm **Cấp quyền** trong danh sách tài khoản. Có thể thu hồi quyền bất kỳ lúc nào. Server xác thực người dùng hiện tại trên mỗi API request nên xóa tài khoản, thu hồi quyền hoặc đổi vai trò sẽ có hiệu lực ngay cả với token cũ.
 
