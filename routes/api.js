@@ -612,6 +612,11 @@ const createMember = async (req, res) => {
             newId = String(sequence.value);
         }
         const newPid = req.body.pid || null;
+        const allowMultipleWives = (req.body.allow_multiple_wives === true
+            || req.body.allow_multiple_wives === 'true')
+            && req.body.gender === 'Nữ';
+        const memberData = { ...req.body };
+        delete memberData.allow_multiple_wives;
         
         // Xử lý ảnh upload
         let imagePath = '';
@@ -621,7 +626,7 @@ const createMember = async (req, res) => {
         console.log('📸 Dữ liệu tạo thành viên:', { ...req.body, image: imagePath });
 
         const newMember = new Member({
-            ...req.body,
+            ...memberData,
             sheet_source: getMemberSheetName({ id: newId }),
             image: imagePath, // Lưu đường dẫn ảnh
             id: newId
@@ -635,7 +640,8 @@ const createMember = async (req, res) => {
             const spouse = await Member.findOne({ id: newPid });
             if (spouse) relatedMembersBefore.push(spouse.toObject());
             // Nếu người đó đang có vợ/chồng khác, ngắt liên kết đó trước
-            if (spouse && spouse.pid) {
+            const preserveExistingWife = allowMultipleWives && spouse?.gender === 'Nam';
+            if (spouse && spouse.pid && !preserveExistingWife) {
                 const previousSpouse = await Member.findOne({ id: spouse.pid });
                 if (previousSpouse) relatedMembersBefore.push(previousSpouse.toObject());
                 await Member.updateOne({ id: spouse.pid }, { $set: { pid: null } });

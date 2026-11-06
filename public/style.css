@@ -3015,6 +3015,25 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
     border-bottom: none;
 }
 
+#add-member-modal .smart-select-results .create-spouse-option {
+    margin: 8px;
+    padding: 12px 14px;
+    border: 2px solid #f97316;
+    border-radius: 10px;
+    background: #fff7ed;
+    color: #c2410c;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(249, 115, 22, 0.18);
+}
+
+#add-member-modal .smart-select-results .create-spouse-option:hover,
+#add-member-modal .smart-select-results .create-spouse-option:focus-visible {
+    background: #f97316;
+    color: white;
+    outline: 2px solid #fdba74;
+    outline-offset: 1px;
+}
+
 #add-member-modal .smart-select-results div:hover {
     background-color: #fff7ed;
     color: var(--primary-dark);

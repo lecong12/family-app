@@ -1647,6 +1647,13 @@ window.openEditModal = function(memberId) {
     } else {
         fillSmart('m-pid', '');
     }
+    const addSpouseButton = document.getElementById('btn-add-spouse-full');
+    if (addSpouseButton) {
+        addSpouseButton.style.display = member.gender === 'Nam' && spouseList.length === 0
+            ? 'flex'
+            : 'none';
+        addSpouseButton.onclick = () => openAddSpouseMemberModal(member.id);
+    }
 
     // Hiển thị danh sách vợ/chồng thứ 2 trở đi (nếu có)
     const extraDiv = document.getElementById('extra-spouses-list');
@@ -1763,6 +1770,34 @@ function openAddChildModal(parentId) {
 
     const title = document.getElementById('modal-title');
     if (title) title.textContent = `Thêm con của ${parent.full_name}`;
+}
+
+function openAddSpouseMemberModal(memberId) {
+    const husband = allMembers.find(member => String(member.id) === String(memberId));
+    if (!husband || husband.gender !== 'Nam') {
+        showToast('Chỉ có thể thêm vợ cho thành viên nam.', 'error');
+        return;
+    }
+
+    const existingWives = allMembers.filter(member =>
+        member.gender === 'Nữ' &&
+        (String(member.pid) === String(husband.id) || String(husband.pid) === String(member.id))
+    );
+    if (existingWives.length > 0) {
+        showToast('Thành viên này đã có vợ trong dữ liệu.', 'error');
+        return;
+    }
+
+    openAddModal();
+    document.getElementById('m-gender').value = 'Nữ';
+    document.getElementById('m-pid').value = husband.id;
+    document.getElementById('m-pid-search').value = husband.full_name;
+    document.getElementById('m-generation').value = husband.generation || 1;
+    document.getElementById('m-branch').value = husband.branch || getInputBranch() || '';
+    document.getElementById('m-order').value = '1';
+
+    const title = document.getElementById('modal-title');
+    if (title) title.textContent = `Thêm vợ của ${husband.full_name}`;
 }
 
 // --- HÀM MỚI: Xem chi tiết thành viên (Read-only) ---
@@ -2096,6 +2131,9 @@ function renderEditMemberFormHTML() {
                     <div class="smart-select-results" id="res-pid"></div>
                 </div>
                 <small style="display:block; margin-top:4px; color:#64748b;">Nếu chưa có trong dữ liệu, nhập tên rồi chọn “Tạo nhanh vợ/chồng”.</small>
+                <button type="button" id="btn-add-spouse-full" class="btn-control" hidden style="margin-top:8px; height:auto; min-height:36px; padding:8px 12px; color:#c2410c; border-color:#fb923c;">
+                    <i class="fas fa-user-plus"></i> Thêm vợ với đầy đủ thông tin
+                </button>
                 <div id="extra-spouses-list" style="display:none;"></div>
             </div>
 
@@ -2387,9 +2425,12 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
             (String(member.pid) === String(parent.id) || String(parent.pid) === String(member.id))
         );
 
-        if (trimmedQuery && !exactMatchExists && parent && !parentHasSpouse) {
+        const canCreateSpouse = parent && (!parentHasSpouse || parent.gender === 'Nam');
+        if (trimmedQuery && !exactMatchExists && canCreateSpouse) {
             const createOption = document.createElement('div');
-            createOption.textContent = `+ Tạo nhanh vợ/chồng: ${trimmedQuery}`;
+            createOption.className = 'create-spouse-option';
+            const spouseLabel = parent.gender === 'Nam' ? 'vợ' : 'chồng';
+            createOption.textContent = `+ Tạo nhanh ${spouseLabel}: ${trimmedQuery}`;
             createOption.setAttribute('role', 'button');
             createOption.tabIndex = 0;
             const createSpouse = async () => {
@@ -2421,7 +2462,8 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
                             generation: Number.parseInt(parent.generation, 10) || 1,
                             branch,
                             order: nextOrder,
-                            is_live: '1'
+                            is_live: '1',
+                            allow_multiple_wives: parent.gender === 'Nam'
                         })
                     });
                     const savedSpouse = await response.json();
@@ -2447,7 +2489,7 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
                     console.error('Lỗi tạo nhanh vợ/chồng:', error);
                     showToast(error.message || 'Không thể tạo thành viên mới.', 'error');
                     createOption.dataset.creating = 'false';
-                    createOption.textContent = `+ Tạo nhanh vợ/chồng: ${trimmedQuery}`;
+                    createOption.textContent = `+ Tạo nhanh ${spouseLabel}: ${trimmedQuery}`;
                 }
             };
             createOption.addEventListener('click', createSpouse);
@@ -2540,6 +2582,12 @@ async function saveMember() {
 
     const orderVal = (orderInput && orderInput.value) ? parseInt(orderInput.value) : 1;
     const finalOrder = isNaN(orderVal) ? 1 : orderVal;
+    const linkedSpouse = pid
+        ? allMembers.find(member => String(member.id) === String(pid))
+        : null;
+    const allowMultipleWives = !memberIdForSave &&
+        genderInput?.value === 'Nữ' &&
+        linkedSpouse?.gender === 'Nam';
 
     // --- FIX: Kiểm tra xem có ảnh mới không để chọn phương thức gửi (FormData vs JSON) ---
     const hasNewImage = compressedAvatarBlob || (avatarInput && avatarInput.files[0]);
@@ -2568,6 +2616,7 @@ async function saveMember() {
         if (fid) formData.append('fid', fid);
         if (mid) formData.append('mid', mid);
         if (pid) formData.append('pid', pid);
+        if (allowMultipleWives) formData.append('allow_multiple_wives', 'true');
         formData.append('generation', generation);
         formData.append('order', finalOrder);
         formData.append('note', noteInput ? noteInput.value.trim() : '');
@@ -2598,6 +2647,7 @@ async function saveMember() {
         if (fid) data.fid = fid;
         if (mid) data.mid = mid;
         if (pid) data.pid = pid;
+        if (allowMultipleWives) data.allow_multiple_wives = true;
         
         // Gửi cờ yêu cầu xóa ảnh nếu được chọn và không có ảnh mới nào được tải lên
         if (shouldRemoveAvatar) {
@@ -2641,6 +2691,12 @@ async function saveMember() {
         } else {
             // Nếu thêm mới: Thêm vào danh sách
             allMembers.push(savedMember);
+            if (savedMember.pid) {
+                const linkedSpouse = allMembers.find(member =>
+                    String(member.id) === String(savedMember.pid)
+                );
+                if (linkedSpouse) linkedSpouse.pid = savedMember.id;
+            }
         }
         
         const savedFromBook = memberIdForSave &&
