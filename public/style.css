@@ -291,7 +291,7 @@ body {
 .header-container {
     max-width: 1600px;
     margin: 0 auto;
-    padding: 10px 30px;
+    padding: 6px 30px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -368,7 +368,7 @@ body {
 .tabs-container {
     max-width: 1600px;
     margin: 0 auto;
-    padding: 10px 15px;
+    padding: 6px 15px;
     display: flex;
     gap: 5px;
     flex-wrap: wrap;
@@ -420,7 +420,7 @@ body {
 }
 
 .tab-btn {
-    padding: 6px 10px;
+    padding: 4px 10px;
     border: 2px solid var(--gray-200);
     background: white;
     border-radius: 10px;
@@ -1936,7 +1936,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center; /* Giữ các item thẳng hàng */
-    margin-bottom: 24px;
+    margin-bottom: 14px;
     gap: 10px;
     flex-wrap: nowrap; /* Ép buộc nằm trên 1 hàng */
 }
@@ -1964,8 +1964,20 @@ body {
     font-size: 15px;
     transition: all 0.3s;
     outline: none;
-    height: 40px; /* Giảm chiều cao xuống 40px */
+    height: 36px;
     -webkit-appearance: none; /* FIX: Tắt style mặc định của iPhone */
+}
+
+#members-tab .members-header > #member-filter-type,
+#members-tab .members-header > .btn-control,
+#members-tab .members-header > .btn-add {
+    height: 36px;
+    min-height: 36px;
+}
+
+#members-tab .members-header > .btn-add {
+    padding-top: 0;
+    padding-bottom: 0;
 }
 
 .search-bar input:focus {
