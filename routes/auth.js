@@ -76,8 +76,8 @@ const adminOnly = (req, res, next) => {
 // 1. Lấy danh sách tài khoản
 router.get('/users', auth, adminOnly, async (req, res) => {
     try {
-        // Lấy tất cả user, trừ password, theo thứ tự tạo từ cũ đến mới
-        const users = await User.find({}, '-password').sort({ _id: 1 });
+        // Lấy tất cả user, trừ password, theo thứ tự tạo từ mới đến cũ
+        const users = await User.find({}, '-password').sort({ _id: -1 });
         const normalizedUsers = users.map(user => {
             const permissions = getPermissions(user);
             return {
