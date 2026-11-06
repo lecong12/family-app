@@ -1007,12 +1007,22 @@ const exportToGoogleSheets = async (req, res) => {
         const statusCode = Number(error.code || error.response?.status);
         if (statusCode === 403) {
             const clientEmail = process.env.GOOGLE_CLIENT_EMAIL || 'chưa cấu hình GOOGLE_CLIENT_EMAIL';
+            const googleError = error.response?.data?.error;
+            const googleReasons = Array.isArray(googleError?.errors)
+                ? googleError.errors.map(detail =>
+                    [detail.reason, detail.location, detail.message].filter(Boolean).join(': ')
+                ).filter(Boolean)
+                : [];
+            const googleDetails = googleReasons.length
+                ? ` Chi tiết Google: ${googleReasons.join('; ')}.`
+                : '';
             const permissionHint = sheetsStage === 'đọc danh sách thành viên hiện có trên hai sheet'
                 ? 'Kiểm tra tài khoản dịch vụ còn quyền truy cập tệp và GOOGLE_SHEET_ID có trỏ đúng tệp không.'
-                : 'Kiểm tra tài khoản dịch vụ có quyền Người chỉnh sửa (Editor) và vùng ô có bị bảo vệ không.';
+                : 'Yêu cầu ghi trong lần sao lưu này cập nhật cả hai sheet Data và dData. Kiểm tra quyền '
+                    + 'chỉnh sửa và vùng bị bảo vệ trên cả hai sheet.';
             return res.status(403).json({
                 message: `Google từ chối yêu cầu tại bước "${sheetsStage}". ${permissionHint} `
-                    + `Email tài khoản dịch vụ hiện tại: "${clientEmail}". Chi tiết: ${error.message}`
+                    + `Email tài khoản dịch vụ hiện tại: "${clientEmail}". Chi tiết: ${error.message}.${googleDetails}`
             });
         }
         res.status(500).json({ message: 'Lỗi khi ghi lên Google Sheets: ' + error.message });
