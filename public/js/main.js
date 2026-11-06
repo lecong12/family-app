@@ -2091,10 +2091,11 @@ function renderEditMemberFormHTML() {
             <div class="form-group">
                 <label for="m-pid">Vợ / Chồng</label>
                 <div class="smart-select-wrapper">
-                    <input type="text" id="m-pid-search" placeholder="Tìm tên vợ/chồng..." autocomplete="off">
+                    <input type="text" id="m-pid-search" placeholder="Tìm hoặc nhập tên vợ/chồng..." autocomplete="off">
                     <input type="hidden" id="m-pid">
                     <div class="smart-select-results" id="res-pid"></div>
                 </div>
+                <small style="display:block; margin-top:4px; color:#64748b;">Nếu chưa có trong dữ liệu, nhập tên rồi chọn “Tạo nhanh vợ/chồng”.</small>
                 <div id="extra-spouses-list" style="display:none;"></div>
             </div>
 
@@ -2372,9 +2373,11 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
         });
 
         const trimmedQuery = searchInput.value.trim();
+        const normalizeName = value => String(value || '').trim().normalize('NFD')
+            .replace(/\p{Diacritic}/gu, '')
+            .toLocaleLowerCase('vi');
         const exactMatchExists = dataSource.some(member =>
-            String(member.full_name || '').trim().toLocaleLowerCase('vi') ===
-            trimmedQuery.toLocaleLowerCase('vi')
+            normalizeName(member.full_name) === normalizeName(trimmedQuery)
         );
         const parent = hiddenId === 'm-pid' && currentEditingId
             ? allMembers.find(member => String(member.id) === String(currentEditingId))
