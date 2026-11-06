@@ -1000,6 +1000,15 @@ const exportToGoogleSheets = async (req, res) => {
 
     } catch (error) {
         console.error('Google Sheets Export Error:', error);
+        const statusCode = Number(error.code || error.response?.status);
+        if (statusCode === 403) {
+            const clientEmail = process.env.GOOGLE_CLIENT_EMAIL || 'chưa cấu hình GOOGLE_CLIENT_EMAIL';
+            return res.status(403).json({
+                message: `Google từ chối quyền ghi dữ liệu. Hãy chia sẻ Google Sheet với tài khoản dịch vụ `
+                    + `"${clientEmail}" và cấp quyền Người chỉnh sửa (Editor). Nếu đã cấp quyền, hãy kiểm tra `
+                    + `đúng GOOGLE_SHEET_ID và các sheet/vùng ô có đang bị bảo vệ không. Chi tiết: ${error.message}`
+            });
+        }
         res.status(500).json({ message: 'Lỗi khi ghi lên Google Sheets: ' + error.message });
     }
 };

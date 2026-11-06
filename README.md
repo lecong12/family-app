@@ -24,6 +24,8 @@ Khi dùng chung gia phả, chỉ cấp tài khoản cho người thân được 
 
 ## Đồng bộ với Google Sheets
 
+Để sao lưu được lên Sheets, tài khoản dịch vụ trong `GOOGLE_CLIENT_EMAIL` phải được chia sẻ trực tiếp vào đúng tệp Google Sheets (`GOOGLE_SHEET_ID`) với quyền **Người chỉnh sửa (Editor)**. Quyền xem chỉ cho phép ứng dụng đọc dữ liệu, không đủ để sao lưu. Nếu đã cấp Editor mà vẫn bị từ chối, hãy kiểm tra sheet/vùng ô có đang được bảo vệ không.
+
 ### Tự động đồng bộ trên Vercel
 
 Vercel Cron gọi endpoint đồng bộ mỗi ngày lúc 15:00 giờ Việt Nam (08:00 UTC). Ứng dụng sao lưu sau mỗi 7 ngày và nạp dữ liệu sau mỗi 3 ngày, tính từ lần chạy thành công gần nhất. Trạng thái lịch được lưu trong MongoDB. Ở lần chạy cron đầu tiên, cả hai tác vụ đều đến hạn.
