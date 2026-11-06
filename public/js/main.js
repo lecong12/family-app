@@ -1683,6 +1683,10 @@ window.openEditModal = function(memberId) {
     // --- BỔ SUNG: Hiển thị danh sách con cái ---
     const childrenContainer = document.getElementById('children-list-container');
     if (childrenContainer) {
+        const addChildButton = document.getElementById('btn-add-child');
+        if (addChildButton) {
+            addChildButton.onclick = () => openAddChildModal(member.id);
+        }
         const children = allMembers.filter(c => String(c.fid) === String(memberId) || String(c.mid) === String(memberId))
                                    .sort((a, b) => (a.order || 99) - (b.order || 99)); // Sắp xếp theo thứ tự
 
@@ -1706,6 +1710,59 @@ window.openEditModal = function(memberId) {
     }
 
     document.getElementById('add-member-modal').style.display = 'flex';
+}
+
+function openAddChildModal(parentId) {
+    const parent = allMembers.find(member => String(member.id) === String(parentId));
+    if (!parent) {
+        showToast('Không tìm thấy thành viên để thêm con.', 'error');
+        return;
+    }
+
+    openAddModal();
+    const father = parent.gender === 'Nam' ? parent : null;
+    const mother = parent.gender === 'Nữ' ? parent : null;
+    const spouseCandidates = allMembers.filter(member =>
+        String(member.id) !== String(parent.id) &&
+        (String(member.pid) === String(parent.id) || String(parent.pid) === String(member.id)) &&
+        member.gender !== parent.gender
+    );
+    const spouse = spouseCandidates.length === 1 ? spouseCandidates[0] : null;
+    const childFather = father || (spouse?.gender === 'Nam' ? spouse : null);
+    const childMother = mother || (spouse?.gender === 'Nữ' ? spouse : null);
+
+    const setParent = (field, member) => {
+        if (!member) return;
+        const input = document.getElementById(`m-${field}`);
+        const search = document.getElementById(`m-${field}-search`);
+        if (input) input.value = member.id;
+        if (search) search.value = member.full_name;
+    };
+    setParent('fid', childFather);
+    setParent('mid', childMother);
+
+    const generationInput = document.getElementById('m-generation');
+    const parentGeneration = Number.parseInt(parent.generation, 10);
+    if (generationInput && Number.isFinite(parentGeneration)) {
+        generationInput.value = String(parentGeneration + 1);
+    }
+
+    const branchInput = document.getElementById('m-branch');
+    if (branchInput && !branchInput.disabled) {
+        branchInput.value = parent.branch || spouse?.branch || '';
+    }
+
+    const siblings = allMembers.filter(member =>
+        String(member.fid) === String(parent.id) || String(member.mid) === String(parent.id)
+    );
+    const nextOrder = siblings.reduce((maxOrder, member) =>
+        Math.max(maxOrder, Number.parseInt(member.order, 10) || 0), 0
+    ) + 1;
+    const orderInput = document.getElementById('m-order');
+    if (orderInput) orderInput.value = String(nextOrder);
+
+    const title = document.getElementById('modal-title');
+    if (title) title.textContent = `Thêm con của ${parent.full_name}`;
 }
 
 // --- HÀM MỚI: Xem chi tiết thành viên (Read-only) ---
@@ -2108,7 +2165,12 @@ function renderEditMemberFormHTML() {
 
             <!-- Danh sách con cái (Mới) -->
             <div class="form-group" style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #e5e7eb;">
-                <label>Danh sách con cái</label>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+                    <label style="margin:0;">Danh sách con cái</label>
+                    <button type="button" id="btn-add-child" class="btn-control" style="padding:6px 10px;">
+                        <i class="fas fa-plus"></i> Thêm con
+                    </button>
+                </div>
                 <div id="children-list-container" style="background: #f9fafb; padding: 12px; border-radius: 8px; font-size: 14px; color: #4b5563; max-height: 200px; overflow-y: auto; border: 1px solid #f3f4f6;">
                     <em>Chưa có thông tin con cái.</em>
                 </div>
