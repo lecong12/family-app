@@ -4955,43 +4955,25 @@ function renderDashboardTab() {
                 </div>
             </div>
         </div>
-        <h3 class="dashboard-stats-heading">Thống kê gia đình và dữ liệu thành viên</h3>
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-icon" style="background: linear-gradient(135deg, #6366f1, #818cf8);"><i class="fa-solid fa-house-user"></i></div>
-                <div class="stat-info"><h3>Số gia đình (cặp cha-mẹ)</h3><div class="stat-number" id="familyCount">—</div></div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon" style="background: linear-gradient(135deg, #0d9488, #2dd4bf);"><i class="fa-solid fa-baby"></i></div>
-                <div class="stat-info"><h3>Gia đình có con có thông tin sinh</h3><div class="stat-number" id="familiesWithBirthCount">—</div></div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon" style="background: linear-gradient(135deg, #8b5cf6, #a78bfa);"><i class="fa-solid fa-image"></i></div>
-                <div class="stat-info"><h3>Người có ảnh</h3><div class="stat-number" id="membersWithImageCount">—</div></div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon" style="background: linear-gradient(135deg, #f59e0b, #fbbf24);"><i class="fa-solid fa-calendar-check"></i></div>
-                <div class="stat-info"><h3>Người có đủ ngày-tháng-năm sinh</h3><div class="stat-number" id="membersWithFullBirthDateCount">—</div></div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon" style="background: linear-gradient(135deg, #ea580c, #fb923c);"><i class="fa-solid fa-calendar"></i></div>
-                <div class="stat-info"><h3>Người có năm sinh</h3><div class="stat-number" id="membersWithBirthYearCount">—</div></div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon" style="background: linear-gradient(135deg, #0891b2, #22d3ee);"><i class="fa-solid fa-cake-candles"></i></div>
-                <div class="stat-info"><h3>Người có bất kỳ thông tin sinh</h3><div class="stat-number" id="membersWithBirthInfoCount">—</div></div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon" style="background: linear-gradient(135deg, #be123c, #fb7185);"><i class="fa-solid fa-people-arrows-left-right"></i></div>
-                <div class="stat-info"><h3>Nam có đúng 2 vợ</h3><div class="stat-number" id="menWithTwoWivesCount">—</div></div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon" style="background: linear-gradient(135deg, #9f1239, #e11d48);"><i class="fa-solid fa-people-arrows-left-right"></i></div>
-                <div class="stat-info"><h3>Nam có đúng 3 vợ</h3><div class="stat-number" id="menWithThreeWivesCount">—</div></div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon" style="background: linear-gradient(135deg, #6b7280, #9ca3af);"><i class="fa-solid fa-circle-question"></i></div>
-                <div class="stat-info"><h3>HVVD (chưa rõ tiêu chí)</h3><div class="stat-number">—</div></div>
+        <div class="dashboard-columns">
+            <div class="dashboard-col dashboard-family-stats">
+                <h3>Thống kê gia đình và thành viên</h3>
+                <div class="dashboard-family-stats-table-wrap">
+                    <table class="dashboard-family-stats-table">
+                        <thead><tr><th>Thông tin</th><th>Số lượng</th></tr></thead>
+                        <tbody>
+                            <tr><td>Số gia đình (cặp cha-mẹ)</td><td id="familyCount">—</td></tr>
+                            <tr><td>Gia đình có con có thông tin sinh</td><td id="familiesWithBirthCount">—</td></tr>
+                            <tr><td>Người có ảnh</td><td id="membersWithImageCount">—</td></tr>
+                            <tr><td>Người có đủ ngày-tháng-năm sinh</td><td id="membersWithFullBirthDateCount">—</td></tr>
+                            <tr><td>Người có năm sinh</td><td id="membersWithBirthYearCount">—</td></tr>
+                            <tr><td>Người có bất kỳ thông tin sinh</td><td id="membersWithBirthInfoCount">—</td></tr>
+                            <tr><td>Nam có đúng 2 vợ</td><td id="menWithTwoWivesCount">—</td></tr>
+                            <tr><td>Nam có đúng 3 vợ</td><td id="menWithThreeWivesCount">—</td></tr>
+                            <tr><td>HVVD</td><td>Chưa rõ tiêu chí</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
 

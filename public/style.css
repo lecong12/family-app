@@ -4580,12 +4580,6 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     font-size: 20px;
 }
 
-#dashboard-tab .dashboard-stats-heading {
-    margin: 0 0 12px;
-    color: #374151;
-    font-size: 16px;
-}
-
 #dashboard-tab .stats-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
@@ -4628,15 +4622,58 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     line-height: 1.1;
 }
 
+#dashboard-tab .dashboard-family-stats {
+    grid-column: 1 / -1;
+    padding: 18px 22px;
+}
+
+#dashboard-tab .dashboard-family-stats h3 {
+    margin: 0 0 12px;
+    font-size: 16px;
+}
+
+.dashboard-family-stats-table-wrap {
+    overflow-x: auto;
+}
+
+.dashboard-family-stats-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: #374151;
+    font-size: 14px;
+}
+
+.dashboard-family-stats-table th,
+.dashboard-family-stats-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+}
+
+.dashboard-family-stats-table th {
+    background: #f9fafb;
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.dashboard-family-stats-table th:last-child,
+.dashboard-family-stats-table td:last-child {
+    width: 130px;
+    text-align: right;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.dashboard-family-stats-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
 @media (max-width: 768px) {
     #dashboard-tab #stats-content-wrapper > h2 {
         margin: 8px 0 10px !important;
         font-size: 17px !important;
-    }
-
-    #dashboard-tab .dashboard-stats-heading {
-        margin-bottom: 8px;
-        font-size: 14px;
     }
 
     #dashboard-tab .stats-grid {
@@ -4667,6 +4704,21 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 
     #dashboard-tab .stat-number {
         font-size: 22px;
+    }
+
+    #dashboard-tab .dashboard-family-stats {
+        padding: 14px 12px;
+    }
+
+    .dashboard-family-stats-table th,
+    .dashboard-family-stats-table td {
+        padding: 8px 6px;
+        font-size: 12px;
+    }
+
+    .dashboard-family-stats-table th:last-child,
+    .dashboard-family-stats-table td:last-child {
+        width: 100px;
     }
 }
 
