@@ -2288,6 +2288,7 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
 
    searchInput.addEventListener('input', () => {
         const query = searchInput.value.toLowerCase();
+        hiddenInput.value = '';
         resultsDiv.innerHTML = '';
         
         let dataSource = allMembers.filter(filterFn);
@@ -2369,8 +2370,94 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
             };
             resultsDiv.appendChild(item);
         });
+
+        const trimmedQuery = searchInput.value.trim();
+        const exactMatchExists = dataSource.some(member =>
+            String(member.full_name || '').trim().toLocaleLowerCase('vi') ===
+            trimmedQuery.toLocaleLowerCase('vi')
+        );
+        const parent = hiddenId === 'm-pid' && currentEditingId
+            ? allMembers.find(member => String(member.id) === String(currentEditingId))
+            : null;
+        const parentHasSpouse = parent && allMembers.some(member =>
+            String(member.id) !== String(parent.id) &&
+            (String(member.pid) === String(parent.id) || String(parent.pid) === String(member.id))
+        );
+
+        if (trimmedQuery && !exactMatchExists && parent && !parentHasSpouse) {
+            const createOption = document.createElement('div');
+            createOption.textContent = `+ Tạo nhanh vợ/chồng: ${trimmedQuery}`;
+            createOption.setAttribute('role', 'button');
+            createOption.tabIndex = 0;
+            const createSpouse = async () => {
+                if (createOption.dataset.creating === 'true') return;
+                createOption.dataset.creating = 'true';
+                createOption.textContent = 'Đang tạo thành viên...';
+                try {
+                    const spouseRecords = allMembers.filter(member =>
+                        String(member.id) !== String(parent.id) &&
+                        (String(member.pid) === String(parent.id) || String(parent.pid) === String(member.id))
+                    );
+                    const nextOrder = spouseRecords.reduce((maxOrder, member) =>
+                        Math.max(maxOrder, Number.parseInt(member.order, 10) || 0), 0
+                    ) + 1;
+                    const branch = parent.branch || getInputBranch() || '';
+                    const branchQuery = getInputBranch()
+                        ? `?branch=${encodeURIComponent(getInputBranch())}`
+                        : '';
+                    const response = await fetch(`${API_URL}/api/members${branchQuery}`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            full_name: trimmedQuery,
+                            gender: parent.gender === 'Nam' ? 'Nữ' : 'Nam',
+                            pid: parent.id,
+                            generation: Number.parseInt(parent.generation, 10) || 1,
+                            branch,
+                            order: nextOrder,
+                            is_live: '1'
+                        })
+                    });
+                    const savedSpouse = await response.json();
+                    if (!response.ok) {
+                        throw new Error(savedSpouse.message || 'Không thể tạo thành viên mới.');
+                    }
+
+                    allMembers.push(savedSpouse);
+                    parent.pid = savedSpouse.id;
+                    hiddenInput.value = savedSpouse.id;
+                    searchInput.value = savedSpouse.full_name;
+                    resultsDiv.style.display = 'none';
+                    showToast(`Đã tạo ${savedSpouse.full_name} và liên kết vợ/chồng với ${parent.full_name}.`);
+                    window.setTimeout(() => {
+                        try {
+                            renderData(allMembers);
+                        } catch (error) {
+                            console.error('Đã tạo vợ/chồng nhưng không thể làm mới giao diện:', error);
+                            showToast('Đã tạo thành viên nhưng chưa thể cập nhật giao diện. Vui lòng tải lại trang.', 'error');
+                        }
+                    }, 0);
+                } catch (error) {
+                    console.error('Lỗi tạo nhanh vợ/chồng:', error);
+                    showToast(error.message || 'Không thể tạo thành viên mới.', 'error');
+                    createOption.dataset.creating = 'false';
+                    createOption.textContent = `+ Tạo nhanh vợ/chồng: ${trimmedQuery}`;
+                }
+            };
+            createOption.addEventListener('click', createSpouse);
+            createOption.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    createSpouse();
+                }
+            });
+            resultsDiv.appendChild(createOption);
+        }
         
-        resultsDiv.style.display = matched.length > 0 ? 'block' : 'none';
+        resultsDiv.style.display = resultsDiv.childElementCount > 0 ? 'block' : 'none';
     });
 
     // Ẩn kết quả khi click ra ngoài

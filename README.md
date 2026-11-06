@@ -4,7 +4,7 @@
 
 ## Chức năng chính
 
-- **Quản lý thành viên:** Thêm, xem, sửa và xóa thông tin; có thể thêm con trực tiếp từ biểu mẫu sửa thành viên.
+- **Quản lý thành viên:** Thêm, xem, sửa và xóa thông tin; có thể thêm con trực tiếp từ biểu mẫu sửa, hoặc tạo nhanh vợ/chồng mới ngay trong ô tìm kiếm quan hệ.
 - **Cây gia phả:** Xem các mối quan hệ và lọc thành viên theo đời.
 - **Sổ gia phả điện tử:** Trình bày gia phả theo dạng sách lật trang, sắp xếp theo thứ bậc.
 - **Tin tức và sự kiện:** Đăng và quản lý thông báo, tin tức của dòng họ.
