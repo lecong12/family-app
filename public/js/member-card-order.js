@@ -1,4 +1,13 @@
 (function(root) {
+    function sortFamilyMembersByGender(members) {
+        return [...(Array.isArray(members) ? members : [])].sort((a, b) => {
+            if (a.gender === b.gender) return 0;
+            if (a.gender === 'Nam') return -1;
+            if (b.gender === 'Nam') return 1;
+            return 0;
+        });
+    }
+
     function sortCardIdsByVisualOrder(cards) {
         const rows = [];
         Array.from(cards || [])
@@ -103,8 +112,13 @@
     }
 
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = { sortMembersByCardOrder, sortCardIdsByVisualOrder };
+        module.exports = {
+            sortFamilyMembersByGender,
+            sortMembersByCardOrder,
+            sortCardIdsByVisualOrder
+        };
     } else {
+        root.sortFamilyMembersByGender = sortFamilyMembersByGender;
         root.sortMembersByCardOrder = sortMembersByCardOrder;
         root.sortCardIdsByVisualOrder = sortCardIdsByVisualOrder;
     }

@@ -1,9 +1,24 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+    sortFamilyMembersByGender,
     sortMembersByCardOrder,
     sortCardIdsByVisualOrder
 } = require('../public/js/member-card-order');
+
+test('places husbands before wives without changing order within each group', () => {
+    const members = [
+        { id: 'wife-2', gender: 'Nữ' },
+        { id: 'husband', gender: 'Nam' },
+        { id: 'wife-1', gender: 'Nữ' }
+    ];
+
+    assert.deepEqual(
+        sortFamilyMembersByGender(members).map(member => member.id),
+        ['husband', 'wife-2', 'wife-1']
+    );
+    assert.deepEqual(members.map(member => member.id), ['wife-2', 'husband', 'wife-1']);
+});
 
 test('orders members by generation, branch, ancestry and spouse gender', () => {
     const members = [

@@ -491,12 +491,7 @@ function drawTree(sourceData, options = {}) {
             .sort((a, b) => (a.order || 0) - (b.order || 0));
 
         let family = (spouses.length >= 2) ? [spouses[0], head, ...spouses.slice(1)] : [head, ...spouses];
-        if (currentLayout === 'vertical') {
-            family = [
-                ...family.filter(member => member.gender === 'Nam'),
-                ...family.filter(member => member.gender !== 'Nam')
-            ];
-        }
+        family = window.sortFamilyMembersByGender(family);
         family.forEach(m => processed.add(String(m.id)));
         const node = { id: `node-${head.id}`, members: family, children: [], data: head, lineageMember: head };
         family.forEach(m => memberToNode.set(String(m.id), node));
