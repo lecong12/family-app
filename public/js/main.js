@@ -5004,7 +5004,7 @@ function renderDashboardTab() {
                             <tr><td>Người có bất kỳ thông tin sinh</td><td id="membersWithBirthInfoCount">—</td></tr>
                             <tr><td>Nam có đúng 2 vợ</td><td id="menWithTwoWivesCount">—</td></tr>
                             <tr><td>Nam có đúng 3 vợ</td><td id="menWithThreeWivesCount">—</td></tr>
-                            <tr><td>HVVD</td><td>Chưa rõ tiêu chí</td></tr>
+                            <tr><td>HVVD</td><td id="hvvdCount">—</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -5077,6 +5077,7 @@ function renderDashboardTab() {
     let membersWithBirthYear = 0;
     let membersWithFullBirthDate = 0;
     let membersWithBirthInfo = 0;
+    let hvvdCount = 0;
 
     const hasValidDate = (year, month, day) => {
         const date = new Date(0);
@@ -5097,6 +5098,7 @@ function renderDashboardTab() {
 
     allMembers.forEach(member => {
         const birthDate = String(member.birth_date || '').trim();
+        if (String(member.full_name || '').toLocaleUpperCase().includes('HVVD')) hvvdCount++;
         if (member.image && String(member.image).trim()) membersWithImage++;
         if (birthDate) {
             membersWithBirthInfo++;
@@ -5174,6 +5176,7 @@ function renderDashboardTab() {
     document.getElementById('membersWithBirthInfoCount').innerText = membersWithBirthInfo;
     document.getElementById('menWithTwoWivesCount').innerText = menWithTwoWives;
     document.getElementById('menWithThreeWivesCount').innerText = menWithThreeWives;
+    document.getElementById('hvvdCount').innerText = hvvdCount;
 
     // --- Vẽ biểu đồ ---
     if (typeof Chart !== 'undefined') {
