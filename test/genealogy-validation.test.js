@@ -63,6 +63,19 @@ test('reports parent cycles and inconsistent generation ordering', () => {
     assert.ok(result.issues.find(issue => issue.code === 'parent-cycle').cycle.length >= 3);
 });
 
+test('explains which parent generation is inconsistent and the expected child generation', () => {
+    const result = validateGenealogy([
+        { id: 'mother', full_name: 'Người mẹ', generation: 5 },
+        { id: 'child', full_name: 'Người con', mid: 'mother', generation: 5 }
+    ]);
+
+    assert.equal(
+        result.issues.find(issue => issue.code === 'generation-order').message,
+        'Mẹ "Người mẹ" ở đời 5; thành viên này cũng ở đời 5. '
+        + 'Đời của con phải lớn hơn đời cha/mẹ (ít nhất đời 6). Hãy kiểm tra lại số đời hoặc quan hệ mẹ-con.'
+    );
+});
+
 test('accepts one-way spouse references and reports a shared father/mother identifier', () => {
     const result = validateGenealogy([
         { id: 'parent', full_name: 'Cha mẹ', pid: 'spouse', generation: 1 },

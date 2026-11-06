@@ -134,8 +134,11 @@ const validateGenealogy = members => {
             const childGeneration = getGeneration(member.generation);
             const parentGeneration = getGeneration(parent.generation);
             if (childGeneration !== null && parentGeneration !== null && childGeneration <= parentGeneration) {
+                const parentName = String(parent.full_name || '').trim() || `mã ${parentId}`;
                 addIssue('generation-order', 'warning', member, parent,
-                    `Đời của thành viên (${childGeneration}) không sau đời của ${label} (${parentGeneration}).`);
+                    `${label === 'mẹ' ? 'Mẹ' : 'Cha'} "${parentName}" ở đời ${parentGeneration}; `
+                    + `thành viên này cũng ở đời ${childGeneration}. Đời của con phải lớn hơn đời cha/mẹ `
+                    + `(ít nhất đời ${parentGeneration + 1}). Hãy kiểm tra lại số đời hoặc quan hệ ${label}-con.`);
             }
         }
         parentIdsByChild.set(id, parentIds);

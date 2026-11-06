@@ -658,8 +658,8 @@ body {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    height: 32px;
-    min-height: 32px;
+    height: 28px;
+    min-height: 28px;
     padding: 0 9px;
     border: 1px solid #7c3aed;
     border-radius: 10px;
@@ -680,8 +680,8 @@ body {
 
 #tree-tab > .tree-controls #tree-search-input {
     width: 100%;
-    height: 32px !important;
-    min-height: 32px !important;
+    height: 28px !important;
+    min-height: 28px !important;
     padding: 0 10px !important;
     font-size: 12px !important;
 }
@@ -702,8 +702,8 @@ body {
         width: fit-content;
         max-width: 100%;
         gap: 8px;
-        padding: 8px 10px;
-        margin-bottom: 10px !important;
+        padding: 4px 8px;
+        margin-bottom: 6px !important;
     }
 
     #tree-tab .tree-section {
@@ -1753,8 +1753,8 @@ body {
 @media (max-width: 768px) {
     #tree-tab > .tree-controls {
         gap: 4px !important;
-        margin-bottom: 6px !important;
-        padding: 2px !important;
+        margin-bottom: 4px !important;
+        padding: 2px 6px !important;
         border-radius: 8px;
     }
 
@@ -1765,17 +1765,17 @@ body {
 
     #tree-tab > .tree-controls #tree-search-input {
         width: 100%;
-        height: 32px !important;
-        min-height: 32px !important;
-        padding: 0 10px !important;
+        height: 28px !important;
+        min-height: 28px !important;
+        padding: 0 8px !important;
         font-size: 12px !important;
         border-radius: 8px !important;
     }
 
     #tree-tab > .tree-controls .tree-photo-toggle {
-        min-height: 32px;
-        gap: 5px;
-        padding: 0 7px;
+        min-height: 28px;
+        gap: 4px;
+        padding: 0 6px;
         font-size: 11px;
     }
 
@@ -3952,7 +3952,7 @@ input[type="radio"][value="0"]:checked + .option-deceased {
         gap: 5px !important;
         width: 100%;
         justify-content: start;
-        padding: 4px !important;
+        padding: 2px 6px !important;
         box-sizing: border-box;
     }
 
@@ -3966,19 +3966,19 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     #tree-tab > .tree-controls #tree-search-input {
         width: 100% !important;
         min-width: 0 !important;
-        height: 30px !important;
-        min-height: 30px !important;
-        padding: 0 7px !important;
+        height: 26px !important;
+        min-height: 26px !important;
+        padding: 0 6px !important;
         font-size: 11px !important;
         border-radius: 7px !important;
     }
 
     #tree-tab > .tree-controls .tree-photo-toggle {
         min-width: 0;
-        height: 30px;
-        min-height: 30px;
-        gap: 4px;
-        padding: 0 7px;
+        height: 26px;
+        min-height: 26px;
+        gap: 3px;
+        padding: 0 5px;
         font-size: 10px;
         white-space: nowrap;
     }
