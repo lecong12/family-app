@@ -4956,28 +4956,6 @@ function renderDashboardTab() {
             </div>
         </div>
         <div class="dashboard-columns">
-            <div class="dashboard-col dashboard-family-stats">
-                <h3>Thống kê gia đình và thành viên</h3>
-                <div class="dashboard-family-stats-table-wrap">
-                    <table class="dashboard-family-stats-table">
-                        <thead><tr><th>Thông tin</th><th>Số lượng</th></tr></thead>
-                        <tbody>
-                            <tr><td>Số gia đình (cặp cha-mẹ)</td><td id="familyCount">—</td></tr>
-                            <tr><td>Gia đình có con có thông tin sinh</td><td id="familiesWithBirthCount">—</td></tr>
-                            <tr><td>Người có ảnh</td><td id="membersWithImageCount">—</td></tr>
-                            <tr><td>Người có đủ ngày-tháng-năm sinh</td><td id="membersWithFullBirthDateCount">—</td></tr>
-                            <tr><td>Người có năm sinh</td><td id="membersWithBirthYearCount">—</td></tr>
-                            <tr><td>Người có bất kỳ thông tin sinh</td><td id="membersWithBirthInfoCount">—</td></tr>
-                            <tr><td>Nam có đúng 2 vợ</td><td id="menWithTwoWivesCount">—</td></tr>
-                            <tr><td>Nam có đúng 3 vợ</td><td id="menWithThreeWivesCount">—</td></tr>
-                            <tr><td>HVVD</td><td>Chưa rõ tiêu chí</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <div class="dashboard-columns">
             <div class="dashboard-col">
                 <h3>Phân bố theo Thế hệ</h3>
                 <div id="gen-list-container"></div>
@@ -5009,6 +4987,27 @@ function renderDashboardTab() {
             <div class="dashboard-col">
                 <h3>🕯️ Ngày giỗ âm lịch sắp tới (30 ngày)</h3>
                 <div id="upcoming-death-annivs" style="max-height: 300px; overflow-y: auto;"></div>
+            </div>
+        </div>
+        <div class="dashboard-columns">
+            <div class="dashboard-col dashboard-family-stats">
+                <h3>Thống kê gia đình và thành viên</h3>
+                <div class="dashboard-family-stats-table-wrap">
+                    <table class="dashboard-family-stats-table">
+                        <thead><tr><th>Thông tin</th><th>Số lượng</th></tr></thead>
+                        <tbody>
+                            <tr><td>Số gia đình (cặp cha-mẹ)</td><td id="familyCount">—</td></tr>
+                            <tr><td>Gia đình có con có thông tin sinh</td><td id="familiesWithBirthCount">—</td></tr>
+                            <tr><td>Người có ảnh</td><td id="membersWithImageCount">—</td></tr>
+                            <tr><td>Người có đủ ngày-tháng-năm sinh</td><td id="membersWithFullBirthDateCount">—</td></tr>
+                            <tr><td>Người có năm sinh</td><td id="membersWithBirthYearCount">—</td></tr>
+                            <tr><td>Người có bất kỳ thông tin sinh</td><td id="membersWithBirthInfoCount">—</td></tr>
+                            <tr><td>Nam có đúng 2 vợ</td><td id="menWithTwoWivesCount">—</td></tr>
+                            <tr><td>Nam có đúng 3 vợ</td><td id="menWithThreeWivesCount">—</td></tr>
+                            <tr><td>HVVD</td><td>Chưa rõ tiêu chí</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
         <div class="dashboard-columns">
