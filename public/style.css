@@ -3228,6 +3228,11 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     object-fit: cover;
 }
 
+#avatar-preview-img.avatar-marked-for-removal {
+    opacity: 0.25;
+    filter: grayscale(1);
+}
+
 /* ===== TOAST NOTIFICATION (THÔNG BÁO TỰ TẮT) ===== */
 #toast-container {
     position: fixed;

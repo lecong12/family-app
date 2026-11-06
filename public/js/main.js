@@ -2077,7 +2077,7 @@ function renderEditMemberFormHTML() {
             </div>
             <div class="form-group" style="text-align: center; margin-top: -10px; margin-bottom: 20px;">
                 <label style="display:inline-flex; align-items:center; gap: 6px; cursor:pointer; font-size:13px; color:#dc2626; font-weight:500;">
-                    <input type="checkbox" id="m-remove-avatar">
+                    <input type="checkbox" id="m-remove-avatar" onchange="toggleAvatarRemovalPreview(this)">
                     Xóa ảnh
                 </label>
             </div>
@@ -2288,6 +2288,11 @@ function compressImage(file, maxWidth = 200, quality = 0.7, crop = true) {
 // Hàm xử lý xem trước ảnh khi chọn file
 window.handleAvatarSelect = async function(input) {
     if (input.files && input.files[0]) {
+        const removeAvatarInput = document.getElementById('m-remove-avatar');
+        if (removeAvatarInput) {
+            removeAvatarInput.checked = false;
+            toggleAvatarRemovalPreview(removeAvatarInput);
+        }
         try {
             const file = input.files[0];
             // Nén ảnh xuống 200x200px, chất lượng 70%, CÓ CẮT VUÔNG (mặc định)
@@ -2315,6 +2320,12 @@ function previewAvatarFile(src) {
     } else {
         img.src = ''; img.style.display = 'none'; icon.style.display = 'block';
     }
+}
+
+function toggleAvatarRemovalPreview(checkbox) {
+    const img = document.getElementById('avatar-preview-img');
+    if (!img) return;
+    img.classList.toggle('avatar-marked-for-removal', Boolean(checkbox?.checked));
 }
 
 // Hàm thiết lập Smart Search cho các ô input
