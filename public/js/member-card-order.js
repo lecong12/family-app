@@ -1,11 +1,19 @@
 (function(root) {
     function sortFamilyMembersByGender(members) {
-        return [...(Array.isArray(members) ? members : [])].sort((a, b) => {
-            if (a.gender === b.gender) return 0;
-            if (a.gender === 'Nam') return -1;
-            if (b.gender === 'Nam') return 1;
-            return 0;
+        const family = [...(Array.isArray(members) ? members : [])];
+        const husbands = family.filter(member => member.gender === 'Nam');
+        const wives = family.filter(member => member.gender !== 'Nam').sort((a, b) => {
+            const orderA = Number.parseInt(a.order, 10);
+            const orderB = Number.parseInt(b.order, 10);
+            const normalizedA = Number.isFinite(orderA) ? orderA : Number.MAX_SAFE_INTEGER;
+            const normalizedB = Number.isFinite(orderB) ? orderB : Number.MAX_SAFE_INTEGER;
+            return normalizedA - normalizedB;
         });
+
+        if (husbands.length === 1 && wives.length > 1) {
+            return [wives[0], husbands[0], ...wives.slice(1)];
+        }
+        return [...husbands, ...wives];
     }
 
     function sortCardIdsByVisualOrder(cards) {

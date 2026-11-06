@@ -487,8 +487,7 @@ function drawTree(sourceData, options = {}) {
         if (processed.has(String(head.id))) return;
         
         const spouses = Array.from(spouseMap.get(String(head.id)) || [])
-            .map(sid => memberMap.get(sid)).filter(s => s && String(s.id) !== String(head.id))
-            .sort((a, b) => (a.order || 0) - (b.order || 0));
+            .map(sid => memberMap.get(sid)).filter(s => s && String(s.id) !== String(head.id));
 
         let family = (spouses.length >= 2) ? [spouses[0], head, ...spouses.slice(1)] : [head, ...spouses];
         family = window.sortFamilyMembersByGender(family);

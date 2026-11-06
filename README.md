@@ -64,6 +64,8 @@ URL ảnh được lưu trực tiếp trong MongoDB và website tải ảnh từ
 
 Trong cây gia phả, ảnh thành viên được hiển thị trong khung dọc cùng kích thước. Ảnh được phóng vừa khung và cắt phần thừa từ giữa để ảnh dọc, ngang hoặc có độ phân giải khác nhau không làm thay đổi kích thước thẻ hay bị kéo méo.
 
+Trong nhóm vợ chồng, nếu có một vợ thì chồng hiển thị bên trái và vợ bên phải. Nếu có nhiều vợ, vợ được sắp theo `order`: vợ đầu tiên bên trái chồng, các vợ tiếp theo bên phải.
+
 ## Kiểm tra tính nhất quán dữ liệu gia phả
 
 Admin/Owner có thể mở **Cài đặt → Kiểm tra dữ liệu gia phả** để xem các vấn đề như:

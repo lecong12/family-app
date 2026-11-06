@@ -6,16 +6,29 @@ const {
     sortCardIdsByVisualOrder
 } = require('../public/js/member-card-order');
 
-test('places husbands before wives without changing order within each group', () => {
+test('places a husband left of one wife', () => {
     const members = [
-        { id: 'wife-2', gender: 'Nữ' },
+        { id: 'wife', gender: 'Nữ', order: 1 },
         { id: 'husband', gender: 'Nam' },
-        { id: 'wife-1', gender: 'Nữ' }
     ];
 
     assert.deepEqual(
         sortFamilyMembersByGender(members).map(member => member.id),
-        ['husband', 'wife-2', 'wife-1']
+        ['husband', 'wife']
+    );
+    assert.deepEqual(members.map(member => member.id), ['wife', 'husband']);
+});
+
+test('places the first wife left of her husband and the second wife right by order', () => {
+    const members = [
+        { id: 'wife-2', gender: 'Nữ', order: 2 },
+        { id: 'husband', gender: 'Nam' },
+        { id: 'wife-1', gender: 'Nữ', order: 1 }
+    ];
+
+    assert.deepEqual(
+        sortFamilyMembersByGender(members).map(member => member.id),
+        ['wife-1', 'husband', 'wife-2']
     );
     assert.deepEqual(members.map(member => member.id), ['wife-2', 'husband', 'wife-1']);
 });
