@@ -3464,6 +3464,7 @@ async function loadManagedUsers() {
                             const isPrivileged = (role === 'admin' || role === 'owner') && !isOwner();
                             const isSelf = currentUserId && String(user._id) === String(currentUserId);
                             const accessApproved = role === 'admin' || role === 'owner' || user.accessApproved === true;
+                            const roleLabel = managedUserRoles.find(option => option.value === role)?.label || role;
                             const options = roles.map(option =>
                                 `<option value="${option.value}" ${role === option.value ? 'selected' : ''}>${option.label}</option>`
                             );
@@ -3480,9 +3481,9 @@ async function loadManagedUsers() {
                                         ${user.inputBranch ? `<small style="display:block; color:#6b7280;">${escapeManagedUserText(getInputBranchDisplayName(user.inputBranch))}</small>` : ''}
                                     </td>
                                     <td style="padding:10px; border-bottom:1px solid #eee;">
-                                        <select data-user-role="${escapeManagedUserText(user._id)}" ${isPrivileged || isSelf ? 'disabled' : ''}>
-                                            ${options.join('')}
-                                        </select>
+                                        ${isPrivileged || isSelf
+                                            ? `<span>${escapeManagedUserText(roleLabel)}</span>`
+                                            : `<select data-user-role="${escapeManagedUserText(user._id)}">${options.join('')}</select>`}
                                     </td>
                                     <td style="padding:10px; border-bottom:1px solid #eee;">
                                         <select data-user-input-branch="${escapeManagedUserText(user._id)}" ${isPrivileged || isSelf || role === 'admin' || role === 'owner' ? 'disabled' : ''}>
@@ -5207,7 +5208,7 @@ function renderDashboardTab() {
                 <div id="upcoming-birthdays" style="max-height: 300px; overflow-y: auto;"></div>
             </div>
             <div class="dashboard-col">
-                <h3>🕯️ Ngày giỗ âm lịch sắp tới (30 ngày)</h3>
+                <h3>🕯️ Ngày giỗ sắp tới (30 ngày)</h3>
                 <div id="upcoming-death-annivs" style="max-height: 300px; overflow-y: auto;"></div>
             </div>
         </div>
@@ -5623,7 +5624,7 @@ function renderDashboardTab() {
 
         // Render 2 danh sách
         renderList(birthdaysContainer, upcomingBirthdays, 'Không có sinh nhật nào sắp tới.');
-        renderList(deathAnnivsContainer, upcomingDeathAnnivs, 'Không có ngày giỗ âm lịch nào sắp tới.');
+        renderList(deathAnnivsContainer, upcomingDeathAnnivs, 'Không có ngày giỗ nào sắp tới.');
     }
 
 }
