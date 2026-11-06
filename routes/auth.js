@@ -76,8 +76,12 @@ const adminOnly = (req, res, next) => {
 // 1. Lấy danh sách tài khoản
 router.get('/users', auth, adminOnly, async (req, res) => {
     try {
-        // Lấy tất cả user, trừ password, theo thứ tự tạo từ mới đến cũ
-        const users = await User.find({}, '-password').sort({ _id: -1 });
+        // Ưu tiên tài khoản admin lên đầu, các tài khoản còn lại theo thứ tự tạo mới đến cũ.
+        const users = await User.aggregate([
+            { $addFields: { _adminFirst: { $cond: [{ $eq: ['$username', 'admin'] }, 0, 1] } } },
+            { $sort: { _adminFirst: 1, _id: -1 } },
+            { $project: { password: 0, _adminFirst: 0 } }
+        ]);
         const normalizedUsers = users.map(user => {
             const permissions = getPermissions(user);
             return {
