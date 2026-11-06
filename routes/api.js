@@ -19,6 +19,7 @@ const { hasMemberIdentity, validateReplacementMembers } = require('../utils/impo
 const { canEditMember, canCreateMember } = require('../utils/member-permissions');
 const auth = require('../middleware/auth');
 const { cloudinary } = require('../middleware/cloudinary');
+const { waitUntil } = require('@vercel/functions');
 
 // --- FIX: Safe Require cho csv-parse (Tránh sập server nếu thiếu thư viện) ---
 let parse;
@@ -459,6 +460,37 @@ async function syncToSheetRealtime(member) {
     }
 }
 
+async function syncMembersBeforeResponse(res, members) {
+    const hasGoogleConfig = process.env.GOOGLE_SHEET_ID
+        || process.env.GOOGLE_CLIENT_EMAIL
+        || process.env.GOOGLE_PRIVATE_KEY;
+    if (!hasGoogleConfig) return;
+
+    const syncPromise = Promise.all(members.map(async member => ({
+        id: String(member.id),
+        success: await syncToSheetRealtime(member)
+    }))).then(results => {
+        const failedIds = results.filter(result => !result.success).map(result => result.id);
+        if (failedIds.length) {
+            console.error(`Không thể đồng bộ thành viên lên Google Sheets: ${failedIds.join(', ')}`);
+        }
+        return failedIds.length === 0;
+    }).catch(error => {
+        console.error('Lỗi đồng bộ thành viên lên Google Sheets:', error);
+        return false;
+    });
+
+    if (process.env.VERCEL) {
+        res.set('X-Sheet-Sync-Pending', 'true');
+        waitUntil(syncPromise);
+        return;
+    }
+
+    if (!await syncPromise) {
+        res.set('X-Sheet-Sync-Warning', 'true');
+    }
+}
+
 async function deleteMemberFromSheetRealtime(member) {
     const hasAnyGoogleConfig = process.env.GOOGLE_SHEET_ID
         || process.env.GOOGLE_CLIENT_EMAIL
@@ -608,25 +640,17 @@ const createMember = async (req, res) => {
             await Member.updateOne({ id: newPid }, { $set: { pid: newId } });
         }
 
-        // --- KÍCH HOẠT ĐỒNG BỘ REAL-TIME ---
-        let sheetSyncFailed = !await syncToSheetRealtime(newMember);
-
         const details = await formatMemberDetails(newMember);
         await logToDB(req, 'create', `thêm thành viên: ${newMember.full_name}${details}`);
         const relatedMembersAfter = await Member.find({
             id: { $in: relatedMembersBefore.map(member => member.id) }
         }).lean();
         const relatedMembersAfterById = new Map(relatedMembersAfter.map(member => [String(member.id), member]));
-        for (const relatedMember of relatedMembersAfterById.values()) {
-            if (!await syncToSheetRealtime(relatedMember)) sheetSyncFailed = true;
-        }
         for (const previousMember of relatedMembersBefore) {
             const updatedMember = relatedMembersAfterById.get(String(previousMember.id));
             if (updatedMember) await logMemberChanges(req, previousMember, updatedMember);
         }
-        if (sheetSyncFailed) {
-            res.set('X-Sheet-Sync-Warning', 'true');
-        }
+        await syncMembersBeforeResponse(res, [newMember, ...relatedMembersAfterById.values()]);
         res.status(201).json(newMember);
     } catch (err) {
         res.status(400).json({ message: "Lỗi tạo thành viên: " + err.message });
@@ -665,9 +689,7 @@ const updateMember = async (req, res) => {
             const updatedMember = await Member.findOneAndUpdate({ id: id }, updateData, { new: true });
             await logMemberChanges(req, memberM_before, updatedMember);
             await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
-            if (!await syncToSheetRealtime(updatedMember)) {
-                res.set('X-Sheet-Sync-Warning', 'true');
-            }
+            await syncMembersBeforeResponse(res, [updatedMember]);
             return res.json(updatedMember);
         }
 
@@ -699,17 +721,11 @@ const updateMember = async (req, res) => {
         );
         await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
 
-        // --- KÍCH HOẠT ĐỒNG BỘ REAL-TIME ---
-        let sheetSyncFailed = !await syncToSheetRealtime(updatedMember);
-
         await logMemberChanges(req, memberM_before, updatedMember);
         const relatedMembersAfter = await Member.find({
             id: { $in: [...new Set(relatedMembersBefore.map(member => String(member.id)))].filter(memberId => memberId !== String(id)) }
         }).lean();
         const relatedMembersAfterById = new Map(relatedMembersAfter.map(member => [String(member.id), member]));
-        for (const relatedMember of relatedMembersAfterById.values()) {
-            if (!await syncToSheetRealtime(relatedMember)) sheetSyncFailed = true;
-        }
         const relatedMembersLogged = new Set();
         for (const previousMember of relatedMembersBefore) {
             const memberId = String(previousMember.id);
@@ -718,9 +734,7 @@ const updateMember = async (req, res) => {
             const relatedMember = relatedMembersAfterById.get(memberId);
             if (relatedMember) await logMemberChanges(req, previousMember, relatedMember);
         }
-        if (sheetSyncFailed) {
-            res.set('X-Sheet-Sync-Warning', 'true');
-        }
+        await syncMembersBeforeResponse(res, [updatedMember, ...relatedMembersAfterById.values()]);
         res.json(updatedMember);
     } catch (err) {
         res.status(400).json({ message: "Lỗi cập nhật: " + err.message });
