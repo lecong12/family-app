@@ -4955,6 +4955,45 @@ function renderDashboardTab() {
                 </div>
             </div>
         </div>
+        <h3 class="dashboard-stats-heading">Thống kê gia đình và dữ liệu thành viên</h3>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #6366f1, #818cf8);"><i class="fa-solid fa-house-user"></i></div>
+                <div class="stat-info"><h3>Số gia đình (cặp cha-mẹ)</h3><div class="stat-number" id="familyCount">—</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #0d9488, #2dd4bf);"><i class="fa-solid fa-baby"></i></div>
+                <div class="stat-info"><h3>Gia đình có con có thông tin sinh</h3><div class="stat-number" id="familiesWithBirthCount">—</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #8b5cf6, #a78bfa);"><i class="fa-solid fa-image"></i></div>
+                <div class="stat-info"><h3>Người có ảnh</h3><div class="stat-number" id="membersWithImageCount">—</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #f59e0b, #fbbf24);"><i class="fa-solid fa-calendar-check"></i></div>
+                <div class="stat-info"><h3>Người có đủ ngày-tháng-năm sinh</h3><div class="stat-number" id="membersWithFullBirthDateCount">—</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #ea580c, #fb923c);"><i class="fa-solid fa-calendar"></i></div>
+                <div class="stat-info"><h3>Người có năm sinh</h3><div class="stat-number" id="membersWithBirthYearCount">—</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #0891b2, #22d3ee);"><i class="fa-solid fa-cake-candles"></i></div>
+                <div class="stat-info"><h3>Người có bất kỳ thông tin sinh</h3><div class="stat-number" id="membersWithBirthInfoCount">—</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #be123c, #fb7185);"><i class="fa-solid fa-people-arrows-left-right"></i></div>
+                <div class="stat-info"><h3>Nam có đúng 2 vợ</h3><div class="stat-number" id="menWithTwoWivesCount">—</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #9f1239, #e11d48);"><i class="fa-solid fa-people-arrows-left-right"></i></div>
+                <div class="stat-info"><h3>Nam có đúng 3 vợ</h3><div class="stat-number" id="menWithThreeWivesCount">—</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #6b7280, #9ca3af);"><i class="fa-solid fa-circle-question"></i></div>
+                <div class="stat-info"><h3>HVVD (chưa rõ tiêu chí)</h3><div class="stat-number">—</div></div>
+            </div>
+        </div>
 
         <div class="dashboard-columns">
             <div class="dashboard-col">
@@ -5039,6 +5078,74 @@ function renderDashboardTab() {
     const females = total - males;
     const spouses = allMembers.filter(m => m.pid && !m.fid && !m.mid).length;
     const coreMembers = total - spouses;
+    const normalizeRelationId = value => {
+        const id = String(value || '').trim();
+        return id && id !== '0' && id.toLowerCase() !== 'null' && id.toLowerCase() !== 'undefined' ? id : '';
+    };
+    const memberById = new Map(allMembers.map(member => [normalizeRelationId(member.id), member]).filter(([id]) => id));
+    const families = new Set();
+    const familiesWithBirthInfo = new Set();
+    const spouseIdsByMan = new Map();
+    const getFamilyKey = (fatherId, motherId) => JSON.stringify([fatherId, motherId]);
+    const addFamily = (fatherId, motherId) => {
+        const familyKey = getFamilyKey(fatherId, motherId);
+        families.add(familyKey);
+        return familyKey;
+    };
+    let membersWithImage = 0;
+    let membersWithBirthYear = 0;
+    let membersWithFullBirthDate = 0;
+    let membersWithBirthInfo = 0;
+
+    const hasValidDate = (year, month, day) => {
+        const date = new Date(0);
+        date.setFullYear(year, month - 1, day);
+        return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+    };
+    const hasYear = value => {
+        const match = String(value).match(/\b(\d{4})\b/);
+        return Boolean(match && Number(match[1]) > 0);
+    };
+    const hasFullDate = value => {
+        const text = String(value).trim();
+        let match = text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+        if (match) return hasValidDate(Number(match[1]), Number(match[2]), Number(match[3]));
+        match = text.match(/^(\d{1,2})([/. -])(\d{1,2})\2(\d{4})$/);
+        return Boolean(match && hasValidDate(Number(match[4]), Number(match[3]), Number(match[1])));
+    };
+
+    allMembers.forEach(member => {
+        const birthDate = String(member.birth_date || '').trim();
+        if (member.image && String(member.image).trim()) membersWithImage++;
+        if (birthDate) {
+            membersWithBirthInfo++;
+            if (hasYear(birthDate)) membersWithBirthYear++;
+            if (hasFullDate(birthDate)) membersWithFullBirthDate++;
+        }
+
+        const fatherId = normalizeRelationId(member.fid);
+        const motherId = normalizeRelationId(member.mid);
+        if (fatherId && motherId) {
+            const familyKey = addFamily(fatherId, motherId);
+            if (birthDate) familiesWithBirthInfo.add(familyKey);
+        }
+
+        const memberId = normalizeRelationId(member.id);
+        const partner = memberById.get(normalizeRelationId(member.pid));
+        if (!partner || normalizeRelationId(partner.id) === memberId) return;
+        const man = member.gender === 'Nam' ? member : partner.gender === 'Nam' ? partner : null;
+        const wife = member.gender === 'Nữ' ? member : partner.gender === 'Nữ' ? partner : null;
+        if (!man || !wife) return;
+        const manId = normalizeRelationId(man.id);
+        const wifeId = normalizeRelationId(wife.id);
+        if (!manId || !wifeId) return;
+        addFamily(manId, wifeId);
+        if (!spouseIdsByMan.has(manId)) spouseIdsByMan.set(manId, new Set());
+        spouseIdsByMan.get(manId).add(wifeId);
+    });
+    const wifeCounts = Array.from(spouseIdsByMan.values(), wifeIds => wifeIds.size);
+    const menWithTwoWives = wifeCounts.filter(count => count === 2).length;
+    const menWithThreeWives = wifeCounts.filter(count => count === 3).length;
 
     // Tính toán Tình trạng sinh tử
     let deceasedCount = 0;
@@ -5078,6 +5185,14 @@ function renderDashboardTab() {
     document.getElementById('maleCount').innerText = males;
     document.getElementById('femaleCount').innerText = females;
     document.getElementById('generationCount').innerText = genLabels.length;
+    document.getElementById('familyCount').innerText = families.size;
+    document.getElementById('familiesWithBirthCount').innerText = familiesWithBirthInfo.size;
+    document.getElementById('membersWithImageCount').innerText = membersWithImage;
+    document.getElementById('membersWithFullBirthDateCount').innerText = membersWithFullBirthDate;
+    document.getElementById('membersWithBirthYearCount').innerText = membersWithBirthYear;
+    document.getElementById('membersWithBirthInfoCount').innerText = membersWithBirthInfo;
+    document.getElementById('menWithTwoWivesCount').innerText = menWithTwoWives;
+    document.getElementById('menWithThreeWivesCount').innerText = menWithThreeWives;
 
     // --- Vẽ biểu đồ ---
     if (typeof Chart !== 'undefined') {

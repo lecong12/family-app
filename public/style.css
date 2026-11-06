@@ -4580,6 +4580,12 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     font-size: 20px;
 }
 
+#dashboard-tab .dashboard-stats-heading {
+    margin: 0 0 12px;
+    color: #374151;
+    font-size: 16px;
+}
+
 #dashboard-tab .stats-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
@@ -4626,6 +4632,11 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     #dashboard-tab #stats-content-wrapper > h2 {
         margin: 8px 0 10px !important;
         font-size: 17px !important;
+    }
+
+    #dashboard-tab .dashboard-stats-heading {
+        margin-bottom: 8px;
+        font-size: 14px;
     }
 
     #dashboard-tab .stats-grid {
