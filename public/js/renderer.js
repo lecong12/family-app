@@ -33,6 +33,7 @@ const CONFIG = {
     verticalStep: { hStep: 40, vGap: 30 },
     horizontalStep: { levelSep: 180, nodeSep: 220 }
 };
+const TREE_PHOTO_HEIGHT = 100;
 const GENERATION_AXIS_WIDTH = 92;
 const memberWidthCache = new Map();
 
@@ -83,7 +84,8 @@ function getGenerationAxisWidth() {
 
 function memberNodeHeight() {
     const baseHeight = currentLayout === 'horizontal' ? CONFIG.horizontalNodeHeight : CONFIG.verticalNodeHeight;
-    return baseHeight + (showTreePhotos ? 110 : 0);
+    if (!showTreePhotos) return baseHeight;
+    return baseHeight + (currentLayout === 'horizontal' ? 82 : 90);
 }
 
 const memberTitlePhrases = [
@@ -732,7 +734,7 @@ function drawTree(sourceData, options = {}) {
             let nameLineCount = 1;
             if (showTreePhotos) {
                 const photoWidth = memberWidth - 10;
-                const photoHeight = 116;
+                const photoHeight = TREE_PHOTO_HEIGHT;
                 const photoX = (memberWidth - photoWidth) / 2;
                 const photoY = 5;
                 const photoClipId = `tree-photo-clip-${photoClipIndex++}`;
@@ -839,7 +841,7 @@ function drawTree(sourceData, options = {}) {
 
             const nameText = box.append("text")
                 .attr("x", memberWidth / 2)
-                .attr("y", showTreePhotos ? 135 : memberNodeHeight() / 2)
+                .attr("y", showTreePhotos ? TREE_PHOTO_HEIGHT + 19 : memberNodeHeight() / 2)
                 .attr("text-anchor", "middle")
                 .attr("class", "tree-member-name")
                 .attr("font-size", showTreePhotos ? "12px" : "16px").attr("font-weight", "bold").attr("fill", textColor)
@@ -863,7 +865,7 @@ function drawTree(sourceData, options = {}) {
             if (motherLabel) {
                 box.append("text").text(motherLabel)
                     .attr("x", memberWidth / 2)
-                    .attr("y", showTreePhotos ? 139 + nameLineCount * 11 : (currentLayout === 'vertical' ? 44 : 56))
+                    .attr("y", showTreePhotos ? TREE_PHOTO_HEIGHT + 23 + nameLineCount * 11 : (currentLayout === 'vertical' ? 44 : 56))
                     .attr("text-anchor", "middle")
                     .attr("font-size", "10px").attr("font-weight", "600").attr("fill", textColor);
             }

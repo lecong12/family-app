@@ -10,7 +10,7 @@
 - **Tin tức và sự kiện:** Đăng và quản lý thông báo, tin tức của dòng họ.
 - **Nhập và đồng bộ dữ liệu:** Nhập CSV, đồng bộ với Google Sheets.
 - **Phân quyền:** Hỗ trợ các vai trò Chủ sở hữu, Quản trị viên, Trưởng phái và Khách.
-- **Thống kê:** Hiển thị bảng điều khiển với các biểu đồ và số liệu tổng quan.
+- **Thống kê:** Hiển thị bảng điều khiển với các biểu đồ và số liệu tổng quan.m
 
 ## Phân quyền và tài khoản
 
