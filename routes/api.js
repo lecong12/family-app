@@ -963,7 +963,7 @@ const exportToGoogleSheets = async (req, res) => {
         if (rowsdData.length) updates.push({ range: 'dData!A2', values: rowsdData });
 
         if (updates.length) {
-            sheetsStage = 'ghi dữ liệu vào hai sheet';
+            sheetsStage = 'ghi dữ liệu đồng thời vào hai sheet';
             await sheets.spreadsheets.values.batchUpdate({
                 spreadsheetId: SHEET_ID,
                 requestBody: {
@@ -1018,8 +1018,10 @@ const exportToGoogleSheets = async (req, res) => {
                 : '';
             const permissionHint = sheetsStage === 'đọc danh sách thành viên hiện có trên hai sheet'
                 ? 'Kiểm tra tài khoản dịch vụ còn quyền truy cập tệp và GOOGLE_SHEET_ID có trỏ đúng tệp không.'
-                : 'Yêu cầu ghi trong lần sao lưu này cập nhật cả hai sheet Data và dData. Kiểm tra quyền '
-                    + 'chỉnh sửa và vùng bị bảo vệ trên cả hai sheet.';
+                : sheetsStage === 'ghi dữ liệu đồng thời vào hai sheet'
+                    ? 'Yêu cầu đồng thời cập nhật cả hai sheet Data và dData bị từ chối.'
+                    : 'Google đang từ chối xóa các dòng cũ dư trên Data hoặc dData. Kiểm tra quyền chỉnh sửa '
+                        + 'và vùng dữ liệu được bảo vệ trên sheet tương ứng.';
             return res.status(403).json({
                 message: `Google từ chối yêu cầu tại bước "${sheetsStage}". ${permissionHint} `
                     + `Email tài khoản dịch vụ hiện tại: "${clientEmail}". Chi tiết: ${error.message}.${googleDetails}`
