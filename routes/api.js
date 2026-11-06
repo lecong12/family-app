@@ -481,9 +481,13 @@ async function syncMembersBeforeResponse(res, members) {
     });
 
     if (process.env.VERCEL) {
-        res.set('X-Sheet-Sync-Pending', 'true');
-        waitUntil(syncPromise);
-        return;
+        try {
+            waitUntil(syncPromise);
+            res.set('X-Sheet-Sync-Pending', 'true');
+            return;
+        } catch (error) {
+            console.error('Không thể đặt lịch đồng bộ Google Sheets chạy nền:', error);
+        }
     }
 
     if (!await syncPromise) {

@@ -42,7 +42,7 @@ Dòng không có mã thành viên lẫn họ tên sẽ được bỏ qua. Dòng 
 
 ID trong database là mã thành viên được dùng trên website, file CSV và Google Sheets; ứng dụng không đánh lại ID theo thứ tự card. Khi đồng bộ lên Google Sheets, ứng dụng dùng ID và nguồn sheet đã lưu để xác định nơi ghi. Nếu không thể xác định sheet nguồn an toàn, thao tác sẽ dừng trước khi ghi để tránh ghi sai cấu trúc hoặc xóa nhầm dữ liệu.
 
-Thêm, sửa và xóa thành viên trên website được đồng bộ tức thời lên Google Sheets khi đã cấu hình kết nối. Nếu đồng bộ khi xóa thất bại, ứng dụng vẫn giữ việc xóa trong database nhưng báo lỗi đồng bộ; hãy đồng bộ database lên Sheets trước khi nạp lại từ Sheets để tránh khôi phục thành viên đã xóa.
+Thêm, sửa và xóa thành viên trên website được đồng bộ lên Google Sheets khi đã cấu hình kết nối. Trên Vercel, thao tác thêm/sửa trả kết quả ngay sau khi lưu database và tiếp tục đồng bộ Sheets ở nền; nếu đồng bộ lỗi, máy chủ ghi lỗi để kiểm tra trong Function Logs. Trước khi nạp lại từ Sheets, hãy bảo đảm các thay đổi đã được đồng bộ. Nếu đồng bộ khi xóa thất bại, ứng dụng vẫn giữ việc xóa trong database nhưng báo lỗi đồng bộ; hãy đồng bộ database lên Sheets trước khi nạp lại từ Sheets để tránh khôi phục thành viên đã xóa.
 
 ### Nhập CSV
 

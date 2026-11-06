@@ -2539,6 +2539,7 @@ async function saveMember() {
         }
         const imageCleanupWarning = res.headers.get('X-Image-Cleanup-Warning') === 'true';
         const sheetSyncWarning = res.headers.get('X-Sheet-Sync-Warning') === 'true';
+        const sheetSyncPending = res.headers.get('X-Sheet-Sync-Pending') === 'true';
 
         // --- FIX: Cập nhật giao diện ngay lập tức bằng dữ liệu Server trả về ---
         const savedMember = await res.json();
@@ -2559,7 +2560,9 @@ async function saveMember() {
             ? 'Đã lưu vào database nhưng không thể đồng bộ đầy đủ lên Google Sheets. Hãy đồng bộ lên Sheets trước khi nạp lại từ Sheets.'
             : (imageCleanupWarning
                 ? 'Đã lưu dữ liệu nhưng không thể xóa ảnh cũ trên Cloudinary.'
-                : (memberIdForSave ? "Cập nhật thành công!" : "Thêm thành viên thành công!")),
+                : (sheetSyncPending
+                    ? 'Đã lưu thành công; Google Sheets đang được đồng bộ ở nền.'
+                    : (memberIdForSave ? "Cập nhật thành công!" : "Thêm thành viên thành công!"))),
         sheetSyncWarning || imageCleanupWarning ? 'error' : 'success');
         closeModal();
 
