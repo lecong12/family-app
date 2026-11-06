@@ -537,7 +537,7 @@ body {
 /* ===== FAMILY TREE STYLES (NEW) ===== */
 #tree-canvas {
     width: 100%;
-    height: 75vh; /* Chiều cao cố định chiếm 75% màn hình */
+    height: 85vh; /* Dành thêm không gian cho cây gia phả */
     min-height: 600px; /* Đảm bảo không quá nhỏ trên màn hình bé */
     background-color: #fdfbf7; /* Màu nền ấm */
     overflow: hidden; /* Giữ nội dung bên trong khung */
