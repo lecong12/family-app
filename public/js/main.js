@@ -4196,7 +4196,7 @@ async function renderBookTab() {
                     <div style="transform: translateY(20px);">
                         <h1 style="font-family: 'Times New Roman', serif; font-size: 2.5em; text-align: center; color: #d7ccc8; margin-bottom: 20px; text-shadow: 1px 1px 2px #000;">GIA PHẢ<br>HỌ LÊ CÔNG</h1>
                         <div style="width: 50px; height: 2px; background: #5d4037; margin: 20px auto;"></div>
-                        <p style="font-size: 1.2em; color: #d7ccc8;">Thôn Linh An, Quảng Trị</p>
+                        <p style="font-size: 1.2em; color: #d7ccc8;">Thôn Linh An, xã Nam Cửa Việt, tỉnh Quảng Trị</p>
                     </div>
                     <p style="margin-top: auto; font-size: 0.9em; color: #a1887f;">Năm ${new Date().getFullYear()}</p>
                 </div>
