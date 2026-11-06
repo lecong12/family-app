@@ -893,6 +893,7 @@ const exportToCSV = async (req, res) => {
 // --- Logic Xuất ngược lên Google Sheets (Sync Up) ---
 const exportToGoogleSheets = async (req, res) => {
     let sheetsStage = 'kết nối Google Sheets';
+    const updatedSheets = [];
     try {
         if (!google) return res.status(500).json({ message: "Server thiếu thư viện 'googleapis'." });
 
@@ -958,19 +959,25 @@ const exportToGoogleSheets = async (req, res) => {
 
         const rowsData = dataMembers.map(m => mapMemberToRow(m, 'Data'));
         const rowsdData = dDataMembers.map(m => mapMemberToRow(m, 'dData'));
-        const updates = [];
-        if (rowsData.length) updates.push({ range: 'Data!A2', values: rowsData });
-        if (rowsdData.length) updates.push({ range: 'dData!A2', values: rowsdData });
-
-        if (updates.length) {
-            sheetsStage = 'ghi dữ liệu đồng thời vào hai sheet';
-            await sheets.spreadsheets.values.batchUpdate({
+        if (rowsData.length) {
+            sheetsStage = 'ghi dữ liệu vào sheet Data';
+            await sheets.spreadsheets.values.update({
                 spreadsheetId: SHEET_ID,
-                requestBody: {
-                    valueInputOption: 'USER_ENTERED',
-                    data: updates
-                }
+                range: 'Data!A2',
+                valueInputOption: 'USER_ENTERED',
+                resource: { values: rowsData }
             });
+            updatedSheets.push('Data');
+        }
+        if (rowsdData.length) {
+            sheetsStage = 'ghi dữ liệu vào sheet dData';
+            await sheets.spreadsheets.values.update({
+                spreadsheetId: SHEET_ID,
+                range: 'dData!A2',
+                valueInputOption: 'USER_ENTERED',
+                resource: { values: rowsdData }
+            });
+            updatedSheets.push('dData');
         }
 
         const staleRanges = [];
@@ -1005,6 +1012,9 @@ const exportToGoogleSheets = async (req, res) => {
     } catch (error) {
         console.error('Google Sheets Export Error:', error);
         const statusCode = Number(error.code || error.response?.status);
+        const partialWriteNotice = updatedSheets.length
+            ? ` Các sheet đã ghi thành công trước khi lỗi: ${updatedSheets.join(', ')}.`
+            : '';
         if (statusCode === 403) {
             const clientEmail = process.env.GOOGLE_CLIENT_EMAIL || 'chưa cấu hình GOOGLE_CLIENT_EMAIL';
             const googleError = error.response?.data?.error;
@@ -1018,16 +1028,20 @@ const exportToGoogleSheets = async (req, res) => {
                 : '';
             const permissionHint = sheetsStage === 'đọc danh sách thành viên hiện có trên hai sheet'
                 ? 'Kiểm tra tài khoản dịch vụ còn quyền truy cập tệp và GOOGLE_SHEET_ID có trỏ đúng tệp không.'
-                : sheetsStage === 'ghi dữ liệu đồng thời vào hai sheet'
-                    ? 'Yêu cầu đồng thời cập nhật cả hai sheet Data và dData bị từ chối.'
+                : sheetsStage.startsWith('ghi dữ liệu vào sheet ')
+                    ? `Google đang từ chối ghi vào ${sheetsStage.slice('ghi dữ liệu vào '.length)}. Kiểm tra quyền `
+                        + 'chỉnh sửa trên tệp và vùng dữ liệu được bảo vệ của sheet này.'
                     : 'Google đang từ chối xóa các dòng cũ dư trên Data hoặc dData. Kiểm tra quyền chỉnh sửa '
                         + 'và vùng dữ liệu được bảo vệ trên sheet tương ứng.';
             return res.status(403).json({
                 message: `Google từ chối yêu cầu tại bước "${sheetsStage}". ${permissionHint} `
                     + `Email tài khoản dịch vụ hiện tại: "${clientEmail}". Chi tiết: ${error.message}.${googleDetails}`
+                    + partialWriteNotice
             });
         }
-        res.status(500).json({ message: 'Lỗi khi ghi lên Google Sheets: ' + error.message });
+        res.status(500).json({
+            message: 'Lỗi khi ghi lên Google Sheets: ' + error.message + partialWriteNotice
+        });
     }
 };
 
