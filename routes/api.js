@@ -892,6 +892,7 @@ const exportToCSV = async (req, res) => {
 
 // --- Logic Xuất ngược lên Google Sheets (Sync Up) ---
 const exportToGoogleSheets = async (req, res) => {
+    let sheetsStage = 'kết nối Google Sheets';
     try {
         if (!google) return res.status(500).json({ message: "Server thiếu thư viện 'googleapis'." });
 
@@ -926,6 +927,7 @@ const exportToGoogleSheets = async (req, res) => {
         });
 
         const sheets = google.sheets({ version: 'v4', auth });
+        sheetsStage = 'đọc danh sách thành viên hiện có trên hai sheet';
         const [existingDataIds, existingDDataIds] = await Promise.all([
             sheets.spreadsheets.values.get({
                 spreadsheetId: SHEET_ID,
@@ -961,6 +963,7 @@ const exportToGoogleSheets = async (req, res) => {
         if (rowsdData.length) updates.push({ range: 'dData!A2', values: rowsdData });
 
         if (updates.length) {
+            sheetsStage = 'ghi dữ liệu vào hai sheet';
             await sheets.spreadsheets.values.batchUpdate({
                 spreadsheetId: SHEET_ID,
                 requestBody: {
@@ -978,6 +981,7 @@ const exportToGoogleSheets = async (req, res) => {
             staleRanges.push(`dData!A${rowsdData.length + 2}:O${dDataRowCount + 1}`);
         }
         if (staleRanges.length) {
+            sheetsStage = 'xóa các dòng dữ liệu cũ dư ra trên hai sheet';
             await sheets.spreadsheets.values.batchClear({
                 spreadsheetId: SHEET_ID,
                 requestBody: { ranges: staleRanges }
@@ -1003,10 +1007,12 @@ const exportToGoogleSheets = async (req, res) => {
         const statusCode = Number(error.code || error.response?.status);
         if (statusCode === 403) {
             const clientEmail = process.env.GOOGLE_CLIENT_EMAIL || 'chưa cấu hình GOOGLE_CLIENT_EMAIL';
+            const permissionHint = sheetsStage === 'đọc danh sách thành viên hiện có trên hai sheet'
+                ? 'Kiểm tra tài khoản dịch vụ còn quyền truy cập tệp và GOOGLE_SHEET_ID có trỏ đúng tệp không.'
+                : 'Kiểm tra tài khoản dịch vụ có quyền Người chỉnh sửa (Editor) và vùng ô có bị bảo vệ không.';
             return res.status(403).json({
-                message: `Google từ chối quyền ghi dữ liệu. Hãy chia sẻ Google Sheet với tài khoản dịch vụ `
-                    + `"${clientEmail}" và cấp quyền Người chỉnh sửa (Editor). Nếu đã cấp quyền, hãy kiểm tra `
-                    + `đúng GOOGLE_SHEET_ID và các sheet/vùng ô có đang bị bảo vệ không. Chi tiết: ${error.message}`
+                message: `Google từ chối yêu cầu tại bước "${sheetsStage}". ${permissionHint} `
+                    + `Email tài khoản dịch vụ hiện tại: "${clientEmail}". Chi tiết: ${error.message}`
             });
         }
         res.status(500).json({ message: 'Lỗi khi ghi lên Google Sheets: ' + error.message });
