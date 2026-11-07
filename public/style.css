@@ -1574,14 +1574,14 @@ body.member-edit-modal-open .genealogy-assistant {
 }
 
 .member-card-title-row .member-card-name {
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
 }
 
 .member-card-id {
-    display: table;
+    display: inline-block;
     flex: 0 0 auto;
-    margin: 3px auto 0;
+    margin-left: 2px;
     padding: 1px 5px;
     border: 1px solid rgba(100, 116, 139, 0.3);
     border-radius: 999px;

@@ -1764,8 +1764,8 @@ function renderPagination() {
                 <div class="member-card-info">
                     <div class="member-card-title-row">
                         <h4 class="member-card-name">${escapeManagedUserText(m.full_name || 'Chưa có tên')}</h4>
+                        <span class="member-card-id">${escapeManagedUserText(m.id)}</span>
                     </div>
-                    <span class="member-card-id">${escapeManagedUserText(m.id)}</span>
                 </div>
             </div>
             
