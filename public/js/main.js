@@ -1714,6 +1714,9 @@ function renderPagination() {
         if (spouseList.length > 0) {
             spouseName = spouseList.map(s => s.full_name).join(', ');
         }
+        const memberNameButton = relatedMember =>
+            `<button type="button" class="member-card-related-link" data-member-id="${escapeManagedUserText(relatedMember.id)}">${escapeManagedUserText(relatedMember.full_name || 'Chưa có tên')}</button>`;
+        const spouseNamesHtml = spouseList.map(memberNameButton).join(', ');
         const spouseLabel = m.gender === 'Nam' ? 'Vợ' : m.gender === 'Nữ' ? 'Chồng' : 'Vợ/Chồng';
 
         const father = m.fid
@@ -1725,10 +1728,10 @@ function renderPagination() {
         const children = allMembers.filter(child =>
             String(child.fid) === String(m.id) || String(child.mid) === String(m.id)
         );
-        const childNames = children
+        const childNamesHtml = children
             .slice(0, 3)
-            .map(child => escapeManagedUserText(child.full_name || 'Chưa có tên'));
-        const additionalChildren = children.length - childNames.length;
+            .map(memberNameButton);
+        const additionalChildren = children.length - childNamesHtml.length;
 
         // Tạo thẻ div thay vì chuỗi HTML để dễ gắn sự kiện onclick
         const card = document.createElement('div');
@@ -1776,13 +1779,32 @@ function renderPagination() {
             </div>
 
             <div class="member-card-body">
-                ${father ? `<p><i class="fas fa-male" aria-hidden="true"></i><span><strong>Cha:</strong> ${escapeManagedUserText(father.full_name || 'Chưa có tên')}</span></p>` : ''}
-                ${mother ? `<p><i class="fas fa-female" aria-hidden="true"></i><span><strong>Mẹ:</strong> ${escapeManagedUserText(mother.full_name || 'Chưa có tên')}</span></p>` : ''}
-                ${spouseName ? `<p><i class="fas fa-ring icon-spouse" aria-hidden="true"></i><span><strong>${spouseLabel}:</strong> ${escapeManagedUserText(spouseName)}</span></p>` : ''}
-                ${children.length ? `<p><i class="fas fa-child" aria-hidden="true"></i><span><strong>Con (${children.length}):</strong> ${childNames.join(', ')}${additionalChildren ? `, +${additionalChildren} người khác` : ''}</span></p>` : ''}
+                ${father ? `<p><i class="fas fa-male" aria-hidden="true"></i><span><strong>Cha:</strong> ${memberNameButton(father)}</span></p>` : ''}
+                ${mother ? `<p><i class="fas fa-female" aria-hidden="true"></i><span><strong>Mẹ:</strong> ${memberNameButton(mother)}</span></p>` : ''}
+                ${spouseName ? `<p><i class="fas fa-ring icon-spouse" aria-hidden="true"></i><span><strong>${spouseLabel}:</strong> ${spouseNamesHtml}</span></p>` : ''}
+                ${children.length ? `<p><i class="fas fa-child" aria-hidden="true"></i><span><strong>Con (${children.length}):</strong> ${childNamesHtml.join(', ')}${additionalChildren ? `, +${additionalChildren} người khác` : ''}</span></p>` : ''}
                 ${!father && !mother && !spouseName && !children.length ? '<p class="member-card-no-relations">Chưa ghi nhận quan hệ gia đình.</p>' : ''}
             </div>
         `;
+
+        card.querySelectorAll('.member-card-related-link').forEach(button => {
+            button.addEventListener('click', event => {
+                event.stopPropagation();
+                const relatedMember = allMembers.find(member =>
+                    String(member.id) === button.dataset.memberId
+                );
+                if (!relatedMember) return;
+
+                const branchCode = getInputBranch();
+                const canEdit = isAdmin()
+                    || (branchCode && String(relatedMember.branch) === String(branchCode));
+                if (canEdit) {
+                    openEditModal(relatedMember.id);
+                } else {
+                    openViewMemberModal(relatedMember.id);
+                }
+            });
+        });
 
         // Thêm sự kiện click để zoom đến người đó trên cây
         card.style.cursor = 'pointer';
