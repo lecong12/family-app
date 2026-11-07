@@ -25,7 +25,7 @@ Khi dùng chung gia phả, chỉ cấp tài khoản cho người thân được 
 
 ## Trợ lý tra cứu gia phả
 
-Nút **Trợ lý gia phả** xuất hiện ở góc dưới màn hình sau khi đăng nhập. Trợ lý hiện hỗ trợ tra cứu số lượng thành viên và thế hệ, lọc theo đời/phái/giới tính, tìm hồ sơ thiếu ngày sinh, xem thông tin một thành viên, đếm con và lần theo quan hệ cha/mẹ/vợ/chồng đã lưu.
+Nút **Trợ lý gia phả** xuất hiện ở góc dưới màn hình sau khi đăng nhập. Có thể hỏi về tổng số thành viên/thế hệ; tìm theo đời, phái, giới tính hoặc năm sinh; danh sách người còn sống/đã mất; thành viên thiếu ngày sinh, ngày mất, ảnh, nghề nghiệp, phái hoặc liên kết cha mẹ; thông tin ngày sinh/ngày mất/tình trạng/nghề nghiệp của một người; cha mẹ, vợ/chồng, anh chị em, con, tổ tiên, hậu duệ; và đường liên kết quan hệ giữa hai thành viên.
 
 Đây là trợ lý tra cứu chỉ đọc, không tự thêm hoặc sửa dữ liệu và không gửi dữ liệu gia đình tới dịch vụ AI bên ngoài. Câu trả lời được tạo từ các trường hồ sơ đã lưu; nếu không tìm thấy liên kết, trợ lý sẽ nói rõ rằng dữ liệu có thể chưa đủ, không kết luận các thành viên không có quan hệ. Hiện tại trợ lý chưa dùng mô hình AI tạo sinh và chỉ hiểu các dạng câu hỏi được hỗ trợ; tài khoản chưa được liên kết với hồ sơ thành viên nên chưa thể trả lời “tôi thuộc đời nào”.
 

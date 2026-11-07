@@ -112,7 +112,17 @@ function getBirthYear(value) {
 
 function isMemberAlive(member) {
     const hasDeathDate = Boolean(String(member.death_date || '').trim() && String(member.death_date).trim() !== '0');
-    return !hasDeathDate && member.is_live !== false && member.is_live !== 0 && member.is_live !== '0';
+    return !hasDeathDate && (
+        member.is_live === true
+        || member.is_live === 1
+        || member.is_live === '1'
+        || member.is_live === 'true'
+    );
+}
+
+function isMemberDeceased(member) {
+    const hasDeathDate = Boolean(String(member.death_date || '').trim() && String(member.death_date).trim() !== '0');
+    return hasDeathDate || member.is_live === false || member.is_live === 0 || member.is_live === '0';
 }
 
 function formatMemberNames(items, max = 10) {
@@ -181,8 +191,11 @@ function answerGenealogyQuestion(question, members) {
 
     const generationMatch = normalized.match(/\bdoi(?: thu)?\s*(\d+)\b/);
     const generation = generationMatch ? Number(generationMatch[1]) : null;
-    const branchMatch = normalized.match(/\bphai\s*(?:thu\s*)?([1-4])\b/);
-    const branch = branchMatch ? branchMatch[1] : null;
+    const branchMatch = normalized.match(/\b(?:phai|chi)\s*(?:thu\s*)?(1|2|3|4|nhat|nhi|ba|bon|tu)\b/);
+    const branchWordMap = { nhat: '1', nhi: '2', ba: '3', bon: '4', tu: '4' };
+    const branch = branchMatch
+        ? (branchWordMap[branchMatch[1]] || branchMatch[1])
+        : null;
     const asksForCount = /\b(bao nhieu|tong so|co tat ca|dem)\b/.test(normalized);
     const mentionedMembers = findMentionedMembers(question, validMembers);
 
@@ -215,7 +228,9 @@ function answerGenealogyQuestion(question, members) {
 
     if (/\b(con song|dang song|da mat|qua doi|mat roi)\b/.test(normalized)) {
         const wantsDeceased = /\b(da mat|qua doi|mat roi)\b/.test(normalized);
-        let matches = validMembers.filter(member => isMemberAlive(member) !== wantsDeceased);
+        let matches = validMembers.filter(member => wantsDeceased
+            ? isMemberDeceased(member)
+            : isMemberAlive(member));
         if (generation != null) matches = matches.filter(member => Number(member.generation) === generation);
         if (asksForCount) {
             return `Có ${matches.length} thành viên được ghi nhận là ${wantsDeceased ? 'đã mất' : 'còn sống'}${generation == null ? '' : ` ở đời ${generation}`}.`;
@@ -232,6 +247,15 @@ function answerGenealogyQuestion(question, members) {
             : `Mình không tìm thấy hồ sơ nào ghi nhận sinh năm ${year}.`;
     }
 
+    if (/\b(bao nhieu doi|may doi|bao nhieu the he|co bao nhieu the he)\b/.test(normalized)) {
+        const generationCount = new Set(
+            validMembers
+                .map(member => Number(member.generation))
+                .filter(generationValue => Number.isFinite(generationValue) && generationValue > 0)
+        ).size;
+        return `Gia phả có ${generationCount} đời được ghi nhận trong ${validMembers.length} hồ sơ thành viên.`;
+    }
+
     if (/\b(quan he|lien quan|la gi cua)\b/.test(normalized) && mentionedMembers.length >= 2) {
         const [first, second] = mentionedMembers;
         const path = getRelationshipPath(first, second, validMembers);
@@ -242,7 +266,8 @@ function answerGenealogyQuestion(question, members) {
         return `Theo các liên kết đang lưu, ${first.full_name} → ${steps.join(' → ')}. Đây là quan hệ suy ra từ hồ sơ gia phả hiện có.`;
     }
 
-    if (/\b(con|nguoi con|cac con)\b/.test(normalized) && mentionedMembers.length) {
+    if (/\b(nguoi con nao|nhung nguoi con|cac con|bao nhieu nguoi con|co may nguoi con|co bao nhieu con|co nhung ai la con)\b/.test(normalized)
+        && mentionedMembers.length) {
         const parent = mentionedMembers[0];
         const children = getMemberChildren(parent, validMembers);
         if (children.length === 0) {
@@ -262,10 +287,10 @@ function answerGenealogyQuestion(question, members) {
         const children = getMemberChildren(member, validMembers);
         const siblings = getMemberSiblings(member, validMembers);
 
-        if (/\b(cha me|bo me|ai la cha|ai la me|cha cua|me cua)\b/.test(normalized)) {
+        if (/\b(cha me|bo me|ai la cha|ai la me|cha cua|me cua|con ai|con cua ai)\b/.test(normalized)) {
             const parentDescription = parents.map(parent => `${parent.label}: ${parent.member.full_name}`).join('; ');
             return parentDescription
-                ? `Thông tin cha mẹ của ${memberName}: ${parentDescription}.`
+                ? `Theo gia phả, ${memberName} là con của ${parents.map(parent => parent.member.full_name).join(' và ')} (${parentDescription}).`
                 : `Dữ liệu hiện chưa ghi nhận thông tin cha hoặc mẹ của ${memberName}.`;
         }
 
@@ -310,13 +335,17 @@ function answerGenealogyQuestion(question, members) {
         if (/\b(bao nhieu tuoi|may tuoi|tuoi)\b/.test(normalized)) {
             const birthYear = getBirthYear(member.birth_date);
             if (!birthYear) return `Hồ sơ của ${memberName} chưa có năm sinh đủ rõ để tính tuổi.`;
+            if (!isMemberAlive(member) && !isMemberDeceased(member)) {
+                return `Hồ sơ của ${memberName} chưa xác định rõ còn sống hay đã mất nên mình chưa thể tính tuổi.`;
+            }
             const referenceYear = isMemberAlive(member) ? new Date().getFullYear() : getBirthYear(member.death_date);
             if (!referenceYear) return `Hồ sơ của ${memberName} chưa có năm mất đủ rõ để tính tuổi lúc mất.`;
             return `${memberName} ${isMemberAlive(member) ? 'hiện khoảng' : 'thọ khoảng'} ${Math.max(0, referenceYear - birthYear)} tuổi, tính theo năm sinh và ${isMemberAlive(member) ? 'năm hiện tại' : 'năm mất'} trong hồ sơ.`;
         }
 
         if (/\b(con song|dang song|da mat|qua doi|mat roi)\b/.test(normalized)) {
-            return `${memberName} được ghi nhận là ${isMemberAlive(member) ? 'còn sống' : 'đã mất'}${member.death_date ? `; ngày mất: ${member.death_date}` : ''}.`;
+            const status = isMemberAlive(member) ? 'còn sống' : isMemberDeceased(member) ? 'đã mất' : 'chưa rõ tình trạng';
+            return `${memberName} được ghi nhận là ${status}${member.death_date ? `; ngày mất: ${member.death_date}` : ''}.`;
         }
 
         if (/\b(nghe nghiep|lam nghe gi|cong viec)\b/.test(normalized)) {
@@ -368,7 +397,10 @@ function answerGenealogyQuestion(question, members) {
         const member = mentionedMembers[0];
         const spouses = getMemberSpouses(member, validMembers);
         const children = getMemberChildren(member, validMembers);
-        return `${describeMember(member)}. ${children.length} người con được ghi nhận${spouse ? `; vợ/chồng: ${spouse.full_name}` : ''}.`;
+        const spouseDescription = spouses.length
+            ? `; vợ/chồng: ${spouses.map(item => item.full_name).join(', ')}`
+            : '';
+        return `${describeMember(member)}. ${children.length} người con được ghi nhận${spouseDescription}.`;
     }
 
     if (/\btoi\b/.test(normalized) && /\b(doi|the he)\b/.test(normalized)) {

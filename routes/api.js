@@ -648,7 +648,7 @@ router.post('/assistant/query', auth, async (req, res) => {
 
     try {
         const members = await Member.find()
-            .select('id full_name gender fid mid pid generation branch birth_date death_date')
+            .select('id full_name gender fid mid pid generation branch birth_date death_date is_live image job order')
             .lean();
         const answer = answerGenealogyQuestion(question, members);
         res.json({ success: true, answer, mode: 'genealogy-data' });

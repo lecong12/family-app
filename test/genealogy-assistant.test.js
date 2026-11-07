@@ -3,11 +3,11 @@ const assert = require('node:assert/strict');
 const { answerGenealogyQuestion } = require('../utils/genealogy-assistant');
 
 const members = [
-    { id: '1', full_name: 'Lê Công A', gender: 'Nam', generation: 1, branch: '1' },
-    { id: '2', full_name: 'Lê Công B', gender: 'Nam', generation: 2, branch: '1', fid: '1' },
-    { id: '3', full_name: 'Nguyễn Thị C', gender: 'Nữ', generation: 2, branch: '1', pid: '2' },
-    { id: '4', full_name: 'Lê Công D', gender: 'Nam', generation: 3, branch: '1', fid: '2', mid: '3' },
-    { id: '5', full_name: 'Lê Công E', gender: 'Nữ', generation: 3, branch: '2', fid: '2', mid: '3', birth_date: '2000' }
+    { id: '1', full_name: 'Lê Công A', gender: 'Nam', generation: 1, branch: '1', birth_date: '1900', is_live: false, death_date: '1970' },
+    { id: '2', full_name: 'Lê Công B', gender: 'Nam', generation: 2, branch: '1', fid: '1', birth_date: '1950', is_live: true, job: 'Giáo viên' },
+    { id: '3', full_name: 'Nguyễn Thị C', gender: 'Nữ', generation: 2, branch: '1', pid: '2', is_live: true },
+    { id: '4', full_name: 'Lê Công D', gender: 'Nam', generation: 3, branch: '1', fid: '2', mid: '3', is_live: true },
+    { id: '5', full_name: 'Lê Công E', gender: 'Nữ', generation: 3, branch: '2', fid: '2', mid: '3', birth_date: '2000', is_live: true }
 ];
 
 test('answers member and generation totals from the provided genealogy records', () => {
@@ -43,4 +43,59 @@ test('does not claim two unlinked members are unrelated', () => {
 
 test('returns a clear limitation for unsupported questions', () => {
     assert.match(answerGenealogyQuestion('Bạn nghĩ gì về thời tiết?', members), /chưa hiểu câu hỏi/);
+});
+
+test('answers parent and spouse lookups', () => {
+    assert.match(answerGenealogyQuestion('Cha mẹ của Lê Công D là ai?', members), /Cha: Lê Công B; Mẹ: Nguyễn Thị C/);
+    assert.match(answerGenealogyQuestion('Vợ của Lê Công B là ai?', members), /Nguyễn Thị C/);
+});
+
+test('distinguishes asking who a person is the child of from asking about their children', () => {
+    const family = [
+        { id: '10', full_name: 'Lê Công Biên', generation: 1 },
+        { id: '11', full_name: 'Lê Thị Trai', generation: 1 },
+        { id: '12', full_name: 'Lê Công Kỷ', generation: 2, fid: '10', mid: '11' },
+        { id: '13', full_name: 'Lê Nguyễn Phúc Nguyên', generation: 3, fid: '12' },
+        { id: '14', full_name: 'Lê Công Sang', generation: 3, fid: '12' }
+    ];
+    const answer = answerGenealogyQuestion('Lê Công Kỷ là con ai?', family);
+    assert.match(answer, /Lê Công Biên và Lê Thị Trai/);
+    assert.doesNotMatch(answer, /Lê Nguyễn Phúc Nguyên|Lê Công Sang/);
+});
+
+test('lists children, siblings, ancestors, and descendants', () => {
+    assert.match(answerGenealogyQuestion('Lê Công B có những người con nào?', members), /Lê Công D, Lê Công E/);
+    assert.match(answerGenealogyQuestion('Anh chị em của Lê Công D là ai?', members), /Lê Công E/);
+    const ancestorsAnswer = answerGenealogyQuestion('Tổ tiên của Lê Công D là ai?', members);
+    assert.match(ancestorsAnswer, /Lê Công A/);
+    assert.match(ancestorsAnswer, /Nguyễn Thị C/);
+    assert.match(answerGenealogyQuestion('Hậu duệ của Lê Công B gồm những ai?', members), /Lê Công D, Lê Công E/);
+});
+
+test('filters by living status and birth year', () => {
+    assert.match(answerGenealogyQuestion('Ai đã mất?', members), /Lê Công A/);
+    assert.match(answerGenealogyQuestion('Những ai sinh năm 2000?', members), /Lê Công E/);
+});
+
+test('answers specific birth date and occupation questions', () => {
+    assert.match(answerGenealogyQuestion('Lê Công B sinh năm nào?', members), /1950/);
+    assert.match(answerGenealogyQuestion('Lê Công B làm nghề gì?', members), /Giáo viên/);
+});
+
+test('finds records with missing parent links', () => {
+    assert.match(answerGenealogyQuestion('Ai chưa có thông tin cha mẹ?', members), /Lê Công A/);
+});
+
+test('counts distinct recorded generations and accepts Vietnamese branch ordinals', () => {
+    assert.match(answerGenealogyQuestion('Gia phả có bao nhiêu đời?', members), /3 đời/);
+    assert.match(answerGenealogyQuestion('Liệt kê thành viên chi thứ hai', members), /Lê Công E/);
+});
+
+test('does not classify unknown life status as living or deceased', () => {
+    const records = [
+        { id: '1', full_name: 'Lê Công A', generation: 1 },
+        { id: '2', full_name: 'Lê Công B', generation: 1, is_live: false }
+    ];
+    assert.match(answerGenealogyQuestion('Có bao nhiêu người còn sống?', records), /0 thành viên/);
+    assert.match(answerGenealogyQuestion('Có bao nhiêu người đã mất?', records), /1 thành viên/);
 });
