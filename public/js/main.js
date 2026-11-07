@@ -1783,8 +1783,7 @@ function renderPagination() {
                 ${mother ? `<p><i class="fas fa-female" aria-hidden="true"></i><span><strong>Mẹ:</strong> ${escapeManagedUserText(mother.full_name || 'Chưa có tên')}</span></p>` : ''}
                 ${spouseName ? `<p><i class="fas fa-ring icon-spouse" aria-hidden="true"></i><span><strong>${spouseLabel}:</strong> ${escapeManagedUserText(spouseName)}</span></p>` : ''}
                 ${children.length ? `<p><i class="fas fa-child" aria-hidden="true"></i><span><strong>Con (${children.length}):</strong> ${childNames.join(', ')}${additionalChildren ? `, +${additionalChildren} người khác` : ''}</span></p>` : ''}
-                ${m.job ? `<p><i class="fas fa-briefcase icon-job"></i> ${escapeManagedUserText(m.job)}</p>` : ''}
-                ${!father && !mother && !spouseName && !children.length && !m.job ? '<p class="member-card-no-relations">Chưa ghi nhận quan hệ gia đình.</p>' : ''}
+                ${!father && !mother && !spouseName && !children.length ? '<p class="member-card-no-relations">Chưa ghi nhận quan hệ gia đình.</p>' : ''}
             </div>
         `;
 
