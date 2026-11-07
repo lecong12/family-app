@@ -27,6 +27,16 @@ test('counts direct children using either parent relationship', () => {
     assert.match(answer, /Lê Công D, Lê Công E/);
 });
 
+test('understands "mấy con" and "mấy người con" as child-count questions', () => {
+    for (const question of [
+        'Lê Công B có mấy con?',
+        'Lê Công B có mấy người con?',
+        'Lê Công B mấy người con'
+    ]) {
+        assert.match(answerGenealogyQuestion(question, members), /2 người con được ghi nhận/);
+    }
+});
+
 test('reports relationship paths only when recorded links connect the members', () => {
     const answer = answerGenealogyQuestion('Quan hệ giữa Lê Công A và Lê Công D là gì?', members);
     assert.match(answer, /cha\/mẹ → con/);

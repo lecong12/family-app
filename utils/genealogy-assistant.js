@@ -272,7 +272,7 @@ function answerGenealogyQuestion(question, members) {
     const branch = branchMatch
         ? (branchWordMap[branchMatch[1]] || branchMatch[1])
         : null;
-    const asksForCount = /\b(bao nhieu|tong so|co tat ca|dem)\b/.test(normalized);
+    const asksForCount = /\b(bao nhieu|may|tong so|co tat ca|dem)\b/.test(normalized);
     const mentionedMembers = findMentionedMembers(question, validMembers);
     const asksWhoParents = /\b(cha me|bo me|ai la cha|ai la me|cha cua|me cua|con ai|con cua ai)\b/.test(normalized);
 
@@ -359,7 +359,7 @@ function answerGenealogyQuestion(question, members) {
         return answers.map(answer => `• ${answer}.`).join('\n');
     }
 
-    if (/\b(nguoi con nao|nhung nguoi con|cac con|bao nhieu nguoi con|co may nguoi con|co bao nhieu con|co nhung ai la con)\b/.test(normalized)
+    if (/\b(nguoi con nao|nhung nguoi con|cac con|may (nguoi )?con|bao nhieu nguoi con|co bao nhieu con|co nhung ai la con)\b/.test(normalized)
         && mentionedMembers.length) {
         const parent = mentionedMembers[0];
         const children = getMemberChildren(parent, validMembers);
