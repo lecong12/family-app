@@ -34,6 +34,92 @@ function describeMember(member) {
     return details.join(' — ');
 }
 
+function getMemberParents(member, members) {
+    const byId = new Map(members.map(item => [String(item.id), item]));
+    return [
+        member.fid && byId.has(String(member.fid)) ? { label: 'Cha', member: byId.get(String(member.fid)) } : null,
+        member.mid && byId.has(String(member.mid)) ? { label: 'Mẹ', member: byId.get(String(member.mid)) } : null
+    ].filter(Boolean);
+}
+
+function getMemberSpouses(member, members) {
+    const spouseIds = new Set();
+    if (member.pid) spouseIds.add(String(member.pid));
+    for (const other of members) {
+        if (String(other.pid || '') === String(member.id)) spouseIds.add(String(other.id));
+    }
+    return members
+        .filter(item => spouseIds.has(String(item.id)))
+        .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+}
+
+function getMemberChildren(member, members) {
+    return members.filter(item =>
+        String(item.fid || '') === String(member.id)
+        || String(item.mid || '') === String(member.id)
+    );
+}
+
+function getMemberSiblings(member, members) {
+    if (!member.fid && !member.mid) return [];
+    return members.filter(item =>
+        String(item.id) !== String(member.id)
+        && ((member.fid && String(item.fid || '') === String(member.fid))
+            || (member.mid && String(item.mid || '') === String(member.mid)))
+    );
+}
+
+function getAncestors(member, members) {
+    const byId = new Map(members.map(item => [String(item.id), item]));
+    const visited = new Set([String(member.id)]);
+    const queue = [member];
+    const result = [];
+    while (queue.length) {
+        const current = queue.shift();
+        for (const parentId of [current.fid, current.mid].filter(Boolean)) {
+            const key = String(parentId);
+            const parent = byId.get(key);
+            if (!parent || visited.has(key)) continue;
+            visited.add(key);
+            result.push(parent);
+            queue.push(parent);
+        }
+    }
+    return result;
+}
+
+function getDescendants(member, members) {
+    const visited = new Set([String(member.id)]);
+    const queue = [member];
+    const result = [];
+    while (queue.length) {
+        const current = queue.shift();
+        for (const child of getMemberChildren(current, members)) {
+            const key = String(child.id);
+            if (visited.has(key)) continue;
+            visited.add(key);
+            result.push(child);
+            queue.push(child);
+        }
+    }
+    return result;
+}
+
+function getBirthYear(value) {
+    const match = String(value || '').match(/(?:^|[^\d])((?:18|19|20|21)\d{2})(?:$|[^\d])/);
+    return match ? Number(match[1]) : null;
+}
+
+function isMemberAlive(member) {
+    const hasDeathDate = Boolean(String(member.death_date || '').trim() && String(member.death_date).trim() !== '0');
+    return !hasDeathDate && member.is_live !== false && member.is_live !== 0 && member.is_live !== '0';
+}
+
+function formatMemberNames(items, max = 10) {
+    const names = items.slice(0, max).map(item => item.full_name);
+    return `${names.join(', ')}${items.length > max ? ', ...' : ''}`;
+}
+
 function getRelationshipPath(source, target, members) {
     const byId = new Map(members.map(member => [String(member.id), member]));
     const adjacency = new Map(members.map(member => [String(member.id), []]));
@@ -100,6 +186,52 @@ function answerGenealogyQuestion(question, members) {
     const asksForCount = /\b(bao nhieu|tong so|co tat ca|dem)\b/.test(normalized);
     const mentionedMembers = findMentionedMembers(question, validMembers);
 
+    if (/\b(thieu|chua co|chua cap nhat|chua duoc cap nhat|trong)\b/.test(normalized)) {
+        const missingField = [
+            { pattern: /\b(ngay sinh|nam sinh)\b/, field: 'birth_date', label: 'ngày sinh' },
+            { pattern: /\b(ngay mat|nam mat|ngay gio)\b/, field: 'death_date', label: 'ngày mất' },
+            { pattern: /\b(anh|hinh|chan dung)\b/, field: 'image', label: 'ảnh đại diện' },
+            { pattern: /\b(nghe nghiep|cong viec)\b/, field: 'job', label: 'nghề nghiệp' },
+            { pattern: /\b(phai|chi)\b/, field: 'branch', label: 'phái' },
+            { pattern: /\b(cha|bo)\b/, field: 'fid', label: 'thông tin cha' },
+            { pattern: /\b(me|ma)\b/, field: 'mid', label: 'thông tin mẹ' },
+            { pattern: /\b(cha me|bo me)\b/, field: 'parents', label: 'thông tin cha và mẹ' }
+        ].find(item => item.pattern.test(normalized));
+
+        if (missingField) {
+            let missing = validMembers.filter(member => {
+                if (missingField.field === 'parents') return !member.fid && !member.mid;
+                return !String(member[missingField.field] || '').trim();
+            });
+            if (generation != null) {
+                missing = missing.filter(member => Number(member.generation) === generation);
+            }
+            if (!missing.length) {
+                return `Mình không tìm thấy hồ sơ nào đang thiếu ${missingField.label}${generation == null ? '' : ` ở đời ${generation}`}.`;
+            }
+            return `Có ${missing.length} hồ sơ đang thiếu ${missingField.label}${generation == null ? '' : ` ở đời ${generation}`}. Một số người: ${formatMemberNames(missing)}.`;
+        }
+    }
+
+    if (/\b(con song|dang song|da mat|qua doi|mat roi)\b/.test(normalized)) {
+        const wantsDeceased = /\b(da mat|qua doi|mat roi)\b/.test(normalized);
+        let matches = validMembers.filter(member => isMemberAlive(member) !== wantsDeceased);
+        if (generation != null) matches = matches.filter(member => Number(member.generation) === generation);
+        if (asksForCount) {
+            return `Có ${matches.length} thành viên được ghi nhận là ${wantsDeceased ? 'đã mất' : 'còn sống'}${generation == null ? '' : ` ở đời ${generation}`}.`;
+        }
+        if (!matches.length) return `Mình không tìm thấy thành viên nào được ghi nhận là ${wantsDeceased ? 'đã mất' : 'còn sống'}${generation == null ? '' : ` ở đời ${generation}`}.`;
+        return `Có ${matches.length} thành viên được ghi nhận là ${wantsDeceased ? 'đã mất' : 'còn sống'}${generation == null ? '' : ` ở đời ${generation}`}: ${formatMemberNames(matches)}.`;
+    }
+
+    if (/\b(sinh nam|sinh vao nam|sinh trong nam)\s*(18\d{2}|19\d{2}|20\d{2}|21\d{2})\b/.test(normalized)) {
+        const year = Number(normalized.match(/\b(18\d{2}|19\d{2}|20\d{2}|21\d{2})\b/)[1]);
+        const matches = validMembers.filter(member => getBirthYear(member.birth_date) === year);
+        return matches.length
+            ? `Có ${matches.length} thành viên sinh năm ${year} được ghi nhận: ${formatMemberNames(matches)}.`
+            : `Mình không tìm thấy hồ sơ nào ghi nhận sinh năm ${year}.`;
+    }
+
     if (/\b(quan he|lien quan|la gi cua)\b/.test(normalized) && mentionedMembers.length >= 2) {
         const [first, second] = mentionedMembers;
         const path = getRelationshipPath(first, second, validMembers);
@@ -110,35 +242,91 @@ function answerGenealogyQuestion(question, members) {
         return `Theo các liên kết đang lưu, ${first.full_name} → ${steps.join(' → ')}. Đây là quan hệ suy ra từ hồ sơ gia phả hiện có.`;
     }
 
-    if (/\b(con|nguoi con)\b/.test(normalized) && mentionedMembers.length && asksForCount) {
+    if (/\b(con|nguoi con|cac con)\b/.test(normalized) && mentionedMembers.length) {
         const parent = mentionedMembers[0];
-        const children = validMembers.filter(member =>
-            String(member.fid || '') === String(parent.id)
-            || String(member.mid || '') === String(parent.id)
-        );
+        const children = getMemberChildren(parent, validMembers);
         if (children.length === 0) {
             return `Dữ liệu hiện chưa ghi nhận người con nào của ${parent.full_name}.`;
+        }
+        if (!asksForCount) {
+            return `${parent.full_name} có ${children.length} người con được ghi nhận: ${formatMemberNames(children, 30)}.`;
         }
         return `${parent.full_name} có ${children.length} người con được ghi nhận: ${children.map(member => member.full_name).join(', ')}.`;
     }
 
-    if (/\b(thieu|chua co|chua cap nhat|trong)\b/.test(normalized)
-        && /\b(ngay sinh|nam sinh)\b/.test(normalized)) {
-        const missingBirthDates = validMembers.filter(member =>
-            !String(member.birth_date || '').trim()
-        );
-        const filtered = generation == null
-            ? missingBirthDates
-            : missingBirthDates.filter(member => Number(member.generation) === generation);
-        if (!filtered.length) {
-            return generation == null
-                ? 'Mình không tìm thấy hồ sơ nào đang thiếu ngày sinh.'
-                : `Mình không tìm thấy hồ sơ đời ${generation} nào đang thiếu ngày sinh.`;
+    if (mentionedMembers.length === 1) {
+        const member = mentionedMembers[0];
+        const memberName = member.full_name;
+        const parents = getMemberParents(member, validMembers);
+        const spouses = getMemberSpouses(member, validMembers);
+        const children = getMemberChildren(member, validMembers);
+        const siblings = getMemberSiblings(member, validMembers);
+
+        if (/\b(cha me|bo me|ai la cha|ai la me|cha cua|me cua)\b/.test(normalized)) {
+            const parentDescription = parents.map(parent => `${parent.label}: ${parent.member.full_name}`).join('; ');
+            return parentDescription
+                ? `Thông tin cha mẹ của ${memberName}: ${parentDescription}.`
+                : `Dữ liệu hiện chưa ghi nhận thông tin cha hoặc mẹ của ${memberName}.`;
         }
-        return `Có ${filtered.length} hồ sơ đang thiếu ngày sinh${generation == null ? '' : ` ở đời ${generation}`}. Một số người: ${filtered.slice(0, 10).map(member => member.full_name).join(', ')}${filtered.length > 10 ? ', ...' : ''}.`;
+
+        if (/\b(vo|chong|vo chong|phoi ngau)\b/.test(normalized)) {
+            return spouses.length
+                ? `${memberName} có ${spouses.length} vợ/chồng được ghi nhận: ${formatMemberNames(spouses, 30)}.`
+                : `Dữ liệu hiện chưa ghi nhận vợ/chồng của ${memberName}.`;
+        }
+
+        if (/\b(anh chi em|anh em|chi em|anh trai|chi gai|em trai|em gai)\b/.test(normalized)) {
+            return siblings.length
+                ? `Có ${siblings.length} anh/chị/em được ghi nhận của ${memberName}: ${formatMemberNames(siblings, 30)}.`
+                : `Dữ liệu hiện chưa ghi nhận anh/chị/em của ${memberName}.`;
+        }
+
+        if (/\b(to tien|ong ba|doi truoc|the he truoc|nguoi tren)\b/.test(normalized)) {
+            const ancestors = getAncestors(member, validMembers);
+            return ancestors.length
+                ? `Các tổ tiên có liên kết cha/mẹ được ghi nhận của ${memberName}: ${formatMemberNames(ancestors, 30)}.`
+                : `Dữ liệu hiện chưa có liên kết tổ tiên của ${memberName}.`;
+        }
+
+        if (/\b(chau|doi sau|hau due|con chau)\b/.test(normalized)) {
+            const descendants = getDescendants(member, validMembers);
+            return descendants.length
+                ? `Có ${descendants.length} hậu duệ được ghi nhận của ${memberName}: ${formatMemberNames(descendants, 30)}.`
+                : `Dữ liệu hiện chưa ghi nhận hậu duệ của ${memberName}.`;
+        }
+
+        if (/\b(sinh|ngay sinh|nam sinh)\b/.test(normalized) && /\b(khi nao|nam nao|ngay nao|sinh)\b/.test(normalized)) {
+            return member.birth_date
+                ? `${memberName} sinh ngày/năm ${member.birth_date} theo hồ sơ hiện có.`
+                : `Hồ sơ của ${memberName} chưa có ngày sinh.`;
+        }
+
+        if (/\b(ngay mat|mat khi nao|qua doi khi nao|mat nam nao)\b/.test(normalized)) {
+            return member.death_date
+                ? `${memberName} mất ngày/năm ${member.death_date} theo hồ sơ hiện có.`
+                : `Hồ sơ của ${memberName} chưa ghi ngày mất.`;
+        }
+
+        if (/\b(bao nhieu tuoi|may tuoi|tuoi)\b/.test(normalized)) {
+            const birthYear = getBirthYear(member.birth_date);
+            if (!birthYear) return `Hồ sơ của ${memberName} chưa có năm sinh đủ rõ để tính tuổi.`;
+            const referenceYear = isMemberAlive(member) ? new Date().getFullYear() : getBirthYear(member.death_date);
+            if (!referenceYear) return `Hồ sơ của ${memberName} chưa có năm mất đủ rõ để tính tuổi lúc mất.`;
+            return `${memberName} ${isMemberAlive(member) ? 'hiện khoảng' : 'thọ khoảng'} ${Math.max(0, referenceYear - birthYear)} tuổi, tính theo năm sinh và ${isMemberAlive(member) ? 'năm hiện tại' : 'năm mất'} trong hồ sơ.`;
+        }
+
+        if (/\b(con song|dang song|da mat|qua doi|mat roi)\b/.test(normalized)) {
+            return `${memberName} được ghi nhận là ${isMemberAlive(member) ? 'còn sống' : 'đã mất'}${member.death_date ? `; ngày mất: ${member.death_date}` : ''}.`;
+        }
+
+        if (/\b(nghe nghiep|lam nghe gi|cong viec)\b/.test(normalized)) {
+            return member.job
+                ? `Nghề nghiệp của ${memberName} được ghi là: ${member.job}.`
+                : `Hồ sơ của ${memberName} chưa có thông tin nghề nghiệp.`;
+        }
     }
 
-    if (generation != null || branch || /\b(nam|nu|thanh vien|nhung ai|tim|liet ke)\b/.test(normalized)) {
+    if (generation != null || branch || /\b(nam|nu|thanh vien|nhung ai|tim|liet ke|danh sach)\b/.test(normalized)) {
         let matches = validMembers;
         if (generation != null) {
             matches = matches.filter(member => Number(member.generation) === generation);
@@ -178,12 +366,8 @@ function answerGenealogyQuestion(question, members) {
 
     if (mentionedMembers.length === 1) {
         const member = mentionedMembers[0];
-        const spouse = validMembers.find(item => String(item.id) === String(member.pid))
-            || validMembers.find(item => String(item.pid) === String(member.id));
-        const children = validMembers.filter(item =>
-            String(item.fid || '') === String(member.id)
-            || String(item.mid || '') === String(member.id)
-        );
+        const spouses = getMemberSpouses(member, validMembers);
+        const children = getMemberChildren(member, validMembers);
         return `${describeMember(member)}. ${children.length} người con được ghi nhận${spouse ? `; vợ/chồng: ${spouse.full_name}` : ''}.`;
     }
 
