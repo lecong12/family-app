@@ -49,6 +49,16 @@ function describeMember(member) {
     return details.join(' — ');
 }
 
+function getHonorific(member) {
+    return member.gender === 'Nữ' ? 'bà' : member.gender === 'Nam' ? 'ông' : '';
+}
+
+function formatMemberNameWithHonorific(member, capitalize = false) {
+    const honorific = getHonorific(member);
+    if (!honorific) return member.full_name;
+    return `${capitalize ? honorific[0].toLocaleUpperCase('vi') + honorific.slice(1) : honorific} ${member.full_name}`;
+}
+
 function getMemberParents(member, members) {
     const byId = new Map(members.map(item => [String(item.id), item]));
     return [
@@ -294,7 +304,7 @@ function answerGenealogyQuestion(question, members) {
         if (!parents.length) {
             return `Hồ sơ của ${member.full_name} hiện chưa ghi nhận liên kết cha hoặc mẹ.`;
         }
-        return `Theo gia phả, ${member.full_name} là con của ${parents.map(parent => parent.member.full_name).join(' và ')}.`;
+        return `${formatMemberNameWithHonorific(member, true)} là con của ${parents.map(parent => formatMemberNameWithHonorific(parent.member)).join(' và ')} theo gia phả.`;
     }
 
     if (/\b(nguoi con nao|nhung nguoi con|cac con|bao nhieu nguoi con|co may nguoi con|co bao nhieu con|co nhung ai la con)\b/.test(normalized)

@@ -46,20 +46,20 @@ test('returns a clear limitation for unsupported questions', () => {
 });
 
 test('answers parent and spouse lookups', () => {
-    assert.match(answerGenealogyQuestion('Cha mẹ của Lê Công D là ai?', members), /Lê Công D là con của Lê Công B và Nguyễn Thị C/);
+    assert.match(answerGenealogyQuestion('Cha mẹ của Lê Công D là ai?', members), /Ông Lê Công D là con của ông Lê Công B và bà Nguyễn Thị C/);
     assert.match(answerGenealogyQuestion('Vợ của Lê Công B là ai?', members), /Nguyễn Thị C/);
 });
 
 test('distinguishes asking who a person is the child of from asking about their children', () => {
     const family = [
-        { id: '10', full_name: 'Lê Công Biên', generation: 1 },
-        { id: '11', full_name: 'Lê Thị Trai', generation: 1 },
-        { id: '12', full_name: 'Lê Công Kỷ', generation: 2, fid: '10', mid: '11' },
+        { id: '10', full_name: 'Lê Công Biên', gender: 'Nam', generation: 1 },
+        { id: '11', full_name: 'Lê Thị Trai', gender: 'Nữ', generation: 1 },
+        { id: '12', full_name: 'Lê Công Kỷ', gender: 'Nam', generation: 2, fid: '10', mid: '11' },
         { id: '13', full_name: 'Lê Nguyễn Phúc Nguyên', generation: 3, fid: '12' },
         { id: '14', full_name: 'Lê Công Sang', generation: 3, fid: '12' }
     ];
     const answer = answerGenealogyQuestion('lê công kỷ là con ai', family);
-    assert.match(answer, /Lê Công Biên và Lê Thị Trai/);
+    assert.match(answer, /Ông Lê Công Kỷ là con của ông Lê Công Biên và bà Lê Thị Trai/);
     assert.doesNotMatch(answer, /Lê Nguyễn Phúc Nguyên|Lê Công Sang/);
 });
 
