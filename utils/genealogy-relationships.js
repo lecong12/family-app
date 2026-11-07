@@ -8,12 +8,10 @@ function getAncestorLineages(member, members) {
     while (queue.length) {
         const current = queue.shift();
         const currentPath = lineages.get(String(current.id));
-        for (const parentId of [current.fid, current.mid].filter(Boolean)) {
-            const parent = membersById.get(String(parentId));
-            if (!parent || lineages.has(String(parent.id))) continue;
-            lineages.set(String(parent.id), [...currentPath, parent]);
-            queue.push(parent);
-        }
+        const father = current.fid && membersById.get(String(current.fid));
+        if (!father || lineages.has(String(father.id))) continue;
+        lineages.set(String(father.id), [...currentPath, father]);
+        queue.push(father);
     }
 
     return lineages;

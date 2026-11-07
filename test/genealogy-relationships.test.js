@@ -57,7 +57,7 @@ test('uses gender-appropriate cousin terms for women and mixed-gender cousins', 
     );
 });
 
-test('does not call cousins related through their mothers con chú con bác', () => {
+test('does not follow maternal links when finding a shared ancestor', () => {
     const family = [
         { id: 'grandmother', full_name: 'Bà', gender: 'Nữ' },
         { id: 'father-a', full_name: 'Cha A', gender: 'Nam', mid: 'grandmother' },
@@ -66,7 +66,28 @@ test('does not call cousins related through their mothers con chú con bác', ()
         { id: 'cousin-b', full_name: 'B', gender: 'Nam', fid: 'father-b' }
     ];
 
-    assert.equal(findRelationship('cousin-a', 'cousin-b', family).relationships[0].kinship, null);
+    const result = findRelationship('cousin-a', 'cousin-b', family);
+    assert.equal(result.status, 'no-recorded-path');
+    assert.deepEqual(result.relationships, []);
+});
+
+test('follows the recorded father line only when both parents are present', () => {
+    const family = [
+        { id: 'paternal-grandfather', full_name: 'Ông nội', gender: 'Nam' },
+        { id: 'father-a', full_name: 'Cha A', gender: 'Nam', fid: 'paternal-grandfather' },
+        { id: 'father-b', full_name: 'Cha B', gender: 'Nam', fid: 'paternal-grandfather' },
+        { id: 'maternal-grandfather', full_name: 'Ông ngoại', gender: 'Nam' },
+        { id: 'mother-a', full_name: 'Mẹ A', gender: 'Nữ', fid: 'maternal-grandfather' },
+        { id: 'mother-b', full_name: 'Mẹ B', gender: 'Nữ', fid: 'maternal-grandfather' },
+        { id: 'cousin-a', full_name: 'A', gender: 'Nam', fid: 'father-a', mid: 'mother-a' },
+        { id: 'cousin-b', full_name: 'B', gender: 'Nam', fid: 'father-b', mid: 'mother-b' }
+    ];
+
+    const result = findRelationship('cousin-a', 'cousin-b', family);
+    assert.equal(result.relationships[0].commonAncestor.id, 'paternal-grandfather');
+    assert.ok(result.relationships.every(relationship =>
+        relationship.commonAncestor.id !== 'maternal-grandfather'
+    ));
 });
 
 test('returns the closest common ancestors before more distant ones', () => {
