@@ -4652,63 +4652,112 @@ function renderSettingsTab() {
 
                 <details class="guide-details">
                     <summary class="guide-summary">
-                        <i class="fas fa-cogs"></i>
-                        <h3>6. Cài đặt & Dữ liệu</h3>
+                        <i class="fas fa-project-diagram"></i>
+                        <h3>6. Phả hệ - Tra cứu quan hệ</h3>
                     </summary>
                     <div class="guide-body">
-                        <p>Khu vực quản lý dữ liệu và tài khoản của hệ thống.</p>
+                        <p>Dùng mục <strong>Phả hệ</strong> để tìm mối liên hệ giữa hai thành viên theo dữ liệu gia đình đã ghi nhận.</p>
                         <ul>
-                            <li><strong>Nhập/Xuất Dữ liệu:</strong>
-                                <ul>
-                                    <li><strong>Nhập File CSV (Admin):</strong> Thêm mới hoặc cập nhật thành viên theo mã ID; thành viên không có trong file sẽ không bị xóa.</li>
-                                    <li><strong>Xuất File CSV (Admin):</strong> Tải toàn bộ dữ liệu thành viên trong hệ thống về máy dưới dạng file CSV.</li>
-                                    <li><strong>Xuất File GEDCOM (Admin):</strong> Xuất thông tin thành viên, các trường liên hệ và quan hệ gia đình. Ngày mất âm lịch được đổi sang ngày dương trong GEDCOM và lưu nguyên ngày âm ở tag mở rộng để giữ dữ liệu gốc.</li>
-                                </ul>
-                            </li>
-                            <li><strong>Đồng bộ Google Sheets (Admin):</strong>
-                                <ul>
-                                    <li><strong>Nạp từ Google Sheet:</strong> Thay thế danh sách thành viên sau khi xác thực dữ liệu; thao tác chỉ hoàn tất toàn bộ hoặc không thay đổi dữ liệu hiện tại.</li>
-                                    <li><strong>Sao lưu lên Google Sheet:</strong> Ghi đè toàn bộ dữ liệu từ web lên Google Sheet để lưu trữ.</li>
-                                </ul>
-                            </li>
-                            <li><strong>Quản lý Tài khoản (Admin):</strong> Thêm, sửa (vai trò), và xóa tài khoản người dùng (viewer/admin).</li>
-                            <li><strong>Thông tin App:</strong> Xem phiên bản hiện tại của ứng dụng.</li>
+                            <li>Gõ tên hoặc chọn thành viên thứ nhất và thứ hai từ danh sách gợi ý, sau đó nhấn <strong>Tra cứu</strong>. Có thể đổi vị trí hai người bằng nút đổi chỗ.</li>
+                            <li>Kết quả có thể hiển thị tổ tiên chung và các thế hệ trung gian theo dòng cha đã ghi nhận.</li>
+                            <li>Nếu thiếu liên kết cha mẹ hoặc dữ liệu chưa đầy đủ, kết quả có thể chưa phản ánh hết quan hệ thực tế. Hãy kiểm tra hồ sơ trước khi kết luận hai người không có quan hệ.</li>
                         </ul>
                     </div>
                 </details>
 
                 <details class="guide-details">
                     <summary class="guide-summary">
-                        <i class="fas fa-user-shield"></i>
-                        <h3>7. Phân quyền & Bảo mật</h3>
+                        <i class="fas fa-landmark"></i>
+                        <h3>7. Kho tư liệu</h3>
                     </summary>
                     <div class="guide-body">
-                        <p>Quyền được kiểm tra ở cả giao diện và API theo vai trò của tài khoản:</p>
+                        <p>Dùng tab <strong>Tư liệu</strong> để tra cứu tài liệu lịch sử và tư liệu liên quan đến dòng họ.</p>
                         <ul>
-                            <li><strong>Chủ sở hữu (Owner):</strong>
-                                <ul>
-                                    <li><em>Phạm vi:</em> Toàn bộ gia tộc.</li>
-                                    <li><em>Quyền hạn:</em> Toàn quyền dữ liệu; được quản lý tài khoản Admin/Owner theo các quy tắc bảo vệ tài khoản.</li>
-                                </ul>
-                            </li>
-                            <li><strong>Quản trị viên (Admin):</strong>
-                                <ul>
-                                    <li><em>Phạm vi:</em> Toàn bộ gia tộc.</li>
-                                    <li><em>Quyền hạn:</em> Thêm/Sửa/Xóa dữ liệu và quản lý tài khoản thường/Trưởng phái; chỉ Owner được cấp, sửa hoặc xóa tài khoản Admin/Owner.</li>
-                                </ul>
-                            </li>
-                            <li><strong>Quyền nhập liệu theo Phái:</strong>
-                                <ul>
-                                    <li><em>Phạm vi:</em> Xem toàn bộ gia tộc; chỉ quản lý thành viên thuộc phái được gán.</li>
-                                    <li><em>Quyền hạn:</em> Thêm/Sửa/Xóa thành viên thuộc phái tương ứng; không thể chuyển thành viên sang phái khác.</li>
-                                </ul>
-                            </li>
-                            <li><strong>Người xem (Guest / Viewer):</strong>
-                                <ul>
-                                    <li><em>Phạm vi:</em> Toàn bộ gia tộc.</li>
-                                    <li><em>Quyền hạn:</em> Chỉ xem, không được thêm, sửa hoặc xóa dữ liệu.</li>
-                                </ul>
-                            </li>
+                            <li>Tìm theo tên, thời kỳ, chi phái hoặc nhân vật; có thể lọc theo loại tư liệu.</li>
+                            <li>Mỗi tư liệu có thể kèm mô tả hoặc nguồn, thời kỳ, đời, chi/phái và thành viên liên quan.</li>
+                            <li>Admin/Owner và tài khoản được giao quản lý phái có thể thêm, sửa hoặc xóa tư liệu trong phạm vi được cấp. Tệp hỗ trợ gồm JPG, PNG, WEBP, PDF, MP4 và MOV; tối đa 25 MB mỗi tệp.</li>
+                        </ul>
+                    </div>
+                </details>
+
+                <details class="guide-details">
+                    <summary class="guide-summary">
+                        <i class="fas fa-user-plus"></i>
+                        <h3>8. Đóng góp gia phả</h3>
+                    </summary>
+                    <div class="guide-body">
+                        <p>Thành viên có thể gửi đề nghị cập nhật thông tin gia phả để quản trị viên xem xét.</p>
+                        <ul>
+                            <li>Nhấn <strong>Gửi đề nghị</strong>, ghi rõ nội dung cần cập nhật và cung cấp thông tin giúp xác minh.</li>
+                            <li>Gửi đề nghị không tự thay đổi hồ sơ gia phả. Quản trị viên cần xem xét trước khi cập nhật dữ liệu chính thức.</li>
+                            <li>Với thông tin của một thành viên cụ thể, kiểm tra kỹ họ tên và mối quan hệ để tránh nhầm hồ sơ.</li>
+                        </ul>
+                    </div>
+                </details>
+
+                <details class="guide-details">
+                    <summary class="guide-summary">
+                        <i class="fas fa-print"></i>
+                        <h3>9. In ấn</h3>
+                    </summary>
+                    <div class="guide-body">
+                        <p>Dùng tab <strong>In ấn</strong> để tạo bản in sơ đồ gia phả theo mẫu.</p>
+                        <ul>
+                            <li>Có thể lọc theo đời, phái, giới tính và tình trạng; bật tùy chọn chỉ in các thành viên đang chọn nếu cần.</li>
+                            <li>Xem số lượng và danh sách xem trước, kiểm tra phạm vi trước khi chọn <strong>In sơ đồ nhiều trang A3</strong>.</li>
+                            <li>Trong hộp thoại in của trình duyệt, kiểm tra khổ giấy, tỷ lệ và lề trước khi in hoặc lưu thành PDF.</li>
+                        </ul>
+                    </div>
+                </details>
+
+                <details class="guide-details">
+                    <summary class="guide-summary">
+                        <i class="fas fa-cogs"></i>
+                        <h3>10. Cài đặt & Dữ liệu</h3>
+                    </summary>
+                    <div class="guide-body">
+                        <p>Các công cụ quản lý dữ liệu và tài khoản chỉ hiển thị cho Admin/Owner.</p>
+                        <ul>
+                            <li><strong>Nhập File CSV:</strong> Thêm mới hoặc cập nhật thành viên theo mã <code>id</code>; thành viên không có trong file sẽ không bị xóa. Nên xuất bản sao lưu trước khi nhập.</li>
+                            <li><strong>Xuất File CSV:</strong> Tải dữ liệu thành viên hiện tại về máy. File có thể chứa thông tin cá nhân; hãy lưu và chia sẻ cẩn thận.</li>
+                            <li><strong>Xuất File GEDCOM:</strong> Tải gia phả ở định dạng GEDCOM để dùng với phần mềm tương thích. Đối chiếu dữ liệu sau khi nhập vào phần mềm khác vì cách hỗ trợ trường thông tin có thể khác nhau.</li>
+                            <li><strong>Nạp từ Google Sheet:</strong> Thay thế danh sách thành viên trên website bằng dữ liệu từ Sheet, không phải thao tác hợp nhất. Hãy xác nhận đúng nguồn và sao lưu trước khi nạp.</li>
+                            <li><strong>Sao lưu lên Google Sheet:</strong> Ghi dữ liệu hiện tại từ website lên Sheet và có thể ghi đè nội dung ở đó. Kiểm tra đúng tệp đích trước khi xác nhận.</li>
+                            <li><strong>Kiểm tra dữ liệu gia phả:</strong> Xem báo cáo lỗi và cảnh báo về liên kết hoặc thông tin không nhất quán; báo cáo chỉ đọc, không tự sửa dữ liệu. Có thể tải báo cáo đầy đủ dạng CSV.</li>
+                            <li><strong>Quản lý Tài khoản:</strong> Tạo tài khoản, phân quyền xem hoặc nhập liệu theo phái, cập nhật quyền và đặt lại mật khẩu. Mật khẩu mới chỉ hiển thị một lần; hãy gửi riêng cho đúng người dùng.</li>
+                            <li><strong>Thông tin App:</strong> Xem phiên bản và thông tin liên hệ của ứng dụng.</li>
+                        </ul>
+                        <p>Sau khi nhập hoặc đồng bộ, kiểm tra lại dữ liệu trên website. Nếu bật đồng bộ Google Sheets, xem mục <strong>Hoạt động gần đây</strong> hoặc nhật ký máy chủ khi cần kiểm tra trạng thái.</p>
+                    </div>
+                </details>
+
+                <details class="guide-details">
+                    <summary class="guide-summary">
+                        <i class="fas fa-user-shield"></i>
+                        <h3>11. Phân quyền & Bảo mật</h3>
+                    </summary>
+                    <div class="guide-body">
+                        <p>Quyền truy cập được kiểm tra ở giao diện và máy chủ. Chỉ cấp tài khoản cho người cần sử dụng; không chia sẻ thông tin đăng nhập.</p>
+                        <ul>
+                            <li><strong>Chủ sở hữu (Owner):</strong> Quản lý toàn bộ dữ liệu và tài khoản, bao gồm quyền quản trị theo các quy tắc bảo vệ tài khoản.</li>
+                            <li><strong>Quản trị viên (Admin):</strong> Quản lý dữ liệu toàn gia tộc và tài khoản thông thường; chỉ Owner được cấp hoặc quản lý tài khoản Admin/Owner.</li>
+                            <li><strong>Nhập liệu theo phái:</strong> Tài khoản được giao phái có thể xem gia phả và quản lý thành viên trong phạm vi phái được cấp; không thể chuyển thành viên sang phái khác.</li>
+                            <li><strong>Người xem (Viewer):</strong> Chỉ xem hồ sơ chính thức, không trực tiếp thêm, sửa hoặc xóa dữ liệu; vẫn có thể gửi đề nghị cập nhật tại mục <strong>Đóng góp</strong>. Tài khoản cũ chưa được duyệt cần được Admin/Owner cấp quyền trước khi sử dụng.</li>
+                        </ul>
+                    </div>
+                </details>
+
+                <details class="guide-details">
+                    <summary class="guide-summary">
+                        <i class="fas fa-comments"></i>
+                        <h3>12. Trợ lý tra cứu gia phả</h3>
+                    </summary>
+                    <div class="guide-body">
+                        <p>Sau khi đăng nhập, mở nút <strong>ChatGPT gia phả</strong> ở góc dưới màn hình để hỏi về số liệu, hồ sơ và các quan hệ đã ghi nhận.</p>
+                        <ul>
+                            <li>Trợ lý chỉ tra cứu, không tự thêm hoặc sửa dữ liệu. Có thể hỏi bằng tiếng Việt, chẳng hạn số thành viên theo phái, thông tin của một người hoặc quan hệ giữa hai người.</li>
+                            <li>Câu trả lời phụ thuộc vào dữ liệu gia phả. Nếu thiếu liên kết, kết quả có thể chưa đầy đủ; hãy đối chiếu với hồ sơ gốc.</li>
+                            <li>Nếu câu hỏi cần diễn giải bằng AI, dữ liệu liên quan có thể được gửi tới OpenAI khi máy chủ đã cấu hình dịch vụ này.</li>
                         </ul>
                     </div>
                 </details>
