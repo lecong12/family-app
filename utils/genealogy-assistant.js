@@ -206,23 +206,139 @@ function getWives(member, members) {
         .filter(spouse => spouse.gender === 'Nữ');
 }
 
-function getAncestorDistance(member, ancestor, members) {
+function getLineageToAncestor(member, ancestorId, members) {
     const byId = new Map(members.map(item => [String(item.id), item]));
-    const queue = [{ member, distance: 0 }];
+    const queue = [{ member, path: [member] }];
     const visited = new Set([String(member.id)]);
     while (queue.length) {
         const current = queue.shift();
         for (const parentId of [current.member.fid, current.member.mid].filter(Boolean)) {
             const key = String(parentId);
-            if (visited.has(key)) continue;
-            if (key === String(ancestor.id)) return current.distance + 1;
             const parent = byId.get(key);
-            if (!parent) continue;
+            if (!parent || visited.has(key)) continue;
+            const path = [...current.path, parent];
+            if (key === String(ancestorId)) return path.reverse();
             visited.add(key);
-            queue.push({ member: parent, distance: current.distance + 1 });
+            queue.push({ member: parent, path });
         }
     }
     return null;
+}
+
+function getSharedAncestorLineages(first, second, members) {
+    const firstAncestors = getAncestors(first, members);
+    const candidates = firstAncestors
+        .map(ancestor => ({
+            ancestor,
+            firstLineage: getLineageToAncestor(first, ancestor.id, members),
+            secondLineage: getLineageToAncestor(second, ancestor.id, members)
+        }))
+        .filter(item => item.secondLineage)
+        .sort((a, b) =>
+            a.firstLineage.length + a.secondLineage.length
+            - b.firstLineage.length - b.secondLineage.length
+        );
+    return candidates[0] || null;
+}
+
+function getParentSide(parent, child) {
+    if (String(child.fid || '') === String(parent.id)) return 'paternal';
+    if (String(child.mid || '') === String(parent.id)) return 'maternal';
+    return null;
+}
+
+function getAncestorKinship(ancestor, descendant, lineage) {
+    const distance = lineage.length - 1;
+    if (distance === 1) {
+        return ancestor.gender === 'Nữ' ? 'mẹ' : ancestor.gender === 'Nam' ? 'cha' : 'cha/mẹ';
+    }
+
+    const side = getParentSide(lineage[lineage.length - 2], descendant);
+    const sideName = side === 'paternal' ? 'nội' : side === 'maternal' ? 'ngoại' : '';
+    if (distance === 2) {
+        const grandparent = ancestor.gender === 'Nữ' ? 'bà' : ancestor.gender === 'Nam' ? 'ông' : 'ông/bà';
+        return sideName ? `${grandparent} ${sideName}` : 'ông/bà';
+    }
+    if (distance === 3) return sideName ? `cụ ${sideName}` : 'cụ';
+    if (distance === 4) return sideName ? `kỵ ${sideName}` : 'kỵ';
+    return `${distance} đời trên`;
+}
+
+function getDescendantKinship(ancestor, descendant, lineage) {
+    const distance = lineage.length - 1;
+    if (distance === 1) {
+        return descendant.gender === 'Nữ' ? 'con gái' : descendant.gender === 'Nam' ? 'con trai' : 'con';
+    }
+    const firstChild = lineage[1];
+    const side = firstChild.gender === 'Nữ' ? 'ngoại' : 'nội';
+    const generationTerm = distance === 2
+        ? 'cháu'
+        : distance === 3
+            ? 'chắt'
+            : distance === 4
+                ? 'chút'
+                : `${distance - 1} đời cháu`;
+    return `${generationTerm} ${side}`;
+}
+
+function getCollateralKinship(first, second, firstLineage, secondLineage) {
+    const firstDistance = firstLineage.length - 1;
+    const secondDistance = secondLineage.length - 1;
+
+    if (firstDistance === 1 && secondDistance === 2) {
+        const parentSide = getParentSide(secondLineage[secondLineage.length - 2], second);
+        if (parentSide === 'paternal') {
+            if (first.gender === 'Nữ') return 'cô ruột';
+            const parent = secondLineage[secondLineage.length - 2];
+            const firstOrder = Number(first.order);
+            const parentOrder = Number(parent.order);
+            const hasSiblingOrder = first.order != null
+                && String(first.order).trim() !== ''
+                && parent.order != null
+                && String(parent.order).trim() !== ''
+                && Number.isFinite(firstOrder)
+                && Number.isFinite(parentOrder)
+                && firstOrder !== parentOrder;
+            if (hasSiblingOrder) {
+                return firstOrder < parentOrder ? 'bác ruột' : 'chú ruột';
+            }
+            return 'bác/chú ruột';
+        }
+        if (parentSide === 'maternal') {
+            return first.gender === 'Nữ' ? 'dì ruột' : 'cậu ruột';
+        }
+    }
+
+    if (firstDistance === 1 && secondDistance === 1) {
+        return getSiblingKinship(first, second, 'ruột');
+    }
+
+    if (firstDistance === 2 && secondDistance === 1) {
+        const reciprocal = getCollateralKinship(second, first, secondLineage, firstLineage);
+        return reciprocal ? 'cháu ruột' : null;
+    }
+
+    if (firstDistance === secondDistance && firstDistance > 1) {
+        return getSiblingKinship(first, second, 'họ');
+    }
+    return null;
+}
+
+function getSiblingKinship(member, other, suffix) {
+    const memberOrder = Number(member.order);
+    const otherOrder = Number(other.order);
+    const hasOrder = member.order != null
+        && String(member.order).trim() !== ''
+        && other.order != null
+        && String(other.order).trim() !== ''
+        && Number.isFinite(memberOrder)
+        && Number.isFinite(otherOrder)
+        && memberOrder !== otherOrder;
+    if (!hasOrder) return `anh/chị/em ${suffix}`;
+    if (memberOrder < otherOrder) {
+        return `${member.gender === 'Nữ' ? 'chị' : 'anh'} ${suffix}`;
+    }
+    return `${member.gender === 'Nữ' ? 'em gái' : 'em trai'} ${suffix}`;
 }
 
 function getMemberChildren(member, members) {
@@ -532,28 +648,44 @@ function answerGenealogyQuestion(question, members) {
         const firstParents = getMemberParents(first, validMembers).map(item => String(item.member.id));
         const secondParents = getMemberParents(second, validMembers).map(item => String(item.member.id));
         if (getMemberSpouses(first, validMembers).some(spouse => String(spouse.id) === String(second.id))) {
-            return `${first.full_name} và ${second.full_name} được ghi nhận là vợ/chồng của nhau.`;
+            const firstRole = first.gender === 'Nữ' ? 'vợ' : first.gender === 'Nam' ? 'chồng' : 'vợ/chồng';
+            return `${formatMemberNameWithHonorific(first, true)} là ${firstRole} của ${formatMemberNameWithHonorific(second)}.`;
         }
         if (firstParents.includes(String(second.id))) {
-            return `${second.full_name} được ghi nhận là cha/mẹ của ${first.full_name}.`;
+            const parentLabel = second.gender === 'Nữ' ? 'mẹ' : second.gender === 'Nam' ? 'cha' : 'cha/mẹ';
+            return `${formatMemberNameWithHonorific(second, true)} là ${parentLabel} của ${first.full_name}.`;
         }
         if (secondParents.includes(String(first.id))) {
-            return `${first.full_name} được ghi nhận là cha/mẹ của ${second.full_name}.`;
+            const parentLabel = first.gender === 'Nữ' ? 'mẹ' : first.gender === 'Nam' ? 'cha' : 'cha/mẹ';
+            return `${formatMemberNameWithHonorific(first, true)} là ${parentLabel} của ${second.full_name}.`;
         }
         if (firstParents.some(parentId => secondParents.includes(parentId))) {
-            return `${first.full_name} và ${second.full_name} được ghi nhận là anh/chị/em, vì có cha hoặc mẹ chung trong hồ sơ.`;
+            return `${first.full_name} và ${second.full_name} được ghi nhận là anh/chị/em ruột, vì có cha hoặc mẹ chung trong hồ sơ.`;
         }
-        const firstAncestorDistance = getAncestorDistance(first, second, validMembers);
-        if (firstAncestorDistance != null) {
-            const path = getRelationshipPath(second, first, validMembers);
-            const steps = path.slice(1).map(step => `${step.label} ${step.member.full_name}`);
-            return `${second.full_name} được ghi nhận là tổ tiên cách ${first.full_name} ${firstAncestorDistance} thế hệ. Đường liên kết: ${second.full_name} → ${steps.join(' → ')}.`;
+        const secondLineageFromFirst = getLineageToAncestor(second, first.id, validMembers);
+        if (secondLineageFromFirst) {
+            const kinship = getAncestorKinship(first, second, secondLineageFromFirst);
+            return `${formatMemberNameWithHonorific(first, true)} là ${kinship} của ${second.full_name}.`;
         }
-        const secondAncestorDistance = getAncestorDistance(second, first, validMembers);
-        if (secondAncestorDistance != null) {
-            const path = getRelationshipPath(first, second, validMembers);
-            const steps = path.slice(1).map(step => `${step.label} ${step.member.full_name}`);
-            return `${first.full_name} được ghi nhận là tổ tiên cách ${second.full_name} ${secondAncestorDistance} thế hệ. Đường liên kết: ${first.full_name} → ${steps.join(' → ')}.`;
+        const firstLineageFromSecond = getLineageToAncestor(first, second.id, validMembers);
+        if (firstLineageFromSecond) {
+            const kinship = getDescendantKinship(second, first, firstLineageFromSecond);
+            return `${formatMemberNameWithHonorific(first, true)} là ${kinship} của ${formatMemberNameWithHonorific(second)}.`;
+        }
+        const sharedLineages = getSharedAncestorLineages(first, second, validMembers);
+        if (sharedLineages) {
+            const kinship = getCollateralKinship(
+                first,
+                second,
+                sharedLineages.firstLineage,
+                sharedLineages.secondLineage
+            );
+            if (kinship) {
+                const relativeName = kinship === 'cháu ruột'
+                    ? formatMemberNameWithHonorific(second)
+                    : second.full_name;
+                return `${formatMemberNameWithHonorific(first, true)} là ${kinship} của ${relativeName}.`;
+            }
         }
         const path = getRelationshipPath(first, second, validMembers);
         if (!path) {

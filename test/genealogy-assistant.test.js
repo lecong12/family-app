@@ -39,7 +39,7 @@ test('understands "mấy con" and "mấy người con" as child-count questions'
 
 test('reports relationship paths only when recorded links connect the members', () => {
     const answer = answerGenealogyQuestion('Quan hệ giữa Lê Công A và Lê Công D là gì?', members);
-    assert.match(answer, /cha\/mẹ → con/);
+    assert.match(answer, /Ông Lê Công A là ông nội của Lê Công D/);
 });
 
 test('does not claim two unlinked members are unrelated', () => {
@@ -234,7 +234,7 @@ test('summarizes branch and generation counts and highest recorded generation', 
 });
 
 test('describes direct family relationships in plain language', () => {
-    assert.match(answerGenealogyQuestion('Quan hệ giữa Lê Công B và Lê Công D là gì?', members), /Lê Công B được ghi nhận là cha\/mẹ của Lê Công D/);
+    assert.match(answerGenealogyQuestion('Quan hệ giữa Lê Công B và Lê Công D là gì?', members), /Ông Lê Công B là cha của Lê Công D/);
     assert.match(answerGenealogyQuestion('Quan hệ giữa Lê Công D và Lê Công E là gì?', members), /anh\/chị\/em/);
 });
 
@@ -252,4 +252,66 @@ test('answers generation questions using a short name and ignores question words
         answerGenealogyQuestion('Ông Lê Công Biên thuộc đời thứ mấy?', records),
         'Ông Lê Công Biên thuộc đời thứ 8.'
     );
+});
+
+test('uses Vietnamese kinship terms for grandparents, great-grandparents, and paternal uncles', () => {
+    const family = [
+        { id: 'tung', full_name: 'Lê Công Tùng', gender: 'Nam' },
+        { id: 'bien', full_name: 'Lê Công Biên', gender: 'Nam', fid: 'tung' },
+        { id: 'mother', full_name: 'Nguyễn Thị Hoa', gender: 'Nữ' },
+        { id: 'ky', full_name: 'Lê Công Kỷ', gender: 'Nam', fid: 'bien', mid: 'mother', order: 2 },
+        { id: 'bang', full_name: 'Lê Công Bằng', gender: 'Nam', fid: 'bien', mid: 'mother', order: 1 },
+        { id: 'wife', full_name: 'Trần Thị Lan', gender: 'Nữ' },
+        { id: 'sang', full_name: 'Lê Công Sang', gender: 'Nam', fid: 'ky', mid: 'wife' }
+    ];
+
+    assert.equal(
+        answerGenealogyQuestion('Quan hệ giữa Lê Công Biên và Lê Công Sang là gì?', family),
+        'Ông Lê Công Biên là ông nội của Lê Công Sang.'
+    );
+    assert.equal(
+        answerGenealogyQuestion('Quan hệ giữa Lê Công Tùng và Lê Công Sang là gì?', family),
+        'Ông Lê Công Tùng là cụ nội của Lê Công Sang.'
+    );
+    assert.equal(
+        answerGenealogyQuestion('Quan hệ giữa Lê Công Bằng và Lê Công Sang là gì?', family),
+        'Ông Lê Công Bằng là bác ruột của Lê Công Sang.'
+    );
+});
+
+test('distinguishes maternal grandparent, aunt, and nephew/niece relationships', () => {
+    const family = [
+        { id: 'grandma', full_name: 'Nguyễn Thị Hạnh', gender: 'Nữ' },
+        { id: 'grandpa', full_name: 'Trần Văn An', gender: 'Nam' },
+        { id: 'mother', full_name: 'Nguyễn Thị Hoa', gender: 'Nữ', fid: 'grandpa', mid: 'grandma', order: 2 },
+        { id: 'uncle', full_name: 'Nguyễn Văn Bình', gender: 'Nam', fid: 'grandpa', mid: 'grandma', order: 1 },
+        { id: 'father', full_name: 'Lê Văn Nam', gender: 'Nam' },
+        { id: 'child', full_name: 'Lê Công Sang', gender: 'Nam', fid: 'father', mid: 'mother' }
+    ];
+
+    assert.equal(
+        answerGenealogyQuestion('Quan hệ giữa Nguyễn Thị Hạnh và Lê Công Sang là gì?', family),
+        'Bà Nguyễn Thị Hạnh là bà ngoại của Lê Công Sang.'
+    );
+    assert.equal(
+        answerGenealogyQuestion('Quan hệ giữa Nguyễn Văn Bình và Lê Công Sang là gì?', family),
+        'Ông Nguyễn Văn Bình là cậu ruột của Lê Công Sang.'
+    );
+    assert.equal(
+        answerGenealogyQuestion('Quan hệ giữa Lê Công Sang và Nguyễn Văn Bình là gì?', family),
+        'Ông Lê Công Sang là cháu ruột của ông Nguyễn Văn Bình.'
+    );
+});
+
+test('uses recorded sibling order to distinguish a paternal uncle from an older brother of the father', () => {
+    const family = [
+        { id: 'grandfather', full_name: 'Ông A', gender: 'Nam' },
+        { id: 'father', full_name: 'Ông B', gender: 'Nam', fid: 'grandfather', order: 2 },
+        { id: 'uncle', full_name: 'Ông C', gender: 'Nam', fid: 'grandfather', order: 3 },
+        { id: 'greatUncle', full_name: 'Ông D', gender: 'Nam', fid: 'grandfather', order: 1 },
+        { id: 'child', full_name: 'Ông E', gender: 'Nam', fid: 'father' }
+    ];
+
+    assert.match(answerGenealogyQuestion('Quan hệ giữa Ông C và Ông E là gì?', family), /chú ruột/);
+    assert.match(answerGenealogyQuestion('Quan hệ giữa Ông D và Ông E là gì?', family), /bác ruột/);
 });
