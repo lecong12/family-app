@@ -2043,7 +2043,7 @@ window.openEditModal = function(memberId) {
         wrapper.insertBefore(display, searchInput);
         display.addEventListener('dblclick', event => {
             event.preventDefault();
-            event.stopPropagation();
+            event.stopImmediatePropagation();
             display.remove();
             searchInput.style.display = '';
             searchInput.value = '';
