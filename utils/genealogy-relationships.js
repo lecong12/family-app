@@ -19,6 +19,24 @@ function getAncestorLineages(member, members) {
     return lineages;
 }
 
+function getPaternalCousinKinship(first, second, relationship) {
+    if (relationship.firstGenerations !== 2 || relationship.secondGenerations !== 2) return null;
+
+    const firstFather = relationship.firstPath[1];
+    const secondFather = relationship.secondPath[1];
+    const sharesRecordedFather = firstFather?.gender === 'Nam'
+        && secondFather?.gender === 'Nam'
+        && firstFather.fid
+        && String(firstFather.fid) === String(secondFather.fid)
+        && String(firstFather.fid) === String(relationship.commonAncestor.id);
+    if (!sharesRecordedFather) return null;
+
+    const bothMen = first.gender === 'Nam' && second.gender === 'Nam';
+    const bothWomen = first.gender === 'Nữ' && second.gender === 'Nữ';
+    const siblings = bothMen ? 'anh em họ' : bothWomen ? 'chị em họ' : 'anh chị em họ';
+    return `${siblings} bên nội (con chú, con bác)`;
+}
+
 function findRelationship(firstId, secondId, members, limit = 5) {
     if (!Array.isArray(members)) {
         throw new TypeError('Danh sách thành viên phải là một mảng.');
@@ -40,14 +58,16 @@ function findRelationship(firstId, secondId, members, limit = 5) {
     for (const [ancestorId, firstLineage] of firstLineages) {
         const secondLineage = secondLineages.get(ancestorId);
         if (!secondLineage || (firstLineage.length < 2 && secondLineage.length < 2)) continue;
-        relationships.push({
+        const relationship = {
             commonAncestor: firstLineage[firstLineage.length - 1],
             firstPath: firstLineage.slice().reverse(),
             secondPath: secondLineage.slice().reverse(),
             firstGenerations: firstLineage.length - 1,
             secondGenerations: secondLineage.length - 1,
             totalGenerations: firstLineage.length + secondLineage.length - 2
-        });
+        };
+        relationship.kinship = getPaternalCousinKinship(first, second, relationship);
+        relationships.push(relationship);
     }
 
     relationships.sort((a, b) =>

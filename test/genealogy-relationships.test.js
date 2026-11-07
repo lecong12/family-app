@@ -23,6 +23,51 @@ test('finds the common ancestor and both intermediate lineages', () => {
     assert.equal(result.relationships[0].secondGenerations, 1);
 });
 
+test('identifies paternal first cousins as anh em con chú con bác', () => {
+    const family = [
+        { id: 'grandfather', full_name: 'Ông nội', gender: 'Nam' },
+        { id: 'older-uncle', full_name: 'Bác', gender: 'Nam', fid: 'grandfather', order: 1 },
+        { id: 'younger-uncle', full_name: 'Chú', gender: 'Nam', fid: 'grandfather', order: 2 },
+        { id: 'cousin-a', full_name: 'Anh', gender: 'Nam', fid: 'older-uncle' },
+        { id: 'cousin-b', full_name: 'Em', gender: 'Nam', fid: 'younger-uncle' }
+    ];
+
+    const result = findRelationship('cousin-a', 'cousin-b', family);
+    assert.equal(result.relationships[0].kinship, 'anh em họ bên nội (con chú, con bác)');
+});
+
+test('uses gender-appropriate cousin terms for women and mixed-gender cousins', () => {
+    const family = [
+        { id: 'grandfather', full_name: 'Ông nội', gender: 'Nam' },
+        { id: 'father-a', full_name: 'Cha A', gender: 'Nam', fid: 'grandfather' },
+        { id: 'father-b', full_name: 'Cha B', gender: 'Nam', fid: 'grandfather' },
+        { id: 'woman-a', full_name: 'Chị A', gender: 'Nữ', fid: 'father-a' },
+        { id: 'woman-b', full_name: 'Chị B', gender: 'Nữ', fid: 'father-b' },
+        { id: 'man-b', full_name: 'Anh B', gender: 'Nam', fid: 'father-b' }
+    ];
+
+    assert.equal(
+        findRelationship('woman-a', 'woman-b', family).relationships[0].kinship,
+        'chị em họ bên nội (con chú, con bác)'
+    );
+    assert.equal(
+        findRelationship('woman-a', 'man-b', family).relationships[0].kinship,
+        'anh chị em họ bên nội (con chú, con bác)'
+    );
+});
+
+test('does not call cousins related through their mothers con chú con bác', () => {
+    const family = [
+        { id: 'grandmother', full_name: 'Bà', gender: 'Nữ' },
+        { id: 'father-a', full_name: 'Cha A', gender: 'Nam', mid: 'grandmother' },
+        { id: 'father-b', full_name: 'Cha B', gender: 'Nam', mid: 'grandmother' },
+        { id: 'cousin-a', full_name: 'A', gender: 'Nam', fid: 'father-a' },
+        { id: 'cousin-b', full_name: 'B', gender: 'Nam', fid: 'father-b' }
+    ];
+
+    assert.equal(findRelationship('cousin-a', 'cousin-b', family).relationships[0].kinship, null);
+});
+
 test('returns the closest common ancestors before more distant ones', () => {
     const result = findRelationship('5', '4', members);
     assert.deepEqual(
