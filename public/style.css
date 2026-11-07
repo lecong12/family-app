@@ -3255,6 +3255,20 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
     position: relative;
 }
 
+#add-member-modal .member-relationship-readonly {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid #dbe3ec;
+    border-radius: 10px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 15px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
 #add-member-modal .smart-select-results {
     position: absolute;
     top: calc(100% + 4px);

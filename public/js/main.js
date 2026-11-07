@@ -2022,6 +2022,22 @@ window.openEditModal = function(memberId) {
         const m = allMembers.find(x => String(x.id) === String(val));
         document.getElementById(id + '-search').value = m ? m.full_name : '';
     };
+    const showLockedRelationship = (fieldId, memberId) => {
+        if (!memberId) return;
+        const searchInput = document.getElementById(`${fieldId}-search`);
+        const wrapper = searchInput?.closest('.smart-select-wrapper');
+        const hiddenInput = document.getElementById(fieldId);
+        if (!wrapper || !hiddenInput) return;
+
+        const relatedMember = allMembers.find(item => String(item.id) === String(memberId));
+        const display = document.createElement('div');
+        display.className = 'member-relationship-readonly';
+        display.textContent = relatedMember
+            ? relatedMember.full_name
+            : `Đã có liên kết (mã ${memberId})`;
+        wrapper.replaceChildren(display, hiddenInput);
+        hiddenInput.value = String(memberId);
+    };
     fillSmart('m-fid', member.fid);
     fillSmart('m-mid', member.mid);
     
@@ -2073,6 +2089,12 @@ window.openEditModal = function(memberId) {
             extraDiv.innerHTML = '';
             extraDiv.style.display = 'none';
         }
+    }
+
+    showLockedRelationship('m-fid', member.fid);
+    showLockedRelationship('m-mid', member.mid);
+    if (spouseList.length > 0) {
+        showLockedRelationship('m-pid', spouseList[0].id);
     }
 
     setupSmartSearch('m-fid-search', 'm-fid', 'res-fid', m => m.gender === 'Nam');
@@ -2776,7 +2798,7 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
                     // Tìm vợ của người cha này (2 chiều)
                     const mother = allMembers.find(p => (String(p.pid) === String(father.id) || String(father.pid) === String(p.id)) && p.gender === 'Nữ');
                     
-                    if (mother) {
+                    if (mother && !document.getElementById('m-mid').value) {
                         // Điền thông tin Mẹ
                         document.getElementById('m-mid-search').value = mother.full_name;
                         document.getElementById('m-mid').value = mother.id;
