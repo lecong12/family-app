@@ -379,9 +379,9 @@ function answerGenealogyQuestion(question, members) {
             return `Dữ liệu hiện chưa ghi nhận người con nào của ${parent.full_name}.`;
         }
         if (!asksForCount) {
-            return `${parent.full_name} có ${children.length} người con được ghi nhận: ${formatMemberNames(children, 30)}.`;
+            return `${parent.full_name} có ${children.length} người con là: ${formatMemberNames(children, 30)}.`;
         }
-        return `${parent.full_name} có ${children.length} người con được ghi nhận: ${children.map(member => member.full_name).join(', ')}.`;
+        return `${parent.full_name} có ${children.length} người con là: ${children.map(member => member.full_name).join(', ')}.`;
     }
 
     if (mentionedMembers.length === 1) {

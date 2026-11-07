@@ -33,7 +33,7 @@ test('understands "mấy con" and "mấy người con" as child-count questions'
         'Lê Công B có mấy người con?',
         'Lê Công B mấy người con'
     ]) {
-        assert.match(answerGenealogyQuestion(question, members), /2 người con được ghi nhận/);
+        assert.match(answerGenealogyQuestion(question, members), /2 người con là:/);
     }
 });
 
@@ -128,7 +128,7 @@ test('preserves Vietnamese tone marks when distinguishing similar names', () => 
     ];
 
     const kyAnswer = answerGenealogyQuestion('Lê Công Kỷ có mấy con?', family);
-    assert.match(kyAnswer, /1 người con được ghi nhận/);
+    assert.match(kyAnswer, /1 người con là:/);
     assert.match(kyAnswer, /Lê Công Con Kỷ/);
     assert.doesNotMatch(kyAnswer, /Lê Công Con Ký/);
 
