@@ -58,6 +58,22 @@ function compareMemberRecords(first, second) {
     return (Number(first.order) || 0) - (Number(second.order) || 0);
 }
 
+function compareMemberOrder(first, second) {
+    const firstOrder = Number(first.order);
+    const secondOrder = Number(second.order);
+    const hasFirstOrder = first.order != null
+        && String(first.order).trim() !== ''
+        && Number.isFinite(firstOrder);
+    const hasSecondOrder = second.order != null
+        && String(second.order).trim() !== ''
+        && Number.isFinite(secondOrder);
+
+    if (hasFirstOrder && hasSecondOrder) return firstOrder - secondOrder;
+    if (hasFirstOrder) return -1;
+    if (hasSecondOrder) return 1;
+    return 0;
+}
+
 function findMentionedMembers(question, members) {
     const collectMatches = normalize => {
         const normalizedQuestion = normalize(question);
@@ -342,19 +358,23 @@ function getSiblingKinship(member, other, suffix) {
 }
 
 function getMemberChildren(member, members) {
-    return members.filter(item =>
-        String(item.fid || '') === String(member.id)
-        || String(item.mid || '') === String(member.id)
-    );
+    return members
+        .filter(item =>
+            String(item.fid || '') === String(member.id)
+            || String(item.mid || '') === String(member.id)
+        )
+        .sort(compareMemberOrder);
 }
 
 function getMemberSiblings(member, members) {
     if (!member.fid && !member.mid) return [];
-    return members.filter(item =>
-        String(item.id) !== String(member.id)
-        && ((member.fid && String(item.fid || '') === String(member.fid))
-            || (member.mid && String(item.mid || '') === String(member.mid)))
-    );
+    return members
+        .filter(item =>
+            String(item.id) !== String(member.id)
+            && ((member.fid && String(item.fid || '') === String(member.fid))
+                || (member.mid && String(item.mid || '') === String(member.mid)))
+        )
+        .sort(compareMemberOrder);
 }
 
 function getAncestors(member, members) {

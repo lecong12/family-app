@@ -27,6 +27,25 @@ test('counts direct children using either parent relationship', () => {
     assert.match(answer, /Lê Công D, Lê Công E/);
 });
 
+test('lists children and siblings in ascending recorded order', () => {
+    const family = [
+        { id: 'parent', full_name: 'Lê Công Biên', gender: 'Nam' },
+        { id: 'child-3', full_name: 'Lê Thị Thúy', gender: 'Nữ', fid: 'parent', order: 3 },
+        { id: 'child-1', full_name: 'Lê Thị Mến', gender: 'Nữ', fid: 'parent', order: 1 },
+        { id: 'child-4', full_name: 'Lê Công Bằng', gender: 'Nam', fid: 'parent', order: 4 },
+        { id: 'child-2', full_name: 'Lê Công Điện', gender: 'Nam', fid: 'parent', order: 2 }
+    ];
+
+    const childrenAnswer = answerGenealogyQuestion('Lê Công Biên có những người con nào?', family);
+    assert.ok(childrenAnswer.indexOf('Lê Thị Mến') < childrenAnswer.indexOf('Lê Công Điện'));
+    assert.ok(childrenAnswer.indexOf('Lê Công Điện') < childrenAnswer.indexOf('Lê Thị Thúy'));
+    assert.ok(childrenAnswer.indexOf('Lê Thị Thúy') < childrenAnswer.indexOf('Lê Công Bằng'));
+
+    const siblingsAnswer = answerGenealogyQuestion('Anh chị em của Lê Công Điện là ai?', family);
+    assert.ok(siblingsAnswer.indexOf('Lê Thị Mến') < siblingsAnswer.indexOf('Lê Thị Thúy'));
+    assert.ok(siblingsAnswer.indexOf('Lê Thị Thúy') < siblingsAnswer.indexOf('Lê Công Bằng'));
+});
+
 test('understands "mấy con" and "mấy người con" as child-count questions', () => {
     for (const question of [
         'Lê Công B có mấy con?',
