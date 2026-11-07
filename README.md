@@ -29,6 +29,17 @@ Sau khi đăng nhập, nút **ChatGPT gia phả** xuất hiện ở góc dưới
 
 Đây là trợ lý tra cứu chỉ đọc, không tự thêm hoặc sửa dữ liệu. Ứng dụng trả lời bằng quy tắc và dữ liệu gia phả trước; nếu chưa hiểu câu hỏi, máy chủ có thể dùng OpenAI API (ChatGPT) để diễn giải câu hỏi và hồ sơ liên quan. Khi gọi OpenAI, ứng dụng chỉ gửi câu hỏi cùng một số hồ sơ liên quan gồm họ tên, giới tính, đời, phái và liên kết gia đình; không gửi địa chỉ, số điện thoại, nghề nghiệp, ảnh hoặc ngày sinh/ngày mất. Dữ liệu này được gửi tới dịch vụ OpenAI để xử lý theo chính sách của OpenAI. Hãy cấu hình `OPENAI_API_KEY` trong môi trường máy chủ hoặc Vercel; không đưa khóa vào mã nguồn hay trình duyệt. Mặc định dùng model `gpt-4o-mini`; có thể đổi bằng biến `OPENAI_MODEL`. Cần có API key và thanh toán OpenAI API riêng; gói ChatGPT không tự bao gồm API. Câu trả lời quan hệ và thống kê được ưu tiên tính bằng quy tắc nội bộ; AI có thể sai, nên đối chiếu câu trả lời với hồ sơ.
 
+### Bật ChatGPT cho trợ lý gia phả
+
+1. Đăng nhập [OpenAI Platform](https://platform.openai.com/) và mở [trang API keys](https://platform.openai.com/api-keys). Tạo một secret key trong project của bạn và sao chép ngay khi được hiển thị. Nếu project chưa bật thanh toán API, hãy thiết lập thanh toán trong OpenAI Platform; gói ChatGPT không bao gồm chi phí API.
+2. Thêm key vào **biến môi trường của máy chủ đang chạy API** — không thêm vào trình duyệt, `public` hoặc Git:
+   - **Render:** mở Web Service → **Environment** → **Add Environment Variable**; nhập `OPENAI_API_KEY` làm Key và secret key vừa tạo làm Value.
+   - **Vercel:** mở Project → **Settings** → **Environment Variables**; thêm `OPENAI_API_KEY` làm Name, dán secret key làm Value và chọn môi trường triển khai cần dùng.
+3. Lưu cấu hình và triển khai lại ứng dụng để máy chủ nhận biến mới. Nếu ứng dụng dùng `OPENAI_MODEL`, có thể thêm biến đó; mặc định là `gpt-4o-mini`.
+4. Đăng nhập website, mở nút **ChatGPT gia phả** và hỏi câu cần diễn giải bằng AI. Các câu hỏi được quy tắc nội bộ trả lời sẽ không gọi ChatGPT. Nếu câu hỏi cần ChatGPT nhưng chưa cấu hình key, trợ lý sẽ báo máy chủ chưa được cấu hình.
+
+Không gửi secret key qua chat, không chụp ảnh màn hình có lộ key và không commit key vào repository. Nếu key bị lộ, hãy thu hồi key đó trên OpenAI Platform và tạo key mới.
+
 Thống kê gia đình đếm các cặp vợ/chồng hoặc cặp cha mẹ có liên kết được ghi nhận, còn thống kê vợ dựa vào liên kết vợ/chồng và giới tính trong hồ sơ. Cách xưng hô được suy ra từ liên kết cha mẹ; phân biệt bác/chú bên nội dùng thứ tự anh chị em nếu hồ sơ có ghi trường `order`, nếu không sẽ trả lời “bác/chú ruột” thay vì đoán. Nếu không tìm thấy liên kết, trợ lý sẽ nói rõ rằng dữ liệu có thể chưa đủ, không kết luận các thành viên không có quan hệ. Tài khoản chưa được liên kết với hồ sơ thành viên nên chưa thể trả lời “tôi thuộc đời nào”.
 
 ## Đồng bộ với Google Sheets
