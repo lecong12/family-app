@@ -906,12 +906,14 @@ function renderContributionRequests(items) {
             relationship: 'Bổ sung quan hệ gia đình',
             document: 'Gửi tư liệu / ảnh cũ'
         }[item.request_type] || 'Chỉnh sửa thông tin';
+        const canDeleteContribution = ['approved', 'rejected'].includes(item.status);
 
         const adminActions = isCurrentUserAdmin ? `
             <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn-control" onclick="updateContributionStatus('${item._id}', 'under_review')" style="background:#dbeafe; color:#1d4ed8; border:none;">Đang xác minh</button>
                 <button type="button" class="btn-control" onclick="updateContributionStatus('${item._id}', 'approved')" style="background:#dcfce7; color:#166534; border:none;">Duyệt</button>
                 <button type="button" class="btn-control" onclick="updateContributionStatus('${item._id}', 'rejected')" style="background:#fee2e2; color:#991b1b; border:none;">Từ chối</button>
+                ${canDeleteContribution ? `<button type="button" class="btn-control" onclick="deleteContributionRequest('${item._id}')" style="background:#f3f4f6; color:#374151; border:none;">Xóa đề nghị</button>` : ''}
             </div>
         ` : '';
 
@@ -968,10 +970,30 @@ async function updateContributionStatus(id, status) {
     }
 }
 
+async function deleteContributionRequest(id) {
+    if (!confirm('Xóa đề nghị đã xử lý này khỏi danh sách? Hành động này không thể hoàn tác.')) return;
+
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_URL}/api/contributions/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Xóa đề nghị thất bại');
+        await loadContributionRequests();
+        showToast('Đã xóa đề nghị.', 'success');
+    } catch (error) {
+        console.error('Lỗi xóa đề nghị:', error);
+        showToast(error.message || 'Không thể xóa đề nghị.', 'error');
+    }
+}
+
 window.openContributionModal = openContributionModal;
 window.closeContributionModal = closeContributionModal;
 window.submitContributionRequest = submitContributionRequest;
 window.updateContributionStatus = updateContributionStatus;
+window.deleteContributionRequest = deleteContributionRequest;
 window.openContributionModalFromMember = openContributionModalFromMember;
 
 function showGenerationMembers(generation) {

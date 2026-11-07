@@ -455,6 +455,24 @@ router.put('/contributions/:id', auth, adminOnly, async (req, res) => {
     }
 });
 
+router.delete('/contributions/:id', auth, adminOnly, async (req, res) => {
+    try {
+        const contribution = await ContributionRequest.findById(req.params.id);
+        if (!contribution) {
+            return res.status(404).json({ success: false, message: 'Không tìm thấy đề nghị cần xóa.' });
+        }
+        if (!['approved', 'rejected'].includes(contribution.status)) {
+            return res.status(409).json({ success: false, message: 'Chỉ có thể xóa đề nghị đã duyệt hoặc từ chối.' });
+        }
+
+        await contribution.deleteOne();
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Lỗi xóa đề nghị gia phả:', error);
+        res.status(500).json({ success: false, message: 'Không thể xóa đề nghị.' });
+    }
+});
+
 // --- HÀM ĐỒNG BỘ REAL-TIME (Copy từ utils/api.js sang để dự phòng) ---
 function mapMemberToRow(m, type) {
     const fmtLive = (v) => {
