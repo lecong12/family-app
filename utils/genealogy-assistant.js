@@ -156,6 +156,11 @@ function describeMember(member) {
     return details.join(' — ');
 }
 
+function describeMemberWithHonorific(member) {
+    const honorificName = formatMemberNameWithHonorific(member, true);
+    return describeMember(member).replace(`${member.full_name} (mã`, `${honorificName} (mã`);
+}
+
 function getHonorific(member) {
     return member.gender === 'Nữ' ? 'bà' : member.gender === 'Nam' ? 'ông' : '';
 }
@@ -741,19 +746,20 @@ function answerGenealogyQuestion(question, members) {
     if (/\b(nguoi con nao|nhung nguoi con|cac con|may (nguoi )?con|bao nhieu nguoi con|co bao nhieu con|co nhung ai la con)\b/.test(normalized)
         && mentionedMembers.length) {
         const parent = mentionedMembers[0];
+        const parentName = formatMemberNameWithHonorific(parent, true);
         const children = getMemberChildren(parent, validMembers);
         if (children.length === 0) {
-            return `Dữ liệu hiện chưa ghi nhận người con nào của ${parent.full_name}.`;
+            return `Dữ liệu hiện chưa ghi nhận người con nào của ${parentName}.`;
         }
         if (!asksForCount) {
-            return `${parent.full_name} có ${children.length} người con là: ${formatMemberNames(children, 30)}.`;
+            return `${parentName} có ${children.length} người con là: ${formatMemberNames(children, 30)}.`;
         }
-        return `${parent.full_name} có ${children.length} người con là: ${children.map(member => member.full_name).join(', ')}.`;
+        return `${parentName} có ${children.length} người con là: ${children.map(member => member.full_name).join(', ')}.`;
     }
 
     if (mentionedMembers.length === 1) {
         const member = mentionedMembers[0];
-        const memberName = member.full_name;
+        const memberName = formatMemberNameWithHonorific(member, true);
         const parents = getMemberParents(member, validMembers);
         const spouses = getMemberSpouses(member, validMembers);
         const children = getMemberChildren(member, validMembers);
@@ -865,7 +871,7 @@ function answerGenealogyQuestion(question, members) {
         const spouseDescription = spouses.length
             ? `; vợ/chồng: ${spouses.map(item => item.full_name).join(', ')}`
             : '';
-        return `${describeMember(member)}. ${children.length} người con được ghi nhận${spouseDescription}.`;
+        return `${describeMemberWithHonorific(member)}. ${children.length} người con được ghi nhận${spouseDescription}.`;
     }
 
     if (/\btoi\b/.test(normalized) && /\b(doi|the he)\b/.test(normalized)) {

@@ -46,6 +46,24 @@ test('lists children and siblings in ascending recorded order', () => {
     assert.ok(siblingsAnswer.indexOf('Lê Thị Thúy') < siblingsAnswer.indexOf('Lê Công Bằng'));
 });
 
+test('uses a respectful honorific for the person whose children are being listed', () => {
+    const family = [
+        { id: 'father', full_name: 'Lê Công Biên', gender: 'Nam' },
+        { id: 'daughter', full_name: 'Lê Thị Mến', gender: 'Nữ', fid: 'father', order: 1 },
+        { id: 'mother', full_name: 'Nguyễn Thị Hoa', gender: 'Nữ' },
+        { id: 'son', full_name: 'Lê Công Điện', gender: 'Nam', mid: 'mother', order: 1 }
+    ];
+
+    assert.equal(
+        answerGenealogyQuestion('Lê Công Biên có những người con nào?', family),
+        'Ông Lê Công Biên có 1 người con là: Lê Thị Mến.'
+    );
+    assert.equal(
+        answerGenealogyQuestion('Nguyễn Thị Hoa có những người con nào?', family),
+        'Bà Nguyễn Thị Hoa có 1 người con là: Lê Công Điện.'
+    );
+});
+
 test('understands "mấy con" and "mấy người con" as child-count questions', () => {
     for (const question of [
         'Lê Công B có mấy con?',
