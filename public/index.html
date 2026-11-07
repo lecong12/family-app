@@ -311,6 +311,39 @@
 
     <button id="btn-back-to-top" onclick="scrollToTop()" title="Lên đầu trang"><i class="fas fa-chevron-up"></i></button>
 
+    <section id="genealogy-assistant" class="genealogy-assistant" aria-label="Trợ lý tra cứu gia phả">
+        <button type="button" id="genealogy-assistant-toggle" class="genealogy-assistant-toggle"
+            aria-expanded="false" aria-controls="genealogy-assistant-panel">
+            <i class="fas fa-comments" aria-hidden="true"></i>
+            <span>Trợ lý gia phả</span>
+        </button>
+        <div id="genealogy-assistant-panel" class="genealogy-assistant-panel" hidden>
+            <div class="genealogy-assistant-header">
+                <div>
+                    <strong><i class="fas fa-sitemap" aria-hidden="true"></i> Trợ lý gia phả</strong>
+                    <small>Tra cứu từ dữ liệu đang lưu · chỉ đọc</small>
+                </div>
+                <button type="button" id="genealogy-assistant-close" aria-label="Đóng trợ lý">&times;</button>
+            </div>
+            <div id="genealogy-assistant-messages" class="genealogy-assistant-messages" aria-live="polite">
+                <div class="genealogy-assistant-message assistant">
+                    Xin chào! Mình có thể giúp tra cứu thành viên, thế hệ và các mối quan hệ đã được ghi nhận. Mình không tự suy đoán khi dữ liệu chưa đủ.
+                </div>
+                <div class="genealogy-assistant-suggestions" aria-label="Câu hỏi gợi ý">
+                    <button type="button">Gia phả có bao nhiêu thành viên?</button>
+                    <button type="button">Tìm thành viên đời thứ 8</button>
+                    <button type="button">Có hồ sơ nào thiếu ngày sinh?</button>
+                </div>
+            </div>
+            <form id="genealogy-assistant-form" class="genealogy-assistant-form">
+                <label class="sr-only" for="genealogy-assistant-input">Nhập câu hỏi về gia phả</label>
+                <input id="genealogy-assistant-input" type="text" maxlength="500"
+                    placeholder="Hỏi về thành viên, thế hệ..." autocomplete="off" required>
+                <button type="submit" aria-label="Gửi câu hỏi"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+            </form>
+        </div>
+    </section>
+
     <script defer src="js/renderer.js?v=20261106-compact-photo-cards"></script>
     <script defer src="js/member-image-batch.js"></script>
     <script defer src="js/member-card-order.js?v=20261106-spouse-order"></script>

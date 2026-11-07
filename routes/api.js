@@ -18,6 +18,7 @@ const { validateGenealogy } = require('../utils/genealogy-validation');
 const { toGenealogyDiagnosticsCsv } = require('../utils/genealogy-report');
 const { hasMemberIdentity, validateReplacementMembers } = require('../utils/import-safety');
 const { canEditMember, canCreateMember } = require('../utils/member-permissions');
+const { answerGenealogyQuestion } = require('../utils/genealogy-assistant');
 const auth = require('../middleware/auth');
 const { cloudinary } = require('../middleware/cloudinary');
 const { waitUntil } = require('@vercel/functions');
@@ -635,6 +636,30 @@ const getMembers = async (req, res) => {
         res.status(500).json({ message: err.message });
     }
 };
+
+router.post('/assistant/query', auth, async (req, res) => {
+    const question = typeof req.body.question === 'string' ? req.body.question.trim() : '';
+    if (!question || question.length > 500) {
+        return res.status(400).json({
+            success: false,
+            message: 'Câu hỏi phải có từ 1 đến 500 ký tự.'
+        });
+    }
+
+    try {
+        const members = await Member.find()
+            .select('id full_name gender fid mid pid generation branch birth_date death_date')
+            .lean();
+        const answer = answerGenealogyQuestion(question, members);
+        res.json({ success: true, answer, mode: 'genealogy-data' });
+    } catch (error) {
+        console.error('Lỗi tra cứu bằng trợ lý gia phả:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Không thể tra cứu gia phả lúc này. Vui lòng thử lại sau.'
+        });
+    }
+});
 
 const getGenealogyDiagnostics = async (req, res) => {
     try {

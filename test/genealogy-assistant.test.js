@@ -1,0 +1,42 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { answerGenealogyQuestion } = require('../utils/genealogy-assistant');
+
+const members = [
+    { id: '1', full_name: 'Lê Công A', gender: 'Nam', generation: 1, branch: '1' },
+    { id: '2', full_name: 'Lê Công B', gender: 'Nam', generation: 2, branch: '1', fid: '1' },
+    { id: '3', full_name: 'Nguyễn Thị C', gender: 'Nữ', generation: 2, branch: '1', pid: '2' },
+    { id: '4', full_name: 'Lê Công D', gender: 'Nam', generation: 3, branch: '1', fid: '2', mid: '3' },
+    { id: '5', full_name: 'Lê Công E', gender: 'Nữ', generation: 3, branch: '2', fid: '2', mid: '3', birth_date: '2000' }
+];
+
+test('answers member and generation totals from the provided genealogy records', () => {
+    assert.match(answerGenealogyQuestion('Gia phả có bao nhiêu thành viên?', members), /5 thành viên và 3 đời/);
+});
+
+test('lists members by generation and gender', () => {
+    const answer = answerGenealogyQuestion('Tìm những người nam đời thứ 3', members);
+    assert.match(answer, /1 thành viên/);
+    assert.match(answer, /Lê Công D/);
+    assert.doesNotMatch(answer, /Lê Công E/);
+});
+
+test('counts direct children using either parent relationship', () => {
+    const answer = answerGenealogyQuestion('Lê Công B có bao nhiêu người con?', members);
+    assert.match(answer, /2 người con/);
+    assert.match(answer, /Lê Công D, Lê Công E/);
+});
+
+test('reports relationship paths only when recorded links connect the members', () => {
+    const answer = answerGenealogyQuestion('Quan hệ giữa Lê Công A và Lê Công D là gì?', members);
+    assert.match(answer, /cha\/mẹ → con/);
+});
+
+test('does not claim two unlinked members are unrelated', () => {
+    const answer = answerGenealogyQuestion('Quan hệ giữa Lê Công A và Nguyễn Thị C là gì?', members);
+    assert.match(answer, /không khẳng định họ không có quan hệ/);
+});
+
+test('returns a clear limitation for unsupported questions', () => {
+    assert.match(answerGenealogyQuestion('Bạn nghĩ gì về thời tiết?', members), /chưa hiểu câu hỏi/);
+});

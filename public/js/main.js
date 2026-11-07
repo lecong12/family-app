@@ -116,6 +116,79 @@ const getInputBranch = () => {
     return legacyBranchRole ? legacyBranchRole[1] : null;
 };
 
+function initializeGenealogyAssistant() {
+    const root = document.getElementById('genealogy-assistant');
+    const toggle = document.getElementById('genealogy-assistant-toggle');
+    const panel = document.getElementById('genealogy-assistant-panel');
+    const close = document.getElementById('genealogy-assistant-close');
+    const form = document.getElementById('genealogy-assistant-form');
+    const input = document.getElementById('genealogy-assistant-input');
+    const messages = document.getElementById('genealogy-assistant-messages');
+    if (!root || !toggle || !panel || !close || !form || !input || !messages) return;
+
+    const setOpen = isOpen => {
+        panel.hidden = !isOpen;
+        toggle.setAttribute('aria-expanded', String(isOpen));
+        if (isOpen) input.focus();
+    };
+    const addMessage = (text, role, className = '') => {
+        const message = document.createElement('div');
+        message.className = `genealogy-assistant-message ${role}${className ? ` ${className}` : ''}`;
+        message.textContent = text;
+        messages.appendChild(message);
+        messages.scrollTop = messages.scrollHeight;
+        return message;
+    };
+
+    toggle.addEventListener('click', () => setOpen(panel.hidden));
+    close.addEventListener('click', () => setOpen(false));
+    messages.addEventListener('click', event => {
+        const suggestion = event.target.closest('.genealogy-assistant-suggestions button');
+        if (!suggestion) return;
+        input.value = suggestion.textContent.trim();
+        form.requestSubmit();
+    });
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const question = input.value.trim();
+        if (!question) return;
+
+        addMessage(question, 'user');
+        input.value = '';
+        input.disabled = true;
+        const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton) submitButton.disabled = true;
+        const waitingMessage = addMessage('Đang tra cứu dữ liệu gia phả...', 'assistant', 'loading');
+
+        try {
+            const token = localStorage.getItem('token');
+            const response = await fetch(`${API_URL}/api/assistant/query`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ question })
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Không thể tra cứu gia phả.');
+            waitingMessage.textContent = data.answer;
+            waitingMessage.classList.remove('loading');
+        } catch (error) {
+            console.error('Lỗi tra cứu trợ lý gia phả:', error);
+            waitingMessage.textContent = error.message || 'Không thể tra cứu lúc này. Vui lòng thử lại.';
+            waitingMessage.classList.remove('loading');
+            waitingMessage.classList.add('error');
+        } finally {
+            input.disabled = false;
+            if (submitButton) submitButton.disabled = false;
+            input.focus();
+            messages.scrollTop = messages.scrollHeight;
+        }
+    });
+}
+
 // 1. Khởi tạo khi trang tải xong
 document.addEventListener('DOMContentLoaded', () => {
     // FIX: Kiểm tra an toàn cho localStorage (tránh lỗi trên Safari Private Mode)
@@ -154,6 +227,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     renderDashboardTab();
     loadContributionRequests();
+    initializeGenealogyAssistant();
 
     // Cập nhật tên và vai trò người dùng trên Header
     if (document.querySelector('.user-name')) document.querySelector('.user-name').textContent = userName || 'User';
