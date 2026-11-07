@@ -230,7 +230,26 @@ test('understands written generation ordinals and named branches', () => {
 test('summarizes branch and generation counts and highest recorded generation', () => {
     assert.match(answerGenealogyQuestion('Thống kê số thành viên theo từng phái', members), /phái Nhất: 4 người; phái Nhì: 1 người/);
     assert.match(answerGenealogyQuestion('Thống kê theo từng đời', members), /đời 1: 1 người; đời 2: 2 người; đời 3: 2 người/);
-    assert.match(answerGenealogyQuestion('Đời cao nhất trong gia phả là đời nào?', members), /đời thứ 3/);
+    const highestGenerationAnswer = answerGenealogyQuestion('Đời cao nhất trong gia phả là đời nào?', members);
+    assert.match(highestGenerationAnswer, /đời thứ 3/);
+    assert.match(highestGenerationAnswer, /ông Lê Công D/);
+    assert.match(highestGenerationAnswer, /bà Lê Công E/);
+});
+
+test('lists all people at highest recorded generation with their honorifics', () => {
+    const founders = [
+        { id: 'm', full_name: 'Lê Công Mao', gender: 'Nam', generation: 1 },
+        { id: 'w', full_name: 'Tịnh Bà', gender: 'Nữ', generation: 1 },
+        { id: 'child', full_name: 'Lê Công Con', gender: 'Nam', generation: 2 }
+    ];
+    assert.equal(
+        answerGenealogyQuestion('Đời cao nhất được ghi nhận là đời nào?', founders),
+        'Đời cao nhất được ghi nhận trong gia phả là đời thứ 2, gồm ông Lê Công Con.'
+    );
+    assert.equal(
+        answerGenealogyQuestion('Đời cao nhất trong gia phả là đời nào?', founders.slice(0, 2)),
+        'Đời cao nhất được ghi nhận trong gia phả là đời thứ 1, gồm ông Lê Công Mao, bà Tịnh Bà.'
+    );
 });
 
 test('describes direct family relationships in plain language', () => {

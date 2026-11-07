@@ -1008,19 +1008,27 @@ body.member-edit-modal-open .genealogy-assistant {
         max-width: 90%;
         padding: 10px 12px;
         border-radius: 13px;
-        color: #374151;
+        color: #1f2937;
         background: #fff;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-        font-size: 13px;
+        font-size: 14px;
         line-height: 1.55;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
+    }
+
+    .genealogy-assistant-message.assistant {
+        max-width: 94%;
+        border: 1px solid #fed7aa;
+        border-left: 3px solid #ea580c;
+        font-weight: 500;
     }
 
     .genealogy-assistant-message.user {
         align-self: flex-end;
         color: #fff;
         background: #c2410c;
+        font-weight: 400;
     }
 
     .genealogy-assistant-message.loading {

@@ -603,11 +603,18 @@ function answerGenealogyQuestion(question, members) {
     if (/\b(doi cao nhat|doi cuoi cung|the he cao nhat|the he cuoi cung|den doi nao|toi doi nao)\b/.test(normalized)) {
         const highestGeneration = validMembers.reduce((maximum, member) => {
             const value = Number(member.generation);
-            return Number.isFinite(value) ? Math.max(maximum, value) : maximum;
+            return Number.isInteger(value) && value > 0 ? Math.max(maximum, value) : maximum;
         }, 0);
-        return highestGeneration
-            ? `Đời cao nhất được ghi nhận trong gia phả là đời thứ ${highestGeneration}.`
-            : 'Dữ liệu hiện chưa ghi nhận đời của thành viên nào.';
+        if (!highestGeneration) return 'Dữ liệu hiện chưa ghi nhận đời của thành viên nào.';
+        const membersInHighestGeneration = validMembers
+            .filter(member => Number(member.generation) === highestGeneration)
+            .sort(compareMemberRecords);
+        const names = membersInHighestGeneration
+            .slice(0, 20)
+            .map(member => formatMemberNameWithHonorific(member))
+            .join(', ');
+        const moreMembers = membersInHighestGeneration.length > 20 ? ', ...' : '';
+        return `Đời cao nhất được ghi nhận trong gia phả là đời thứ ${highestGeneration}, gồm ${names}${moreMembers}.`;
     }
 
     if (/\b(thong ke|moi phai|tung phai|theo phai)\b/.test(normalized) && /\b(phai|chi)\b/.test(normalized)) {
