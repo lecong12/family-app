@@ -9,6 +9,15 @@ function normalizeText(value) {
         .trim();
 }
 
+function normalizeNameText(value) {
+    return String(value || '')
+        .normalize('NFC')
+        .toLocaleLowerCase('vi')
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 function getBranchOrder(branch) {
     const normalized = normalizeText(branch);
     const namedBranch = { goc: 0, nhat: 1, nhi: 2, ba: 3, bon: 4, tu: 4 };
@@ -30,49 +39,52 @@ function compareMemberRecords(first, second) {
 }
 
 function findMentionedMembers(question, members) {
-    const normalizedQuestion = normalizeText(question);
-    const matches = members
-        .filter(member => {
-            const name = normalizeText(member.full_name);
-            return name.length > 2 && normalizedQuestion.includes(name);
-        })
-        .map(member => {
-            const name = normalizeText(member.full_name);
-            return {
+    const collectMatches = normalize => {
+        const normalizedQuestion = normalize(question);
+        const candidates = members.flatMap(member => {
+            const normalizedName = normalize(member.full_name);
+            if (normalizedName.length <= 2) return [];
+            const start = normalizedQuestion.indexOf(normalizedName);
+            return start < 0 ? [] : [{
                 member,
-                start: normalizedQuestion.indexOf(name),
-                end: normalizedQuestion.indexOf(name) + name.length,
-                length: name.length
-            };
-        })
-        .sort((a, b) => b.length - a.length || a.start - b.start);
+                normalizedName,
+                start,
+                end: start + normalizedName.length,
+                length: normalizedName.length
+            }];
+        }).sort((a, b) => b.length - a.length || a.start - b.start);
 
-    const selected = [];
-    for (const candidate of matches) {
-        const sameNameMatch = selected.find(match =>
-            candidate.start === match.start
-            && candidate.end === match.end
-            && candidate.normalizedName === match.normalizedName
-        );
-        if (sameNameMatch) {
-            if (!sameNameMatch.members.some(member => String(member.id) === String(candidate.member.id))) {
-                sameNameMatch.members.push(candidate.member);
+        const matches = [];
+        for (const candidate of candidates) {
+            const sameNameMatch = matches.find(match =>
+                candidate.start === match.start
+                && candidate.end === match.end
+                && candidate.normalizedName === match.normalizedName
+            );
+            if (sameNameMatch) {
+                if (!sameNameMatch.members.some(member => String(member.id) === String(candidate.member.id))) {
+                    sameNameMatch.members.push(candidate.member);
+                }
+                continue;
             }
-            continue;
-        }
 
-        const overlapsSelectedName = selected.some(match =>
-            candidate.start < match.end && candidate.end > match.start
-        );
-        if (!overlapsSelectedName) {
-            selected.push({
-                ...candidate,
-                members: [candidate.member]
-            });
+            const overlapsSelectedName = matches.some(match =>
+                candidate.start < match.end && candidate.end > match.start
+            );
+            if (!overlapsSelectedName) {
+                matches.push({ ...candidate, members: [candidate.member] });
+            }
         }
-    }
+        return matches;
+    };
 
-    return selected
+    const exactMatches = collectMatches(normalizeNameText);
+    const accentInsensitiveMatches = collectMatches(normalizeText)
+        .filter(candidate => !exactMatches.some(exact =>
+            candidate.start < exact.end && candidate.end > exact.start
+        ));
+
+    return [...exactMatches, ...accentInsensitiveMatches]
         .sort((a, b) => a.start - b.start)
         .flatMap(match => match.members.sort(compareMemberRecords));
 }

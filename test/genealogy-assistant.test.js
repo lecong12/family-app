@@ -115,6 +115,36 @@ test('answers all duplicate-name records in generation then branch order', () =>
     assert.match(answer, /ông Lê Công Ba và bà Lê Thị Ba/);
 });
 
+test('preserves Vietnamese tone marks when distinguishing similar names', () => {
+    const family = [
+        { id: '30', full_name: 'Lê Công Kỷ', gender: 'Nam', generation: 2, branch: '1', fid: '32', mid: '33' },
+        { id: '31', full_name: 'Lê Công Ký', gender: 'Nam', generation: 2, branch: '2', fid: '34', mid: '35' },
+        { id: '32', full_name: 'Lê Công Biên', gender: 'Nam' },
+        { id: '33', full_name: 'Lê Thị Trai', gender: 'Nữ' },
+        { id: '34', full_name: 'Lê Công Vĩnh', gender: 'Nam' },
+        { id: '35', full_name: 'Nguyễn Thị Hoạt', gender: 'Nữ' },
+        { id: '36', full_name: 'Lê Công Con Kỷ', gender: 'Nam', generation: 3, fid: '30' },
+        { id: '37', full_name: 'Lê Công Con Ký', gender: 'Nam', generation: 3, fid: '31' }
+    ];
+
+    const kyAnswer = answerGenealogyQuestion('Lê Công Kỷ có mấy con?', family);
+    assert.match(kyAnswer, /1 người con được ghi nhận/);
+    assert.match(kyAnswer, /Lê Công Con Kỷ/);
+    assert.doesNotMatch(kyAnswer, /Lê Công Con Ký/);
+
+    const kyParentAnswer = answerGenealogyQuestion('Lê Công Kỷ là con ai?', family);
+    assert.match(kyParentAnswer, /Lê Công Biên và bà Lê Thị Trai/);
+    assert.doesNotMatch(kyParentAnswer, /Lê Công Vĩnh|Nguyễn Thị Hoạt/);
+
+    const kýAnswer = answerGenealogyQuestion('Lê Công Ký là con ai?', family);
+    assert.match(kýAnswer, /Lê Công Vĩnh và bà Nguyễn Thị Hoạt/);
+    assert.doesNotMatch(kýAnswer, /Lê Công Biên|Lê Thị Trai/);
+
+    const unaccentedAnswer = answerGenealogyQuestion('Le Cong Ky la con ai?', family);
+    assert.match(unaccentedAnswer, /Lê Công Biên và bà Lê Thị Trai/);
+    assert.match(unaccentedAnswer, /Lê Công Vĩnh và bà Nguyễn Thị Hoạt/);
+});
+
 test('lists children, siblings, ancestors, and descendants', () => {
     assert.match(answerGenealogyQuestion('Lê Công B có những người con nào?', members), /Lê Công D, Lê Công E/);
     assert.match(answerGenealogyQuestion('Anh chị em của Lê Công D là ai?', members), /Lê Công E/);
