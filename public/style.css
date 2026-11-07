@@ -1024,6 +1024,12 @@ body.member-edit-modal-open .genealogy-assistant {
         border-left: 3px solid #ea580c;
     }
 
+    .genealogy-assistant-message.welcome {
+        padding: 6px 9px;
+        font-size: 12px;
+        line-height: 1.35;
+    }
+
     .genealogy-assistant-message.user {
         align-self: flex-end;
         padding: 7px 10px;
