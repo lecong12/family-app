@@ -401,6 +401,11 @@ router.post('/contributions', auth, async (req, res) => {
             return res.status(400).json({ success: false, message: 'Loại đề nghị không hợp lệ.' });
         }
 
+        const contributorRole = String(req.user.role || 'viewer');
+        const contributorBranch = req.user.inputBranch ? String(req.user.inputBranch) : (
+            contributorRole.startsWith('branch_') ? contributorRole.replace('branch_', '') : ''
+        );
+
         const contribution = await ContributionRequest.create({
             request_type: requestType,
             title,
@@ -411,6 +416,9 @@ router.post('/contributions', auth, async (req, res) => {
             evidence: String(req.body.evidence || '').trim(),
             created_by: String(req.user.id || ''),
             created_by_name: String(req.user.username || 'Người dùng'),
+            contributor_name: String(req.user.username || 'Người dùng'),
+            contributor_role: contributorRole,
+            contributor_branch: contributorBranch,
             status: 'pending'
         });
 

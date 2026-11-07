@@ -851,7 +851,8 @@ function renderContributionRequests(items) {
                     <span style="display:inline-block; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; background:${statusMeta.bg}; color:${statusMeta.color};">${statusMeta.label}</span>
                 </div>
                 <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin: 12px 0; font-size:13px; color:#4b5563;">
-                    <div><strong>Người gửi:</strong> ${escapeManagedUserText(item.created_by_name || 'Không rõ')}</div>
+                    <div><strong>Người đóng góp:</strong> ${escapeManagedUserText(item.contributor_name || item.created_by_name || 'Không rõ')}</div>
+                    <div><strong>Vai trò:</strong> ${escapeManagedUserText(item.contributor_role || 'viewer')}</div>
                     <div><strong>Thành viên:</strong> ${escapeManagedUserText(item.member_name || item.member_id || 'Không rõ')}</div>
                     <div><strong>Ngày gửi:</strong> ${new Date(item.created_at).toLocaleDateString('vi-VN')}</div>
                 </div>
