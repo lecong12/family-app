@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: family-app
+    runtime: node
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /status
+    envVars:
+      - key: JWT_SECRET
+        sync: false
+      - key: MONGO_URI
+        sync: false

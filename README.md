@@ -35,6 +35,18 @@ Thống kê gia đình đếm các cặp vợ/chồng hoặc cặp cha mẹ có 
 
 Để sao lưu được lên Sheets, tài khoản dịch vụ trong `GOOGLE_CLIENT_EMAIL` phải được chia sẻ trực tiếp vào đúng tệp Google Sheets (`GOOGLE_SHEET_ID`) với quyền **Người chỉnh sửa (Editor)**. Quyền xem chỉ cho phép ứng dụng đọc dữ liệu, không đủ để sao lưu. Nếu đã cấp Editor mà vẫn bị từ chối, hãy kiểm tra sheet/vùng ô có đang được bảo vệ không.
 
+### Triển khai lên Render
+
+Có thể tạo Web Service từ Blueprint `render.yaml` ở thư mục gốc repository. Nếu tạo Web Service thủ công, chọn runtime **Node**, đặt Build Command là `npm ci` và Start Command là `npm start`; Root Directory để trống nếu repository này là thư mục gốc.
+
+Trong **Environment** của Render, cấu hình:
+
+- `JWT_SECRET`: chuỗi bí mật ngẫu nhiên dài ít nhất 32 ký tự. Nếu thiếu hoặc ngắn hơn, server sẽ thoát ngay khi khởi động.
+- `MONGO_URI`: MongoDB connection string. Cho phép Render kết nối trong MongoDB Atlas Network Access (ví dụ `0.0.0.0/0`, nếu chính sách bảo mật của bạn cho phép).
+- `OPENAI_API_KEY`: tùy chọn; chỉ cần nếu muốn dùng ChatGPT trong trợ lý gia phả.
+
+Sau khi lưu biến môi trường, triển khai lại service. Có thể kiểm tra server bằng endpoint `/status`; endpoint `/health` sẽ báo database chưa kết nối nếu `MONGO_URI` chưa được cấu hình hoặc Atlas từ chối kết nối.
+
 ### Tự động đồng bộ trên Vercel
 
 Vercel Cron gọi endpoint đồng bộ mỗi ngày lúc 15:00 giờ Việt Nam (08:00 UTC). Ứng dụng sao lưu sau mỗi 7 ngày và nạp dữ liệu sau mỗi 3 ngày, tính từ lần chạy thành công gần nhất. Trạng thái lịch được lưu trong MongoDB. Ở lần chạy cron đầu tiên, cả hai tác vụ đều đến hạn.

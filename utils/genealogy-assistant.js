@@ -74,7 +74,7 @@ function compareMemberOrder(first, second) {
     return 0;
 }
 
-function findMentionedMembers(question, members) {
+function findMentionedMemberGroups(question, members) {
     const collectMatches = normalize => {
         const normalizedQuestion = normalize(question);
         const candidates = members.flatMap(member => {
@@ -122,7 +122,15 @@ function findMentionedMembers(question, members) {
 
     return [...exactMatches, ...accentInsensitiveMatches]
         .sort((a, b) => a.start - b.start)
-        .flatMap(match => match.members.sort(compareMemberRecords));
+        .map(match => ({
+            ...match,
+            members: match.members.sort(compareMemberRecords)
+        }));
+}
+
+function findMentionedMembers(question, members) {
+    return findMentionedMemberGroups(question, members)
+        .flatMap(match => match.members);
 }
 
 function getRelevantGenealogyMembers(question, members, limit = 60) {
@@ -754,7 +762,25 @@ function answerGenealogyQuestion(question, members) {
     }
 
     if (/\b(quan he|lien quan|la gi cua)\b/.test(normalized) && mentionedMembers.length >= 2) {
-        const [first, second] = mentionedMembers;
+        const mentionedGroups = findMentionedMemberGroups(question, validMembers);
+        const [firstGroup, secondGroup] = mentionedGroups;
+        if (firstGroup?.members.length > 1 || secondGroup?.members.length > 1) {
+            const ambiguousGroups = [firstGroup, secondGroup]
+                .filter(group => group?.members.length > 1);
+            const descriptions = ambiguousGroups.map(group => {
+                const name = group.members[0].full_name;
+                const options = group.members.map(member =>
+                    `${member.full_name}${describeMemberBranch(member) || ' (chưa ghi đời/phái)'}`
+                );
+                return `“${name}”: ${options.join('; ')}`;
+            });
+            return `Có nhiều hồ sơ trùng tên nên mình chưa thể xác định đúng người để tra cứu quan hệ (${descriptions.join(' | ')}). Vui lòng bổ sung đời hoặc phái của người cần hỏi.`;
+        }
+        const first = firstGroup?.members[0];
+        const second = secondGroup?.members[0];
+        if (!first || !second) {
+            return 'Mình chưa xác định được hai thành viên trong câu hỏi. Hãy ghi đầy đủ họ tên của cả hai người.';
+        }
         const firstParents = getMemberParents(first, validMembers).map(item => String(item.member.id));
         const secondParents = getMemberParents(second, validMembers).map(item => String(item.member.id));
         if (getMemberSpouses(first, validMembers).some(spouse => String(spouse.id) === String(second.id))) {

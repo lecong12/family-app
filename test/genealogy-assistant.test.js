@@ -79,6 +79,25 @@ test('reports relationship paths only when recorded links connect the members', 
     assert.match(answer, /Ông Lê Công A là ông nội của Lê Công D/);
 });
 
+test('asks to disambiguate duplicate names before answering a relationship question', () => {
+    const family = [
+        { id: 'tung', full_name: 'Lê Công Tùng', gender: 'Nam', generation: 1 },
+        { id: 'sang-1', full_name: 'Lê Công Sang', gender: 'Nam', generation: 2, fid: 'tung' },
+        { id: 'sang-2', full_name: 'Lê Công Sang', gender: 'Nam', generation: 3, fid: 'sang-1' }
+    ];
+
+    const answer = answerGenealogyQuestion(
+        'Quan hệ giữa Lê Công Sang và Lê Công Tùng là gì?',
+        family
+    );
+
+    assert.match(answer, /nhiều hồ sơ trùng tên/);
+    assert.match(answer, /Lê Công Sang \(đời thứ 2/);
+    assert.match(answer, /Lê Công Sang \(đời thứ 3/);
+    assert.match(answer, /bổ sung đời hoặc phái/);
+    assert.doesNotMatch(answer, /là cha|là con|Theo các liên kết đang lưu/);
+});
+
 test('does not claim two unlinked members are unrelated', () => {
     const isolatedMembers = [
         members[0],
