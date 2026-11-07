@@ -2,8 +2,8 @@ function normalizeText(value) {
     return String(value || '')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
         .toLocaleLowerCase('vi')
+        .replace(/đ/g, 'd')
         .replace(/[^\p{L}\p{N}\s]/gu, ' ')
         .replace(/\s+/g, ' ')
         .trim();
@@ -19,11 +19,31 @@ function normalizeNameText(value) {
 }
 
 function getBranchOrder(branch) {
+    const branchKey = getBranchKey(branch);
+    const order = Number(branchKey);
+    return Number.isInteger(order) && order >= 0 && order <= 4 ? order : Number.MAX_SAFE_INTEGER;
+}
+
+function getBranchKey(branch) {
     const normalized = normalizeText(branch);
-    const namedBranch = { goc: 0, nhat: 1, nhi: 2, ba: 3, bon: 4, tu: 4 };
+    const namedBranch = { goc: '0', nhat: '1', nhi: '2', ba: '3', bon: '4', tu: '4' };
     if (namedBranch[normalized] !== undefined) return namedBranch[normalized];
-    const match = normalized.match(/\d+/);
-    return match ? Number(match[0]) : Number.MAX_SAFE_INTEGER;
+    if (/\b(to khao|goc)\b/.test(normalized)) return '0';
+    const ordinalMatch = normalized.match(/\b(nhat|nhi|ba|bon|tu)\b/);
+    if (ordinalMatch) return namedBranch[ordinalMatch[1]];
+    const numberMatch = normalized.match(/\d+/);
+    return numberMatch ? String(Number(numberMatch[0])) : normalized;
+}
+
+function getOrdinalNumber(value) {
+    const normalized = normalizeText(value);
+    const numbers = {
+        mot: 1, nhat: 1, hai: 2, nhi: 2, ba: 3, bon: 4, tu: 4,
+        nam: 5, sau: 6, bay: 7, tam: 8, chin: 9, muoi: 10
+    };
+    if (numbers[normalized] !== undefined) return numbers[normalized];
+    const number = Number(normalized);
+    return Number.isInteger(number) && number > 0 ? number : null;
 }
 
 function compareMemberRecords(first, second) {
@@ -139,6 +159,48 @@ function getMemberSpouses(member, members) {
     return members
         .filter(item => spouseIds.has(String(item.id)))
         .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+}
+
+function getRecordedFamilies(members) {
+    const families = new Set();
+    const memberIds = new Set(members.map(member => String(member.id)));
+    const addFamily = (firstId, secondId) => {
+        if (!firstId || !secondId
+            || String(firstId) === String(secondId)
+            || !memberIds.has(String(firstId))
+            || !memberIds.has(String(secondId))) return;
+        families.add([String(firstId), String(secondId)].sort().join('|'));
+    };
+
+    for (const member of members) {
+        if (member.pid) addFamily(member.id, member.pid);
+        if (member.fid && member.mid) addFamily(member.fid, member.mid);
+    }
+    return families;
+}
+
+function getWives(member, members) {
+    return getMemberSpouses(member, members)
+        .filter(spouse => spouse.gender === 'Nữ');
+}
+
+function getAncestorDistance(member, ancestor, members) {
+    const byId = new Map(members.map(item => [String(item.id), item]));
+    const queue = [{ member, distance: 0 }];
+    const visited = new Set([String(member.id)]);
+    while (queue.length) {
+        const current = queue.shift();
+        for (const parentId of [current.member.fid, current.member.mid].filter(Boolean)) {
+            const key = String(parentId);
+            if (visited.has(key)) continue;
+            if (key === String(ancestor.id)) return current.distance + 1;
+            const parent = byId.get(key);
+            if (!parent) continue;
+            visited.add(key);
+            queue.push({ member: parent, distance: current.distance + 1 });
+        }
+    }
+    return null;
 }
 
 function getMemberChildren(member, members) {
@@ -277,16 +339,51 @@ function answerGenealogyQuestion(question, members) {
         return 'Bạn hãy nhập câu hỏi về thành viên, thế hệ hoặc quan hệ trong gia phả.';
     }
 
-    const generationMatch = normalized.match(/\bdoi(?: thu)?\s*(\d+)\b/);
-    const generation = generationMatch ? Number(generationMatch[1]) : null;
-    const branchMatch = normalized.match(/\b(?:phai|chi)\s*(?:thu\s*)?(1|2|3|4|nhat|nhi|ba|bon|tu)\b/);
-    const branchWordMap = { nhat: '1', nhi: '2', ba: '3', bon: '4', tu: '4' };
+    const generationMatch = normalized.match(/\b(?:doi|the he)(?:\s+thu)?\s+(1|2|3|4|5|6|7|8|9|10|mot|nhat|hai|nhi|ba|bon|tu|nam|sau|bay|tam|chin|muoi)\b/);
+    const generation = generationMatch ? getOrdinalNumber(generationMatch[1]) : null;
+    const branchMatch = normalized.match(/\b(?:phai|chi)\s*(?:thu\s*)?(0|1|2|3|4|goc|nhat|nhi|ba|bon|tu)\b/);
+    const branchWordMap = { goc: '0', nhat: '1', nhi: '2', ba: '3', bon: '4', tu: '4' };
     const branch = branchMatch
         ? (branchWordMap[branchMatch[1]] || branchMatch[1])
         : null;
-    const asksForCount = /\b(bao nhieu|may|tong so|co tat ca|dem)\b/.test(normalized);
+    const asksForCount = /\b(bao nhieu|may|tong so|co tat ca|dem|so nguoi|so thanh vien|so gia dinh|so ho)\b/.test(normalized);
+    const asksForList = /\b(ai|nhung nguoi|liet ke|danh sach)\b/.test(normalized);
     const mentionedMembers = findMentionedMembers(question, validMembers);
     const asksWhoParents = /\b(cha me|bo me|ai la cha|ai la me|cha cua|me cua|con ai|con cua ai)\b/.test(normalized);
+
+    if (/\b(gia dinh|ho gia dinh|so ho)\b/.test(normalized) && asksForCount) {
+        const familyCount = getRecordedFamilies(validMembers).size;
+        return `Có ${familyCount} gia đình (cặp vợ/chồng hoặc cặp cha mẹ) được ghi nhận trong dữ liệu.`;
+    }
+
+    const wifeCountMatch = normalized.match(/\b(?:co|voi|gom|chinh xac|it nhat|tu)?\s*(1|2|3|4|5|mot|nhat|hai|nhi|ba|bon|tu|nam)\s*vo\b/);
+    const requestedWifeCount = wifeCountMatch ? getOrdinalNumber(wifeCountMatch[1]) : null;
+    if (!mentionedMembers.length
+        && /\b(vo|chong|dan ong|nam gioi)\b/.test(normalized)
+        && (asksForCount || asksForList)) {
+        const minimumWives = /\b(it nhat|tu)\b/.test(normalized) && requestedWifeCount != null;
+        let men = validMembers.filter(member => member.gender === 'Nam');
+        if (generation != null) men = men.filter(member => Number(member.generation) === generation);
+        if (branch != null) men = men.filter(member => getBranchKey(member.branch) === branch);
+        const matches = men.filter(member => {
+            const wivesCount = getWives(member, validMembers).length;
+            if (requestedWifeCount == null) return wivesCount > 0;
+            return minimumWives ? wivesCount >= requestedWifeCount : wivesCount === requestedWifeCount;
+        });
+        const wifeDescription = requestedWifeCount == null
+            ? 'có ít nhất một vợ'
+            : `${minimumWives ? 'có từ' : 'có đúng'} ${requestedWifeCount} vợ`;
+        const scope = [
+            generation == null ? '' : `ở đời ${generation}`,
+            branch == null ? '' : `phái ${branch}`
+        ].filter(Boolean).join(', ');
+        if (asksForList) {
+            return matches.length
+                ? `Có ${matches.length} người ${wifeDescription}${scope ? ` (${scope})` : ''}: ${formatMemberNames(matches, 30)}.`
+                : `Không tìm thấy người nào ${wifeDescription}${scope ? ` (${scope})` : ''} trong dữ liệu.`;
+        }
+        return `Có ${matches.length} người đàn ông ${wifeDescription}${scope ? ` (${scope})` : ''} được ghi nhận.`;
+    }
 
     if (/\b(thieu|chua co|chua cap nhat|chua duoc cap nhat|trong)\b/.test(normalized)) {
         const missingField = [
@@ -336,7 +433,7 @@ function answerGenealogyQuestion(question, members) {
             : `Mình không tìm thấy hồ sơ nào ghi nhận sinh năm ${year}.`;
     }
 
-    if (/\b(bao nhieu doi|may doi|bao nhieu the he|co bao nhieu the he)\b/.test(normalized)) {
+    if (/\b(bao nhieu doi|may doi|bao nhieu the he|co bao nhieu the he|tong so doi|tong so the he)\b/.test(normalized)) {
         const generationCount = new Set(
             validMembers
                 .map(member => Number(member.generation))
@@ -345,8 +442,77 @@ function answerGenealogyQuestion(question, members) {
         return `Gia phả có ${generationCount} đời được ghi nhận trong ${validMembers.length} hồ sơ thành viên.`;
     }
 
+    if (/\b(doi cao nhat|doi cuoi cung|the he cao nhat|the he cuoi cung|den doi nao|toi doi nao)\b/.test(normalized)) {
+        const highestGeneration = validMembers.reduce((maximum, member) => {
+            const value = Number(member.generation);
+            return Number.isFinite(value) ? Math.max(maximum, value) : maximum;
+        }, 0);
+        return highestGeneration
+            ? `Đời cao nhất được ghi nhận trong gia phả là đời thứ ${highestGeneration}.`
+            : 'Dữ liệu hiện chưa ghi nhận đời của thành viên nào.';
+    }
+
+    if (/\b(thong ke|moi phai|tung phai|theo phai)\b/.test(normalized) && /\b(phai|chi)\b/.test(normalized)) {
+        const branchCounts = new Map();
+        for (const member of validMembers) {
+            const key = getBranchKey(member.branch || 'Chưa rõ phái');
+            branchCounts.set(key, (branchCounts.get(key) || 0) + 1);
+        }
+        const branchNames = { '0': 'Gốc', '1': 'Nhất', '2': 'Nhì', '3': 'Ba', '4': 'Tư' };
+        const summary = [...branchCounts.entries()]
+            .sort(([first], [second]) => Number(first) - Number(second))
+            .map(([key, count]) => key === 'chua ro phai'
+                ? `chưa rõ phái: ${count} người`
+                : `phái ${branchNames[key] || key}: ${count} người`);
+        return summary.length
+            ? `Thống kê theo phái: ${summary.join('; ')}.`
+            : 'Gia phả hiện chưa có thành viên để thống kê theo phái.';
+    }
+
+    if (/\b(thong ke|moi doi|tung doi|theo doi)\b/.test(normalized) && /\b(doi|the he)\b/.test(normalized)) {
+        const generationCounts = new Map();
+        for (const member of validMembers) {
+            const value = Number(member.generation);
+            if (Number.isInteger(value) && value > 0) {
+                generationCounts.set(value, (generationCounts.get(value) || 0) + 1);
+            }
+        }
+        const summary = [...generationCounts.entries()]
+            .sort(([first], [second]) => first - second)
+            .map(([value, count]) => `đời ${value}: ${count} người`);
+        return summary.length
+            ? `Thống kê theo đời: ${summary.join('; ')}.`
+            : 'Gia phả hiện chưa có đời thành viên để thống kê.';
+    }
+
     if (/\b(quan he|lien quan|la gi cua)\b/.test(normalized) && mentionedMembers.length >= 2) {
         const [first, second] = mentionedMembers;
+        const firstParents = getMemberParents(first, validMembers).map(item => String(item.member.id));
+        const secondParents = getMemberParents(second, validMembers).map(item => String(item.member.id));
+        if (getMemberSpouses(first, validMembers).some(spouse => String(spouse.id) === String(second.id))) {
+            return `${first.full_name} và ${second.full_name} được ghi nhận là vợ/chồng của nhau.`;
+        }
+        if (firstParents.includes(String(second.id))) {
+            return `${second.full_name} được ghi nhận là cha/mẹ của ${first.full_name}.`;
+        }
+        if (secondParents.includes(String(first.id))) {
+            return `${first.full_name} được ghi nhận là cha/mẹ của ${second.full_name}.`;
+        }
+        if (firstParents.some(parentId => secondParents.includes(parentId))) {
+            return `${first.full_name} và ${second.full_name} được ghi nhận là anh/chị/em, vì có cha hoặc mẹ chung trong hồ sơ.`;
+        }
+        const firstAncestorDistance = getAncestorDistance(first, second, validMembers);
+        if (firstAncestorDistance != null) {
+            const path = getRelationshipPath(second, first, validMembers);
+            const steps = path.slice(1).map(step => `${step.label} ${step.member.full_name}`);
+            return `${second.full_name} được ghi nhận là tổ tiên cách ${first.full_name} ${firstAncestorDistance} thế hệ. Đường liên kết: ${second.full_name} → ${steps.join(' → ')}.`;
+        }
+        const secondAncestorDistance = getAncestorDistance(second, first, validMembers);
+        if (secondAncestorDistance != null) {
+            const path = getRelationshipPath(first, second, validMembers);
+            const steps = path.slice(1).map(step => `${step.label} ${step.member.full_name}`);
+            return `${first.full_name} được ghi nhận là tổ tiên cách ${second.full_name} ${secondAncestorDistance} thế hệ. Đường liên kết: ${first.full_name} → ${steps.join(' → ')}.`;
+        }
         const path = getRelationshipPath(first, second, validMembers);
         if (!path) {
             return `Mình chưa tìm thấy đường liên kết cha/mẹ hoặc vợ/chồng giữa ${first.full_name} và ${second.full_name} trong dữ liệu hiện có. Điều này không khẳng định họ không có quan hệ; hồ sơ có thể chưa đủ liên kết.`;
@@ -459,7 +625,7 @@ function answerGenealogyQuestion(question, members) {
             matches = matches.filter(member => Number(member.generation) === generation);
         }
         if (branch != null) {
-            matches = matches.filter(member => String(member.branch || '') === branch);
+            matches = matches.filter(member => getBranchKey(member.branch) === branch);
         }
         if (/\bnam\b/.test(normalized)) matches = matches.filter(member => member.gender === 'Nam');
         if (/\bnu\b/.test(normalized)) matches = matches.filter(member => member.gender === 'Nữ');
@@ -468,7 +634,7 @@ function answerGenealogyQuestion(question, members) {
             if (generation != null || branch || /\b(nam|nu)\b/.test(normalized)) {
                 const description = [
                     generation == null ? '' : `đời ${generation}`,
-                    branch == null ? '' : `phái ${branch}`,
+                    branch == null ? '' : `phái ${{ '0': 'Gốc', '1': 'Nhất', '2': 'Nhì', '3': 'Ba', '4': 'Tư' }[branch] || branch}`,
                     /\bnam\b/.test(normalized) ? 'nam' : '',
                     /\bnu\b/.test(normalized) ? 'nữ' : ''
                 ].filter(Boolean).join(', ');
@@ -484,7 +650,7 @@ function answerGenealogyQuestion(question, members) {
         if (!matches.length) return 'Mình không tìm thấy thành viên nào khớp với điều kiện trong dữ liệu hiện có.';
         const description = [
             generation == null ? '' : `đời ${generation}`,
-            branch == null ? '' : `phái ${branch}`,
+            branch == null ? '' : `phái ${{ '0': 'Gốc', '1': 'Nhất', '2': 'Nhì', '3': 'Ba', '4': 'Tư' }[branch] || branch}`,
             /\bnam\b/.test(normalized) ? 'nam' : '',
             /\bnu\b/.test(normalized) ? 'nữ' : ''
         ].filter(Boolean).join(', ');

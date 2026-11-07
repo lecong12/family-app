@@ -7,6 +7,7 @@ const auth = require('../middleware/auth'); // Import middleware xác thực
 const { BRANCHES, getPermissions } = require('../utils/permissions');
 const { canViewGenealogy } = require('../utils/access-policy');
 const generatePassword = require('../utils/password');
+const generateAccountPassword = require('../utils/account-password');
 
 const JWT_SECRET = require('../utils/jwt-secret');
 const VALID_ROLES = ['viewer', 'admin', 'owner'];
@@ -118,7 +119,7 @@ router.post('/users', auth, adminOnly, async (req, res) => {
         const existing = await User.findOne({ username });
         if (existing) return res.status(400).json({ success: false, message: 'Tên đăng nhập đã tồn tại.' });
 
-        const generatedPassword = generatePassword();
+        const generatedPassword = generateAccountPassword();
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(generatedPassword, salt);
 

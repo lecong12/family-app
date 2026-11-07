@@ -17,7 +17,7 @@
 
 Đặt biến môi trường `JWT_SECRET` thành chuỗi bí mật ngẫu nhiên dài ít nhất 32 ký tự cho từng môi trường. Máy chủ sẽ không khởi động nếu thiếu khóa hoặc khóa quá ngắn. Không dùng khóa mẫu và không đưa secret vào Git. 1234
 
-Đăng ký tài khoản công khai đã tắt. Admin/Owner có thể tạo tài khoản trong **Cài đặt → Quản lý tài khoản**; tài khoản mới được cấp quyền xem. Tài khoản viewer cũ chưa được duyệt sẽ bị chặn cho đến khi Admin/Owner chọn **Cấp quyền**. Quyền có thể bị thu hồi bất kỳ lúc nào. Máy chủ xác thực tài khoản hiện tại trên mỗi yêu cầu API, vì vậy việc xóa tài khoản, thu hồi quyền hoặc đổi vai trò có hiệu lực ngay cả khi người dùng còn token cũ.
+Đăng ký tài khoản công khai đã tắt. Admin/Owner có thể tạo tài khoản trong **Cài đặt → Quản lý tài khoản**; tài khoản mới được cấp mật khẩu ngẫu nhiên gồm 3 chữ số (có thể bắt đầu bằng số 0) và quyền xem. Mật khẩu chỉ hiển thị một lần sau khi tạo tài khoản. Tài khoản viewer cũ chưa được duyệt sẽ bị chặn cho đến khi Admin/Owner chọn **Cấp quyền**. Quyền có thể bị thu hồi bất kỳ lúc nào. Máy chủ xác thực tài khoản hiện tại trên mỗi yêu cầu API, vì vậy việc xóa tài khoản, thu hồi quyền hoặc đổi vai trò có hiệu lực ngay cả khi người dùng còn token cũ.
 
 Tài khoản được cấp quyền chỉnh sửa theo phái có thể thêm, sửa và tải ảnh lên cho thành viên thuộc phái được giao. Admin/Owner có thể chỉnh sửa ở mọi phái. Máy chủ xác minh quyền khi tải ảnh lên và khi thêm, sửa hoặc xóa thành viên; việc kiểm tra không chỉ dựa vào giao diện.
 
@@ -25,9 +25,9 @@ Khi dùng chung gia phả, chỉ cấp tài khoản cho người thân được 
 
 ## Trợ lý tra cứu gia phả
 
-Nút **Trợ lý gia phả** xuất hiện ở góc dưới màn hình sau khi đăng nhập. Có thể hỏi về tổng số thành viên/thế hệ; tìm theo đời, phái, giới tính hoặc năm sinh; danh sách người còn sống/đã mất; thành viên thiếu ngày sinh, ngày mất, ảnh, nghề nghiệp, phái hoặc liên kết cha mẹ; thông tin ngày sinh/ngày mất/tình trạng/nghề nghiệp của một người; cha mẹ, vợ/chồng, anh chị em, con, tổ tiên, hậu duệ; và đường liên kết quan hệ giữa hai thành viên.
+Nút **Trợ lý gia phả** xuất hiện ở góc dưới màn hình sau khi đăng nhập. Có thể hỏi tổng số thành viên, số đời, đời cao nhất, thống kê theo đời/phái; tìm theo đời, phái, giới tính hoặc năm sinh; danh sách người còn sống/đã mất; thành viên thiếu ngày sinh, ngày mất, ảnh, nghề nghiệp, phái hoặc liên kết cha mẹ; thông tin ngày sinh/ngày mất/tình trạng/nghề nghiệp của một người; cha mẹ, vợ/chồng, anh chị em, con, tổ tiên, hậu duệ và quan hệ giữa hai thành viên; số gia đình được ghi nhận; số nam giới có vợ hoặc có đúng một, hai, ba (hay nhiều hơn) vợ. Ví dụ: “Có bao nhiêu người thuộc phái Nhì?”, “Đời cao nhất là đời nào?”, “Có bao nhiêu người có 2 vợ?”.
 
-Đây là trợ lý tra cứu chỉ đọc, không tự thêm hoặc sửa dữ liệu và không gửi dữ liệu gia đình tới dịch vụ AI bên ngoài. Câu trả lời được tạo từ các trường hồ sơ đã lưu; nếu không tìm thấy liên kết, trợ lý sẽ nói rõ rằng dữ liệu có thể chưa đủ, không kết luận các thành viên không có quan hệ. Hiện tại trợ lý chưa dùng mô hình AI tạo sinh và chỉ hiểu các dạng câu hỏi được hỗ trợ; tài khoản chưa được liên kết với hồ sơ thành viên nên chưa thể trả lời “tôi thuộc đời nào”.
+Đây là trợ lý tra cứu chỉ đọc, không tự thêm hoặc sửa dữ liệu và không gửi dữ liệu gia đình tới dịch vụ AI bên ngoài. Câu trả lời được tạo từ các trường hồ sơ đã lưu; thống kê gia đình đếm các cặp vợ/chồng hoặc cặp cha mẹ có liên kết được ghi nhận, còn thống kê vợ dựa vào liên kết vợ/chồng và giới tính trong hồ sơ. Nếu không tìm thấy liên kết, trợ lý sẽ nói rõ rằng dữ liệu có thể chưa đủ, không kết luận các thành viên không có quan hệ. Trợ lý hiện xử lý các dạng câu hỏi đã hỗ trợ, chưa thể bảo đảm hiểu mọi cách diễn đạt; tài khoản chưa được liên kết với hồ sơ thành viên nên chưa thể trả lời “tôi thuộc đời nào”.
 
 ## Đồng bộ với Google Sheets
 

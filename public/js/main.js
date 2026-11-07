@@ -4219,7 +4219,7 @@ function renderSettingsTab() {
                 <button id="managed-user-create-toggle" class="btn-add managed-user-create-toggle" type="button" aria-expanded="false" aria-controls="managed-user-form" onclick="toggleManagedUserCreateForm()">Tạo tài khoản mới</button>
                 <form id="managed-user-form" class="managed-user-form" onsubmit="event.preventDefault(); createManagedUser();" hidden>
                     <input name="username" type="text" required autocomplete="off" placeholder="Tên đăng nhập" aria-label="Tên đăng nhập">
-                    <p class="managed-user-password-note">Hệ thống sẽ tự tạo mật khẩu ngẫu nhiên và chỉ hiển thị một lần sau khi tạo tài khoản.</p>
+                    <p class="managed-user-password-note">Hệ thống sẽ tự tạo mật khẩu gồm 3 chữ số ngẫu nhiên và chỉ hiển thị một lần sau khi tạo tài khoản.</p>
                     <select name="role" aria-label="Vai trò" onchange="toggleCreateUserInputBranch()">
                         ${managedUserRoles
                             .filter(role => isOwner() || (role.value !== 'admin' && role.value !== 'owner'))

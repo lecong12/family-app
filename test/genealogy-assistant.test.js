@@ -181,3 +181,59 @@ test('does not classify unknown life status as living or deceased', () => {
     assert.match(answerGenealogyQuestion('Có bao nhiêu người còn sống?', records), /0 thành viên/);
     assert.match(answerGenealogyQuestion('Có bao nhiêu người đã mất?', records), /1 thành viên/);
 });
+
+test('counts recorded families once per distinct spouse or parent pair', () => {
+    const familyRecords = [
+        { id: 'm1', full_name: 'Ông A', gender: 'Nam', generation: 1 },
+        { id: 'w1', full_name: 'Bà A', gender: 'Nữ', pid: 'm1', generation: 1 },
+        { id: 'w2', full_name: 'Bà B', gender: 'Nữ', pid: 'm1', generation: 1 },
+        { id: 'w3', full_name: 'Bà C', gender: 'Nữ', pid: 'm1', generation: 1 },
+        { id: 'm2', full_name: 'Ông B', gender: 'Nam', generation: 1 },
+        { id: 'w4', full_name: 'Bà D', gender: 'Nữ', pid: 'm2', generation: 1 },
+        { id: 'child', full_name: 'Con A', gender: 'Nam', fid: 'm1', mid: 'w1', generation: 2 }
+    ];
+
+    assert.match(answerGenealogyQuestion('Số gia đình được ghi nhận là bao nhiêu?', familyRecords), /4 gia đình/);
+});
+
+test('counts and lists men by their recorded number of wives', () => {
+    const familyRecords = [
+        { id: 'm1', full_name: 'Ông Một', gender: 'Nam' },
+        { id: 'w1', full_name: 'Bà Một', gender: 'Nữ', pid: 'm1' },
+        { id: 'm2', full_name: 'Ông Hai', gender: 'Nam' },
+        { id: 'w2', full_name: 'Bà Hai', gender: 'Nữ', pid: 'm2' },
+        { id: 'w3', full_name: 'Bà Ba', gender: 'Nữ', pid: 'm2' },
+        { id: 'm3', full_name: 'Ông Ba', gender: 'Nam' },
+        { id: 'w4', full_name: 'Bà Bốn', gender: 'Nữ', pid: 'm3' },
+        { id: 'w5', full_name: 'Bà Năm', gender: 'Nữ', pid: 'm3' },
+        { id: 'w6', full_name: 'Bà Sáu', gender: 'Nữ', pid: 'm3' }
+    ];
+
+    assert.match(answerGenealogyQuestion('Có bao nhiêu người có vợ?', familyRecords), /3 người đàn ông có ít nhất một vợ/);
+    assert.match(answerGenealogyQuestion('Số người có 2 vợ là bao nhiêu?', familyRecords), /1 người đàn ông có đúng 2 vợ/);
+    assert.match(answerGenealogyQuestion('Những ai có 3 vợ?', familyRecords), /Ông Ba/);
+    assert.match(answerGenealogyQuestion('Có bao nhiêu người có từ 2 vợ trở lên?', familyRecords), /2 người đàn ông có từ 2 vợ/);
+});
+
+test('understands written generation ordinals and named branches', () => {
+    const familyRecords = [
+        { id: '1', full_name: 'Người Gốc', generation: 1, branch: 'Gốc' },
+        { id: '2', full_name: 'Người Nhất', generation: 2, branch: 'Phái Nhất' },
+        { id: '3', full_name: 'Người Nhì', generation: 2, branch: '2' }
+    ];
+
+    assert.match(answerGenealogyQuestion('Tìm thành viên đời thứ hai', familyRecords), /2 thành viên/);
+    assert.match(answerGenealogyQuestion('Có bao nhiêu người thuộc phái nhất?', familyRecords), /1 thành viên/);
+    assert.match(answerGenealogyQuestion('Có bao nhiêu người thuộc phái gốc?', familyRecords), /1 thành viên/);
+});
+
+test('summarizes branch and generation counts and highest recorded generation', () => {
+    assert.match(answerGenealogyQuestion('Thống kê số thành viên theo từng phái', members), /phái Nhất: 4 người; phái Nhì: 1 người/);
+    assert.match(answerGenealogyQuestion('Thống kê theo từng đời', members), /đời 1: 1 người; đời 2: 2 người; đời 3: 2 người/);
+    assert.match(answerGenealogyQuestion('Đời cao nhất trong gia phả là đời nào?', members), /đời thứ 3/);
+});
+
+test('describes direct family relationships in plain language', () => {
+    assert.match(answerGenealogyQuestion('Quan hệ giữa Lê Công B và Lê Công D là gì?', members), /Lê Công B được ghi nhận là cha\/mẹ của Lê Công D/);
+    assert.match(answerGenealogyQuestion('Quan hệ giữa Lê Công D và Lê Công E là gì?', members), /anh\/chị\/em/);
+});
