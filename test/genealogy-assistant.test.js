@@ -375,3 +375,17 @@ test('uses recorded sibling order to distinguish a paternal uncle from an older 
     assert.match(answerGenealogyQuestion('Quan hệ giữa Ông C và Ông E là gì?', family), /chú ruột/);
     assert.match(answerGenealogyQuestion('Quan hệ giữa Ông D và Ông E là gì?', family), /bác ruột/);
 });
+
+test('describes children of paternal brothers as cousins instead of a long link path', () => {
+    const family = [
+        { id: 'grandfather', full_name: 'Lê Công Biên', gender: 'Nam' },
+        { id: 'olderSon', full_name: 'Lê Công Bằng', gender: 'Nam', fid: 'grandfather', order: 1 },
+        { id: 'youngerSon', full_name: 'Lê Công Kỷ', gender: 'Nam', fid: 'grandfather', order: 2 },
+        { id: 'sang', full_name: 'Lê Công Sang', gender: 'Nam', fid: 'youngerSon' },
+        { id: 'haLan', full_name: 'Lê Thị Hà Lan', gender: 'Nữ', fid: 'olderSon' }
+    ];
+
+    const answer = answerGenealogyQuestion('Lê Công Sang và Lê Thị Hà Lan có quan hệ gì?', family);
+    assert.match(answer, /anh\/chị\/em họ \(con chú, con bác\)/);
+    assert.doesNotMatch(answer, /Đường liên kết|Theo các liên kết/);
+});

@@ -254,12 +254,16 @@ function getSharedAncestorLineages(first, second, members) {
             firstLineage: getLineageToAncestor(first, ancestor.id, members),
             secondLineage: getLineageToAncestor(second, ancestor.id, members)
         }))
-        .filter(item => item.secondLineage)
+        .filter(item => item.secondLineage && item.firstLineage.length > 1 && item.secondLineage.length > 1)
         .sort((a, b) =>
             a.firstLineage.length + a.secondLineage.length
             - b.firstLineage.length - b.secondLineage.length
         );
-    return candidates[0] || null;
+    return candidates.find(item =>
+        String(item.firstLineage[1].id) !== String(item.secondLineage[1].id)
+        && getMemberSiblings(item.firstLineage[1], members)
+            .some(sibling => String(sibling.id) === String(item.secondLineage[1].id))
+    ) || candidates[0] || null;
 }
 
 function getParentSide(parent, child) {
@@ -340,7 +344,15 @@ function getCollateralKinship(first, second, firstLineage, secondLineage) {
     }
 
     if (firstDistance === secondDistance && firstDistance > 1) {
-        return getSiblingKinship(first, second, 'họ');
+        const firstBranch = firstLineage[1];
+        const secondBranch = secondLineage[1];
+        const shareFather = firstBranch.gender === 'Nam'
+            && secondBranch.gender === 'Nam'
+            && firstBranch.fid
+            && String(firstBranch.fid) === String(secondBranch.fid);
+        return shareFather
+            ? 'anh/chị/em họ (con chú, con bác)'
+            : getSiblingKinship(first, second, 'họ');
     }
     return null;
 }
