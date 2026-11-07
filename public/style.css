@@ -2007,6 +2007,12 @@ body.member-edit-modal-open .genealogy-assistant {
     overflow-x: auto;
 }
 
+.managed-users-list .btn-save {
+    min-width: 0;
+    padding: 8px 12px;
+    font-size: 12px;
+}
+
 /* Guide Card Styles */
 .settings-card.guide-card {
     text-align: left;
