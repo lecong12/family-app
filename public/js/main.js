@@ -153,6 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     renderDashboardTab();
+    loadContributionRequests();
 
     // Cập nhật tên và vai trò người dùng trên Header
     if (document.querySelector('.user-name')) document.querySelector('.user-name').textContent = userName || 'User';
@@ -182,7 +183,43 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log("👋 Đang đăng xuất...");
             logout();
         }
+
+        const contributionButton = e.target.closest('#btn-contribution-from-member');
+        if (contributionButton) {
+            e.preventDefault();
+            openContributionModalFromMember();
+        }
     });
+
+    const syncContributionButtonInMemberModal = () => {
+        const modal = document.getElementById('add-member-modal');
+        if (!modal) return;
+        const footer = modal.querySelector('.modal-footer');
+        if (!footer) return;
+        if (footer.querySelector('#btn-contribution-from-member')) return;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'btn-contribution-from-member';
+        btn.className = 'btn-control';
+        btn.style.background = '#fff7ed';
+        btn.style.color = '#9a5b1d';
+        btn.style.border = '1px solid #fdba74';
+        btn.style.fontWeight = '700';
+        btn.innerHTML = '<i class="fas fa-user-plus"></i> Đề nghị cập nhật';
+        footer.insertBefore(btn, footer.querySelector('.btn-cancel'));
+    };
+
+    const memberModalObserver = new MutationObserver(() => {
+        const modal = document.getElementById('add-member-modal');
+        if (modal && modal.style.display !== 'none') {
+            syncContributionButtonInMemberModal();
+        }
+    });
+    const memberModalTarget = document.getElementById('add-member-modal');
+    if (memberModalTarget) {
+        memberModalObserver.observe(memberModalTarget, { attributes: true, attributeFilter: ['style'] });
+    }
 
     // --- FIX MẠNH TAY: Chèn CSS để ẩn triệt để các nút quản trị nếu là khách ---
     // Cách này mạnh hơn việc tìm và xóa element vì nó chặn hiển thị ngay từ cấp độ CSS
@@ -658,6 +695,209 @@ function logout() {
 }
 // Đảm bảo hàm logout có thể gọi được từ bất kỳ đâu
 window.logout = logout;
+
+let currentContributionMember = null;
+
+function openContributionModal(memberId = null, memberName = '') {
+    const modal = document.getElementById('contribution-modal');
+    if (!modal) return;
+
+    currentContributionMember = memberId || currentContributionMember || null;
+    const titleInput = document.getElementById('contribution-title');
+    const memberNameInput = document.getElementById('contribution-member-name');
+    const summaryInput = document.getElementById('contribution-summary');
+    const reasonInput = document.getElementById('contribution-reason');
+    const evidenceInput = document.getElementById('contribution-evidence');
+    const typeInput = document.getElementById('contribution-type');
+
+    if (titleInput) titleInput.value = memberName ? `Đề nghị cập nhật thông tin cho ${memberName}` : '';
+    if (memberNameInput) memberNameInput.value = memberName || '';
+    if (summaryInput) summaryInput.value = '';
+    if (reasonInput) reasonInput.value = '';
+    if (evidenceInput) evidenceInput.value = '';
+    if (typeInput) typeInput.value = 'edit';
+
+    modal.style.display = 'block';
+}
+
+function closeContributionModal() {
+    const modal = document.getElementById('contribution-modal');
+    if (modal) modal.style.display = 'none';
+    currentContributionMember = null;
+}
+
+function openContributionModalFromMember() {
+    const memberNameInput = document.getElementById('m-name');
+    const memberName = memberNameInput ? memberNameInput.value.trim() : '';
+    const memberId = currentEditingId || null;
+    openContributionModal(memberId, memberName);
+}
+
+async function submitContributionRequest() {
+    const title = document.getElementById('contribution-title')?.value?.trim();
+    const type = document.getElementById('contribution-type')?.value || 'edit';
+    const memberName = document.getElementById('contribution-member-name')?.value?.trim() || '';
+    const summary = document.getElementById('contribution-summary')?.value?.trim();
+    const reason = document.getElementById('contribution-reason')?.value?.trim();
+    const evidence = document.getElementById('contribution-evidence')?.value?.trim();
+
+    if (!title || !summary) {
+        showToast('Vui lòng nhập tiêu đề và nội dung đề nghị cập nhật.', 'error');
+        return;
+    }
+
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_URL}/api/contributions`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                title,
+                request_type: type,
+                member_id: currentContributionMember || '',
+                member_name: memberName,
+                summary,
+                reason,
+                evidence
+            })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.message || 'Không thể gửi đề nghị.');
+        }
+
+        closeContributionModal();
+        await loadContributionRequests();
+        showToast('Đề nghị cập nhật gia phả đã được gửi thành công. Quản trị viên sẽ xem xét.', 'success');
+    } catch (error) {
+        console.error('Lỗi gửi đề nghị:', error);
+        showToast(error.message || 'Không thể gửi đề nghị.', 'error');
+    }
+}
+
+async function loadContributionRequests() {
+    const listContainer = document.getElementById('contributions-list');
+    if (!listContainer) return;
+
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_URL}/api/contributions`, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Không thể tải danh sách đề nghị');
+        renderContributionRequests(data.data || []);
+    } catch (error) {
+        console.error('Lỗi tải đề nghị:', error);
+        listContainer.innerHTML = `<div style="background:#fff; border:1px solid #fecaca; color:#991b1b; border-radius:12px; padding:16px;">Không thể tải danh sách đề nghị: ${error.message}</div>`;
+    }
+}
+
+function getContributionStatusMeta(status = 'pending') {
+    const map = {
+        pending: { label: 'Chờ duyệt', color: '#f59e0b', bg: '#fff7ed' },
+        under_review: { label: 'Đang xác minh', color: '#2563eb', bg: '#eff6ff' },
+        approved: { label: 'Đã duyệt', color: '#15803d', bg: '#ecfdf5' },
+        rejected: { label: 'Từ chối', color: '#dc2626', bg: '#fef2f2' },
+        needs_info: { label: 'Cần bổ sung', color: '#7c3aed', bg: '#f5f3ff' }
+    };
+    return map[status] || map.pending;
+}
+
+function renderContributionRequests(items) {
+    const listContainer = document.getElementById('contributions-list');
+    if (!listContainer) return;
+
+    if (!items.length) {
+        listContainer.innerHTML = `
+            <div style="background:#fff; border:1px dashed #fbbf24; border-radius:16px; padding:28px; text-align:center; color:#7c2d12;">
+                <div style="font-size:32px; margin-bottom:10px;">📌</div>
+                <h3 style="margin:0 0 8px;">Chưa có đề nghị nào</h3>
+                <p style="margin:0;">Các đề nghị chỉnh sửa, bổ sung thông tin hoặc tư liệu mới sẽ xuất hiện tại đây.</p>
+            </div>
+        `;
+        return;
+    }
+
+    const isCurrentUserAdmin = isAdmin();
+    listContainer.innerHTML = items.map((item) => {
+        const statusMeta = getContributionStatusMeta(item.status);
+        const requestLabel = {
+            edit: 'Chỉnh sửa thông tin',
+            add: 'Bổ sung thành viên / thông tin',
+            relationship: 'Bổ sung quan hệ gia đình',
+            document: 'Gửi tư liệu / ảnh cũ'
+        }[item.request_type] || 'Chỉnh sửa thông tin';
+
+        const adminActions = isCurrentUserAdmin ? `
+            <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn-control" onclick="updateContributionStatus('${item._id}', 'under_review')" style="background:#dbeafe; color:#1d4ed8; border:none;">Đang xác minh</button>
+                <button type="button" class="btn-control" onclick="updateContributionStatus('${item._id}', 'approved')" style="background:#dcfce7; color:#166534; border:none;">Duyệt</button>
+                <button type="button" class="btn-control" onclick="updateContributionStatus('${item._id}', 'rejected')" style="background:#fee2e2; color:#991b1b; border:none;">Từ chối</button>
+            </div>
+        ` : '';
+
+        return `
+            <div style="background:#fff; border:1px solid #f3d4b5; border-radius:16px; padding:18px; box-shadow:0 8px 22px rgba(0,0,0,0.04);">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:8px;">
+                    <div>
+                        <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.08em; color:#9a5b1d; font-weight:700; margin-bottom:6px;">${requestLabel}</div>
+                        <h3 style="margin:0; font-size:20px; color:#111827;">${escapeManagedUserText(item.title || 'Đề nghị cập nhật')}</h3>
+                    </div>
+                    <span style="display:inline-block; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; background:${statusMeta.bg}; color:${statusMeta.color};">${statusMeta.label}</span>
+                </div>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin: 12px 0; font-size:13px; color:#4b5563;">
+                    <div><strong>Người gửi:</strong> ${escapeManagedUserText(item.created_by_name || 'Không rõ')}</div>
+                    <div><strong>Thành viên:</strong> ${escapeManagedUserText(item.member_name || item.member_id || 'Không rõ')}</div>
+                    <div><strong>Ngày gửi:</strong> ${new Date(item.created_at).toLocaleDateString('vi-VN')}</div>
+                </div>
+                <p style="margin:0 0 10px; color:#374151; line-height:1.6;">${escapeManagedUserText(item.summary || 'Không có mô tả chi tiết.')}</p>
+                ${item.reason ? `<p style="margin:0 0 10px; color:#6b7280;"><strong>Lý do:</strong> ${escapeManagedUserText(item.reason)}</p>` : ''}
+                ${item.evidence ? `<p style="margin:0 0 10px; color:#6b7280;"><strong>Minh chứng:</strong> ${escapeManagedUserText(item.evidence)}</p>` : ''}
+                ${item.review_note ? `<p style="margin:0; color:#4b5563; background:#f9fafb; border-radius:10px; padding:10px 12px;"><strong>Ghi chú quản trị:</strong> ${escapeManagedUserText(item.review_note)}</p>` : ''}
+                ${adminActions}
+            </div>
+        `;
+    }).join('');
+}
+
+async function updateContributionStatus(id, status) {
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_URL}/api/contributions/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                status,
+                review_note: status === 'approved'
+                    ? 'Đề nghị đã được duyệt và chuyển sang kiểm tra dữ liệu chính thức.'
+                    : status === 'rejected'
+                        ? 'Đề nghị bị từ chối do thiếu thông tin hoặc không khớp dữ liệu.'
+                        : 'Đang kiểm tra và đối chiếu với hồ sơ gia phả.'
+            })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Cập nhật trạng thái thất bại');
+        await loadContributionRequests();
+        showToast('Đã cập nhật trạng thái đề nghị.', 'success');
+    } catch (error) {
+        console.error('Lỗi cập nhật trạng thái đề nghị:', error);
+        showToast(error.message || 'Không thể cập nhật trạng thái đề nghị.', 'error');
+    }
+}
+
+window.openContributionModal = openContributionModal;
+window.closeContributionModal = closeContributionModal;
+window.submitContributionRequest = submitContributionRequest;
+window.updateContributionStatus = updateContributionStatus;
+window.openContributionModalFromMember = openContributionModalFromMember;
 
 function showGenerationMembers(generation) {
     currentGenerationFilter = String(generation);

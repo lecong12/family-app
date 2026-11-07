@@ -36,6 +36,7 @@
         <button class="tab-btn" data-target="#tree-tab"><i class="fas fa-sitemap"></i> Gia phả</button>
         <button class="tab-btn" data-target="#members-tab"><i class="fas fa-users"></i> Thành viên</button>
         <button class="tab-btn" data-target="#posts-tab"><i class="fas fa-newspaper"></i> Bài viết</button>
+        <button class="tab-btn" data-target="#contributions-tab"><i class="fas fa-user-plus"></i> Đóng góp</button>
         <button class="tab-btn" data-target="#family-print-tab"><i class="fas fa-print"></i> In ấn</button>
         <button class="tab-btn" data-target="#settings-tab"><i class="fas fa-cog"></i> Cài đặt</button>
     </div>
@@ -95,6 +96,16 @@
                 </div>
                 <div id="posts-list-container" class="posts-grid">
                     </div>
+            </div>
+        </div>
+
+        <div id="contributions-tab" class="tab-content">
+            <div class="tree-section" style="padding: 22px;">
+                <div class="members-header" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;">
+                    <h2 style="margin: 0; font-size: 20px; color: var(--primary-color);">🤝 Đóng góp gia phả</h2>
+                    <button class="btn-add" type="button" onclick="openContributionModal()">+ Gửi đề nghị</button>
+                </div>
+                <div id="contributions-list" class="posts-grid"></div>
             </div>
         </div>
 
@@ -183,6 +194,50 @@
             <div class="modal-footer" style="margin-top: 20px; text-align: right;">
                 <button class="btn-cancel" onclick="closePostModal()" style="margin-right: 10px;">Hủy</button>
                 <button class="btn-save" onclick="savePost()">Lưu bài viết</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="contribution-modal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 700px;">
+            <div class="modal-header">
+                <h2>Đề nghị cập nhật gia phả</h2>
+                <span class="close" onclick="closeContributionModal()">&times;</span>
+            </div>
+            <div class="form-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="contribution-title">Tiêu đề đề nghị</label>
+                    <input type="text" id="contribution-title" placeholder="VD: Bổ sung thông tin cho ông Lê Công A">
+                </div>
+                <div class="form-group">
+                    <label for="contribution-type">Loại đề nghị</label>
+                    <select id="contribution-type">
+                        <option value="edit">Chỉnh sửa thông tin</option>
+                        <option value="add">Bổ sung thành viên / thông tin</option>
+                        <option value="relationship">Bổ sung quan hệ gia đình</option>
+                        <option value="document">Gửi tư liệu / ảnh cũ</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="contribution-member-name">Thành viên liên quan</label>
+                    <input type="text" id="contribution-member-name" placeholder="Ví dụ: Lê Công A">
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="contribution-summary">Nội dung đề nghị</label>
+                    <textarea id="contribution-summary" rows="5" placeholder="Mô tả thông tin hiện tại và nội dung cần bổ sung / chỉnh sửa..."></textarea>
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="contribution-reason">Lý do / thông tin xác minh</label>
+                    <textarea id="contribution-reason" rows="3" placeholder="Nhập lý do, nguồn tham khảo hoặc thông tin cần kiểm tra..."></textarea>
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="contribution-evidence">Tài liệu / ảnh minh chứng (nếu có)</label>
+                    <textarea id="contribution-evidence" rows="3" placeholder="Chia sẻ link, mô tả tư liệu, ảnh cũ, giấy tờ hoặc nguồn thông tin..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer" style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" class="btn-cancel" onclick="closeContributionModal()">Hủy</button>
+                <button type="button" class="btn-save" onclick="submitContributionRequest()">Gửi đề nghị</button>
             </div>
         </div>
     </div>

@@ -8,6 +8,7 @@ const {
     classifyMembersBySheetIds
 } = require('../utils/member-sheets');
 const Post = require('../models/Post'); // Thêm Model Post
+const ContributionRequest = require('../models/ContributionRequest');
 const fs = require('fs');
 const axios = require('axios');
 const { exportToGEDCOM } = require('../utils/api');
@@ -365,6 +366,83 @@ router.get('/stats/visit', auth, async (req, res) => {
     } catch (error) {
         console.error('Lỗi cập nhật lượt truy cập:', error);
         res.status(500).json({ success: false, message: 'Không thể tải lượt truy cập.' });
+    }
+});
+
+router.get('/contributions', auth, async (req, res) => {
+    try {
+        const isAdminUser = req.user && (req.user.role === 'admin' || req.user.role === 'owner');
+        const filter = isAdminUser ? {} : { created_by: req.user.id };
+        const contributions = await ContributionRequest.find(filter)
+            .sort({ created_at: -1 })
+            .lean();
+
+        res.json({ success: true, data: contributions });
+    } catch (error) {
+        console.error('Lỗi tải đề nghị cập nhật gia phả:', error);
+        res.status(500).json({ success: false, message: 'Không thể tải danh sách đề nghị.' });
+    }
+});
+
+router.post('/contributions', auth, async (req, res) => {
+    try {
+        const title = String(req.body.title || '').trim();
+        const summary = String(req.body.summary || '').trim();
+        const requestType = String(req.body.request_type || 'edit').trim();
+        if (!title) {
+            return res.status(400).json({ success: false, message: 'Vui lòng nhập tiêu đề đề nghị.' });
+        }
+        if (!summary) {
+            return res.status(400).json({ success: false, message: 'Vui lòng mô tả nội dung cần đề nghị cập nhật.' });
+        }
+
+        const validTypes = ['edit', 'add', 'document', 'relationship'];
+        if (!validTypes.includes(requestType)) {
+            return res.status(400).json({ success: false, message: 'Loại đề nghị không hợp lệ.' });
+        }
+
+        const contribution = await ContributionRequest.create({
+            request_type: requestType,
+            title,
+            member_id: String(req.body.member_id || '').trim(),
+            member_name: String(req.body.member_name || '').trim(),
+            summary,
+            reason: String(req.body.reason || '').trim(),
+            evidence: String(req.body.evidence || '').trim(),
+            created_by: String(req.user.id || ''),
+            created_by_name: String(req.user.username || 'Người dùng'),
+            status: 'pending'
+        });
+
+        res.status(201).json({ success: true, data: contribution });
+    } catch (error) {
+        console.error('Lỗi tạo đề nghị cập nhật gia phả:', error);
+        res.status(500).json({ success: false, message: 'Không thể gửi đề nghị cập nhật gia phả.' });
+    }
+});
+
+router.put('/contributions/:id', auth, adminOnly, async (req, res) => {
+    try {
+        const { status, review_note } = req.body;
+        const validStatus = ['pending', 'under_review', 'approved', 'rejected', 'needs_info'];
+        if (!validStatus.includes(status)) {
+            return res.status(400).json({ success: false, message: 'Trạng thái duyệt không hợp lệ.' });
+        }
+
+        const contribution = await ContributionRequest.findById(req.params.id);
+        if (!contribution) {
+            return res.status(404).json({ success: false, message: 'Không tìm thấy đề nghị cần xử lý.' });
+        }
+
+        contribution.status = status;
+        contribution.review_note = String(review_note || '').trim();
+        contribution.reviewed_by = String(req.user.username || 'Admin');
+        await contribution.save();
+
+        res.json({ success: true, data: contribution });
+    } catch (error) {
+        console.error('Lỗi cập nhật trạng thái đề nghị gia phả:', error);
+        res.status(500).json({ success: false, message: 'Không thể cập nhật trạng thái đề nghị.' });
     }
 });
 
