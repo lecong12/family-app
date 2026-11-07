@@ -17,7 +17,7 @@
 
 Đặt biến môi trường `JWT_SECRET` thành chuỗi bí mật ngẫu nhiên dài ít nhất 32 ký tự cho từng môi trường. Máy chủ sẽ không khởi động nếu thiếu khóa hoặc khóa quá ngắn. Không dùng khóa mẫu và không đưa secret vào Git. 1234
 
-Đăng ký tài khoản công khai đã tắt. Admin/Owner có thể tạo tài khoản trong **Cài đặt → Quản lý tài khoản**; tài khoản mới được cấp mật khẩu ngẫu nhiên gồm 3 chữ số (có thể bắt đầu bằng số 0) và quyền xem. Mật khẩu chỉ hiển thị một lần sau khi tạo tài khoản. Tài khoản viewer cũ chưa được duyệt sẽ bị chặn cho đến khi Admin/Owner chọn **Cấp quyền**. Quyền có thể bị thu hồi bất kỳ lúc nào. Máy chủ xác thực tài khoản hiện tại trên mỗi yêu cầu API, vì vậy việc xóa tài khoản, thu hồi quyền hoặc đổi vai trò có hiệu lực ngay cả khi người dùng còn token cũ.
+Đăng ký tài khoản công khai đã tắt. Admin/Owner có thể tạo tài khoản trong **Cài đặt → Quản lý tài khoản**; tài khoản mới được cấp mật khẩu ngẫu nhiên gồm 3 chữ số (có thể bắt đầu bằng số 0) và quyền xem. Mật khẩu mới khi đặt lại cũng gồm 3 chữ số. Mật khẩu chỉ hiển thị một lần sau khi tạo hoặc đặt lại. Tài khoản viewer cũ chưa được duyệt sẽ bị chặn cho đến khi Admin/Owner chọn **Cấp quyền**. Quyền có thể bị thu hồi bất kỳ lúc nào. Máy chủ xác thực tài khoản hiện tại trên mỗi yêu cầu API, vì vậy việc xóa tài khoản, thu hồi quyền hoặc đổi vai trò có hiệu lực ngay cả khi người dùng còn token cũ.
 
 Tài khoản được cấp quyền chỉnh sửa theo phái có thể thêm, sửa và tải ảnh lên cho thành viên thuộc phái được giao. Admin/Owner có thể chỉnh sửa ở mọi phái. Máy chủ xác minh quyền khi tải ảnh lên và khi thêm, sửa hoặc xóa thành viên; việc kiểm tra không chỉ dựa vào giao diện.
 

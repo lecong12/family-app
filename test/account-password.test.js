@@ -1,9 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const generateAccountPassword = require('../utils/account-password');
+const generatePassword = require('../utils/password');
 
-test('generates passwords containing exactly three digits', () => {
+test('generates three-digit passwords for account creation and reset', () => {
     for (let index = 0; index < 100; index++) {
-        assert.match(generateAccountPassword(), /^\d{3}$/);
+        assert.match(generatePassword(), /^\d{3}$/);
     }
 });
