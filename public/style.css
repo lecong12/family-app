@@ -3178,8 +3178,10 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
 }
 
 #add-member-modal .member-id-row input {
-    flex: 1;
+    flex: 0 1 220px;
     min-width: 0;
+    width: 220px;
+    max-width: 100%;
 }
 
 #add-member-modal .form-group label {
