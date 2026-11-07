@@ -109,6 +109,28 @@ function findMentionedMembers(question, members) {
         .flatMap(match => match.members.sort(compareMemberRecords));
 }
 
+function findMembersByNameFragment(question, members) {
+    const nameTokens = normalizeText(question)
+        .replace(/\b(?:doi|the he)(?:\s+thu)?\s+(?:may|nao|bao nhieu)\b/g, ' ')
+        .split(' ')
+        .filter(token => token.length > 2 && ![
+            'ong', 'ba', 'cu', 'co', 'anh', 'chi', 'em',
+            'thuoc', 'la', 'thu', 'cua', 'cho', 'hoi', 'biet'
+        ].includes(token));
+    if (!nameTokens.length) return [];
+
+    const matches = members.filter(member => {
+        const memberTokens = new Set(normalizeText(member.full_name).split(' '));
+        return nameTokens.every(token => memberTokens.has(token));
+    });
+    const mostSpecificMatch = Math.max(0, ...matches.map(member =>
+        nameTokens.filter(token => normalizeText(member.full_name).split(' ').includes(token)).length
+    ));
+    return matches
+        .filter(member => nameTokens.filter(token => normalizeText(member.full_name).split(' ').includes(token)).length === mostSpecificMatch)
+        .sort(compareMemberRecords);
+}
+
 function describeMember(member) {
     const details = [`${member.full_name} (mã ${member.id})`];
     if (member.generation != null) details.push(`đời ${member.generation}`);
@@ -348,8 +370,28 @@ function answerGenealogyQuestion(question, members) {
         : null;
     const asksForCount = /\b(bao nhieu|may|tong so|co tat ca|dem|so nguoi|so thanh vien|so gia dinh|so ho)\b/.test(normalized);
     const asksForList = /\b(ai|nhung nguoi|liet ke|danh sach)\b/.test(normalized);
-    const mentionedMembers = findMentionedMembers(question, validMembers);
+    const asksMemberGeneration = /\b(doi(?:\s+thu)?\s+(?:may|nao|bao nhieu)|thuoc\s+doi(?:\s+thu)?\s+(?:may|nao|bao nhieu)|the he(?:\s+thu)?\s+(?:may|nao|bao nhieu)|thuoc\s+the he(?:\s+thu)?\s+(?:may|nao|bao nhieu))\b/.test(normalized)
+        && !/\b(cao nhat|cuoi cung)\b/.test(normalized);
+    const fullNameMatches = findMentionedMembers(question, validMembers);
+    const mentionedMembers = asksMemberGeneration
+        ? findMembersByNameFragment(question, validMembers)
+        : fullNameMatches;
     const asksWhoParents = /\b(cha me|bo me|ai la cha|ai la me|cha cua|me cua|con ai|con cua ai)\b/.test(normalized);
+
+    if (asksMemberGeneration) {
+        if (!mentionedMembers.length) {
+            return 'Mình chưa tìm thấy thành viên khớp với tên trong câu hỏi. Hãy thử ghi đầy đủ họ tên, ví dụ: “Ông Lê Công Biên thuộc đời thứ mấy?”.';
+        }
+        if (mentionedMembers.length > 1) {
+            return `Có nhiều thành viên khớp với tên trong câu hỏi: ${formatMemberNames(mentionedMembers, 20)}. Hãy hỏi bằng họ tên đầy đủ để mình xác định đúng người.`;
+        }
+        const member = mentionedMembers[0];
+        const honorific = member.gender === 'Nữ' ? 'Bà' : 'Ông';
+        const memberGeneration = Number(member.generation);
+        return Number.isInteger(memberGeneration) && memberGeneration > 0
+            ? `${honorific} ${member.full_name} thuộc đời thứ ${memberGeneration}.`
+            : `Hồ sơ của ${honorific.toLocaleLowerCase('vi')} ${member.full_name} chưa ghi nhận đời.`;
+    }
 
     if (/\b(gia dinh|ho gia dinh|so ho)\b/.test(normalized) && asksForCount) {
         const familyCount = getRecordedFamilies(validMembers).size;

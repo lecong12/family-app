@@ -237,3 +237,19 @@ test('describes direct family relationships in plain language', () => {
     assert.match(answerGenealogyQuestion('Quan hệ giữa Lê Công B và Lê Công D là gì?', members), /Lê Công B được ghi nhận là cha\/mẹ của Lê Công D/);
     assert.match(answerGenealogyQuestion('Quan hệ giữa Lê Công D và Lê Công E là gì?', members), /anh\/chị\/em/);
 });
+
+test('answers generation questions using a short name and ignores question words that match other members', () => {
+    const records = [
+        { id: '1', full_name: 'Lê Công Biên', gender: 'Nam', generation: 8 },
+        { id: '2', full_name: 'Nguyễn Thị May', gender: 'Nữ', generation: 13 }
+    ];
+
+    assert.equal(
+        answerGenealogyQuestion('Ông Biên đời thứ mấy?', records),
+        'Ông Lê Công Biên thuộc đời thứ 8.'
+    );
+    assert.equal(
+        answerGenealogyQuestion('Ông Lê Công Biên thuộc đời thứ mấy?', records),
+        'Ông Lê Công Biên thuộc đời thứ 8.'
+    );
+});
