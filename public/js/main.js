@@ -2027,15 +2027,29 @@ window.openEditModal = function(memberId) {
         const searchInput = document.getElementById(`${fieldId}-search`);
         const wrapper = searchInput?.closest('.smart-select-wrapper');
         const hiddenInput = document.getElementById(fieldId);
-        if (!wrapper || !hiddenInput) return;
+        const results = wrapper?.querySelector('.smart-select-results');
+        if (!wrapper || !searchInput || !hiddenInput || !results) return;
 
         const relatedMember = allMembers.find(item => String(item.id) === String(memberId));
         const display = document.createElement('div');
         display.className = 'member-relationship-readonly';
+        display.tabIndex = 0;
+        display.title = 'Nhấp đúp để chỉnh sửa mối quan hệ';
         display.textContent = relatedMember
             ? relatedMember.full_name
             : `Đã có liên kết (mã ${memberId})`;
-        wrapper.replaceChildren(display, hiddenInput);
+        searchInput.style.display = 'none';
+        results.style.display = 'none';
+        wrapper.insertBefore(display, searchInput);
+        display.addEventListener('dblclick', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            display.remove();
+            searchInput.style.display = '';
+            searchInput.value = '';
+            results.style.display = 'none';
+            searchInput.focus();
+        });
         hiddenInput.value = String(memberId);
     };
     fillSmart('m-fid', member.fid);

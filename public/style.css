@@ -3267,6 +3267,12 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
     font-size: 15px;
     line-height: 1.4;
     overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+#add-member-modal .member-relationship-readonly:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
 
 #add-member-modal .smart-select-results {
