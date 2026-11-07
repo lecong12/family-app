@@ -2089,7 +2089,9 @@ body {
     }
 
     .tab-btn[data-target="#family-print-tab"],
-    #family-print-tab {
+    #family-print-tab,
+    .tab-btn[data-target="#settings-tab"],
+    #settings-tab {
         display: none !important;
     }
 
