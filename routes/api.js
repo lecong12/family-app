@@ -18,7 +18,12 @@ const { validateGenealogy } = require('../utils/genealogy-validation');
 const { toGenealogyDiagnosticsCsv } = require('../utils/genealogy-report');
 const { hasMemberIdentity, validateReplacementMembers } = require('../utils/import-safety');
 const { canEditMember, canCreateMember } = require('../utils/member-permissions');
-const { answerGenealogyQuestion } = require('../utils/genealogy-assistant');
+const {
+    answerGenealogyQuestion,
+    getRelevantGenealogyMembers,
+    isUnsupportedGenealogyAnswer
+} = require('../utils/genealogy-assistant');
+const { answerWithOpenAI } = require('../utils/openai-genealogy');
 const auth = require('../middleware/auth');
 const { cloudinary } = require('../middleware/cloudinary');
 const { waitUntil } = require('@vercel/functions');
@@ -664,17 +669,41 @@ router.post('/assistant/query', auth, async (req, res) => {
         });
     }
 
+    let members;
+    let localAnswer;
     try {
-        const members = await Member.find()
+        members = await Member.find()
             .select('id full_name gender fid mid pid generation branch birth_date death_date is_live image job order')
             .lean();
-        const answer = answerGenealogyQuestion(question, members);
-        res.json({ success: true, answer, mode: 'genealogy-data' });
+        localAnswer = answerGenealogyQuestion(question, members);
     } catch (error) {
-        console.error('Lỗi tra cứu bằng trợ lý gia phả:', error);
-        res.status(500).json({
+        console.error('Lỗi tra cứu dữ liệu trợ lý gia phả:', error.message);
+        return res.status(500).json({
             success: false,
             message: 'Không thể tra cứu gia phả lúc này. Vui lòng thử lại sau.'
+        });
+    }
+
+    if (!isUnsupportedGenealogyAnswer(localAnswer)) {
+        return res.json({ success: true, answer: localAnswer, mode: 'genealogy-data' });
+    }
+
+    if (!process.env.OPENAI_API_KEY) {
+        return res.status(503).json({
+            success: false,
+            message: 'Câu hỏi này cần ChatGPT nhưng máy chủ chưa được cấu hình OPENAI_API_KEY.'
+        });
+    }
+
+    try {
+        const relevantMembers = getRelevantGenealogyMembers(question, members);
+        const answer = await answerWithOpenAI(question, relevantMembers);
+        return res.json({ success: true, answer, mode: 'openai' });
+    } catch (error) {
+        console.error('Lỗi tra cứu bằng ChatGPT:', error.message);
+        res.status(502).json({
+            success: false,
+            message: 'Không thể nhận câu trả lời từ ChatGPT lúc này. Vui lòng thử lại sau.'
         });
     }
 });

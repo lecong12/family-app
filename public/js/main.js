@@ -173,7 +173,9 @@ function initializeGenealogyAssistant() {
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.message || 'Không thể tra cứu gia phả.');
-            waitingMessage.textContent = data.answer;
+            waitingMessage.textContent = data.mode === 'openai'
+                ? `ChatGPT: ${data.answer}`
+                : data.answer;
             waitingMessage.classList.remove('loading');
         } catch (error) {
             console.error('Lỗi tra cứu trợ lý gia phả:', error);

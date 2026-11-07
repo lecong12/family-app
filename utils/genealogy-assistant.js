@@ -125,6 +125,66 @@ function findMentionedMembers(question, members) {
         .flatMap(match => match.members.sort(compareMemberRecords));
 }
 
+function getRelevantGenealogyMembers(question, members, limit = 60) {
+    const validMembers = Array.isArray(members) ? members : [];
+    const byId = new Map(validMembers.map(member => [String(member.id), member]));
+    const selected = new Map();
+    const add = member => {
+        if (!member || selected.size >= limit) return;
+        selected.set(String(member.id), member);
+    };
+    const addAncestors = member => {
+        const queue = [member];
+        const visited = new Set([String(member.id)]);
+        while (queue.length && selected.size < limit) {
+            const current = queue.shift();
+            for (const parentId of [current.fid, current.mid].filter(Boolean)) {
+                const key = String(parentId);
+                const parent = byId.get(key);
+                if (!parent || visited.has(key)) continue;
+                visited.add(key);
+                add(parent);
+                queue.push(parent);
+            }
+        }
+    };
+
+    const matchedMembers = findMentionedMembers(question, validMembers);
+    for (const member of matchedMembers) add(member);
+    for (const member of matchedMembers) {
+        addAncestors(member);
+        for (const parent of getMemberParents(member, validMembers)) {
+            for (const sibling of getMemberSiblings(parent.member, validMembers)) {
+                add(sibling);
+                addAncestors(sibling);
+            }
+        }
+        for (const related of [
+            ...getMemberSpouses(member, validMembers),
+            ...getMemberChildren(member, validMembers),
+            ...getMemberSiblings(member, validMembers)
+        ]) {
+            add(related);
+        }
+    }
+
+    return [...selected.values()].map(member => ({
+        id: String(member.id),
+        full_name: member.full_name,
+        gender: member.gender || null,
+        generation: member.generation != null
+            && String(member.generation).trim() !== ''
+            && Number.isInteger(Number(member.generation))
+            ? Number(member.generation)
+            : null,
+        branch: member.branch || null,
+        fid: selected.has(String(member.fid || '')) ? String(member.fid) : null,
+        mid: selected.has(String(member.mid || '')) ? String(member.mid) : null,
+        pid: selected.has(String(member.pid || '')) ? String(member.pid) : null,
+        order: Number.isFinite(Number(member.order)) && member.order != null ? Number(member.order) : null
+    }));
+}
+
 function findMembersByNameFragment(question, members) {
     const nameTokens = normalizeText(question)
         .replace(/\b(?:doi|the he)(?:\s+thu)?\s+(?:may|nao|bao nhieu)\b/g, ' ')
@@ -505,6 +565,12 @@ function getRelationshipPath(source, target, members) {
     }
     path.push({ member: byId.get(startId), label: '' });
     return path.reverse();
+}
+
+const UNSUPPORTED_ANSWER_PREFIX = 'Mình chưa hiểu câu hỏi này hoặc chưa hỗ trợ dạng tra cứu đó.';
+
+function isUnsupportedGenealogyAnswer(answer) {
+    return typeof answer === 'string' && answer.startsWith(UNSUPPORTED_ANSWER_PREFIX);
 }
 
 function answerGenealogyQuestion(question, members) {
@@ -893,7 +959,12 @@ function answerGenealogyQuestion(question, members) {
         return 'Tài khoản của bạn hiện chưa được liên kết với một hồ sơ thành viên cụ thể, nên mình chưa thể xác định bạn thuộc đời nào. Bạn có thể hỏi theo tên một thành viên trong gia phả.';
     }
 
-    return 'Mình chưa hiểu câu hỏi này hoặc chưa hỗ trợ dạng tra cứu đó. Bạn có thể hỏi, ví dụ: “Tìm thành viên đời thứ 8”, “Ông Lê Công A có bao nhiêu người con?”, “A và B có quan hệ gì?” hoặc “Có bao nhiêu thành viên?”.';
+    return `${UNSUPPORTED_ANSWER_PREFIX} Bạn có thể hỏi, ví dụ: “Tìm thành viên đời thứ 8”, “Ông Lê Công A có bao nhiêu người con?”, “A và B có quan hệ gì?” hoặc “Có bao nhiêu thành viên?”.`;
 }
 
-module.exports = { answerGenealogyQuestion, normalizeText };
+module.exports = {
+    answerGenealogyQuestion,
+    getRelevantGenealogyMembers,
+    isUnsupportedGenealogyAnswer,
+    normalizeText
+};
