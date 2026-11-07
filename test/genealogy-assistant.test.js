@@ -98,6 +98,7 @@ test('answers all duplicate-name records in generation then branch order', () =>
     assert.ok(answer.indexOf('đời thứ 2, phái Nhất') < answer.indexOf('đời thứ 2, phái Nhì'));
     assert.ok(answer.indexOf('đời thứ 2, phái Nhì') < answer.indexOf('đời thứ 3, phái Nhì'));
     assert.equal(answer.split('\n').length, 3);
+    assert.ok(answer.split('\n').every(line => line.startsWith('• ')));
     assert.doesNotMatch(answer, /theo gia phả/i);
     assert.match(answer, /Lê Công Nhất và bà Lê Thị Nhất/);
     assert.match(answer, /ông Lê Công Hai và bà Lê Thị Hai/);
