@@ -1115,8 +1115,14 @@ body.member-edit-modal-open .genealogy-assistant {
     }
 
     .genealogy-assistant-toggle {
-        min-height: 46px;
-        padding: 0 15px;
+        min-height: 40px;
+        padding: 0 12px;
+        gap: 7px;
+        font-size: 14px;
+    }
+
+    .genealogy-assistant-toggle > i {
+        font-size: 14px;
     }
 }
 
