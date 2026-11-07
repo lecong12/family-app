@@ -2034,7 +2034,7 @@ window.openEditModal = function(memberId) {
         const display = document.createElement('div');
         display.className = 'member-relationship-readonly';
         display.tabIndex = 0;
-        display.title = 'Nhấp đúp để chỉnh sửa mối quan hệ';
+        display.title = 'Nhấp đúp để sửa thông tin thành viên này';
         display.textContent = relatedMember
             ? relatedMember.full_name
             : `Đã có liên kết (mã ${memberId})`;
@@ -2044,11 +2044,7 @@ window.openEditModal = function(memberId) {
         display.addEventListener('dblclick', event => {
             event.preventDefault();
             event.stopImmediatePropagation();
-            display.remove();
-            searchInput.style.display = '';
-            searchInput.value = '';
-            results.style.display = 'none';
-            searchInput.focus();
+            window.openEditModal(memberId);
         });
         hiddenInput.value = String(memberId);
     };
