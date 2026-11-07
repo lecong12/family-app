@@ -16,7 +16,13 @@ function findMentionedMembers(question, members) {
             const name = normalizeText(member.full_name);
             return name.length > 2 && normalizedQuestion.includes(name);
         })
-        .sort((a, b) => normalizeText(b.full_name).length - normalizeText(a.full_name).length);
+        .sort((a, b) => {
+            const firstName = normalizeText(a.full_name);
+            const secondName = normalizeText(b.full_name);
+            const firstPosition = normalizedQuestion.indexOf(firstName);
+            const secondPosition = normalizedQuestion.indexOf(secondName);
+            return firstPosition - secondPosition || secondName.length - firstName.length;
+        });
 }
 
 function describeMember(member) {
@@ -153,10 +159,10 @@ function answerGenealogyQuestion(question, members) {
                 ].filter(Boolean).join(', ');
                 return `Có ${matches.length} thành viên${description ? ` (${description})` : ''} được ghi nhận trong dữ liệu.`;
             }
-            const generations = validMembers
-                .map(member => Number(member.generation))
-                .filter(Number.isFinite);
-            const count = generations.length ? Math.max(...generations) : 0;
+            const count = validMembers.reduce((maximum, member) => {
+                const value = Number(member.generation);
+                return Number.isFinite(value) ? Math.max(maximum, value) : maximum;
+            }, 0);
             return `Gia phả hiện có ${validMembers.length} thành viên và ${count} đời được ghi nhận.`;
         }
 

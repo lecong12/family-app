@@ -33,7 +33,11 @@ test('reports relationship paths only when recorded links connect the members', 
 });
 
 test('does not claim two unlinked members are unrelated', () => {
-    const answer = answerGenealogyQuestion('Quan hệ giữa Lê Công A và Nguyễn Thị C là gì?', members);
+    const isolatedMembers = [
+        members[0],
+        { id: '9', full_name: 'Trần Văn X', gender: 'Nam', generation: 1 }
+    ];
+    const answer = answerGenealogyQuestion('Quan hệ giữa Lê Công A và Trần Văn X là gì?', isolatedMembers);
     assert.match(answer, /không khẳng định họ không có quan hệ/);
 });
 

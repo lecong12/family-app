@@ -11,6 +11,7 @@
 - **Nhập và đồng bộ dữ liệu:** Nhập CSV, đồng bộ với Google Sheets.
 - **Phân quyền:** Hỗ trợ các vai trò Chủ sở hữu, Quản trị viên, Trưởng phái và Khách.
 - **Thống kê:** Hiển thị bảng điều khiển với các biểu đồ và số liệu tổng quan.m
+- **Trợ lý tra cứu gia phả:** Hỏi bằng tiếng Việt về số thành viên, thế hệ, hồ sơ thiếu ngày sinh, con cái và quan hệ đã được ghi nhận.
 
 ## Phân quyền và tài khoản.
 
@@ -21,6 +22,12 @@
 Tài khoản được cấp quyền chỉnh sửa theo phái có thể thêm, sửa và tải ảnh lên cho thành viên thuộc phái được giao. Admin/Owner có thể chỉnh sửa ở mọi phái. Máy chủ xác minh quyền khi tải ảnh lên và khi thêm, sửa hoặc xóa thành viên; việc kiểm tra không chỉ dựa vào giao diện.
 
 Khi dùng chung gia phả, chỉ cấp tài khoản cho người thân được phép xem hoặc chỉnh sửa. Không chia sẻ thông tin đăng nhập.
+
+## Trợ lý tra cứu gia phả
+
+Nút **Trợ lý gia phả** xuất hiện ở góc dưới màn hình sau khi đăng nhập. Trợ lý hiện hỗ trợ tra cứu số lượng thành viên và thế hệ, lọc theo đời/phái/giới tính, tìm hồ sơ thiếu ngày sinh, xem thông tin một thành viên, đếm con và lần theo quan hệ cha/mẹ/vợ/chồng đã lưu.
+
+Đây là trợ lý tra cứu chỉ đọc, không tự thêm hoặc sửa dữ liệu và không gửi dữ liệu gia đình tới dịch vụ AI bên ngoài. Câu trả lời được tạo từ các trường hồ sơ đã lưu; nếu không tìm thấy liên kết, trợ lý sẽ nói rõ rằng dữ liệu có thể chưa đủ, không kết luận các thành viên không có quan hệ. Hiện tại trợ lý chưa dùng mô hình AI tạo sinh và chỉ hiểu các dạng câu hỏi được hỗ trợ; tài khoản chưa được liên kết với hồ sơ thành viên nên chưa thể trả lời “tôi thuộc đời nào”.
 
 ## Đồng bộ với Google Sheets
 

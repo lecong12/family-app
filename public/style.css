@@ -876,8 +876,9 @@ body {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
     }
+}
 
-    .genealogy-assistant {
+.genealogy-assistant {
         position: fixed;
         right: 22px;
         bottom: 22px;
@@ -1074,24 +1075,25 @@ body {
         border: 0;
     }
 
-    @media (max-width: 600px) {
-        .genealogy-assistant {
-            right: 12px;
-            bottom: 12px;
-        }
-
-        .genealogy-assistant-panel {
-            right: -2px;
-            bottom: 58px;
-            height: min(70vh, 560px);
-        }
-
-        .genealogy-assistant-toggle {
-            min-height: 46px;
-            padding: 0 15px;
-        }
+@media (max-width: 600px) {
+    .genealogy-assistant {
+        right: 12px;
+        bottom: 12px;
     }
 
+    .genealogy-assistant-panel {
+        right: -2px;
+        bottom: 58px;
+        height: min(70vh, 560px);
+    }
+
+    .genealogy-assistant-toggle {
+        min-height: 46px;
+        padding: 0 15px;
+    }
+}
+
+@media (max-width: 768px) {
     .tree-controls {
         gap: 8px;
         flex-wrap: wrap;
