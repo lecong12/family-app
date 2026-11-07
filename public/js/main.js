@@ -7926,9 +7926,9 @@ function updateRelationshipMemberOptions() {
         for (const member of sortedMembers) {
             const option = document.createElement('option');
             option.value = String(member.id);
-            const generation = member.generation ? ` · đời ${member.generation}` : '';
-            const branch = member.branch ? ` · ${member.branch}` : '';
-            option.textContent = `${member.full_name || 'Chưa có tên'}${generation}${branch} · mã ${member.id}`;
+            const generation = member.generation ? ` · Đời thứ ${member.generation}` : '';
+            const branch = member.branch ? ` · ${getBranchDisplayName(member.branch)}` : '';
+            option.textContent = `${member.full_name || 'Chưa có tên'}${generation}${branch}`;
             fragment.appendChild(option);
         }
         select.replaceChildren(fragment);

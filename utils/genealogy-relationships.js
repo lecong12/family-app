@@ -34,7 +34,7 @@ function getPaternalCousinKinship(first, second, relationship) {
     const bothMen = first.gender === 'Nam' && second.gender === 'Nam';
     const bothWomen = first.gender === 'Nữ' && second.gender === 'Nữ';
     const siblings = bothMen ? 'anh em họ' : bothWomen ? 'chị em họ' : 'anh chị em họ';
-    return `${siblings} bên nội (con chú, con bác)`;
+    return `${siblings} (con chú, con bác)`;
 }
 
 function findRelationship(firstId, secondId, members, limit = 5) {

@@ -33,7 +33,7 @@ test('identifies paternal first cousins as anh em con chú con bác', () => {
     ];
 
     const result = findRelationship('cousin-a', 'cousin-b', family);
-    assert.equal(result.relationships[0].kinship, 'anh em họ bên nội (con chú, con bác)');
+    assert.equal(result.relationships[0].kinship, 'anh em họ (con chú, con bác)');
 });
 
 test('uses gender-appropriate cousin terms for women and mixed-gender cousins', () => {
@@ -48,11 +48,11 @@ test('uses gender-appropriate cousin terms for women and mixed-gender cousins', 
 
     assert.equal(
         findRelationship('woman-a', 'woman-b', family).relationships[0].kinship,
-        'chị em họ bên nội (con chú, con bác)'
+        'chị em họ (con chú, con bác)'
     );
     assert.equal(
         findRelationship('woman-a', 'man-b', family).relationships[0].kinship,
-        'anh chị em họ bên nội (con chú, con bác)'
+        'anh chị em họ (con chú, con bác)'
     );
 });
 
