@@ -601,11 +601,11 @@ function answerGenealogyQuestion(question, members) {
     }
 
     if (/\b(doi cao nhat|doi cuoi cung|the he cao nhat|the he cuoi cung|den doi nao|toi doi nao)\b/.test(normalized)) {
-        const highestGeneration = validMembers.reduce((maximum, member) => {
+        const highestGeneration = validMembers.reduce((minimum, member) => {
             const value = Number(member.generation);
-            return Number.isInteger(value) && value > 0 ? Math.max(maximum, value) : maximum;
-        }, 0);
-        if (!highestGeneration) return 'Dữ liệu hiện chưa ghi nhận đời của thành viên nào.';
+            return Number.isInteger(value) && value > 0 ? Math.min(minimum, value) : minimum;
+        }, Number.POSITIVE_INFINITY);
+        if (!Number.isFinite(highestGeneration)) return 'Dữ liệu hiện chưa ghi nhận đời của thành viên nào.';
         const membersInHighestGeneration = validMembers
             .filter(member => Number(member.generation) === highestGeneration)
             .sort(compareMemberRecords);
