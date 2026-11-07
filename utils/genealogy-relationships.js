@@ -39,7 +39,7 @@ function getPaternalCousinKinship(first, second, relationship) {
     };
 }
 
-function findRelationship(firstId, secondId, members, limit = 5) {
+function findRelationship(firstId, secondId, members) {
     if (!Array.isArray(members)) {
         throw new TypeError('Danh sách thành viên phải là một mảng.');
     }
@@ -78,11 +78,12 @@ function findRelationship(firstId, secondId, members, limit = 5) {
         a.totalGenerations - b.totalGenerations
         || String(a.commonAncestor.full_name || '').localeCompare(String(b.commonAncestor.full_name || ''), 'vi')
     );
+    const closestRelationship = relationships[0];
     return {
-        status: relationships.length ? 'related' : 'no-recorded-path',
+        status: closestRelationship ? 'related' : 'no-recorded-path',
         first,
         second,
-        relationships: relationships.slice(0, Math.max(1, limit))
+        relationships: closestRelationship ? [closestRelationship] : []
     };
 }
 

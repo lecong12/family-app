@@ -2301,7 +2301,7 @@ body.member-edit-modal-open .genealogy-assistant {
 
     .tabs-container {
         display: grid !important; /* Bắt buộc dùng Grid */
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
         padding: 2px;
         gap: 3px;
         width: 100%;
@@ -2309,18 +2309,18 @@ body.member-edit-modal-open .genealogy-assistant {
     }
 
     .tab-btn {
-        padding: 3px 1px;
-        font-size: 10px;
+        padding: 2px 0;
+        font-size: 9px;
         flex-direction: row;
         justify-content: center;
         text-align: center;
         white-space: normal;
-        min-height: 34px;
+        min-height: 32px;
         width: 100%;
         gap: 0;
         min-width: 0;
         word-break: break-word;
-        line-height: 1.1;
+        line-height: 1.05;
     }
 
     .tab-btn i {
@@ -2328,9 +2328,7 @@ body.member-edit-modal-open .genealogy-assistant {
     }
 
     .tab-btn[data-target="#family-print-tab"],
-    #family-print-tab,
-    .tab-btn[data-target="#settings-tab"],
-    #settings-tab {
+    #family-print-tab {
         display: none !important;
     }
 

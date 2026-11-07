@@ -90,12 +90,24 @@ test('follows the recorded father line only when both parents are present', () =
     ));
 });
 
-test('returns the closest common ancestors before more distant ones', () => {
+test('returns only the closest common ancestor to avoid contradictory relationship labels', () => {
     const result = findRelationship('5', '4', members);
-    assert.deepEqual(
-        result.relationships.map(relationship => relationship.commonAncestor.id),
-        ['4', '2', '1']
-    );
+    assert.equal(result.relationships.length, 1);
+    assert.equal(result.relationships[0].commonAncestor.id, '4');
+});
+
+test('does not label people with the same father as cousins through a more distant ancestor', () => {
+    const family = [
+        { id: 'grandfather', full_name: 'Lê Công Tùng', gender: 'Nam' },
+        { id: 'father', full_name: 'Lê Công Biên', gender: 'Nam', fid: 'grandfather' },
+        { id: 'first', full_name: 'Lê Công Kỷ', gender: 'Nam', fid: 'father' },
+        { id: 'second', full_name: 'Lê Công Bằng', gender: 'Nam', fid: 'father' }
+    ];
+
+    const result = findRelationship('first', 'second', family);
+    assert.equal(result.relationships.length, 1);
+    assert.equal(result.relationships[0].commonAncestor.id, 'father');
+    assert.equal(result.relationships[0].kinship, null);
 });
 
 test('reports disconnected records without inventing a relationship', () => {
