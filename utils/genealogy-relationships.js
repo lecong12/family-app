@@ -24,17 +24,21 @@ function getPaternalCousinKinship(first, second, relationship) {
 
     const firstFather = relationship.firstPath[1];
     const secondFather = relationship.secondPath[1];
-    const sharesRecordedFather = firstFather?.gender === 'Nam'
+    const sharesRecordedGrandfather = relationship.commonAncestor.gender === 'Nam'
+        && firstFather?.gender === 'Nam'
         && secondFather?.gender === 'Nam'
         && firstFather.fid
         && String(firstFather.fid) === String(secondFather.fid)
         && String(firstFather.fid) === String(relationship.commonAncestor.id);
-    if (!sharesRecordedFather) return null;
+    if (!sharesRecordedGrandfather) return null;
 
     const bothMen = first.gender === 'Nam' && second.gender === 'Nam';
     const bothWomen = first.gender === 'Nữ' && second.gender === 'Nữ';
-    const siblings = bothMen ? 'anh em họ' : bothWomen ? 'chị em họ' : 'anh chị em họ';
-    return `${siblings} (con chú, con bác)`;
+    const siblings = bothMen ? 'anh em' : bothWomen ? 'chị em' : 'anh chị em';
+    return {
+        kinship: `${siblings} con chú con bác`,
+        commonAncestorTitle: 'ông nội'
+    };
 }
 
 function findRelationship(firstId, secondId, members, limit = 5) {
@@ -66,7 +70,9 @@ function findRelationship(firstId, secondId, members, limit = 5) {
             secondGenerations: secondLineage.length - 1,
             totalGenerations: firstLineage.length + secondLineage.length - 2
         };
-        relationship.kinship = getPaternalCousinKinship(first, second, relationship);
+        const kinship = getPaternalCousinKinship(first, second, relationship);
+        relationship.kinship = kinship?.kinship || null;
+        relationship.commonAncestorTitle = kinship?.commonAncestorTitle || null;
         relationships.push(relationship);
     }
 

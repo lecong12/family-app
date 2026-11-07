@@ -7952,7 +7952,7 @@ function initializeRelationshipFinder() {
 function getRelationshipSummary(relationship, first, second) {
     const { commonAncestor, firstGenerations, secondGenerations } = relationship;
     if (relationship.kinship) {
-        return `${first.full_name} và ${second.full_name} là ${relationship.kinship}, có tổ tiên chung gần nhất là ${commonAncestor.full_name}.`;
+        return `${first.full_name} và ${second.full_name} là ${relationship.kinship}, có chung ${relationship.commonAncestorTitle} là ${commonAncestor.full_name}.`;
     }
     if (firstGenerations === 0 || secondGenerations === 0) {
         const ancestor = firstGenerations === 0 ? first : second;

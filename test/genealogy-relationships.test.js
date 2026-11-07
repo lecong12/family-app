@@ -23,7 +23,7 @@ test('finds the common ancestor and both intermediate lineages', () => {
     assert.equal(result.relationships[0].secondGenerations, 1);
 });
 
-test('identifies paternal first cousins as anh em con chú con bác', () => {
+test('identifies paternal first cousins as anh em con chú con bác with their shared ông nội', () => {
     const family = [
         { id: 'grandfather', full_name: 'Ông nội', gender: 'Nam' },
         { id: 'older-uncle', full_name: 'Bác', gender: 'Nam', fid: 'grandfather', order: 1 },
@@ -33,7 +33,8 @@ test('identifies paternal first cousins as anh em con chú con bác', () => {
     ];
 
     const result = findRelationship('cousin-a', 'cousin-b', family);
-    assert.equal(result.relationships[0].kinship, 'anh em họ (con chú, con bác)');
+    assert.equal(result.relationships[0].kinship, 'anh em con chú con bác');
+    assert.equal(result.relationships[0].commonAncestorTitle, 'ông nội');
 });
 
 test('uses gender-appropriate cousin terms for women and mixed-gender cousins', () => {
@@ -48,11 +49,11 @@ test('uses gender-appropriate cousin terms for women and mixed-gender cousins', 
 
     assert.equal(
         findRelationship('woman-a', 'woman-b', family).relationships[0].kinship,
-        'chị em họ (con chú, con bác)'
+        'chị em con chú con bác'
     );
     assert.equal(
         findRelationship('woman-a', 'man-b', family).relationships[0].kinship,
-        'anh chị em họ (con chú, con bác)'
+        'anh chị em con chú con bác'
     );
 });
 
