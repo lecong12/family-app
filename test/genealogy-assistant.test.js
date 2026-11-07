@@ -46,7 +46,7 @@ test('returns a clear limitation for unsupported questions', () => {
 });
 
 test('answers parent and spouse lookups', () => {
-    assert.match(answerGenealogyQuestion('Cha mẹ của Lê Công D là ai?', members), /Ông Lê Công D là con của ông Lê Công B và bà Nguyễn Thị C/);
+    assert.match(answerGenealogyQuestion('Cha mẹ của Lê Công D là ai?', members), /Ông Lê Công D .*là con của ông Lê Công B và bà Nguyễn Thị C/);
     assert.match(answerGenealogyQuestion('Vợ của Lê Công B là ai?', members), /Nguyễn Thị C/);
 });
 
@@ -59,7 +59,7 @@ test('distinguishes asking who a person is the child of from asking about their 
         { id: '14', full_name: 'Lê Công Sang', generation: 3, fid: '12' }
     ];
     const answer = answerGenealogyQuestion('lê công kỷ là con ai', family);
-    assert.match(answer, /Ông Lê Công Kỷ là con của ông Lê Công Biên và bà Lê Thị Trai/);
+    assert.match(answer, /Ông Lê Công Kỷ .*là con của ông Lê Công Biên và bà Lê Thị Trai/);
     assert.doesNotMatch(answer, /Lê Nguyễn Phúc Nguyên|Lê Công Sang/);
 });
 
@@ -77,8 +77,29 @@ test('prefers the full member name over shorter names contained within it', () =
         { id: '16', full_name: 'Kỷ', generation: 1 }
     ];
     const answer = answerGenealogyQuestion('Lê Công Kỷ là con ai?', family);
-    assert.match(answer, /Lê Công Kỷ là con của Lê Công Biên và Lê Thị Trai/);
+    assert.match(answer, /Lê Công Kỷ .*là con của Lê Công Biên và Lê Thị Trai/);
     assert.doesNotMatch(answer, /nhiều tên thành viên/);
+});
+
+test('answers all duplicate-name records in generation then branch order', () => {
+    const family = [
+        { id: '20', full_name: 'Lê Công Kỷ', gender: 'Nam', generation: 3, branch: '2', fid: '22', mid: '23' },
+        { id: '21', full_name: 'Lê Công Kỷ', gender: 'Nam', generation: 2, branch: '2', fid: '24', mid: '25' },
+        { id: '22', full_name: 'Lê Công Ba', gender: 'Nam', generation: 2, branch: '2' },
+        { id: '23', full_name: 'Lê Thị Ba', gender: 'Nữ', generation: 2, branch: '2' },
+        { id: '24', full_name: 'Lê Công Hai', gender: 'Nam', generation: 1, branch: '2' },
+        { id: '25', full_name: 'Lê Thị Hai', gender: 'Nữ', generation: 1, branch: '2' },
+        { id: '26', full_name: 'Lê Công Kỷ', gender: 'Nam', generation: 2, branch: '1', fid: '27', mid: '28' },
+        { id: '27', full_name: 'Lê Công Nhất', gender: 'Nam', generation: 1, branch: '1' },
+        { id: '28', full_name: 'Lê Thị Nhất', gender: 'Nữ', generation: 1, branch: '1' }
+    ];
+
+    const answer = answerGenealogyQuestion('Lê Công Kỷ là con ai?', family);
+    assert.ok(answer.indexOf('đời thứ 2, phái Nhất') < answer.indexOf('đời thứ 2, phái Nhì'));
+    assert.ok(answer.indexOf('đời thứ 2, phái Nhì') < answer.indexOf('đời thứ 3, phái Nhì'));
+    assert.match(answer, /Lê Công Nhất và bà Lê Thị Nhất/);
+    assert.match(answer, /ông Lê Công Hai và bà Lê Thị Hai/);
+    assert.match(answer, /ông Lê Công Ba và bà Lê Thị Ba/);
 });
 
 test('lists children, siblings, ancestors, and descendants', () => {

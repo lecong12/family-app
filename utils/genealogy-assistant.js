@@ -9,6 +9,26 @@ function normalizeText(value) {
         .trim();
 }
 
+function getBranchOrder(branch) {
+    const normalized = normalizeText(branch);
+    const namedBranch = { goc: 0, nhat: 1, nhi: 2, ba: 3, bon: 4, tu: 4 };
+    if (namedBranch[normalized] !== undefined) return namedBranch[normalized];
+    const match = normalized.match(/\d+/);
+    return match ? Number(match[0]) : Number.MAX_SAFE_INTEGER;
+}
+
+function compareMemberRecords(first, second) {
+    const firstGeneration = Number(first.generation);
+    const secondGeneration = Number(second.generation);
+    const generationOrder = (Number.isFinite(firstGeneration) ? firstGeneration : Number.MAX_SAFE_INTEGER)
+        - (Number.isFinite(secondGeneration) ? secondGeneration : Number.MAX_SAFE_INTEGER);
+    if (generationOrder !== 0) return generationOrder;
+
+    const branchOrder = getBranchOrder(first.branch) - getBranchOrder(second.branch);
+    if (branchOrder !== 0) return branchOrder;
+    return (Number(first.order) || 0) - (Number(second.order) || 0);
+}
+
 function findMentionedMembers(question, members) {
     const normalizedQuestion = normalizeText(question);
     const matches = members
@@ -29,15 +49,32 @@ function findMentionedMembers(question, members) {
 
     const selected = [];
     for (const candidate of matches) {
+        const sameNameMatch = selected.find(match =>
+            candidate.start === match.start
+            && candidate.end === match.end
+            && candidate.normalizedName === match.normalizedName
+        );
+        if (sameNameMatch) {
+            if (!sameNameMatch.members.some(member => String(member.id) === String(candidate.member.id))) {
+                sameNameMatch.members.push(candidate.member);
+            }
+            continue;
+        }
+
         const overlapsSelectedName = selected.some(match =>
             candidate.start < match.end && candidate.end > match.start
         );
-        if (!overlapsSelectedName) selected.push(candidate);
+        if (!overlapsSelectedName) {
+            selected.push({
+                ...candidate,
+                members: [candidate.member]
+            });
+        }
     }
 
     return selected
         .sort((a, b) => a.start - b.start)
-        .map(match => match.member);
+        .flatMap(match => match.members.sort(compareMemberRecords));
 }
 
 function describeMember(member) {
@@ -57,6 +94,20 @@ function formatMemberNameWithHonorific(member, capitalize = false) {
     const honorific = getHonorific(member);
     if (!honorific) return member.full_name;
     return `${capitalize ? honorific[0].toLocaleUpperCase('vi') + honorific.slice(1) : honorific} ${member.full_name}`;
+}
+
+function describeMemberBranch(member) {
+    const generation = Number(member.generation);
+    const branchOrder = getBranchOrder(member.branch);
+    const parts = [];
+    if (Number.isFinite(generation)) parts.push(`đời thứ ${generation}`);
+    if (branchOrder > 0 && branchOrder < Number.MAX_SAFE_INTEGER) {
+        const branchName = ['Gốc', 'Nhất', 'Nhì', 'Ba', 'Tư'][branchOrder];
+        parts.push(`phái ${branchName}`);
+    } else if (member.branch) {
+        parts.push(`phái ${member.branch}`);
+    }
+    return parts.length ? ` (${parts.join(', ')})` : '';
 }
 
 function getMemberParents(member, members) {
@@ -293,18 +344,19 @@ function answerGenealogyQuestion(question, members) {
     }
 
     if (asksWhoParents) {
-        if (mentionedMembers.length !== 1) {
-            return mentionedMembers.length > 1
-                ? 'Mình thấy nhiều tên thành viên trong câu hỏi nên chưa xác định được bạn muốn hỏi về ai. Hãy hỏi riêng một người, ví dụ: “Lê Công Kỷ là con ai?”.'
-                : 'Mình chưa tìm thấy tên thành viên trong câu hỏi khớp với hồ sơ gia phả. Hãy kiểm tra cách viết họ tên rồi hỏi lại, ví dụ: “Lê Công Kỷ là con ai?”.';
+        if (!mentionedMembers.length) {
+            return 'Mình chưa tìm thấy tên thành viên trong câu hỏi khớp với hồ sơ gia phả. Hãy kiểm tra cách viết họ tên rồi hỏi lại, ví dụ: “Lê Công Kỷ là con ai?”.';
         }
 
-        const member = mentionedMembers[0];
-        const parents = getMemberParents(member, validMembers);
-        if (!parents.length) {
-            return `Hồ sơ của ${member.full_name} hiện chưa ghi nhận liên kết cha hoặc mẹ.`;
-        }
-        return `${formatMemberNameWithHonorific(member, true)} là con của ${parents.map(parent => formatMemberNameWithHonorific(parent.member)).join(' và ')} theo gia phả.`;
+        const answers = mentionedMembers.map(member => {
+            const parents = getMemberParents(member, validMembers);
+            const subject = `${formatMemberNameWithHonorific(member, true)}${describeMemberBranch(member)}`;
+            if (!parents.length) {
+                return `${subject}: hồ sơ hiện chưa ghi nhận liên kết cha hoặc mẹ`;
+            }
+            return `${subject} là con của ${parents.map(parent => formatMemberNameWithHonorific(parent.member)).join(' và ')}`;
+        });
+        return `${answers.join('. ')}. Theo gia phả.`;
     }
 
     if (/\b(nguoi con nao|nhung nguoi con|cac con|bao nhieu nguoi con|co may nguoi con|co bao nhieu con|co nhung ai la con)\b/.test(normalized)
