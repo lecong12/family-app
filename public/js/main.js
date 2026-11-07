@@ -1716,23 +1716,19 @@ function renderPagination() {
         }
         const spouseLabel = m.gender === 'Nam' ? 'Vợ' : m.gender === 'Nữ' ? 'Chồng' : 'Vợ/Chồng';
 
-        // Tính tuổi (nếu còn sống và có năm sinh)
-        let ageDisplay = '';
-        if (!isDeceased && m.birth_date) {
-            try {
-                // Lấy năm sinh từ chuỗi (hỗ trợ dd/mm/yyyy hoặc yyyy)
-                const parts = String(m.birth_date).split(/[\/\-]/);
-                let year = 0;
-                if (parts.length === 3) year = parts[0].length === 4 ? parseInt(parts[0]) : parseInt(parts[2]);
-                else if (parts.length === 1 && parts[0].length === 4) year = parseInt(parts[0]);
-                
-                if (year > 0) {
-                    const currentYear = new Date().getFullYear();
-                    const age = currentYear - year;
-                    if (age >= 0) ageDisplay = ` (${age} tuổi)`;
-                }
-            } catch(e) {}
-        }
+        const father = m.fid
+            ? allMembers.find(member => String(member.id) === String(m.fid))
+            : null;
+        const mother = m.mid
+            ? allMembers.find(member => String(member.id) === String(m.mid))
+            : null;
+        const children = allMembers.filter(child =>
+            String(child.fid) === String(m.id) || String(child.mid) === String(m.id)
+        );
+        const childNames = children
+            .slice(0, 3)
+            .map(child => escapeManagedUserText(child.full_name || 'Chưa có tên'));
+        const additionalChildren = children.length - childNames.length;
 
         // Tạo thẻ div thay vì chuỗi HTML để dễ gắn sự kiện onclick
         const card = document.createElement('div');
@@ -1772,7 +1768,6 @@ function renderPagination() {
                     </div>
                     <div class="member-card-gender">
                         ${m.gender === 'Nam' ? '<i class="fas fa-mars"></i> Nam' : '<i class="fas fa-venus"></i> Nữ'}
-                        ${ageDisplay}
                     </div>
                 </div>
             </div>
@@ -1784,10 +1779,12 @@ function renderPagination() {
             </div>
 
             <div class="member-card-body">
-                <p><i class="fas fa-birthday-cake icon-birth"></i> ${escapeManagedUserText(m.birth_date || 'Không rõ')}</p>
-                ${isDeceased ? `<p><i class="fas fa-star-of-life icon-death"></i> Mất (âm lịch): ${escapeManagedUserText(m.death_date || 'Không rõ')}</p>` : ''}
-                ${spouseName ? `<p><i class="fas fa-ring icon-spouse"></i> ${spouseLabel}: ${escapeManagedUserText(spouseName)}</p>` : ''}
+                ${father ? `<p><i class="fas fa-male" aria-hidden="true"></i><span><strong>Cha:</strong> ${escapeManagedUserText(father.full_name || 'Chưa có tên')}</span></p>` : ''}
+                ${mother ? `<p><i class="fas fa-female" aria-hidden="true"></i><span><strong>Mẹ:</strong> ${escapeManagedUserText(mother.full_name || 'Chưa có tên')}</span></p>` : ''}
+                ${spouseName ? `<p><i class="fas fa-ring icon-spouse" aria-hidden="true"></i><span><strong>${spouseLabel}:</strong> ${escapeManagedUserText(spouseName)}</span></p>` : ''}
+                ${children.length ? `<p><i class="fas fa-child" aria-hidden="true"></i><span><strong>Con (${children.length}):</strong> ${childNames.join(', ')}${additionalChildren ? `, +${additionalChildren} người khác` : ''}</span></p>` : ''}
                 ${m.job ? `<p><i class="fas fa-briefcase icon-job"></i> ${escapeManagedUserText(m.job)}</p>` : ''}
+                ${!father && !mother && !spouseName && !children.length && !m.job ? '<p class="member-card-no-relations">Chưa ghi nhận quan hệ gia đình.</p>' : ''}
             </div>
         `;
 
