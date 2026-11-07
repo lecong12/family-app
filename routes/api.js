@@ -479,6 +479,44 @@ router.delete('/contributions/:id', auth, adminOnly, async (req, res) => {
 });
 
 // --- HÀM ĐỒNG BỘ REAL-TIME (Copy từ utils/api.js sang để dự phòng) ---
+async function ensureBiographyHeaders(sheets, sheetNames) {
+    const headerCells = sheetNames.map(sheetName => ({
+        sheetName,
+        column: sheetName === 'Data' ? 'Q' : 'P'
+    }));
+    const responses = await Promise.all(headerCells.map(({ sheetName, column }) =>
+        sheets.spreadsheets.values.get({
+            spreadsheetId: process.env.GOOGLE_SHEET_ID,
+            range: `${sheetName}!${column}1`
+        })
+    ));
+    const acceptedHeaders = ['biography', 'lifestory', 'tiểusử', 'tieusu', 'tiểusửcuộcđời', 'tieusucuocdoi'];
+    const missingHeaders = [];
+
+    headerCells.forEach(({ sheetName, column }, index) => {
+        const currentHeader = String(responses[index].data.values?.[0]?.[0] || '')
+            .trim()
+            .toLowerCase()
+            .replace(/[\s_]+/g, '');
+        if (currentHeader && !acceptedHeaders.includes(currentHeader)) {
+            throw new Error(`Ô ${sheetName}!${column}1 đã có tiêu đề khác. Hãy dành cột ${column} cho trường biography trước khi đồng bộ.`);
+        }
+        if (!currentHeader) {
+            missingHeaders.push({ range: `${sheetName}!${column}1`, values: [['biography']] });
+        }
+    });
+
+    if (missingHeaders.length) {
+        await sheets.spreadsheets.values.batchUpdate({
+            spreadsheetId: process.env.GOOGLE_SHEET_ID,
+            requestBody: {
+                valueInputOption: 'RAW',
+                data: missingHeaders
+            }
+        });
+    }
+}
+
 function mapMemberToRow(m, type) {
     const fmtLive = (v) => {
         if (v === true || v === 'true' || v === 1 || v === '1') return '1';
@@ -495,21 +533,22 @@ function mapMemberToRow(m, type) {
     };
 
     if (type === 'Data') {
-        // Sheet Data (16 cột: A -> P)
-        // id, full_name, gender, fid, mid, birth_date, death_date, is_live, branch, generation, order, phone, address, job, note, image
+        // Sheet Data (17 cột: A -> Q)
+        // id, full_name, gender, fid, mid, birth_date, death_date, is_live, branch, generation, order, phone, address, job, note, image, biography
         return [
             val(m.id), val(m.full_name), val(m.gender),
             valParent(m.fid), valParent(m.mid),
             val(m.birth_date), val(m.death_date), fmtLive(m.is_live),
             val(m.branch), val(m.generation), val(m.order),
-            val(m.phone), val(m.address), val(m.job), val(m.note), val(m.image)
+            val(m.phone), val(m.address), val(m.job), val(m.note), val(m.image), val(m.biography)
         ];
     } else {
-        // Sheet dData: id, full_name, gender, pid, birth_date, death_date, is_live, branch, generation, order, phone, address, job, note, image
+        // Sheet dData (16 cột: A -> P)
+        // id, full_name, gender, pid, birth_date, death_date, is_live, branch, generation, order, phone, address, job, note, image, biography
         return [
             val(m.id), val(m.full_name), val(m.gender), val(m.pid),
             val(m.birth_date), val(m.death_date), fmtLive(m.is_live),
-            val(m.branch), val(m.generation), val(m.order), val(m.phone), val(m.address), val(m.job), val(m.note), val(m.image)
+            val(m.branch), val(m.generation), val(m.order), val(m.phone), val(m.address), val(m.job), val(m.note), val(m.image), val(m.biography)
         ];
     }
 }
@@ -535,6 +574,7 @@ async function syncToSheetRealtime(member) {
         const isData = sheetName === 'Data';
         const id = String(member.id ?? '').trim();
         if (!id) return false;
+        await ensureBiographyHeaders(sheets, [sheetName]);
         const rowData = mapMemberToRow(member, sheetName);
 
         const res = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: `${sheetName}!A:A` });
@@ -546,7 +586,7 @@ async function syncToSheetRealtime(member) {
         const rowIndex = matchingRows[0] || -1;
 
         if (rowIndex > 0) {
-            const rangeEnd = isData ? 'P' : 'O';
+            const rangeEnd = isData ? 'Q' : 'P';
             await sheets.spreadsheets.values.update({
                 spreadsheetId: SHEET_ID,
                 range: `${sheetName}!A${rowIndex}:${rangeEnd}${rowIndex}`,
@@ -640,7 +680,7 @@ async function deleteMemberFromSheetRealtime(member) {
 
     await sheets.spreadsheets.values.clear({
         spreadsheetId: SHEET_ID,
-        range: `${sheetName}!A${matchingRows[0]}:${sheetName === 'Data' ? 'P' : 'O'}${matchingRows[0]}`
+        range: `${sheetName}!A${matchingRows[0]}:${sheetName === 'Data' ? 'Q' : 'P'}${matchingRows[0]}`
     });
     return true;
 }
@@ -1034,7 +1074,7 @@ const exportToCSV = async (req, res) => {
         const headers = [
             'id', 'full_name', 'gender', 'fid', 'mid', 'pid',
             'birth_date', 'death_date', 'is_live', 'branch',
-            'generation', 'order', 'phone', 'address', 'job', 'note', 'image'
+            'generation', 'order', 'phone', 'address', 'job', 'note', 'image', 'biography'
         ];
 
         // Helper to escape commas, quotes, and newlines
@@ -1150,6 +1190,7 @@ const exportToGoogleSheets = async (req, res) => {
 
         const rowsData = dataMembers.map(m => mapMemberToRow(m, 'Data'));
         const rowsdData = dDataMembers.map(m => mapMemberToRow(m, 'dData'));
+        await ensureBiographyHeaders(sheets, ['Data', 'dData']);
         const updates = [];
         if (rowsData.length) updates.push({ range: 'Data!A2', values: rowsData });
         if (rowsdData.length) updates.push({ range: 'dData!A2', values: rowsdData });
@@ -1167,10 +1208,10 @@ const exportToGoogleSheets = async (req, res) => {
 
         const staleRanges = [];
         if (dataRowCount > rowsData.length) {
-            staleRanges.push(`Data!A${rowsData.length + 2}:P${dataRowCount + 1}`);
+            staleRanges.push(`Data!A${rowsData.length + 2}:Q${dataRowCount + 1}`);
         }
         if (dDataRowCount > rowsdData.length) {
-            staleRanges.push(`dData!A${rowsdData.length + 2}:O${dDataRowCount + 1}`);
+            staleRanges.push(`dData!A${rowsdData.length + 2}:P${dDataRowCount + 1}`);
         }
         if (staleRanges.length) {
             sheetsStage = 'xóa các dòng dữ liệu cũ dư ra trên hai sheet';
@@ -1294,10 +1335,12 @@ const importSheets = async (req, res) => {
             }
         };
 
-        const [dataSheetRows, spouseRecords] = await Promise.all([
+        const [dataSheetRows, spouseRecords, existingBiographies] = await Promise.all([
             readSheet('Data'),
-            readSheet('dData')
+            readSheet('dData'),
+            Member.find().select('id biography').lean()
         ]);
+        const biographiesById = new Map(existingBiographies.map(member => [String(member.id), member.biography || '']));
 
         const allPeople = [
             ...dataSheetRows.filter(hasMemberIdentity).map(r => ({
@@ -1315,6 +1358,7 @@ const importSheets = async (req, res) => {
                 address: getCol(r, ['address', 'adress', 'địa chỉ', 'dia chi'], ''),
                 phone: getCol(r, ['phone', 'mobile', 'sđt', 'số điện thoại', 'tel'], ''),
                 job: getCol(r, ['job', 'nghề nghiệp', 'nghe nghiep', 'công việc'], ''),
+                biography: getCol(r, ['biography', 'life_story', 'lifestory', 'tiểu sử', 'tiểusử', 'tieusu', 'tiểu sử cuộc đời', 'tiểusửcuộcđời', 'tieusucuocdoi'], biographiesById.get(String(getCol(r, ['id', 'mã', 'ma', 'code', 'stt', 'mã thành viên']))) || ''),
                 note: getCol(r, ['note', 'ghi chú', 'ghi chu', 'notes'], ''),
                 image: getCol(r, ['image', 'photo', 'avatar', 'ảnh', 'anh', 'hình', 'hinh', 'url'], ''),
                 generation: parseInt(getCol(r, ['generation', 'gen', 'đời', 'thế hệ'], 1)) || 1,
@@ -1335,6 +1379,7 @@ const importSheets = async (req, res) => {
                 address: getCol(r, ['address', 'adress', 'địa chỉ', 'dia chi'], ''),
                 phone: getCol(r, ['phone', 'mobile', 'sđt', 'số điện thoại', 'tel'], ''),
                 job: getCol(r, ['job', 'nghề nghiệp', 'nghe nghiep', 'công việc'], ''),
+                biography: getCol(r, ['biography', 'life_story', 'lifestory', 'tiểu sử', 'tiểusử', 'tieusu', 'tiểu sử cuộc đời', 'tiểusửcuộcđời', 'tieusucuocdoi'], biographiesById.get(String(getCol(r, ['id', 'mã', 'ma', 'code', 'stt', 'mã thành viên']))) || ''),
                 note: getCol(r, ['note', 'ghi chú', 'ghi chu', 'notes'], ''),
                 image: getCol(r, ['image', 'photo', 'avatar', 'ảnh', 'anh', 'hình', 'hinh', 'url'], ''),
                 generation: parseInt(getCol(r, ['generation', 'gen', 'đời', 'thế hệ'], 1)) || 1,

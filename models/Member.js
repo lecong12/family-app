@@ -18,6 +18,7 @@ const memberSchema = new mongoose.Schema({
     address: { type: String, default: '' }, // Thêm địa chỉ
     phone: { type: String, default: '' },   // Thêm số điện thoại
     job: { type: String, default: '' },     // Thêm nghề nghiệp
+    biography: { type: String, default: '' },
     note: { type: String, default: '' },    // Thêm ghi chú
     image: { type: String, default: '' }    // Thêm ảnh đại diện
 });

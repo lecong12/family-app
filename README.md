@@ -12,6 +12,8 @@
 - **Phân quyền:** Hỗ trợ các vai trò Chủ sở hữu, Quản trị viên, Trưởng phái và Khách.
 - **Thống kê:** Hiển thị bảng điều khiển với các biểu đồ và số liệu tổng quan.m
 - **Trợ lý tra cứu gia phả:** Hỏi bằng tiếng Việt về số thành viên, thế hệ, hồ sơ thiếu ngày sinh, con cái và quan hệ đã được ghi nhận.
+- **Hồ sơ cuộc đời:** Lưu tiểu sử, quá trình công tác, đóng góp và kỷ niệm của từng thành viên; nội dung được hiển thị trong hồ sơ thành viên và đồng bộ cùng dữ liệu.
+- **Kho tư liệu lịch sử:** Lưu và phân loại gia phả cổ, sắc phong, văn bản, ảnh và video theo thời kỳ, đời, chi phái và thành viên liên quan.
 
 ## Phân quyền và tài khoản.
 
@@ -41,6 +43,12 @@ Sau khi đăng nhập, nút **ChatGPT gia phả** xuất hiện ở góc dưới
 Không gửi secret key qua chat, không chụp ảnh màn hình có lộ key và không commit key vào repository. Nếu key bị lộ, hãy thu hồi key đó trên OpenAI Platform và tạo key mới.
 
 Thống kê gia đình đếm các cặp vợ/chồng hoặc cặp cha mẹ có liên kết được ghi nhận, còn thống kê vợ dựa vào liên kết vợ/chồng và giới tính trong hồ sơ. Cách xưng hô được suy ra từ liên kết cha mẹ; phân biệt bác/chú bên nội dùng thứ tự anh chị em nếu hồ sơ có ghi trường `order`, nếu không sẽ trả lời “bác/chú ruột” thay vì đoán. Nếu không tìm thấy liên kết, trợ lý sẽ nói rõ rằng dữ liệu có thể chưa đủ, không kết luận các thành viên không có quan hệ. Tài khoản chưa được liên kết với hồ sơ thành viên nên chưa thể trả lời “tôi thuộc đời nào”.
+
+## Kho tư liệu lịch sử dòng họ
+
+Mở tab **Tư liệu** để xem, tìm kiếm và lọc tài liệu theo loại. Mỗi mục có thể ghi tên, mô tả/nguồn, thời kỳ, đời, chi/phái và gắn với một thành viên trong gia phả. Hỗ trợ ảnh JPG/PNG/WEBP, PDF và video MP4/MOV, tối đa 25 MB mỗi tệp.
+
+Tư liệu được lưu trên Cloudinary trong thư mục `family-app/archive`; MongoDB lưu thông tin phân loại và liên kết thành viên. Cần cấu hình `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET` như phần lưu ảnh. Người xem có thể tra cứu; Admin/Owner và người được giao quản lý phái có thể thêm, sửa hoặc xóa tư liệu trong phạm vi được cấp. Liên kết thành viên và chi/phái được kiểm tra ở máy chủ.
 
 ## Đồng bộ với Google Sheets
 
@@ -76,6 +84,8 @@ ID trong database là mã thành viên được dùng trên website, file CSV v�
 
 Thêm, sửa và xóa thành viên trên website được đồng bộ lên Google Sheets khi đã cấu hình kết nối. Trên Vercel, thao tác thêm/sửa trả kết quả ngay sau khi lưu database và tiếp tục đồng bộ Sheets ở nền; nếu đồng bộ lỗi, máy chủ ghi lỗi để kiểm tra trong Function Logs. Trước khi nạp lại từ Sheets, hãy bảo đảm các thay đổi đã được đồng bộ. Nếu đồng bộ khi xóa thất bại, ứng dụng vẫn giữ việc xóa trong database nhưng báo lỗi đồng bộ; hãy đồng bộ database lên Sheets trước khi nạp lại từ Sheets để tránh khôi phục thành viên đã xóa.
 
+Hồ sơ cuộc đời được lưu trong cột `biography` của CSV và Google Sheets. Sheet `Data` dùng cột Q; sheet `dData` dùng cột P. Ứng dụng tự thêm tiêu đề `biography` nếu ô tiêu đề còn trống và dừng đồng bộ nếu cột đó đã được dùng cho tiêu đề khác. Khi nạp từ sheet cũ chưa có cột này, hồ sơ cuộc đời đã có trong database được giữ lại cho thành viên cùng ID.
+
 ### Nhập CSV
 
 Nhập CSV chỉ thêm mới hoặc cập nhật thành viên theo ID; thành viên không có trong file sẽ không bị xóa. Chức năng này chỉ dành cho Admin/Owner.
@@ -90,7 +100,7 @@ Chỉ ảnh JPG, PNG hoặc WEBP khớp duy nhất với mã thành viên, thu�
 
 ## Lưu ảnh trên Cloudinary
 
-Ảnh thành viên và ảnh bài viết được máy chủ tải lên bằng các biến môi trường `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET`. Các thư mục lưu ảnh lần lượt là `family-app/members` và `family-app/posts`.
+Ảnh thành viên, ảnh bài viết và tư liệu lịch sử được máy chủ tải lên bằng các biến môi trường `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET`. Các thư mục lần lượt là `family-app/members`, `family-app/posts` và `family-app/archive`.
 
 URL ảnh được lưu trực tiếp trong MongoDB và website tải ảnh từ URL đó. Vì vậy, ảnh bài viết vẫn có thể hiển thị dù không còn nằm trong tài khoản Cloudinary hiện tại; URL đã lưu có thể thuộc tài khoản cloud cũ. Khi kiểm tra trên Cloudinary, hãy xem thư mục `posts` bên trong `family-app` và đối chiếu cloud name trong hostname của URL ảnh với `CLOUDINARY_CLOUD_NAME` đang cấu hình trên môi trường triển khai.
 
@@ -131,4 +141,4 @@ git up "Sửa lỗi nhập dữ liệu"
 ```
 
 Alias Git được lưu trong cấu hình người dùng trên từng máy và không đi kèm repository. Hãy cấu hình alias riêng trên mỗi máy cần sử dụng.
-,,
+2

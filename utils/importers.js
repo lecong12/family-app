@@ -45,6 +45,7 @@ const saveMember = async (row) => {
         address: getCol(row, ['address', 'adress', 'địa chỉ', 'dia chi'], ''),
         phone: getCol(row, ['phone', 'mobile', 'sđt', 'số điện thoại', 'tel'], ''),
         job: getCol(row, ['job', 'nghề nghiệp', 'nghe nghiep', 'công việc'], ''),
+        biography: getCol(row, ['biography', 'life_story', 'lifestory', 'tiểu sử', 'tiểusử', 'tieusu', 'tiểu sử cuộc đời', 'tiểusửcuộcđời', 'tieusucuocdoi'], ''),
         note: getCol(row, ['note', 'ghi chú', 'ghi chu', 'notes'], ''),
         image: getCol(row, ['image', 'photo', 'avatar', 'ảnh', 'anh', 'hình', 'hinh', 'url'], '')
     };

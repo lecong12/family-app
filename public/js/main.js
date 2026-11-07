@@ -29,6 +29,9 @@ let postsLoadVersion = 0;
 const postDetailsCache = new Map();
 let postSummariesById = new Map();
 let viewPostRequestVersion = 0;
+let archiveItems = [];
+let currentArchiveItemId = null;
+let archiveMutationInFlight = false;
 
 // Biến quản lý phân trang
 let pagination = {
@@ -653,6 +656,9 @@ function initTabs() {
                 case '#posts-tab':
                     renderPostsTab();
                     break;
+                case '#archive-tab':
+                    renderArchiveTab();
+                    break;
                 case '#settings-tab':
                     renderSettingsTab();
                     break;
@@ -685,6 +691,7 @@ function renderData(members) {
         case 'members-tab': renderMembersTab(); break;
         case 'family-print-tab': renderFamilyPrintTab(); break;
         case 'posts-tab': renderPostsTab(); break;
+        case 'archive-tab': renderArchiveTab(); break;
         case 'settings-tab': renderSettingsTab(); break;
         case 'book-tab': renderBookTab(); break;
         case 'genealogy-tab': renderGenealogyTab(); break;
@@ -1918,6 +1925,7 @@ function openAddModal() {
     document.getElementById('m-birth').value = '';
     document.getElementById('m-death').value = '';
     if(document.getElementById('m-phone')) document.getElementById('m-phone').value = '';
+    document.getElementById('m-biography').value = '';
     previewAvatarFile(null); // Reset ảnh preview
     compressedAvatarBlob = null; // Reset blob ảnh nén
 
@@ -1986,6 +1994,7 @@ window.openEditModal = function(memberId) {
     document.getElementById('m-job').value = member.job || '';
     document.getElementById('m-phone').value = member.phone || '';
     document.getElementById('m-address').value = member.address || '';
+    document.getElementById('m-biography').value = member.biography || '';
 
     // --- LOGIC MỚI: Tự động điền Phái nếu trống ---
     let branchToFill = member.branch || '';
@@ -2313,6 +2322,10 @@ function openViewMemberModal(memberId) {
             <div style="grid-column: 1 / -1;"><span style="color:#6b7280;">Vợ/Chồng:</span><br><strong>${spouseNames}</strong></div>
         </div>
 
+        ${member.biography ? `
+        <div style="margin-top: 15px; background: #f0fdf4; padding: 12px; border-radius: 8px; font-size: 13px; color: #166534; white-space: pre-wrap;">
+            <strong><i class="fas fa-book-open"></i> Hồ sơ cuộc đời:</strong><br>${escapeManagedUserText(member.biography)}
+        </div>` : ''}
         ${member.note ? `
         <div style="margin-top: 15px; background: #fff7ed; padding: 10px; border-radius: 8px; font-size: 13px; color: #9a3412;">
             <strong><i class="fas fa-sticky-note"></i> Ghi chú:</strong> ${member.note}
@@ -2467,6 +2480,12 @@ function renderAddMemberFormHTML() {
             <div class="form-group">
                 <label for="m-address">Địa chỉ</label>
                 <input type="text" id="m-address" placeholder="Nơi ở hiện tại">
+            </div>
+
+            <div class="form-group">
+                <label for="m-biography">Hồ sơ cuộc đời</label>
+                <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows="6"></textarea>
+                <small style="display:block; margin-top:4px; color:#64748b;">Lưu những câu chuyện và dấu mốc để các thế hệ sau hiểu hơn về cuộc đời thành viên.</small>
             </div>
 
             <div class="form-group">
@@ -2629,6 +2648,12 @@ function renderEditMemberFormHTML() {
             <div class="form-group">
                 <label for="m-address">Địa chỉ</label>
                 <input type="text" id="m-address" placeholder="Nơi ở hiện tại">
+            </div>
+
+            <div class="form-group">
+                <label for="m-biography">Hồ sơ cuộc đời</label>
+                <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows="6"></textarea>
+                <small style="display:block; margin-top:4px; color:#64748b;">Lưu những câu chuyện và dấu mốc để các thế hệ sau hiểu hơn về cuộc đời thành viên.</small>
             </div>
 
             <div class="form-group">
@@ -2994,6 +3019,7 @@ async function saveMember() {
     const orderInput = document.getElementById('m-order');
     // --- BỔ SUNG: Lấy dữ liệu Ghi chú & Tình trạng ---
     const noteInput = document.getElementById('m-note');
+    const biographyInput = document.getElementById('m-biography');
     const isLiveInput = document.querySelector('input[name="m-is-live"]:checked');
     const avatarInput = document.getElementById('m-avatar');
     const shouldRemoveAvatar = document.getElementById('m-remove-avatar')?.checked || false;
@@ -3065,6 +3091,7 @@ async function saveMember() {
         formData.append('generation', generation);
         formData.append('order', finalOrder);
         formData.append('note', noteInput ? noteInput.value.trim() : '');
+        formData.append('biography', biographyInput ? biographyInput.value.trim() : '');
         formData.append('is_live', isLiveInput ? isLiveInput.value : '1');
 
         if (compressedAvatarBlob) {
@@ -3087,6 +3114,7 @@ async function saveMember() {
             generation: generation,
             order: finalOrder,
             note: noteInput ? noteInput.value.trim() : '',
+            biography: biographyInput ? biographyInput.value.trim() : '',
             is_live: isLiveInput ? isLiveInput.value : '1'
         };
         if (fid) data.fid = fid;
@@ -3596,6 +3624,254 @@ async function loadPosts() {
         }
     } finally {
         if (requestVersion === postsLoadVersion) postsLoadInFlight = false;
+    }
+}
+
+const archiveCategoryLabels = {
+    ancient_record: 'Gia phả, tư liệu cổ',
+    decree: 'Sắc phong',
+    photo: 'Ảnh',
+    video: 'Video',
+    document: 'Văn bản, tài liệu',
+    other: 'Khác'
+};
+
+function populateArchiveMemberOptions(selectedId = '') {
+    const select = document.getElementById('archive-member');
+    if (!select) return;
+    const members = [...allMembers].sort((a, b) =>
+        String(a.full_name || '').localeCompare(String(b.full_name || ''), 'vi')
+    );
+    select.innerHTML = '<option value="">Không gắn với thành viên cụ thể</option>' + members.map(member =>
+        `<option value="${escapeManagedUserText(member.id)}">${escapeManagedUserText(member.full_name)}${member.generation ? ` — đời ${escapeManagedUserText(member.generation)}` : ''}</option>`
+    ).join('');
+    select.value = String(selectedId || '');
+}
+
+function renderArchiveTab() {
+    const createButton = document.getElementById('archive-create-button');
+    const canManage = isAdmin() || Boolean(getInputBranch());
+    if (createButton) createButton.style.display = canManage ? 'flex' : 'none';
+    populateArchiveMemberOptions(document.getElementById('archive-member')?.value || '');
+    const branchInput = document.getElementById('archive-branch');
+    if (branchInput && getInputBranch() && !isAdmin()) {
+        branchInput.value = getInputBranch();
+        branchInput.readOnly = true;
+    }
+
+    const search = document.getElementById('archive-search');
+    const categoryFilter = document.getElementById('archive-category-filter');
+    if (search) search.oninput = renderArchiveItems;
+    if (categoryFilter) categoryFilter.onchange = renderArchiveItems;
+    loadArchiveItems();
+}
+
+async function loadArchiveItems() {
+    const container = document.getElementById('archive-items');
+    if (!container) return;
+    container.innerHTML = '<p class="archive-state">Đang tải tư liệu...</p>';
+    try {
+        const response = await fetch(`${API_URL}/api/archive`, {
+            headers: getManagedUserAuthHeaders()
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Không thể tải kho tư liệu.');
+        }
+        archiveItems = Array.isArray(data.items) ? data.items : [];
+        renderArchiveItems();
+    } catch (error) {
+        console.error('Lỗi tải kho tư liệu:', error);
+        container.innerHTML = `<p class="archive-state" role="alert">${escapeManagedUserText(error.message)}</p>`;
+    }
+}
+
+function renderArchiveItems() {
+    const container = document.getElementById('archive-items');
+    if (!container) return;
+    const search = String(document.getElementById('archive-search')?.value || '').trim().toLocaleLowerCase('vi');
+    const category = document.getElementById('archive-category-filter')?.value || '';
+    const filteredItems = archiveItems.filter(item => {
+        if (category && item.category !== category) return false;
+        const member = allMembers.find(person => String(person.id) === String(item.member_id));
+        const searchable = [
+            item.title, item.description, item.period, item.generation,
+            item.branch, item.file_name, member?.full_name
+        ].join(' ').toLocaleLowerCase('vi');
+        return !search || searchable.includes(search);
+    });
+
+    if (!filteredItems.length) {
+        container.innerHTML = `<p class="archive-state">${archiveItems.length ? 'Không tìm thấy tư liệu phù hợp.' : 'Kho tư liệu chưa có nội dung. Hãy thêm những tài liệu lịch sử đầu tiên của dòng họ.'}</p>`;
+        return;
+    }
+
+    const userBranch = getInputBranch();
+    container.innerHTML = filteredItems.map(item => {
+        const member = allMembers.find(person => String(person.id) === String(item.member_id));
+        const canManageItem = isAdmin() || Boolean(userBranch && String(item.branch || '') === String(userBranch));
+        const fileUrl = escapeManagedUserText(item.file_url);
+        const preview = String(item.file_type || '').startsWith('image/')
+            ? `<a class="archive-preview" href="${fileUrl}" target="_blank" rel="noopener noreferrer"><img src="${fileUrl}" alt="${escapeManagedUserText(item.title)}" loading="lazy"></a>`
+            : `<div class="archive-file-icon"><i class="fas ${item.file_type === 'application/pdf' ? 'fa-file-pdf' : item.file_type?.startsWith('video/') ? 'fa-file-video' : 'fa-file-alt'}" aria-hidden="true"></i></div>`;
+        const metadata = [
+            item.period && `Thời kỳ: ${escapeManagedUserText(item.period)}`,
+            item.generation && `Đời: ${escapeManagedUserText(item.generation)}`,
+            item.branch && `Chi/phái: ${escapeManagedUserText(item.branch)}`,
+            member && `Thành viên: ${escapeManagedUserText(member.full_name)}`
+        ].filter(Boolean);
+        const sizeMb = (Number(item.file_size || 0) / (1024 * 1024)).toFixed(1);
+        return `
+            <article class="archive-card">
+                ${preview}
+                <div class="archive-card-content">
+                    <div class="archive-card-meta">
+                        <span>${escapeManagedUserText(archiveCategoryLabels[item.category] || archiveCategoryLabels.other)}</span>
+                        <span>${new Date(item.created_at).toLocaleDateString('vi-VN')}</span>
+                    </div>
+                    <h3>${escapeManagedUserText(item.title)}</h3>
+                    ${metadata.length ? `<p class="archive-card-tags">${metadata.join(' · ')}</p>` : ''}
+                    ${item.description ? `<p class="archive-card-description">${escapeManagedUserText(item.description)}</p>` : ''}
+                    <p class="archive-file-name"><i class="fas fa-paperclip" aria-hidden="true"></i> ${escapeManagedUserText(item.file_name)} · ${sizeMb} MB</p>
+                    <div class="archive-card-actions">
+                        <a class="btn-control" href="${fileUrl}" target="_blank" rel="noopener noreferrer">Mở tư liệu</a>
+                        ${canManageItem ? `
+                            <button class="btn-control" type="button" onclick="editArchiveItem('${escapeManagedUserText(item._id)}')">Sửa</button>
+                            <button class="btn-delete" type="button" onclick="deleteArchiveItem('${escapeManagedUserText(item._id)}')">Xóa</button>
+                        ` : ''}
+                    </div>
+                </div>
+            </article>
+        `;
+    }).join('');
+}
+
+function toggleArchiveForm() {
+    if (!isAdmin() && !getInputBranch()) {
+        showToast('Bạn không có quyền thêm tư liệu.', 'error');
+        return;
+    }
+    if (currentArchiveItemId) cancelArchiveEdit();
+    const form = document.getElementById('archive-form');
+    if (!form) return;
+    const opening = form.hidden;
+    form.hidden = !opening;
+    if (opening) {
+        currentArchiveItemId = null;
+        form.reset();
+        document.getElementById('archive-form-title').textContent = 'Thêm tư liệu mới';
+        document.getElementById('archive-save-button').textContent = 'Lưu tư liệu';
+        document.getElementById('archive-file').required = true;
+        document.getElementById('archive-file-help').textContent = 'JPG, PNG, WEBP, PDF, MP4 hoặc MOV; tối đa 25 MB.';
+        populateArchiveMemberOptions();
+        const branchInput = document.getElementById('archive-branch');
+        if (getInputBranch() && !isAdmin()) {
+            branchInput.value = getInputBranch();
+            branchInput.readOnly = true;
+        } else {
+            branchInput.readOnly = false;
+        }
+        form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+}
+
+function cancelArchiveEdit() {
+    const form = document.getElementById('archive-form');
+    if (!form) return;
+    form.reset();
+    form.hidden = true;
+    currentArchiveItemId = null;
+    document.getElementById('archive-form-title').textContent = 'Thêm tư liệu mới';
+    document.getElementById('archive-save-button').textContent = 'Lưu tư liệu';
+    document.getElementById('archive-file').required = true;
+}
+
+function editArchiveItem(id) {
+    const item = archiveItems.find(record => String(record._id) === String(id));
+    if (!item) {
+        showToast('Không tìm thấy tư liệu cần sửa.', 'error');
+        return;
+    }
+    if (!isAdmin() && String(item.branch || '') !== String(getInputBranch() || '')) {
+        showToast('Bạn không có quyền sửa tư liệu này.', 'error');
+        return;
+    }
+    currentArchiveItemId = String(item._id);
+    const form = document.getElementById('archive-form');
+    form.hidden = false;
+    document.getElementById('archive-form-title').textContent = 'Cập nhật tư liệu';
+    document.getElementById('archive-save-button').textContent = 'Lưu thay đổi';
+    document.getElementById('archive-title').value = item.title || '';
+    document.getElementById('archive-category').value = item.category || 'other';
+    document.getElementById('archive-period').value = item.period || '';
+    document.getElementById('archive-generation').value = item.generation || '';
+    document.getElementById('archive-branch').value = item.branch || '';
+    document.getElementById('archive-branch').readOnly = Boolean(getInputBranch() && !isAdmin());
+    document.getElementById('archive-description').value = item.description || '';
+    document.getElementById('archive-file').value = '';
+    document.getElementById('archive-file').required = false;
+    document.getElementById('archive-file-help').textContent = `Tệp hiện tại: ${item.file_name}. Chọn tệp mới nếu muốn thay thế.`;
+    populateArchiveMemberOptions(item.member_id);
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function saveArchiveItem(event) {
+    event.preventDefault();
+    if (archiveMutationInFlight) return;
+    const form = document.getElementById('archive-form');
+    const file = document.getElementById('archive-file').files[0];
+    if (!currentArchiveItemId && !file) {
+        showToast('Vui lòng chọn tệp tư liệu.', 'error');
+        return;
+    }
+    archiveMutationInFlight = true;
+    const saveButton = document.getElementById('archive-save-button');
+    const originalText = saveButton.textContent;
+    saveButton.disabled = true;
+    saveButton.textContent = 'Đang tải lên...';
+    const body = new FormData();
+    for (const field of ['title', 'category', 'period', 'generation', 'branch', 'member_id', 'description']) {
+        body.append(field, form.elements[field].value);
+    }
+    if (file) body.append('file', file);
+
+    try {
+        const response = await fetch(`${API_URL}/api/archive${currentArchiveItemId ? `/${encodeURIComponent(currentArchiveItemId)}` : ''}`, {
+            method: currentArchiveItemId ? 'PUT' : 'POST',
+            headers: getManagedUserAuthHeaders(),
+            body
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Không thể lưu tư liệu.');
+        showToast(currentArchiveItemId ? 'Đã cập nhật tư liệu.' : 'Đã thêm tư liệu.');
+        cancelArchiveEdit();
+        await loadArchiveItems();
+    } catch (error) {
+        console.error('Lỗi lưu tư liệu dòng họ:', error);
+        showToast(error.message || 'Không thể lưu tư liệu.', 'error');
+    } finally {
+        archiveMutationInFlight = false;
+        saveButton.disabled = false;
+        saveButton.textContent = originalText;
+    }
+}
+
+async function deleteArchiveItem(id) {
+    const item = archiveItems.find(record => String(record._id) === String(id));
+    if (!item || !confirm(`Xóa tư liệu "${item.title}"? Tệp đã lưu cũng sẽ bị xóa.`)) return;
+    try {
+        const response = await fetch(`${API_URL}/api/archive/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: getManagedUserAuthHeaders()
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Không thể xóa tư liệu.');
+        archiveItems = archiveItems.filter(record => String(record._id) !== String(id));
+        renderArchiveItems();
+        showToast('Đã xóa tư liệu.');
+    } catch (error) {
+        console.error('Lỗi xóa tư liệu dòng họ:', error);
+        showToast(error.message || 'Không thể xóa tư liệu.', 'error');
     }
 }
 

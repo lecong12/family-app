@@ -22,6 +22,7 @@ const connectDB = async () => {
 const apiRouter = require('./routes/api');
 const authRouter = require('./routes/auth');
 const postsRouter = require('./routes/posts');
+const archiveRouter = require('./routes/archive');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -89,6 +90,7 @@ const checkDBConnected = async (req, res, next) => {
 
 app.use('/api/auth', checkDBConnected, authRouter);
 app.use('/api/posts', checkDBConnected, postsRouter);
+app.use('/api/archive', checkDBConnected, archiveRouter);
 app.use('/api', checkDBConnected, apiRouter);
 
 app.use('/api/*', (req, res) => {
@@ -105,7 +107,7 @@ app.use((err, req, res, next) => {
     if (err.name === 'MulterError') {
         if (err.code === 'LIMIT_FILE_SIZE') {
             return res.status(413).json({
-                message: 'Lỗi: File quá lớn. Giới hạn cho phép là 10MB.',
+                message: 'Tệp vượt quá giới hạn dung lượng cho phép.',
                 error: err.message
             });
         }

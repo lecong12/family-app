@@ -1808,6 +1808,198 @@ body.member-edit-modal-open .genealogy-assistant {
 .managed-user-generated-password p {
     margin: 8px 0 0;
     color: var(--gray-600);
+}
+
+.archive-section {
+    padding: 22px;
+}
+
+.archive-header,
+.archive-filters,
+.archive-card-actions,
+.archive-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.archive-header {
+    margin-bottom: 20px;
+}
+
+.archive-header h2 {
+    margin: 0;
+    color: var(--primary-color);
+}
+
+.archive-header p,
+.archive-card-description,
+.archive-card-tags,
+.archive-file-name {
+    color: #64748b;
+}
+
+.archive-header p {
+    margin: 6px 0 0;
+}
+
+.archive-form {
+    margin-bottom: 20px;
+    padding: 18px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.archive-form[hidden] {
+    display: none;
+}
+
+.archive-form h3 {
+    margin: 0 0 14px;
+}
+
+.archive-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+}
+
+.archive-form-grid .form-group {
+    margin: 0;
+}
+
+.archive-description,
+.archive-file {
+    grid-column: 1 / -1;
+}
+
+.archive-file small {
+    display: block;
+    margin-top: 6px;
+    color: #64748b;
+}
+
+.archive-form-actions {
+    justify-content: flex-end;
+    margin-top: 16px;
+}
+
+.archive-filters {
+    justify-content: flex-start;
+    margin-bottom: 16px;
+}
+
+.archive-filters input,
+.archive-filters select {
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.archive-filters input {
+    flex: 1 1 260px;
+}
+
+.archive-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+.archive-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .05);
+}
+
+.archive-preview,
+.archive-file-icon {
+    display: flex;
+    height: 190px;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #f8fafc;
+    color: #94a3b8;
+    text-decoration: none;
+}
+
+.archive-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.archive-file-icon i {
+    font-size: 52px;
+}
+
+.archive-card-content {
+    padding: 14px;
+}
+
+.archive-card-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.archive-card h3 {
+    margin: 10px 0 6px;
+    color: #1f2937;
+    overflow-wrap: anywhere;
+}
+
+.archive-card-tags,
+.archive-card-description,
+.archive-file-name {
+    margin: 6px 0;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.archive-card-actions {
+    justify-content: flex-start;
+    margin-top: 12px;
+}
+
+.archive-card-actions .btn-control,
+.archive-card-actions .btn-delete {
+    min-height: 34px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    text-decoration: none;
+}
+
+.archive-state {
+    grid-column: 1 / -1;
+    padding: 20px;
+    color: #64748b;
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .archive-section {
+        padding: 14px;
+    }
+
+    .archive-header > * {
+        width: 100%;
+    }
+
+    .archive-header .btn-add {
+        justify-content: center;
+    }
     font-size: 13px;
 }
 
