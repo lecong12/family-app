@@ -97,6 +97,7 @@ test('answers all duplicate-name records in generation then branch order', () =>
     const answer = answerGenealogyQuestion('Lê Công Kỷ là con ai?', family);
     assert.ok(answer.indexOf('đời thứ 2, phái Nhất') < answer.indexOf('đời thứ 2, phái Nhì'));
     assert.ok(answer.indexOf('đời thứ 2, phái Nhì') < answer.indexOf('đời thứ 3, phái Nhì'));
+    assert.equal(answer.split('\n').length, 3);
     assert.match(answer, /Lê Công Nhất và bà Lê Thị Nhất/);
     assert.match(answer, /ông Lê Công Hai và bà Lê Thị Hai/);
     assert.match(answer, /ông Lê Công Ba và bà Lê Thị Ba/);

@@ -356,7 +356,7 @@ function answerGenealogyQuestion(question, members) {
             }
             return `${subject} là con của ${parents.map(parent => formatMemberNameWithHonorific(parent.member)).join(' và ')}`;
         });
-        return `${answers.join('. ')}. Theo gia phả.`;
+        return answers.map(answer => `${answer} theo gia phả.`).join('\n');
     }
 
     if (/\b(nguoi con nao|nhung nguoi con|cac con|bao nhieu nguoi con|co may nguoi con|co bao nhieu con|co nhung ai la con)\b/.test(normalized)
