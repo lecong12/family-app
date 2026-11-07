@@ -198,6 +198,7 @@ function answerGenealogyQuestion(question, members) {
         : null;
     const asksForCount = /\b(bao nhieu|tong so|co tat ca|dem)\b/.test(normalized);
     const mentionedMembers = findMentionedMembers(question, validMembers);
+    const asksWhoParents = /\b(cha me|bo me|ai la cha|ai la me|cha cua|me cua|con ai|con cua ai)\b/.test(normalized);
 
     if (/\b(thieu|chua co|chua cap nhat|chua duoc cap nhat|trong)\b/.test(normalized)) {
         const missingField = [
@@ -266,6 +267,21 @@ function answerGenealogyQuestion(question, members) {
         return `Theo các liên kết đang lưu, ${first.full_name} → ${steps.join(' → ')}. Đây là quan hệ suy ra từ hồ sơ gia phả hiện có.`;
     }
 
+    if (asksWhoParents) {
+        if (mentionedMembers.length !== 1) {
+            return mentionedMembers.length > 1
+                ? 'Mình thấy nhiều tên thành viên trong câu hỏi nên chưa xác định được bạn muốn hỏi về ai. Hãy hỏi riêng một người, ví dụ: “Lê Công Kỷ là con ai?”.'
+                : 'Mình chưa tìm thấy tên thành viên trong câu hỏi khớp với hồ sơ gia phả. Hãy kiểm tra cách viết họ tên rồi hỏi lại, ví dụ: “Lê Công Kỷ là con ai?”.';
+        }
+
+        const member = mentionedMembers[0];
+        const parents = getMemberParents(member, validMembers);
+        if (!parents.length) {
+            return `Hồ sơ của ${member.full_name} hiện chưa ghi nhận liên kết cha hoặc mẹ.`;
+        }
+        return `Theo gia phả, ${member.full_name} là con của ${parents.map(parent => parent.member.full_name).join(' và ')}.`;
+    }
+
     if (/\b(nguoi con nao|nhung nguoi con|cac con|bao nhieu nguoi con|co may nguoi con|co bao nhieu con|co nhung ai la con)\b/.test(normalized)
         && mentionedMembers.length) {
         const parent = mentionedMembers[0];
@@ -286,13 +302,6 @@ function answerGenealogyQuestion(question, members) {
         const spouses = getMemberSpouses(member, validMembers);
         const children = getMemberChildren(member, validMembers);
         const siblings = getMemberSiblings(member, validMembers);
-
-        if (/\b(cha me|bo me|ai la cha|ai la me|cha cua|me cua|con ai|con cua ai)\b/.test(normalized)) {
-            const parentDescription = parents.map(parent => `${parent.label}: ${parent.member.full_name}`).join('; ');
-            return parentDescription
-                ? `Theo gia phả, ${memberName} là con của ${parents.map(parent => parent.member.full_name).join(' và ')} (${parentDescription}).`
-                : `Dữ liệu hiện chưa ghi nhận thông tin cha hoặc mẹ của ${memberName}.`;
-        }
 
         if (/\b(vo|chong|vo chong|phoi ngau)\b/.test(normalized)) {
             return spouses.length
