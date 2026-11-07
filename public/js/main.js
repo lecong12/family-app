@@ -265,6 +265,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    document.addEventListener('dblclick', (e) => {
+        const editableMemberTarget = e.target.closest([
+            '.member-card-red .main-info > .avatar-circle-small',
+            '.member-card-red .member-name-red',
+            '.member-card-blue .main-info > .avatar-circle-small',
+            '.member-card-blue .member-name-blue'
+        ].join(','));
+        const card = editableMemberTarget?.closest('.member-card-red, .member-card-blue');
+        const memberId = card?.dataset.memberId;
+        if (!memberId || typeof window.openEditModal !== 'function') return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        window.openEditModal(memberId);
+    });
+
     const syncContributionButtonInMemberModal = () => {
         const modal = document.getElementById('add-member-modal');
         if (!modal) return;
@@ -7640,13 +7656,14 @@ function renderLineageMembers(generation) {
         const card = document.createElement('div');
         card.className = 'member-card-red';
         card.id = `lineage-card-${m.id}`; // Gắn ID để scroll tới
+        card.dataset.memberId = String(m.id);
         card.innerHTML = `
             <div class="card-header-red">
                 <div class="parent-info" style="display:flex; flex-direction:column; gap:2px; text-transform:none; font-weight:normal;">${parentHtml}</div>
                 <div class="main-info">
-                    <img src="${avatar}" class="avatar-circle-small" onerror="this.src='https://via.placeholder.com/50'">
+                    <img src="${avatar}" class="avatar-circle-small" title="Nhấp đúp để sửa thông tin thành viên" onerror="this.src='https://via.placeholder.com/50'">
                     <div style="flex:1">
-                        <h3 class="member-name-red">${m.full_name}</h3>
+                        <h3 class="member-name-red" title="Nhấp đúp để sửa thông tin thành viên">${m.full_name}</h3>
                         <p class="meta-info">
                             ${m.gender} • <span>${children.length} Con</span>
                             <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị thông tin vợ/chồng và con cái" title="Hiển thị thông tin vợ/chồng và con cái" onclick="toggleLineageDetails(this)">
@@ -7859,13 +7876,14 @@ function renderBranchMembers(branchName) {
             const card = document.createElement('div');
             card.className = 'member-card-blue';
             card.id = `branch-card-${m.id}`; // Gắn ID để scroll tới
+            card.dataset.memberId = String(m.id);
             card.innerHTML = `
                 <div class="card-header-blue">
                     <div class="parent-info">${parentText ? parentText + ' | ' : ''}Đời ${m.generation}</div>
                     <div class="main-info">
-                        <img src="${avatar}" class="avatar-circle-small" onerror="this.src='https://via.placeholder.com/50'">
+                        <img src="${avatar}" class="avatar-circle-small" title="Nhấp đúp để sửa thông tin thành viên" onerror="this.src='https://via.placeholder.com/50'">
                         <div style="flex:1">
-                            <h3 class="member-name-blue">${m.full_name}</h3>
+                            <h3 class="member-name-blue" title="Nhấp đúp để sửa thông tin thành viên">${m.full_name}</h3>
                             <p class="meta-info">
                                 ${m.gender} • <span>${children.length} Con</span>
                                 <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị thông tin vợ/chồng và con cái" title="Hiển thị thông tin vợ/chồng và con cái" onclick="toggleLineageDetails(this)"><i class="fas fa-chevron-down"></i></button>
