@@ -1651,12 +1651,15 @@ body.member-edit-modal-open .genealogy-assistant {
     color: inherit;
     font: inherit;
     text-decoration: underline dotted;
+    text-decoration-color: rgba(100, 116, 139, 0.45);
+    text-decoration-thickness: 1px;
     text-underline-offset: 2px;
     cursor: pointer;
 }
 
 .member-card-related-link:hover {
     color: var(--primary);
+    text-decoration-color: currentColor;
 }
 
 .member-card-related-link:focus-visible {
