@@ -941,14 +941,14 @@ body.member-edit-modal-open .genealogy-assistant {
     .genealogy-assistant-panel {
         position: absolute;
         right: 0;
-        bottom: 52px;
+        bottom: 60px;
         display: flex;
         flex-direction: column;
-        width: min(330px, calc(100vw - 24px));
-        height: min(390px, calc(100vh - 100px));
+        width: min(390px, calc(100vw - 28px));
+        height: min(560px, calc(100vh - 110px));
         overflow: hidden;
         border: 1px solid #fed7aa;
-        border-radius: 14px;
+        border-radius: 18px;
         background: #fff;
         box-shadow: 0 18px 55px rgba(31, 41, 55, 0.22);
     }
@@ -962,7 +962,7 @@ body.member-edit-modal-open .genealogy-assistant {
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 9px 12px;
+        padding: 15px 17px;
         color: #fff;
         background: linear-gradient(135deg, #9a3412, #ea580c);
     }
@@ -973,18 +973,18 @@ body.member-edit-modal-open .genealogy-assistant {
     }
 
     .genealogy-assistant-header strong {
-        font-size: 14px;
+        font-size: 15px;
     }
 
     .genealogy-assistant-header small {
-        margin-top: 2px;
+        margin-top: 4px;
         color: #ffedd5;
-        font-size: 10px;
+        font-size: 11px;
     }
 
     .genealogy-assistant-header button {
-        width: 26px;
-        height: 26px;
+        width: 30px;
+        height: 30px;
         border: 0;
         border-radius: 50%;
         color: #fff;
@@ -998,28 +998,27 @@ body.member-edit-modal-open .genealogy-assistant {
         display: flex;
         flex: 1;
         flex-direction: column;
-        gap: 6px;
+        gap: 10px;
         overflow-y: auto;
-        min-height: 0;
-        padding: 8px;
+        padding: 15px;
         background: #fffaf5;
     }
 
     .genealogy-assistant-message {
         max-width: 90%;
-        padding: 8px 10px;
+        padding: 10px 12px;
         border-radius: 13px;
         color: #1f2937;
         background: #fff;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-        font-size: 13px;
-        line-height: 1.45;
+        font-size: 14px;
+        line-height: 1.55;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
     }
 
     .genealogy-assistant-message.assistant {
-        max-width: 96%;
+        max-width: 94%;
         border: 1px solid #fed7aa;
         border-left: 3px solid #ea580c;
     }
@@ -1054,17 +1053,17 @@ body.member-edit-modal-open .genealogy-assistant {
     .genealogy-assistant-suggestions {
         display: flex;
         flex-wrap: wrap;
-        gap: 5px;
+        gap: 7px;
     }
 
     .genealogy-assistant-suggestions button {
-        padding: 5px 7px;
+        padding: 7px 9px;
         border: 1px solid #fdba74;
         border-radius: 999px;
         color: #9a3412;
         background: #fff;
         font: inherit;
-        font-size: 10px;
+        font-size: 11px;
         cursor: pointer;
     }
 
@@ -1074,8 +1073,8 @@ body.member-edit-modal-open .genealogy-assistant {
 
     .genealogy-assistant-form {
         display: flex;
-        gap: 6px;
-        padding: 7px;
+        gap: 8px;
+        padding: 11px;
         border-top: 1px solid #f3e8dc;
         background: #fff;
     }
@@ -1083,7 +1082,7 @@ body.member-edit-modal-open .genealogy-assistant {
     .genealogy-assistant-form input {
         min-width: 0;
         flex: 1;
-        padding: 8px 10px;
+        padding: 10px 12px;
         border: 1px solid #d1d5db;
         border-radius: 999px;
         outline: none;
@@ -1097,9 +1096,9 @@ body.member-edit-modal-open .genealogy-assistant {
     }
 
     .genealogy-assistant-form button {
-        width: 34px;
-        height: 34px;
-        flex: 0 0 34px;
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
         border: 0;
         border-radius: 50%;
         color: #fff;
@@ -1133,9 +1132,8 @@ body.member-edit-modal-open .genealogy-assistant {
 
     .genealogy-assistant-panel {
         right: -2px;
-        bottom: 50px;
-        width: min(320px, calc(100vw - 24px));
-        height: min(52vh, 380px);
+        bottom: 58px;
+        height: min(70vh, 560px);
     }
 
 }
