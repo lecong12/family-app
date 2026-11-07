@@ -1579,17 +1579,17 @@ body.member-edit-modal-open .genealogy-assistant {
 }
 
 .member-card-id {
-    display: inline-block;
+    display: table;
     flex: 0 0 auto;
-    margin-top: 3px;
-    padding: 2px 7px;
+    margin: 3px auto 0;
+    padding: 1px 5px;
     border: 1px solid rgba(100, 116, 139, 0.3);
     border-radius: 999px;
     color: #475569;
     background: rgba(255, 255, 255, 0.6);
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.2;
     white-space: nowrap;
 }
 
