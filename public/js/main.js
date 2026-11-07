@@ -248,6 +248,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const childMemberClickTimers = new WeakMap();
+    const childMemberDoubleTapHandled = new WeakSet();
 
     // --- FIX: Gắn sự kiện Đăng xuất bằng Event Delegation (Chắc chắn hoạt động 100%) ---
     document.addEventListener('click', (e) => {
@@ -270,7 +271,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (childMemberLink) {
             e.preventDefault();
             const existingTimer = childMemberClickTimers.get(childMemberLink);
-            if (existingTimer) clearTimeout(existingTimer);
+            if (existingTimer) {
+                clearTimeout(existingTimer);
+                childMemberClickTimers.delete(childMemberLink);
+                childMemberDoubleTapHandled.add(childMemberLink);
+                window.openEditModal(childMemberLink.dataset.memberId);
+                setTimeout(() => childMemberDoubleTapHandled.delete(childMemberLink), 500);
+                return;
+            }
             childMemberClickTimers.set(childMemberLink, setTimeout(() => {
                 childMemberClickTimers.delete(childMemberLink);
                 if (childMemberLink.dataset.jumpTarget === 'branch') {
@@ -278,7 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     window.jumpToLineageMember(childMemberLink.dataset.memberId);
                 }
-            }, 250));
+            }, 350));
         }
     });
 
@@ -288,6 +296,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (pendingChildClick) {
             clearTimeout(pendingChildClick);
             childMemberClickTimers.delete(childMemberTarget);
+        }
+        if (childMemberTarget && childMemberDoubleTapHandled.has(childMemberTarget)) {
+            childMemberDoubleTapHandled.delete(childMemberTarget);
+            return;
         }
         const editableMemberTarget = e.target.closest([
             '.member-card-red .main-info > .avatar-circle-small',
@@ -335,7 +347,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const memberModalObserver = new MutationObserver(() => {
         const modal = document.getElementById('add-member-modal');
-        if (modal && modal.style.display !== 'none') {
+        const isOpen = Boolean(modal && modal.style.display !== 'none');
+        document.body.classList.toggle('member-edit-modal-open', isOpen);
+        if (isOpen) {
             syncContributionButtonInMemberModal();
         }
     });
@@ -2608,7 +2622,7 @@ function renderEditMemberFormHTML() {
             <i class="fas fa-trash"></i> Xóa
         </button>
         <button type="button" class="btn-cancel" onclick="closeModal()">Hủy</button>
-        <button type="button" class="btn-save" onclick="saveMember()">Lưu thay đổi</button>
+        <button type="button" class="btn-save" onclick="saveMember()">Lưu</button>
     </div>
     `;
 }
