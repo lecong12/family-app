@@ -2365,6 +2365,217 @@ body.member-edit-modal-open .genealogy-assistant {
         max-width: 90vw;
     }
 }
+
+.relationship-finder {
+    margin-bottom: 20px;
+    padding: 20px;
+    border: 1px solid #fed7aa;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #fffaf5, #fff);
+    box-shadow: 0 3px 12px rgba(124, 45, 18, .06);
+}
+
+.relationship-finder-heading h2 {
+    margin: 0;
+    color: #9a3412;
+    font-size: 20px;
+}
+
+.relationship-finder-heading p {
+    margin: 6px 0 16px;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.relationship-finder-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 10px;
+}
+
+.relationship-finder-controls label {
+    display: grid;
+    gap: 6px;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.relationship-finder-controls select {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 0 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #fff;
+    color: #1f2937;
+    font: inherit;
+}
+
+.relationship-finder-controls button {
+    min-height: 42px;
+    padding: 0 14px;
+}
+
+.relationship-finder-controls button:disabled {
+    cursor: wait;
+    opacity: .65;
+}
+
+.relationship-result:empty {
+    display: none;
+}
+
+.relationship-state {
+    margin: 16px 0 0;
+    padding: 12px 14px;
+    border: 1px solid #fed7aa;
+    border-radius: 9px;
+    color: #7c2d12;
+    background: #fff7ed;
+    line-height: 1.55;
+}
+
+.relationship-state.error {
+    border-color: #fecaca;
+    color: #991b1b;
+    background: #fef2f2;
+}
+
+.relationship-connection {
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.relationship-summary {
+    margin: 0 0 14px;
+    color: #334155;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+.relationship-common-ancestor {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    max-width: 340px;
+    margin: 0 auto;
+    padding: 12px 18px;
+    border: 1px solid #fcd34d;
+    border-radius: 10px;
+    color: #78350f;
+    background: #fffbeb;
+    text-align: center;
+}
+
+.relationship-common-ancestor span,
+.relationship-common-ancestor small,
+.relationship-node small {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.relationship-branches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.relationship-branches > section {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.relationship-branches h3 {
+    margin: 0 0 8px;
+    color: #334155;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.relationship-path {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.relationship-path li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    color: #94a3b8;
+}
+
+.relationship-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: min(100%, 300px);
+    padding: 9px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    color: #1e293b;
+    background: #fff;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.relationship-node.selected {
+    border-color: #fdba74;
+    background: #fff7ed;
+}
+
+.relationship-path-self {
+    margin: 10px 0 0;
+    color: #64748b;
+    font-size: 13px;
+    text-align: center;
+}
+
+@media (max-width: 700px) {
+    .relationship-finder {
+        padding: 14px;
+    }
+
+    .relationship-finder-controls {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .relationship-finder-controls label {
+        grid-column: 1 / -1;
+    }
+
+    .relationship-finder-controls #relationship-swap-members {
+        grid-column: 1;
+        grid-row: 3;
+    }
+
+    .relationship-finder-controls #relationship-search-button {
+        grid-column: 2;
+        grid-row: 3;
+    }
+
+    .relationship-branches {
+        grid-template-columns: 1fr;
+    }
+}
 /* Thêm vào cuối file style.css */
 
 /* ===== ADVANCED SEARCH MODAL ===== */

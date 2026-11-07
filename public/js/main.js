@@ -7867,6 +7867,27 @@ function renderGenealogyView() {
 
     if (!container.querySelector('.lineage-container')) {
         container.innerHTML = `
+            <section class="relationship-finder" aria-labelledby="relationship-finder-title">
+                <div class="relationship-finder-heading">
+                    <div>
+                        <h2 id="relationship-finder-title"><i class="fas fa-project-diagram" aria-hidden="true"></i> Tra cứu quan hệ giữa hai thành viên</h2>
+                        <p>Tìm tổ tiên chung, các thế hệ trung gian và đường liên kết cha/mẹ đã ghi nhận.</p>
+                    </div>
+                </div>
+                <div class="relationship-finder-controls">
+                    <label>Thành viên thứ nhất
+                        <select id="relationship-first-member"></select>
+                    </label>
+                    <button id="relationship-swap-members" class="btn-control" type="button" aria-label="Đổi vị trí hai thành viên" title="Đổi vị trí hai thành viên">
+                        <i class="fas fa-exchange-alt" aria-hidden="true"></i>
+                    </button>
+                    <label>Thành viên thứ hai
+                        <select id="relationship-second-member"></select>
+                    </label>
+                    <button id="relationship-search-button" class="btn-save" type="button">Tra cứu</button>
+                </div>
+                <div id="relationship-result" class="relationship-result" aria-live="polite"></div>
+            </section>
             <div class="lineage-container" style="display:flex; gap:20px; height: calc(100vh - 230px); flex-direction: column;">
                 <div class="lineage-sidebar" style="width:100%; flex-shrink:0; border-bottom:1px solid #eee; padding-bottom: 10px;">
                     <div id="lineageGenerations" style="display:flex; gap:10px; overflow-x:auto; padding: 5px 0; align-items: center;"></div>
@@ -7878,6 +7899,158 @@ function renderGenealogyView() {
             </div>
         `;
         initLineage();
+        initializeRelationshipFinder();
+    }
+    updateRelationshipMemberOptions();
+}
+
+function updateRelationshipMemberOptions() {
+    const selects = [
+        document.getElementById('relationship-first-member'),
+        document.getElementById('relationship-second-member')
+    ].filter(Boolean);
+    if (!selects.length) return;
+
+    for (const select of selects) {
+        const selectedId = select.value;
+        const fragment = document.createDocumentFragment();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Chọn thành viên...';
+        fragment.appendChild(placeholder);
+
+        const sortedMembers = [...allMembers].sort((a, b) =>
+            String(a.full_name || '').localeCompare(String(b.full_name || ''), 'vi')
+            || String(a.id).localeCompare(String(b.id), undefined, { numeric: true })
+        );
+        for (const member of sortedMembers) {
+            const option = document.createElement('option');
+            option.value = String(member.id);
+            const generation = member.generation ? ` · đời ${member.generation}` : '';
+            const branch = member.branch ? ` · ${member.branch}` : '';
+            option.textContent = `${member.full_name || 'Chưa có tên'}${generation}${branch} · mã ${member.id}`;
+            fragment.appendChild(option);
+        }
+        select.replaceChildren(fragment);
+        if (sortedMembers.some(member => String(member.id) === selectedId)) {
+            select.value = selectedId;
+        }
+    }
+}
+
+function initializeRelationshipFinder() {
+    document.getElementById('relationship-search-button')?.addEventListener('click', analyzeMemberRelationship);
+    document.getElementById('relationship-swap-members')?.addEventListener('click', () => {
+        const first = document.getElementById('relationship-first-member');
+        const second = document.getElementById('relationship-second-member');
+        const firstId = first.value;
+        first.value = second.value;
+        second.value = firstId;
+    });
+}
+
+function getRelationshipSummary(relationship, first, second) {
+    const { commonAncestor, firstGenerations, secondGenerations } = relationship;
+    if (firstGenerations === 0 || secondGenerations === 0) {
+        const ancestor = firstGenerations === 0 ? first : second;
+        const descendant = firstGenerations === 0 ? second : first;
+        const distance = Math.max(firstGenerations, secondGenerations);
+        const kinship = distance === 1
+            ? ancestor.gender === 'Nữ' ? 'mẹ' : ancestor.gender === 'Nam' ? 'cha' : 'cha/mẹ'
+            : distance === 2
+                ? ancestor.gender === 'Nữ' ? 'bà' : ancestor.gender === 'Nam' ? 'ông' : 'ông/bà'
+                : distance === 3 ? 'cụ' : distance === 4 ? 'kỵ' : `tổ tiên cách ${distance} đời`;
+        return `${ancestor.full_name} là ${kinship} / tổ tiên của ${descendant.full_name} theo ${distance} liên kết cha/mẹ được ghi nhận.`;
+    }
+    if (firstGenerations === 1 && secondGenerations === 1) {
+        return `${first.full_name} và ${second.full_name} là anh/chị/em cùng có cha hoặc mẹ được ghi nhận: ${commonAncestor.full_name}.`;
+    }
+    if (firstGenerations === secondGenerations) {
+        const degree = firstGenerations - 1;
+        return `${first.full_name} và ${second.full_name} cùng thế hệ, có quan hệ họ hàng qua tổ tiên chung ${commonAncestor.full_name} (cách ${degree} liên kết cha/mẹ ở mỗi nhánh).`;
+    }
+    return `${first.full_name} và ${second.full_name} có quan hệ huyết thống theo các liên kết cha/mẹ được ghi nhận, qua tổ tiên chung ${commonAncestor.full_name}; hai nhánh cách tổ tiên lần lượt ${firstGenerations} và ${secondGenerations} thế hệ.`;
+}
+
+function renderRelationshipPath(path, selectedMember) {
+    const intermediateMembers = path.slice(1);
+    if (!intermediateMembers.length) {
+        return `<p class="relationship-path-self">${escapeManagedUserText(selectedMember.full_name)} là tổ tiên chung.</p>`;
+    }
+    return `<ol class="relationship-path">${intermediateMembers.map((member, index) => `
+        <li>
+            ${index > 0 ? '<i class="fas fa-arrow-down" aria-hidden="true"></i>' : ''}
+            <span class="relationship-node ${index === intermediateMembers.length - 1 ? 'selected' : ''}">
+                <strong>${escapeManagedUserText(member.full_name || 'Chưa có tên')}</strong>
+                <small>${member.generation ? `Đời thứ ${escapeManagedUserText(member.generation)} · ` : ''}Mã ${escapeManagedUserText(member.id)}</small>
+            </span>
+        </li>
+    `).join('')}</ol>`;
+}
+
+function renderRelationshipResults(result) {
+    const container = document.getElementById('relationship-result');
+    if (!container) return;
+    if (result.status === 'same-member') {
+        container.innerHTML = '<p class="relationship-state">Hãy chọn hai thành viên khác nhau.</p>';
+        return;
+    }
+    if (result.status === 'no-recorded-path') {
+        container.innerHTML = '<p class="relationship-state">Chưa tìm thấy chuỗi liên kết cha/mẹ giữa hai thành viên. Điều này không khẳng định họ không có quan hệ; hồ sơ gia phả có thể chưa đủ thông tin.</p>';
+        return;
+    }
+
+    const first = result.first;
+    const second = result.second;
+    container.innerHTML = result.relationships.map((relationship, index) => `
+        <article class="relationship-connection">
+            <p class="relationship-summary">${escapeManagedUserText(getRelationshipSummary(relationship, first, second))}</p>
+            <div class="relationship-common-ancestor">
+                <span>Tổ tiên chung${index === 0 ? ' gần nhất' : ''}</span>
+                <strong>${escapeManagedUserText(relationship.commonAncestor.full_name || 'Chưa có tên')}</strong>
+                <small>${relationship.commonAncestor.generation ? `Đời thứ ${escapeManagedUserText(relationship.commonAncestor.generation)} · ` : ''}Mã ${escapeManagedUserText(relationship.commonAncestor.id)}</small>
+            </div>
+            <div class="relationship-branches">
+                <section>
+                    <h3>Nhánh đến ${escapeManagedUserText(first.full_name)}</h3>
+                    ${renderRelationshipPath(relationship.firstPath, first)}
+                </section>
+                <section>
+                    <h3>Nhánh đến ${escapeManagedUserText(second.full_name)}</h3>
+                    ${renderRelationshipPath(relationship.secondPath, second)}
+                </section>
+            </div>
+        </article>
+    `).join('');
+}
+
+async function analyzeMemberRelationship() {
+    const firstId = document.getElementById('relationship-first-member')?.value || '';
+    const secondId = document.getElementById('relationship-second-member')?.value || '';
+    const result = document.getElementById('relationship-result');
+    const button = document.getElementById('relationship-search-button');
+    if (!firstId || !secondId) {
+        if (result) result.innerHTML = '<p class="relationship-state">Hãy chọn đủ hai thành viên để tra cứu.</p>';
+        return;
+    }
+
+    button.disabled = true;
+    if (result) result.innerHTML = '<p class="relationship-state">Đang tìm đường liên kết...</p>';
+    try {
+        const query = new URLSearchParams({ firstId, secondId });
+        const response = await fetch(`${API_URL}/api/members/relationship?${query}`, {
+            headers: getManagedUserAuthHeaders()
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Không thể tra cứu quan hệ.');
+        }
+        renderRelationshipResults(data);
+    } catch (error) {
+        console.error('Lỗi tra cứu quan hệ giữa hai thành viên:', error);
+        if (result) result.innerHTML = `<p class="relationship-state error" role="alert">${escapeManagedUserText(error.message)}</p>`;
+    } finally {
+        button.disabled = false;
     }
 }
 

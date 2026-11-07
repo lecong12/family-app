@@ -24,6 +24,7 @@ const {
     isUnsupportedGenealogyAnswer
 } = require('../utils/genealogy-assistant');
 const { answerWithOpenAI } = require('../utils/openai-genealogy');
+const { findRelationship } = require('../utils/genealogy-relationships');
 const auth = require('../middleware/auth');
 const { cloudinary } = require('../middleware/cloudinary');
 const { waitUntil } = require('@vercel/functions');
@@ -1423,6 +1424,36 @@ const importSheets = async (req, res) => {
 // Lấy danh sách thành viên (Có thể để công khai hoặc bảo vệ tùy bạn)
 router.get('/members/diagnostics', auth, adminOnly, getGenealogyDiagnostics);
 router.get('/members/diagnostics.csv', auth, adminOnly, exportGenealogyDiagnostics);
+router.get('/members/relationship', auth, async (req, res) => {
+    const firstId = typeof req.query.firstId === 'string' ? req.query.firstId.trim() : '';
+    const secondId = typeof req.query.secondId === 'string' ? req.query.secondId.trim() : '';
+    if (!firstId || !secondId || firstId.length > 160 || secondId.length > 160) {
+        return res.status(400).json({
+            success: false,
+            message: 'Hãy chọn hai thành viên hợp lệ để tra cứu.'
+        });
+    }
+
+    try {
+        const members = await Member.find()
+            .select('id full_name gender generation branch fid mid')
+            .lean();
+        const result = findRelationship(firstId, secondId, members);
+        if (result.status === 'member-not-found') {
+            return res.status(404).json({
+                success: false,
+                message: 'Không tìm thấy một trong hai thành viên đã chọn.'
+            });
+        }
+        res.json({ success: true, ...result });
+    } catch (error) {
+        console.error('Lỗi tra cứu quan hệ giữa hai thành viên:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Không thể tra cứu quan hệ lúc này.'
+        });
+    }
+});
 router.get('/members', auth, getMembers);
 
 // Thêm thành viên mới (Cần đăng nhập)
