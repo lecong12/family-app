@@ -11,18 +11,33 @@ function normalizeText(value) {
 
 function findMentionedMembers(question, members) {
     const normalizedQuestion = normalizeText(question);
-    return members
+    const matches = members
         .filter(member => {
             const name = normalizeText(member.full_name);
             return name.length > 2 && normalizedQuestion.includes(name);
         })
-        .sort((a, b) => {
-            const firstName = normalizeText(a.full_name);
-            const secondName = normalizeText(b.full_name);
-            const firstPosition = normalizedQuestion.indexOf(firstName);
-            const secondPosition = normalizedQuestion.indexOf(secondName);
-            return firstPosition - secondPosition || secondName.length - firstName.length;
-        });
+        .map(member => {
+            const name = normalizeText(member.full_name);
+            return {
+                member,
+                start: normalizedQuestion.indexOf(name),
+                end: normalizedQuestion.indexOf(name) + name.length,
+                length: name.length
+            };
+        })
+        .sort((a, b) => b.length - a.length || a.start - b.start);
+
+    const selected = [];
+    for (const candidate of matches) {
+        const overlapsSelectedName = selected.some(match =>
+            candidate.start < match.end && candidate.end > match.start
+        );
+        if (!overlapsSelectedName) selected.push(candidate);
+    }
+
+    return selected
+        .sort((a, b) => a.start - b.start)
+        .map(match => match.member);
 }
 
 function describeMember(member) {

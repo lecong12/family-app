@@ -68,6 +68,19 @@ test('asks for a corrected name instead of returning an unrelated generic answer
     assert.match(answer, /chưa tìm thấy tên thành viên.*kiểm tra cách viết họ tên/i);
 });
 
+test('prefers the full member name over shorter names contained within it', () => {
+    const family = [
+        { id: '10', full_name: 'Lê Công Biên', generation: 1 },
+        { id: '11', full_name: 'Lê Thị Trai', generation: 1 },
+        { id: '12', full_name: 'Lê Công Kỷ', generation: 2, fid: '10', mid: '11' },
+        { id: '15', full_name: 'Công Kỷ', generation: 2 },
+        { id: '16', full_name: 'Kỷ', generation: 1 }
+    ];
+    const answer = answerGenealogyQuestion('Lê Công Kỷ là con ai?', family);
+    assert.match(answer, /Lê Công Kỷ là con của Lê Công Biên và Lê Thị Trai/);
+    assert.doesNotMatch(answer, /nhiều tên thành viên/);
+});
+
 test('lists children, siblings, ancestors, and descendants', () => {
     assert.match(answerGenealogyQuestion('Lê Công B có những người con nào?', members), /Lê Công D, Lê Công E/);
     assert.match(answerGenealogyQuestion('Anh chị em của Lê Công D là ai?', members), /Lê Công E/);
