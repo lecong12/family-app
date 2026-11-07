@@ -7876,16 +7876,17 @@ function renderGenealogyView() {
                 </div>
                 <div class="relationship-finder-controls">
                     <label>Thành viên thứ nhất
-                        <select id="relationship-first-member"></select>
+                        <input id="relationship-first-member" type="text" list="relationship-member-options" placeholder="Gõ tên để tìm thành viên..." autocomplete="off">
                     </label>
                     <button id="relationship-swap-members" class="btn-control" type="button" aria-label="Đổi vị trí hai thành viên" title="Đổi vị trí hai thành viên">
                         <i class="fas fa-exchange-alt" aria-hidden="true"></i>
                     </button>
                     <label>Thành viên thứ hai
-                        <select id="relationship-second-member"></select>
+                        <input id="relationship-second-member" type="text" list="relationship-member-options" placeholder="Gõ tên để tìm thành viên..." autocomplete="off">
                     </label>
                     <button id="relationship-search-button" class="btn-save" type="button">Tra cứu</button>
                 </div>
+                <datalist id="relationship-member-options"></datalist>
                 <div id="relationship-result" class="relationship-result" aria-live="polite"></div>
             </section>
             <div class="lineage-container" style="display:flex; gap:20px; height: calc(100vh - 230px); flex-direction: column;">
@@ -7905,47 +7906,70 @@ function renderGenealogyView() {
 }
 
 function updateRelationshipMemberOptions() {
-    const selects = [
+    const inputs = [
         document.getElementById('relationship-first-member'),
         document.getElementById('relationship-second-member')
     ].filter(Boolean);
-    if (!selects.length) return;
+    const datalist = document.getElementById('relationship-member-options');
+    if (!inputs.length || !datalist) return;
 
-    for (const select of selects) {
-        const selectedId = select.value;
-        const fragment = document.createDocumentFragment();
-        const placeholder = document.createElement('option');
-        placeholder.value = '';
-        placeholder.textContent = 'Chọn thành viên...';
-        fragment.appendChild(placeholder);
+    const selectedIds = inputs.map(input => input.dataset.memberId || '');
+    const sortedMembers = [...allMembers].sort((a, b) =>
+        String(a.full_name || '').localeCompare(String(b.full_name || ''), 'vi')
+        || String(a.id).localeCompare(String(b.id), undefined, { numeric: true })
+    );
+    const labels = sortedMembers.map(member => {
+        const generation = member.generation ? ` · Đời thứ ${member.generation}` : '';
+        const branch = member.branch ? ` · ${getBranchDisplayName(member.branch)}` : '';
+        return `${member.full_name || 'Chưa có tên'}${generation}${branch}`;
+    });
+    const labelCounts = new Map();
+    for (const label of labels) labelCounts.set(label, (labelCounts.get(label) || 0) + 1);
 
-        const sortedMembers = [...allMembers].sort((a, b) =>
-            String(a.full_name || '').localeCompare(String(b.full_name || ''), 'vi')
-            || String(a.id).localeCompare(String(b.id), undefined, { numeric: true })
-        );
-        for (const member of sortedMembers) {
-            const option = document.createElement('option');
-            option.value = String(member.id);
-            const generation = member.generation ? ` · Đời thứ ${member.generation}` : '';
-            const branch = member.branch ? ` · ${getBranchDisplayName(member.branch)}` : '';
-            option.textContent = `${member.full_name || 'Chưa có tên'}${generation}${branch}`;
-            fragment.appendChild(option);
-        }
-        select.replaceChildren(fragment);
-        if (sortedMembers.some(member => String(member.id) === selectedId)) {
-            select.value = selectedId;
-        }
-    }
+    const fragment = document.createDocumentFragment();
+    const memberLabelsById = new Map();
+    sortedMembers.forEach((member, index) => {
+        const label = labelCounts.get(labels[index]) > 1
+            ? `${labels[index]} · mã ${member.id}`
+            : labels[index];
+        const option = document.createElement('option');
+        option.value = label;
+        option.dataset.memberId = String(member.id);
+        fragment.appendChild(option);
+        memberLabelsById.set(String(member.id), label);
+    });
+    datalist.replaceChildren(fragment);
+
+    inputs.forEach((input, index) => {
+        const selectedId = selectedIds[index];
+        input.value = memberLabelsById.get(selectedId) || '';
+        input.dataset.memberId = memberLabelsById.has(selectedId) ? selectedId : '';
+    });
 }
 
 function initializeRelationshipFinder() {
+    const memberInputs = [
+        document.getElementById('relationship-first-member'),
+        document.getElementById('relationship-second-member')
+    ].filter(Boolean);
+    for (const input of memberInputs) {
+        input.addEventListener('input', () => {
+            const selectedOption = Array.from(
+                document.getElementById('relationship-member-options')?.options || []
+            ).find(option => option.value === input.value.trim());
+            input.dataset.memberId = selectedOption?.dataset.memberId || '';
+        });
+    }
     document.getElementById('relationship-search-button')?.addEventListener('click', analyzeMemberRelationship);
     document.getElementById('relationship-swap-members')?.addEventListener('click', () => {
         const first = document.getElementById('relationship-first-member');
         const second = document.getElementById('relationship-second-member');
-        const firstId = first.value;
+        const firstValue = first.value;
+        const firstId = first.dataset.memberId;
         first.value = second.value;
-        second.value = firstId;
+        first.dataset.memberId = second.dataset.memberId;
+        second.value = firstValue;
+        second.dataset.memberId = firstId;
     });
 }
 
@@ -8028,12 +8052,12 @@ function renderRelationshipResults(result) {
 }
 
 async function analyzeMemberRelationship() {
-    const firstId = document.getElementById('relationship-first-member')?.value || '';
-    const secondId = document.getElementById('relationship-second-member')?.value || '';
+    const firstId = document.getElementById('relationship-first-member')?.dataset.memberId || '';
+    const secondId = document.getElementById('relationship-second-member')?.dataset.memberId || '';
     const result = document.getElementById('relationship-result');
     const button = document.getElementById('relationship-search-button');
     if (!firstId || !secondId) {
-        if (result) result.innerHTML = '<p class="relationship-state">Hãy chọn đủ hai thành viên để tra cứu.</p>';
+        if (result) result.innerHTML = '<p class="relationship-state">Hãy chọn đủ hai thành viên từ danh sách gợi ý để tra cứu.</p>';
         return;
     }
 
