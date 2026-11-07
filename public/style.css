@@ -2310,17 +2310,17 @@ body.member-edit-modal-open .genealogy-assistant {
 
     .tab-btn {
         padding: 2px 0;
-        font-size: 9px;
+        font-size: 10px;
         flex-direction: row;
         justify-content: center;
         text-align: center;
         white-space: normal;
-        min-height: 32px;
+        min-height: 36px;
         width: 100%;
         gap: 0;
         min-width: 0;
         word-break: break-word;
-        line-height: 1.05;
+        line-height: 1.1;
     }
 
     .tab-btn i {
