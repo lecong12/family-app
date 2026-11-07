@@ -916,17 +916,22 @@ body.member-edit-modal-open .genealogy-assistant {
     .genealogy-assistant-toggle {
         display: inline-flex;
         align-items: center;
-        gap: 9px;
-        min-height: 48px;
-        padding: 0 18px;
+        gap: 7px;
+        min-height: 40px;
+        padding: 0 12px;
         border: 0;
         border-radius: 999px;
         color: #fff;
         background: linear-gradient(135deg, #ea580c, #f59e0b);
         box-shadow: 0 8px 24px rgba(124, 45, 18, 0.3);
         font: inherit;
+        font-size: 14px;
         font-weight: 700;
         cursor: pointer;
+    }
+
+    .genealogy-assistant-toggle > i {
+        font-size: 14px;
     }
 
     .genealogy-assistant-toggle:hover {
@@ -1114,16 +1119,6 @@ body.member-edit-modal-open .genealogy-assistant {
         height: min(70vh, 560px);
     }
 
-    .genealogy-assistant-toggle {
-        min-height: 40px;
-        padding: 0 12px;
-        gap: 7px;
-        font-size: 14px;
-    }
-
-    .genealogy-assistant-toggle > i {
-        font-size: 14px;
-    }
 }
 
 @media (max-width: 768px) {
