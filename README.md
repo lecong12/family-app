@@ -131,3 +131,4 @@ git up "Sửa lỗi nhập dữ liệu"
 ```
 
 Alias Git được lưu trong cấu hình người dùng trên từng máy và không đi kèm repository. Hãy cấu hình alias riêng trên mỗi máy cần sử dụng.
+,,

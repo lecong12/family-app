@@ -701,9 +701,19 @@ router.post('/assistant/query', auth, async (req, res) => {
         return res.json({ success: true, answer, mode: 'openai' });
     } catch (error) {
         console.error('Lỗi tra cứu bằng ChatGPT:', error.message);
+        const status = error.status;
+        const message = status === 401 || status === 403
+            ? 'OpenAI từ chối API key hoặc quyền truy cập. Hãy kiểm tra OPENAI_API_KEY trên máy chủ.'
+            : status === 429
+                ? 'OpenAI API đang hết hạn mức hoặc vượt giới hạn yêu cầu. Hãy kiểm tra billing và usage của OpenAI API.'
+                : status === 404
+                    ? 'Model OpenAI không khả dụng. Hãy kiểm tra biến OPENAI_MODEL hoặc dùng model mặc định.'
+                    : status >= 500
+                        ? 'Dịch vụ OpenAI đang gặp sự cố. Vui lòng thử lại sau.'
+                        : 'Không thể nhận câu trả lời từ ChatGPT lúc này. Hãy kiểm tra log máy chủ để biết chi tiết.';
         res.status(502).json({
             success: false,
-            message: 'Không thể nhận câu trả lời từ ChatGPT lúc này. Vui lòng thử lại sau.'
+            message
         });
     }
 });

@@ -81,9 +81,18 @@ test('surfaces OpenAI errors rather than returning an empty success answer', asy
     await assert.rejects(
         answerWithOpenAI('Câu hỏi', [], {
             apiKey: 'test-key',
-            fetchImpl: async () => ({ ok: false, status: 429 })
+            fetchImpl: async () => ({
+                ok: false,
+                status: 429,
+                json: async () => ({
+                    error: {
+                        code: 'insufficient_quota',
+                        message: 'You exceeded your current quota.'
+                    }
+                })
+            })
         }),
-        /HTTP 429/
+        /HTTP 429 \(insufficient_quota\): You exceeded your current quota/
     );
     await assert.rejects(
         answerWithOpenAI('Câu hỏi', [], {

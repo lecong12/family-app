@@ -53,7 +53,20 @@ async function answerWithOpenAI(question, members, options = {}) {
     }
 
     if (!response.ok) {
-        throw new Error(`OpenAI API returned HTTP ${response.status}.`);
+        let providerError;
+        try {
+            providerError = await response.json();
+        } catch {
+            providerError = null;
+        }
+        const details = providerError?.error;
+        const code = typeof details?.code === 'string' ? ` (${details.code})` : '';
+        const message = typeof details?.message === 'string'
+            ? `: ${details.message.slice(0, 300)}`
+            : '';
+        const error = new Error(`OpenAI API returned HTTP ${response.status}${code}${message}`);
+        error.status = response.status;
+        throw error;
     }
 
     let result;
