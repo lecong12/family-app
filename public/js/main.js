@@ -247,6 +247,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (headerTitle) headerTitle.innerHTML = "Gia phả Họ Lê Công<br>Thôn Linh An, xã Nam Cửa Việt, tỉnh Quảng Trị";
     }
 
+    const childMemberClickTimers = new WeakMap();
+
     // --- FIX: Gắn sự kiện Đăng xuất bằng Event Delegation (Chắc chắn hoạt động 100%) ---
     document.addEventListener('click', (e) => {
         // Kiểm tra nếu click vào nút đăng xuất hoặc icon bên trong nó
@@ -263,17 +265,40 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             openContributionModalFromMember();
         }
+
+        const childMemberLink = e.target.closest('.child-member-edit-target');
+        if (childMemberLink) {
+            e.preventDefault();
+            const existingTimer = childMemberClickTimers.get(childMemberLink);
+            if (existingTimer) clearTimeout(existingTimer);
+            childMemberClickTimers.set(childMemberLink, setTimeout(() => {
+                childMemberClickTimers.delete(childMemberLink);
+                if (childMemberLink.dataset.jumpTarget === 'branch') {
+                    window.jumpToBranchMember(childMemberLink.dataset.memberId);
+                } else {
+                    window.jumpToLineageMember(childMemberLink.dataset.memberId);
+                }
+            }, 250));
+        }
     });
 
     document.addEventListener('dblclick', (e) => {
+        const childMemberTarget = e.target.closest('.child-member-edit-target');
+        const pendingChildClick = childMemberTarget && childMemberClickTimers.get(childMemberTarget);
+        if (pendingChildClick) {
+            clearTimeout(pendingChildClick);
+            childMemberClickTimers.delete(childMemberTarget);
+        }
         const editableMemberTarget = e.target.closest([
             '.member-card-red .main-info > .avatar-circle-small',
             '.member-card-red .member-name-red',
+            '.member-card-red .child-member-edit-target',
             '.member-card-blue .main-info > .avatar-circle-small',
-            '.member-card-blue .member-name-blue'
+            '.member-card-blue .member-name-blue',
+            '.member-card-blue .child-member-edit-target'
         ].join(','));
-        const card = editableMemberTarget?.closest('.member-card-red, .member-card-blue');
-        const memberId = card?.dataset.memberId;
+        const memberId = editableMemberTarget?.dataset.memberId
+            || editableMemberTarget?.closest('.member-card-red, .member-card-blue')?.dataset.memberId;
         if (!memberId || typeof window.openEditModal !== 'function') return;
 
         e.preventDefault();
@@ -7675,7 +7700,7 @@ function renderLineageMembers(generation) {
             </div>
             <div class="card-details">
                 ${spouse ? `<div class="sub-row"><span class="label-gold">Vợ/Chồng</span> <span class="sub-name"><a href="javascript:void(0)" onclick="jumpToLineageMember('${spouse.id}')" class="jump-link">${spouse.full_name}</a></span></div>` : ''}
-                ${children.map((c, idx) => `<div class="sub-row"><span class="label-gold">Con ${idx+1}</span> <span class="sub-name"><a href="javascript:void(0)" onclick="jumpToLineageMember('${c.id}')" class="jump-link">${c.full_name}</a></span></div>`).join('')}
+                ${children.map((c, idx) => `<div class="sub-row"><span class="label-gold">Con ${idx+1}</span> <span class="sub-name"><a href="javascript:void(0)" data-member-id="${escapeManagedUserText(c.id)}" data-jump-target="lineage" title="Nhấp đúp để sửa thông tin thành viên" class="jump-link child-member-edit-target">${c.full_name}</a></span></div>`).join('')}
                 ${!spouse && children.length === 0 ? '<div style="color:#999; font-size:13px; font-style:italic;">Chưa có thông tin vợ/chồng hoặc con cái.</div>' : ''}
             </div>
         `;
@@ -7866,7 +7891,7 @@ function renderBranchMembers(branchName) {
             children.forEach((child, cIdx) => {
                 detailsHtml += `<div class="sub-row" style="padding-left: 20px; border-bottom: 1px dashed #eee;">
                     <span class="label-gold" style="font-weight:normal; font-size:12px; width:auto; margin-right:8px;">Con ${cIdx + 1}</span> 
-                    <span class="sub-name"><a href="javascript:void(0)" onclick="jumpToBranchMember('${child.id}')" class="jump-link">${child.full_name}</a></span>
+                    <span class="sub-name"><a href="javascript:void(0)" data-member-id="${escapeManagedUserText(child.id)}" data-jump-target="branch" title="Nhấp đúp để sửa thông tin thành viên" class="jump-link child-member-edit-target">${child.full_name}</a></span>
                 </div>`;
             });
             if (detailsHtml === '') {
