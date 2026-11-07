@@ -270,18 +270,26 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!modal) return;
         const footer = modal.querySelector('.modal-footer');
         if (!footer) return;
-        if (footer.querySelector('#btn-contribution-from-member')) return;
+        if (modal.querySelector('#btn-contribution-from-member')) return;
 
+        const requestActions = document.createElement('div');
+        requestActions.className = 'member-modal-contribution-actions';
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.id = 'btn-contribution-from-member';
-        btn.className = 'btn-control';
-        btn.style.background = '#fff7ed';
-        btn.style.color = '#9a5b1d';
-        btn.style.border = '1px solid #fdba74';
-        btn.style.fontWeight = '700';
-        btn.innerHTML = '<i class="fas fa-user-plus"></i> Đề nghị cập nhật';
-        footer.insertBefore(btn, footer.querySelector('.btn-cancel'));
+        btn.className = 'member-modal-contribution-button';
+        btn.innerHTML = '<i class="fas fa-user-plus"></i> Gửi đề nghị cập nhật thông tin';
+        requestActions.appendChild(btn);
+        footer.parentNode.insertBefore(requestActions, footer);
+
+        footer.classList.add('member-modal-footer-actions');
+        const primaryActions = document.createElement('div');
+        primaryActions.className = 'member-modal-primary-actions';
+        const cancelButton = footer.querySelector('.btn-cancel');
+        const saveButton = footer.querySelector('.btn-save');
+        if (cancelButton) primaryActions.appendChild(cancelButton);
+        if (saveButton) primaryActions.appendChild(saveButton);
+        footer.appendChild(primaryActions);
     };
 
     const memberModalObserver = new MutationObserver(() => {
@@ -2419,8 +2427,8 @@ function renderEditMemberFormHTML() {
                 </label>
             </div>
 
-            <div class="form-group">
-                <label for="m-id">Mã thành viên (dùng để đặt tên file ảnh)</label>
+            <div class="form-group member-id-row">
+                <label for="m-id">Mã thành viên</label>
                 <input type="text" id="m-id" readonly>
             </div>
 
