@@ -785,6 +785,29 @@ body {
     box-sizing: border-box;
 }
 
+#tree-canvas > .tree-controls {
+    align-items: center;
+}
+
+#tree-canvas > .tree-controls > button,
+#tree-canvas > .tree-controls > select {
+    box-sizing: border-box;
+    height: 36px !important;
+    min-height: 36px !important;
+    margin: 0;
+    line-height: 1;
+}
+
+#tree-canvas > .tree-controls > button {
+    padding: 0 10px !important;
+    white-space: nowrap;
+}
+
+#tree-canvas > .tree-controls > select {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
 .btn-control {
     background: white;
     border: 2px solid var(--gray-200);
@@ -1119,7 +1142,9 @@ body.member-edit-modal-open .genealogy-assistant {
     #tree-canvas > .tree-controls > select {
         min-width: 0;
         width: 0;
-        padding: 6px 2px !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        padding: 0 2px !important;
         font-size: 10px !important;
         white-space: nowrap;
         box-sizing: border-box;
@@ -4279,11 +4304,11 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     #tree-canvas > .tree-controls > select {
         width: 100% !important;
         min-width: 0 !important;
-        min-height: 30px;
-        height: 30px !important;
-        padding: 2px 3px !important;
+        min-height: 36px !important;
+        height: 36px !important;
+        padding: 0 3px !important;
         font-size: 10px !important;
-        line-height: 1.1;
+        line-height: 1;
         text-align: center;
         white-space: nowrap;
         box-sizing: border-box;
