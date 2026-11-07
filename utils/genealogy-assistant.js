@@ -351,7 +351,7 @@ function getCollateralKinship(first, second, firstLineage, secondLineage) {
             && firstBranch.fid
             && String(firstBranch.fid) === String(secondBranch.fid);
         return shareFather
-            ? 'anh/chị/em họ (con chú, con bác)'
+            ? 'chị em họ, con chú con bác'
             : getSiblingKinship(first, second, 'họ');
     }
     return null;
@@ -725,6 +725,9 @@ function answerGenealogyQuestion(question, members) {
                 sharedLineages.secondLineage
             );
             if (kinship) {
+                if (kinship === 'chị em họ, con chú con bác') {
+                    return `${first.full_name} và ${second.full_name} là ${kinship}.`;
+                }
                 const relativeName = kinship === 'cháu ruột'
                     ? formatMemberNameWithHonorific(second)
                     : second.full_name;

@@ -386,6 +386,9 @@ test('describes children of paternal brothers as cousins instead of a long link 
     ];
 
     const answer = answerGenealogyQuestion('Lê Công Sang và Lê Thị Hà Lan có quan hệ gì?', family);
-    assert.match(answer, /anh\/chị\/em họ \(con chú, con bác\)/);
+    assert.equal(
+        answer,
+        'Lê Công Sang và Lê Thị Hà Lan là chị em họ, con chú con bác.'
+    );
     assert.doesNotMatch(answer, /Đường liên kết|Theo các liên kết/);
 });
