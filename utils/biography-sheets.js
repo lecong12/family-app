@@ -15,21 +15,6 @@ function normalizeBiographyHeader(value) {
         .replace(/[\s_]+/g, '');
 }
 
-function getBiographyColumnIndex(headers, sheetName) {
-    const matches = [];
-    headers.forEach((header, index) => {
-        if (BIOGRAPHY_HEADERS.has(normalizeBiographyHeader(header))) matches.push(index);
-    });
-    if (matches.length > 1) {
-        throw new Error(`Sheet ${sheetName} có nhiều hơn một cột biography.`);
-    }
-    if (matches.length === 1) return matches[0];
-
-    const expectedIndex = sheetName === 'Data' ? 16 : 15;
-    if (!headers[expectedIndex]) return expectedIndex;
-    return Math.max(expectedIndex, headers.length - 1) + 1;
-}
-
 function columnIndexToLetter(index) {
     let column = index + 1;
     let letters = '';
@@ -43,49 +28,6 @@ function columnIndexToLetter(index) {
 
 function getTargetBiographyColumnIndex(sheetName) {
     return sheetName === 'Data' ? 16 : 15;
-}
-
-async function ensureSheetColumnsCapacity(sheets, spreadsheetId, columnsBySheetName) {
-    const requiredSheets = Object.entries(columnsBySheetName)
-        .filter(([, columnIndex]) => Number.isInteger(columnIndex));
-    if (!requiredSheets.length) return;
-
-    const response = await sheets.spreadsheets.get({
-        spreadsheetId,
-        fields: 'sheets.properties'
-    });
-    const sheetProperties = new Map(
-        (response.data.sheets || []).map(sheet => [sheet.properties.title, sheet.properties])
-    );
-    const requests = [];
-
-    for (const [sheetName, columnIndex] of requiredSheets) {
-        const properties = sheetProperties.get(sheetName);
-        if (!properties) {
-            throw new Error(`Không tìm thấy sheet "${sheetName}" trong Google Sheets.`);
-        }
-        const currentColumnCount = properties.gridProperties?.columnCount;
-        if (!Number.isInteger(currentColumnCount)) {
-            throw new Error(`Không đọc được giới hạn cột của sheet "${sheetName}".`);
-        }
-        const requiredColumnCount = columnIndex + 1;
-        if (requiredColumnCount > currentColumnCount) {
-            requests.push({
-                appendDimension: {
-                    sheetId: properties.sheetId,
-                    dimension: 'COLUMNS',
-                    length: requiredColumnCount - currentColumnCount
-                }
-            });
-        }
-    }
-
-    if (requests.length) {
-        await sheets.spreadsheets.batchUpdate({
-            spreadsheetId,
-            requestBody: { requests }
-        });
-    }
 }
 
 async function ensureBiographyHeaders(sheets, spreadsheetId, sheetNames) {
@@ -211,8 +153,6 @@ async function ensureBiographyHeaders(sheets, spreadsheetId, sheetNames) {
 }
 
 module.exports = {
-    getBiographyColumnIndex,
     columnIndexToLetter,
-    ensureSheetColumnsCapacity,
     ensureBiographyHeaders
 };
