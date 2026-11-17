@@ -87,7 +87,7 @@ ID trong database là mã thành viên được dùng trên website, file CSV v�
 
 Thêm, sửa và xóa thành viên trên website được đồng bộ lên Google Sheets khi đã cấu hình kết nối. Trên Vercel, thao tác thêm/sửa trả kết quả ngay sau khi lưu database và tiếp tục đồng bộ Sheets ở nền; nếu đồng bộ lỗi, máy chủ ghi lỗi để kiểm tra trong Function Logs. Trước khi nạp lại từ Sheets, hãy bảo đảm các thay đổi đã được đồng bộ. Nếu đồng bộ khi xóa thất bại, ứng dụng vẫn giữ việc xóa trong database nhưng báo lỗi đồng bộ; hãy đồng bộ database lên Sheets trước khi nạp lại từ Sheets để tránh khôi phục thành viên đã xóa.
 
-Hồ sơ cuộc đời được lưu trong cột `biography` của CSV và Google Sheets. Sheet `Data` dùng cột Q; sheet `dData` dùng cột P. Ứng dụng tự thêm tiêu đề `biography` nếu ô tiêu đề còn trống và dừng đồng bộ nếu cột đó đã được dùng cho tiêu đề khác. Khi nạp từ sheet cũ chưa có cột này, hồ sơ cuộc đời đã có trong database được giữ lại cho thành viên cùng ID.
+Hồ sơ cuộc đời được lưu trong cột `biography` của CSV và Google Sheets. Sheet `Data` mặc định dùng cột Q; sheet `dData` mặc định dùng cột P. Nếu cột mặc định đã có tiêu đề khác, ứng dụng giữ nguyên dữ liệu đó và thêm cột `biography` sau các cột hiện có. Khi nạp từ sheet cũ chưa có cột này, hồ sơ cuộc đời đã có trong database được giữ lại cho thành viên cùng ID.
 
 ### Nhập CSV
 

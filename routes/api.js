@@ -9,6 +9,7 @@ const {
     classifyMembersBySheetIds
 } = require('../utils/member-sheets');
 const { syncArchiveItemsToSheet, ARCHIVE_SHEET_NAME } = require('../utils/archive-sheets');
+const { getBiographyColumnIndex, columnIndexToLetter } = require('../utils/biography-sheets');
 const Post = require('../models/Post'); // Thêm Model Post
 const ContributionRequest = require('../models/ContributionRequest');
 const fs = require('fs');
@@ -483,41 +484,33 @@ router.delete('/contributions/:id', auth, adminOnly, async (req, res) => {
 
 // --- HÀM ĐỒNG BỘ REAL-TIME (Copy từ utils/api.js sang để dự phòng) ---
 async function ensureBiographyHeaders(sheets, sheetNames) {
-    const headerCells = sheetNames.map(sheetName => ({
-        sheetName,
-        column: sheetName === 'Data' ? 'Q' : 'P'
-    }));
-    const responses = await Promise.all(headerCells.map(({ sheetName, column }) =>
+    const responses = await Promise.all(sheetNames.map(sheetName =>
         sheets.spreadsheets.values.get({
             spreadsheetId: process.env.GOOGLE_SHEET_ID,
-            range: `${sheetName}!${column}1`
+            range: `${sheetName}!1:1`
         })
     ));
-    const acceptedHeaders = ['biography', 'lifestory', 'tiểusử', 'tieusu', 'tiểusửcuộcđời', 'tieusucuocdoi'];
-    const missingHeaders = [];
-
-    headerCells.forEach(({ sheetName, column }, index) => {
-        const currentHeader = String(responses[index].data.values?.[0]?.[0] || '')
-            .trim()
-            .toLowerCase()
-            .replace(/[\s_]+/g, '');
-        if (currentHeader && !acceptedHeaders.includes(currentHeader)) {
-            throw new Error(`Ô ${sheetName}!${column}1 đã có tiêu đề khác. Hãy dành cột ${column} cho trường biography trước khi đồng bộ.`);
-        }
-        if (!currentHeader) {
-            missingHeaders.push({ range: `${sheetName}!${column}1`, values: [['biography']] });
-        }
+    const biographyColumns = {};
+    const missingHeaders = sheetNames.map((sheetName, index) => {
+        const headers = responses[index].data.values?.[0] || [];
+        const columnIndex = getBiographyColumnIndex(headers, sheetName);
+        const column = columnIndexToLetter(columnIndex);
+        biographyColumns[sheetName] = column;
+        if (headers[columnIndex]) return null;
+        return { range: `${sheetName}!${column}1`, values: [['biography']] };
     });
 
-    if (missingHeaders.length) {
+    const headersToWrite = missingHeaders.filter(Boolean);
+    if (headersToWrite.length) {
         await sheets.spreadsheets.values.batchUpdate({
             spreadsheetId: process.env.GOOGLE_SHEET_ID,
             requestBody: {
                 valueInputOption: 'RAW',
-                data: missingHeaders
+                data: headersToWrite
             }
         });
     }
+    return biographyColumns;
 }
 
 function mapMemberToRow(m, type) {
@@ -536,22 +529,20 @@ function mapMemberToRow(m, type) {
     };
 
     if (type === 'Data') {
-        // Sheet Data (17 cột: A -> Q)
-        // id, full_name, gender, fid, mid, birth_date, death_date, is_live, branch, generation, order, phone, address, job, note, image, biography
+        // Sheet Data (16 cột cơ bản: A -> P); biography is written to its header column.
         return [
             val(m.id), val(m.full_name), val(m.gender),
             valParent(m.fid), valParent(m.mid),
             val(m.birth_date), val(m.death_date), fmtLive(m.is_live),
             val(m.branch), val(m.generation), val(m.order),
-            val(m.phone), val(m.address), val(m.job), val(m.note), val(m.image), val(m.biography)
+            val(m.phone), val(m.address), val(m.job), val(m.note), val(m.image)
         ];
     } else {
-        // Sheet dData (16 cột: A -> P)
-        // id, full_name, gender, pid, birth_date, death_date, is_live, branch, generation, order, phone, address, job, note, image, biography
+        // Sheet dData (15 cột cơ bản: A -> O); biography is written to its header column.
         return [
             val(m.id), val(m.full_name), val(m.gender), val(m.pid),
             val(m.birth_date), val(m.death_date), fmtLive(m.is_live),
-            val(m.branch), val(m.generation), val(m.order), val(m.phone), val(m.address), val(m.job), val(m.note), val(m.image), val(m.biography)
+            val(m.branch), val(m.generation), val(m.order), val(m.phone), val(m.address), val(m.job), val(m.note), val(m.image)
         ];
     }
 }
@@ -577,7 +568,7 @@ async function syncToSheetRealtime(member) {
         const isData = sheetName === 'Data';
         const id = String(member.id ?? '').trim();
         if (!id) return false;
-        await ensureBiographyHeaders(sheets, [sheetName]);
+        const biographyColumns = await ensureBiographyHeaders(sheets, [sheetName]);
         const rowData = mapMemberToRow(member, sheetName);
 
         const res = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: `${sheetName}!A:A` });
@@ -589,20 +580,33 @@ async function syncToSheetRealtime(member) {
         const rowIndex = matchingRows[0] || -1;
 
         if (rowIndex > 0) {
-            const rangeEnd = isData ? 'Q' : 'P';
-            await sheets.spreadsheets.values.update({
+            const rangeEnd = isData ? 'P' : 'O';
+            await sheets.spreadsheets.values.batchUpdate({
                 spreadsheetId: SHEET_ID,
-                range: `${sheetName}!A${rowIndex}:${rangeEnd}${rowIndex}`,
-                valueInputOption: 'USER_ENTERED',
-                resource: { values: [rowData] }
+                requestBody: {
+                    valueInputOption: 'USER_ENTERED',
+                    data: [
+                        { range: `${sheetName}!A${rowIndex}:${rangeEnd}${rowIndex}`, values: [rowData] },
+                        { range: `${sheetName}!${biographyColumns[sheetName]}${rowIndex}`, values: [[member.biography || '']] }
+                    ]
+                }
             });
             console.log(`✅ [Real-time] Đã cập nhật ID ${id} tại dòng ${rowIndex} sheet ${sheetName}`);
         } else {
-            await sheets.spreadsheets.values.append({
+            const response = await sheets.spreadsheets.values.append({
                 spreadsheetId: SHEET_ID,
-                range: `${sheetName}!A2`,
+                range: `${sheetName}!A:${isData ? 'P' : 'O'}`,
                 valueInputOption: 'USER_ENTERED',
-                resource: { values: [rowData] }
+                requestBody: { values: [rowData] }
+            });
+            const appendedRange = response.data.updates?.updatedRange || '';
+            const appendedRow = appendedRange.match(/![A-Z]+(\d+):/i)?.[1];
+            if (!appendedRow) throw new Error('Không xác định được dòng vừa thêm vào Google Sheets.');
+            await sheets.spreadsheets.values.update({
+                spreadsheetId: SHEET_ID,
+                range: `${sheetName}!${biographyColumns[sheetName]}${appendedRow}`,
+                valueInputOption: 'USER_ENTERED',
+                requestBody: { values: [[member.biography || '']] }
             });
             console.log(`✅ [Real-time] Đã thêm mới ID ${id} vào sheet ${sheetName}`);
         }
@@ -1194,10 +1198,16 @@ const exportToGoogleSheets = async (req, res) => {
 
         const rowsData = dataMembers.map(m => mapMemberToRow(m, 'Data'));
         const rowsdData = dDataMembers.map(m => mapMemberToRow(m, 'dData'));
-        await ensureBiographyHeaders(sheets, ['Data', 'dData']);
+        const biographyColumns = await ensureBiographyHeaders(sheets, ['Data', 'dData']);
         const updates = [];
-        if (rowsData.length) updates.push({ range: 'Data!A2', values: rowsData });
-        if (rowsdData.length) updates.push({ range: 'dData!A2', values: rowsdData });
+        if (rowsData.length) {
+            updates.push({ range: 'Data!A2', values: rowsData });
+            updates.push({ range: `Data!${biographyColumns.Data}2`, values: dataMembers.map(member => [member.biography || '']) });
+        }
+        if (rowsdData.length) {
+            updates.push({ range: 'dData!A2', values: rowsdData });
+            updates.push({ range: `dData!${biographyColumns.dData}2`, values: dDataMembers.map(member => [member.biography || '']) });
+        }
 
         if (updates.length) {
             sheetsStage = 'ghi dữ liệu đồng thời vào hai sheet';
@@ -1212,10 +1222,16 @@ const exportToGoogleSheets = async (req, res) => {
 
         const staleRanges = [];
         if (dataRowCount > rowsData.length) {
-            staleRanges.push(`Data!A${rowsData.length + 2}:Q${dataRowCount + 1}`);
+            const firstStaleRow = rowsData.length + 2;
+            const lastStaleRow = dataRowCount + 1;
+            staleRanges.push(`Data!A${firstStaleRow}:P${lastStaleRow}`);
+            staleRanges.push(`Data!${biographyColumns.Data}${firstStaleRow}:${biographyColumns.Data}${lastStaleRow}`);
         }
         if (dDataRowCount > rowsdData.length) {
-            staleRanges.push(`dData!A${rowsdData.length + 2}:P${dDataRowCount + 1}`);
+            const firstStaleRow = rowsdData.length + 2;
+            const lastStaleRow = dDataRowCount + 1;
+            staleRanges.push(`dData!A${firstStaleRow}:O${lastStaleRow}`);
+            staleRanges.push(`dData!${biographyColumns.dData}${firstStaleRow}:${biographyColumns.dData}${lastStaleRow}`);
         }
         if (staleRanges.length) {
             sheetsStage = 'xóa các dòng dữ liệu cũ dư ra trên hai sheet';
