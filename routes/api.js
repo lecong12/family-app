@@ -9,11 +9,7 @@ const {
     classifyMembersBySheetIds
 } = require('../utils/member-sheets');
 const { syncArchiveItemsToSheet, ARCHIVE_SHEET_NAME } = require('../utils/archive-sheets');
-const {
-    getBiographyColumnIndex,
-    columnIndexToLetter,
-    ensureSheetColumnsCapacity
-} = require('../utils/biography-sheets');
+const { ensureBiographyHeaders } = require('../utils/biography-sheets');
 const Post = require('../models/Post'); // Thêm Model Post
 const ContributionRequest = require('../models/ContributionRequest');
 const fs = require('fs');
@@ -486,44 +482,6 @@ router.delete('/contributions/:id', auth, adminOnly, async (req, res) => {
     }
 });
 
-// --- HÀM ĐỒNG BỘ REAL-TIME (Copy từ utils/api.js sang để dự phòng) ---
-async function ensureBiographyHeaders(sheets, sheetNames) {
-    const responses = await Promise.all(sheetNames.map(sheetName =>
-        sheets.spreadsheets.values.get({
-            spreadsheetId: process.env.GOOGLE_SHEET_ID,
-            range: `${sheetName}!1:1`
-        })
-    ));
-    const biographyColumns = {};
-    const columnsToAdd = {};
-    const missingHeaders = sheetNames.map((sheetName, index) => {
-        const headers = responses[index].data.values?.[0] || [];
-        const columnIndex = getBiographyColumnIndex(headers, sheetName);
-        const column = columnIndexToLetter(columnIndex);
-        biographyColumns[sheetName] = column;
-        if (headers[columnIndex]) return null;
-        columnsToAdd[sheetName] = columnIndex;
-        return { range: `${sheetName}!${column}1`, values: [['biography']] };
-    });
-
-    const headersToWrite = missingHeaders.filter(Boolean);
-    if (headersToWrite.length) {
-        await ensureSheetColumnsCapacity(
-            sheets,
-            process.env.GOOGLE_SHEET_ID,
-            columnsToAdd
-        );
-        await sheets.spreadsheets.values.batchUpdate({
-            spreadsheetId: process.env.GOOGLE_SHEET_ID,
-            requestBody: {
-                valueInputOption: 'RAW',
-                data: headersToWrite
-            }
-        });
-    }
-    return biographyColumns;
-}
-
 function mapMemberToRow(m, type) {
     const fmtLive = (v) => {
         if (v === true || v === 'true' || v === 1 || v === '1') return '1';
@@ -579,7 +537,7 @@ async function syncToSheetRealtime(member) {
         const isData = sheetName === 'Data';
         const id = String(member.id ?? '').trim();
         if (!id) return false;
-        const biographyColumns = await ensureBiographyHeaders(sheets, [sheetName]);
+        const biographyColumns = await ensureBiographyHeaders(sheets, SHEET_ID, [sheetName]);
         const rowData = mapMemberToRow(member, sheetName);
 
         const res = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: `${sheetName}!A:A` });
@@ -1209,7 +1167,7 @@ const exportToGoogleSheets = async (req, res) => {
 
         const rowsData = dataMembers.map(m => mapMemberToRow(m, 'Data'));
         const rowsdData = dDataMembers.map(m => mapMemberToRow(m, 'dData'));
-        const biographyColumns = await ensureBiographyHeaders(sheets, ['Data', 'dData']);
+        const biographyColumns = await ensureBiographyHeaders(sheets, SHEET_ID, ['Data', 'dData']);
         const updates = [];
         if (rowsData.length) {
             updates.push({ range: 'Data!A2', values: rowsData });
