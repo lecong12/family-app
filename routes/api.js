@@ -2,11 +2,13 @@ const express = require('express');
 const router = express.Router();
 const Member = require('../models/Member');
 const MemberSequence = require('../models/MemberSequence');
+const ArchiveItem = require('../models/ArchiveItem');
 const {
     getMemberSheetName,
     findMemberSheetRows,
     classifyMembersBySheetIds
 } = require('../utils/member-sheets');
+const { syncArchiveItemsToSheet, ARCHIVE_SHEET_NAME } = require('../utils/archive-sheets');
 const Post = require('../models/Post'); // Thêm Model Post
 const ContributionRequest = require('../models/ContributionRequest');
 const fs = require('fs');
@@ -1149,6 +1151,7 @@ const exportToGoogleSheets = async (req, res) => {
         if (members.length === 0) {
             return res.status(400).json({ message: 'Database trống, không có gì để đồng bộ.' });
         }
+        const archiveItems = await ArchiveItem.find().select('-__v').lean();
 
         // 3. Kết nối và đối chiếu mã thành viên trên hai sheet đã khôi phục
         const auth = new google.auth.GoogleAuth({
@@ -1222,6 +1225,9 @@ const exportToGoogleSheets = async (req, res) => {
             });
         }
 
+        sheetsStage = `đồng bộ ${ARCHIVE_SHEET_NAME}`;
+        await syncArchiveItemsToSheet(sheets, SHEET_ID, archiveItems);
+
         const sheetSourceById = new Map([
             ...dataMembers.map(member => [member.id, 'Data']),
             ...dDataMembers.map(member => [member.id, 'dData'])
@@ -1233,8 +1239,11 @@ const exportToGoogleSheets = async (req, res) => {
             }
         })), { ordered: true });
 
-        await logToDB(req, 'update', `đồng bộ ${members.length} thành viên lên 2 Google Sheets`);
-        res.json({ success: true, message: `Đã đồng bộ ${dataMembers.length} dòng vào Data và ${dDataMembers.length} dòng vào dData.` });
+        await logToDB(req, 'update', `đồng bộ ${members.length} thành viên và ${archiveItems.length} tư liệu lên Google Sheets`);
+        res.json({
+            success: true,
+            message: `Đã đồng bộ ${dataMembers.length} dòng vào Data, ${dDataMembers.length} dòng vào dData và ${archiveItems.length} tư liệu vào sheet "${ARCHIVE_SHEET_NAME}".`
+        });
 
     } catch (error) {
         console.error('Google Sheets Export Error:', error);
