@@ -9,7 +9,11 @@ const {
     classifyMembersBySheetIds
 } = require('../utils/member-sheets');
 const { syncArchiveItemsToSheet, ARCHIVE_SHEET_NAME } = require('../utils/archive-sheets');
-const { getBiographyColumnIndex, columnIndexToLetter } = require('../utils/biography-sheets');
+const {
+    getBiographyColumnIndex,
+    columnIndexToLetter,
+    ensureSheetColumnsCapacity
+} = require('../utils/biography-sheets');
 const Post = require('../models/Post'); // Thêm Model Post
 const ContributionRequest = require('../models/ContributionRequest');
 const fs = require('fs');
@@ -491,17 +495,24 @@ async function ensureBiographyHeaders(sheets, sheetNames) {
         })
     ));
     const biographyColumns = {};
+    const columnsToAdd = {};
     const missingHeaders = sheetNames.map((sheetName, index) => {
         const headers = responses[index].data.values?.[0] || [];
         const columnIndex = getBiographyColumnIndex(headers, sheetName);
         const column = columnIndexToLetter(columnIndex);
         biographyColumns[sheetName] = column;
         if (headers[columnIndex]) return null;
+        columnsToAdd[sheetName] = columnIndex;
         return { range: `${sheetName}!${column}1`, values: [['biography']] };
     });
 
     const headersToWrite = missingHeaders.filter(Boolean);
     if (headersToWrite.length) {
+        await ensureSheetColumnsCapacity(
+            sheets,
+            process.env.GOOGLE_SHEET_ID,
+            columnsToAdd
+        );
         await sheets.spreadsheets.values.batchUpdate({
             spreadsheetId: process.env.GOOGLE_SHEET_ID,
             requestBody: {

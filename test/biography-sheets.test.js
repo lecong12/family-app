@@ -2,7 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
     getBiographyColumnIndex,
-    columnIndexToLetter
+    columnIndexToLetter,
+    ensureSheetColumnsCapacity
 } = require('../utils/biography-sheets');
 
 test('uses the default biography column when it is available', () => {
@@ -33,5 +34,76 @@ test('rejects duplicate biography columns instead of choosing ambiguously', () =
     assert.throws(
         () => getBiographyColumnIndex(['biography', 'Tiểu sử'], 'Data'),
         /nhiều hơn một cột biography/
+    );
+});
+
+test('expands a sheet before writing a column beyond its current grid', async () => {
+    const calls = [];
+    const sheets = {
+        spreadsheets: {
+            get: async request => {
+                calls.push(['get', request]);
+                return {
+                    data: {
+                        sheets: [{
+                            properties: {
+                                sheetId: 123,
+                                title: 'Data',
+                                gridProperties: { columnCount: 20 }
+                            }
+                        }]
+                    }
+                };
+            },
+            batchUpdate: async request => calls.push(['batchUpdate', request])
+        }
+    };
+
+    await ensureSheetColumnsCapacity(sheets, 'spreadsheet-id', { Data: 20 });
+
+    assert.deepEqual(calls[1][1].requestBody.requests, [{
+        appendDimension: {
+            sheetId: 123,
+            dimension: 'COLUMNS',
+            length: 1
+        }
+    }]);
+});
+
+test('does not change grid dimensions when the target column already exists', async () => {
+    let updateCount = 0;
+    const sheets = {
+        spreadsheets: {
+            get: async () => ({
+                data: {
+                    sheets: [{
+                        properties: {
+                            sheetId: 123,
+                            title: 'Data',
+                            gridProperties: { columnCount: 21 }
+                        }
+                    }]
+                }
+            }),
+            batchUpdate: async () => { updateCount += 1; }
+        }
+    };
+
+    await ensureSheetColumnsCapacity(sheets, 'spreadsheet-id', { Data: 20 });
+
+    assert.equal(updateCount, 0);
+});
+
+test('reports when the target sheet is missing instead of silently skipping expansion', async () => {
+    const sheets = {
+        spreadsheets: {
+            get: async () => ({ data: { sheets: [] } }),
+            batchUpdate: async () => assert.fail('must not change unknown sheets')
+        }
+    };
+
+    await assert.rejects(
+        ensureSheetColumnsCapacity(sheets, 'spreadsheet-id', { Data: 20 }),
+        /Không tìm thấy sheet "Data"/
     );
 });
