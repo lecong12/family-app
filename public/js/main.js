@@ -8061,16 +8061,16 @@ function getRelationshipSummary(relationship, first, second) {
             : distance === 2
                 ? ancestor.gender === 'Nữ' ? 'bà' : ancestor.gender === 'Nam' ? 'ông' : 'ông/bà'
                 : distance === 3 ? 'cụ' : distance === 4 ? 'kỵ' : `tổ tiên cách ${distance} đời`;
-        return `${ancestor.full_name} là ${kinship} / tổ tiên của ${descendant.full_name} theo ${distance} liên kết cha/mẹ được ghi nhận.`;
+        return `${ancestor.full_name} là ${kinship} / tổ tiên của ${descendant.full_name} theo ${distance} liên kết cha/mẹ.`;
     }
     if (firstGenerations === 1 && secondGenerations === 1) {
-        return `${first.full_name} và ${second.full_name} là anh/chị/em cùng có cha được ghi nhận: ${commonAncestor.full_name}.`;
+        return `${first.full_name} và ${second.full_name} là anh/chị/em cùng cha: ${commonAncestor.full_name}.`;
     }
     if (firstGenerations === secondGenerations) {
         const degree = firstGenerations - 1;
         return `${first.full_name} và ${second.full_name} cùng thế hệ, có quan hệ họ hàng qua tổ tiên chung ${commonAncestor.full_name} (cách ${degree} đời theo dòng cha ở mỗi nhánh).`;
     }
-    return `${first.full_name} và ${second.full_name} có quan hệ huyết thống theo dòng cha được ghi nhận, qua tổ tiên chung ${commonAncestor.full_name}; hai nhánh cách tổ tiên lần lượt ${firstGenerations} và ${secondGenerations} thế hệ.`;
+    return `${first.full_name} và ${second.full_name} có quan hệ huyết thống theo dòng cha, qua tổ tiên chung ${commonAncestor.full_name}; hai nhánh cách tổ tiên lần lượt ${firstGenerations} và ${secondGenerations} thế hệ.`;
 }
 
 function renderRelationshipPath(path, selectedMember) {

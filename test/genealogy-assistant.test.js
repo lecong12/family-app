@@ -300,7 +300,7 @@ test('lists all people at highest recorded generation with their honorifics', ()
     ];
     assert.equal(
         answerGenealogyQuestion('Đời cao nhất được ghi nhận là đời nào?', founders),
-        'Đời cao nhất được ghi nhận trong gia phả là đời thứ 1, gồm ông Lê Công Mao, bà Tịnh Bà.'
+        'Đời cao nhất trong gia phả là đời thứ 1, gồm ông Lê Công Mao, bà Tịnh Bà.'
     );
     assert.equal(
         answerGenealogyQuestion('Đời cao nhất trong gia phả là đời nào?', [
@@ -308,7 +308,7 @@ test('lists all people at highest recorded generation with their honorifics', ()
             { id: 'w', full_name: 'Tịnh Bà', gender: 'Nữ', generation: 13 },
             { id: 'ancestor', full_name: 'Lê Công Tùng', gender: 'Nam', generation: 1 }
         ]),
-        'Đời cao nhất được ghi nhận trong gia phả là đời thứ 1, gồm ông Lê Công Tùng.'
+        'Đời cao nhất trong gia phả là đời thứ 1, gồm ông Lê Công Tùng.'
     );
 });
 
