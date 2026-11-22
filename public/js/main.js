@@ -253,7 +253,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const childMemberClickTimers = new WeakMap();
-    const childMemberDoubleTapHandled = new WeakSet();
 
     // --- FIX: Gắn sự kiện Đăng xuất bằng Event Delegation (Chắc chắn hoạt động 100%) ---
     document.addEventListener('click', (e) => {
@@ -279,9 +278,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (existingTimer) {
                 clearTimeout(existingTimer);
                 childMemberClickTimers.delete(childMemberLink);
-                childMemberDoubleTapHandled.add(childMemberLink);
-                window.openEditModal(childMemberLink.dataset.memberId);
-                setTimeout(() => childMemberDoubleTapHandled.delete(childMemberLink), 500);
                 return;
             }
             childMemberClickTimers.set(childMemberLink, setTimeout(() => {
@@ -302,10 +298,6 @@ document.addEventListener('DOMContentLoaded', () => {
             clearTimeout(pendingChildClick);
             childMemberClickTimers.delete(childMemberTarget);
         }
-        if (childMemberTarget && childMemberDoubleTapHandled.has(childMemberTarget)) {
-            childMemberDoubleTapHandled.delete(childMemberTarget);
-            return;
-        }
         const editableMemberTarget = e.target.closest([
             '.member-card-red .main-info > .avatar-circle-small',
             '.member-card-red .member-name-red',
@@ -320,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         e.preventDefault();
         e.stopPropagation();
-        window.openEditModal(memberId);
+        window.openEditModal(memberId, e);
     });
 
     const syncContributionButtonInMemberModal = () => {
@@ -1798,19 +1790,33 @@ function renderPagination() {
                 const branchCode = getInputBranch();
                 const canEdit = isAdmin()
                     || (branchCode && String(relatedMember.branch) === String(branchCode));
+                if (!canEdit) {
+                    openViewMemberModal(relatedMember.id);
+                }
+            });
+            button.addEventListener('dblclick', event => {
+                event.preventDefault();
+                event.stopPropagation();
+                const relatedMember = allMembers.find(member =>
+                    String(member.id) === button.dataset.memberId
+                );
+                if (!relatedMember) return;
+
+                const branchCode = getInputBranch();
+                const canEdit = isAdmin()
+                    || (branchCode && String(relatedMember.branch) === String(branchCode));
                 if (canEdit) {
-                    openEditModal(relatedMember.id);
+                    openEditModal(relatedMember.id, event);
                 } else {
                     openViewMemberModal(relatedMember.id);
                 }
             });
         });
 
-        // Thêm sự kiện click để zoom đến người đó trên cây
+        // Chỉ mở form sửa bằng nhấp đúp vào thẻ thành viên.
         card.style.cursor = 'pointer';
-        card.onclick = () => {
-            // --- PHÂN QUYỀN: Admin mở form Sửa, Khách mở form Xem ---
-            // FIX: Cho phép Trưởng phái sửa thành viên của mình
+        card.title = 'Nhấp đúp để mở thông tin thành viên';
+        card.addEventListener('dblclick', event => {
             const branchCode = getInputBranch();
             const isBranch = !!branchCode;
             
@@ -1820,11 +1826,11 @@ function renderPagination() {
             }
 
             if (canEdit) {
-                openEditModal(m.id);
+                openEditModal(m.id, event);
             } else {
                 openViewMemberModal(m.id);
             }
-        };
+        });
         
         container.appendChild(card);
     });
@@ -1962,8 +1968,10 @@ function openAddModal() {
     document.getElementById('add-member-modal').style.display = 'flex';
 }
 
-// Mở modal Sửa (Được gọi khi click vào node)
-window.openEditModal = function(memberId) {
+// Mở modal Sửa chỉ từ thao tác nhấp đúp của người dùng.
+window.openEditModal = function(memberId, event) {
+    if (event?.type !== 'dblclick' || !event.isTrusted) return;
+
     const branchCode = getInputBranch();
     const isBranch = !!branchCode;
 
@@ -2070,7 +2078,7 @@ window.openEditModal = function(memberId) {
         display.addEventListener('dblclick', event => {
             event.preventDefault();
             event.stopImmediatePropagation();
-            window.openEditModal(memberId);
+            window.openEditModal(memberId, event);
         });
         hiddenInput.value = String(memberId);
     };
@@ -2162,7 +2170,7 @@ window.openEditModal = function(memberId) {
                 childrenHtml += `<li style="padding: 8px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
                                     <div style="display: flex; align-items: center; gap: 8px;">
                                         ${genderIcon} 
-                                        <a href="#" onclick="event.preventDefault(); closeModal(); openEditModal('${child.id}');" style="color: #374151; text-decoration: none; font-weight: 500;">
+                                        <a href="#" ondblclick="event.preventDefault(); event.stopPropagation(); closeModal(); openEditModal('${child.id}', event);" style="color: #374151; text-decoration: none; font-weight: 500;">
                                             ${child.full_name}
                                         </a> 
                                     </div>
@@ -3005,12 +3013,12 @@ function canEditTreeMember(memberId) {
 }
 window.canEditTreeMember = canEditTreeMember;
 
-function editTreeMember(memberId) {
+function editTreeMember(memberId, event) {
     if (!canEditTreeMember(memberId)) {
         showToast('Bạn không có quyền sửa thành viên này.', 'error');
         return;
     }
-    window.openEditModal(memberId);
+    window.openEditModal(memberId, event);
 }
 window.editTreeMember = editTreeMember;
 
@@ -5006,7 +5014,7 @@ function handleBookEditPointer(event) {
     event.stopImmediatePropagation();
 }
 
-function handleBookEditClick(event) {
+function handleBookEditDoubleClick(event) {
     const button = event.target instanceof Element ? event.target.closest('.book-member-edit') : null;
     if (!button || !bookEditMode) return;
 
@@ -5026,7 +5034,7 @@ function handleBookEditClick(event) {
     }
 
     bookEditingMemberId = memberId;
-    window.openEditModal(memberId);
+    window.openEditModal(memberId, event);
 }
 
 // Hàm tải script động
@@ -5196,8 +5204,8 @@ async function renderBookTab() {
         bookTab.removeEventListener(eventName, handleBookEditPointer, true);
         bookTab.addEventListener(eventName, handleBookEditPointer, true);
     });
-    bookTab.removeEventListener('click', handleBookEditClick, true);
-    bookTab.addEventListener('click', handleBookEditClick, true);
+    bookTab.removeEventListener('dblclick', handleBookEditDoubleClick, true);
+    bookTab.addEventListener('dblclick', handleBookEditDoubleClick, true);
     const editModeButton = document.getElementById('btn-book-edit-mode');
     if (editModeButton) {
         editModeButton.onclick = () => {
@@ -5866,7 +5874,7 @@ function renderBookEditButton(member) {
     if (typeof window.canEditTreeMember !== 'function' || !window.canEditTreeMember(member.id)) return '';
     const memberId = escapeManagedUserText(member.id);
     const memberName = escapeManagedUserText(member.full_name || 'thành viên');
-    return `<button type="button" class="book-member-edit" data-member-id="${memberId}" aria-label="Sửa thông tin ${memberName}" title="Sửa thông tin"><i class="fas fa-pen"></i><span>Sửa</span></button>`;
+    return `<button type="button" class="book-member-edit" data-member-id="${memberId}" aria-label="Nhấp đúp để sửa thông tin ${memberName}" title="Nhấp đúp để sửa thông tin"><i class="fas fa-pen"></i><span>Sửa</span></button>`;
 }
 
 function navigateToChild(childId) {

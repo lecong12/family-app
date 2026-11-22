@@ -706,7 +706,7 @@ function drawTree(sourceData, options = {}) {
                 .on("dblclick", (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    if (typeof window.editTreeMember === 'function') window.editTreeMember(m.id);
+                    if (typeof window.editTreeMember === 'function') window.editTreeMember(m.id, e);
                 });
 
             let strokeColor, textColor;
