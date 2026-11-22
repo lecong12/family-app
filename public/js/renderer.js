@@ -36,6 +36,26 @@ const CONFIG = {
 const TREE_PHOTO_HEIGHT = 100;
 const GENERATION_AXIS_WIDTH = 92;
 const memberWidthCache = new Map();
+const treePhotoUrlCache = new Map();
+
+function getOptimizedTreePhotoUrl(imageUrl) {
+    const originalUrl = String(imageUrl || '').trim();
+    if (!originalUrl) return '';
+    if (treePhotoUrlCache.has(originalUrl)) return treePhotoUrlCache.get(originalUrl);
+
+    let optimizedUrl = originalUrl;
+    if (/^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//i.test(originalUrl)
+        && !/\/image\/upload\/[^/]*\bf_auto\b[^/]*\//i.test(originalUrl)
+        && !/\/s--[^/]+--\//i.test(originalUrl)) {
+        optimizedUrl = originalUrl.replace(
+            '/image/upload/',
+            '/image/upload/f_auto,q_auto:eco,dpr_auto,w_180,h_120,c_fill,g_auto/'
+        );
+    }
+
+    treePhotoUrlCache.set(originalUrl, optimizedUrl);
+    return optimizedUrl;
+}
 
 function updateTreePhotoToggle() {
     const photoToggle = document.getElementById('tree-photos-toggle');
@@ -773,7 +793,7 @@ function drawTree(sourceData, options = {}) {
 
                 if (m.image) {
                     box.append("image")
-                        .attr("href", m.image)
+                        .attr("href", getOptimizedTreePhotoUrl(m.image))
                         .attr("x", photoX)
                         .attr("y", photoY)
                         .attr("width", photoWidth)
