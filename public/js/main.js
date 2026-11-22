@@ -3725,6 +3725,7 @@ function renderArchiveItems() {
     container.innerHTML = filteredItems.map(item => {
         const member = allMembers.find(person => String(person.id) === String(item.member_id));
         const canManageItem = isAdmin() || Boolean(userBranch && String(item.branch || '') === String(userBranch));
+        const shortId = String(item.short_id || String(item._id || '').slice(-4)).toUpperCase();
         const fileUrl = escapeManagedUserText(item.file_url);
         const preview = String(item.file_type || '').startsWith('image/')
             ? `<a class="archive-preview" href="${fileUrl}" target="_blank" rel="noopener noreferrer"><img src="${fileUrl}" alt="${escapeManagedUserText(item.title)}" loading="lazy"></a>`
@@ -3743,6 +3744,7 @@ function renderArchiveItems() {
                     <div class="archive-card-meta">
                         <span>${escapeManagedUserText(archiveCategoryLabels[item.category] || archiveCategoryLabels.other)}</span>
                         <span>${new Date(item.created_at).toLocaleDateString('vi-VN')}</span>
+                        <span>Mã tư liệu: ${escapeManagedUserText(shortId)}</span>
                     </div>
                     <h3>${escapeManagedUserText(item.title)}</h3>
                     ${metadata.length ? `<p class="archive-card-tags">${metadata.join(' · ')}</p>` : ''}

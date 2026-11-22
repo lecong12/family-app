@@ -1,4 +1,5 @@
 const ARCHIVE_SHEET_NAME = 'Kho tư liệu lịch sử dòng họ';
+const { getShortArchiveId } = require('./archive-id');
 const ARCHIVE_HEADERS = [
     '_id',
     'title',
@@ -24,7 +25,7 @@ function mapArchiveItemToRow(item) {
     const asDate = value => value ? new Date(value).toISOString() : '';
 
     return [
-        asString(item._id),
+        getShortArchiveId(item),
         asString(item.title),
         asString(item.description),
         asString(item.category),

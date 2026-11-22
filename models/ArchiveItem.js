@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const archiveItemSchema = new mongoose.Schema({
+    short_id: { type: String, required: true, unique: true, uppercase: true, minlength: 4, maxlength: 4 },
     title: { type: String, required: true, trim: true, maxlength: 160 },
     description: { type: String, default: '', trim: true, maxlength: 3000 },
     category: {

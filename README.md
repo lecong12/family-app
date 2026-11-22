@@ -51,7 +51,7 @@ Mở tab **Tư liệu** để xem, tìm kiếm và lọc tài liệu theo loại
 
 Tư liệu được lưu trên Cloudinary trong thư mục `family-app/archive`; MongoDB lưu thông tin phân loại và liên kết thành viên. Cần cấu hình `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET` như phần lưu ảnh. Người xem có thể tra cứu; Admin/Owner và người được giao quản lý phái có thể thêm, sửa hoặc xóa tư liệu trong phạm vi được cấp. Liên kết thành viên và chi/phái được kiểm tra ở máy chủ.
 
-Khi Admin/Owner đồng bộ dữ liệu lên Google Sheets, thông tin kho tư liệu cũng được ghi vào tab `Kho tư liệu lịch sử dòng họ`. Tab này được tạo tự động nếu chưa có; các cột theo schema tư liệu bao gồm mã MongoDB, thông tin phân loại, liên kết tệp, thông tin Cloudinary và thời gian tạo/cập nhật. Tab là bản sao lưu metadata và liên kết, không sao chép nội dung tệp từ Cloudinary.
+Khi Admin/Owner đồng bộ dữ liệu lên Google Sheets, thông tin kho tư liệu cũng được ghi vào tab `Kho tư liệu lịch sử dòng họ`. Tab này được tạo tự động nếu chưa có; các cột theo schema tư liệu bao gồm mã tư liệu 4 ký tự, thông tin phân loại, liên kết tệp, thông tin Cloudinary và thời gian tạo/cập nhật. `_id` MongoDB vẫn được dùng làm khóa kỹ thuật cho thao tác sửa/xóa. Tab là bản sao lưu metadata và liên kết, không sao chép nội dung tệp từ Cloudinary.
 
 ## Đồng bộ với Google Sheets
 

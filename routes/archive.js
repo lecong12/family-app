@@ -8,6 +8,7 @@ const auth = require('../middleware/auth');
 const { cloudinary } = require('../middleware/cloudinary');
 const { canEditMember } = require('../utils/member-permissions');
 const { archiveCategories, sanitizeArchiveFilename, validateArchiveFile } = require('../utils/archive-files');
+const { generateArchiveId } = require('../utils/archive-id');
 
 const router = express.Router();
 const upload = multer({
@@ -104,6 +105,15 @@ async function destroyCloudinaryFile(item) {
     });
 }
 
+async function createUniqueArchiveId() {
+    for (let attempt = 0; attempt < 20; attempt++) {
+        const shortId = generateArchiveId();
+        const existing = await ArchiveItem.exists({ short_id: shortId });
+        if (!existing) return shortId;
+    }
+    throw new Error('Không thể tạo mã tư liệu duy nhất.');
+}
+
 router.get('/', auth, async (req, res) => {
     try {
         const items = await ArchiveItem.find()
@@ -137,6 +147,7 @@ router.post('/', auth, requireArchiveEdit, upload.single('file'), async (req, re
         uploadedFile = await uploadToCloudinary(req.file, fileValidation.mimeType);
         const item = await ArchiveItem.create({
             ...metadata,
+            short_id: await createUniqueArchiveId(),
             file_url: uploadedFile.secure_url,
             file_name: sanitizeArchiveFilename(req.file.originalname),
             file_type: fileValidation.mimeType,
@@ -184,6 +195,7 @@ router.put('/:id', auth, requireArchiveEdit, upload.single('file'), async (req, 
 
         const item = await ArchiveItem.findById(req.params.id);
         if (!item) return res.status(404).json({ success: false, message: 'Không tìm thấy tư liệu.' });
+        if (!item.short_id) item.short_id = await createUniqueArchiveId();
         if (!isAdminOrOwner(req.user) && !canEditMember(req.user, { branch: item.branch })) {
             return res.status(403).json({ success: false, message: 'Bạn không có quyền sửa tư liệu này.' });
         }

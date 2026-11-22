@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { generateArchiveId, getShortArchiveId } = require('../utils/archive-id');
 const {
     ARCHIVE_HEADERS,
     ARCHIVE_SHEET_NAME,
@@ -7,9 +8,16 @@ const {
     syncArchiveItemsToSheet
 } = require('../utils/archive-sheets');
 
+test('generates and displays four-character archive IDs', () => {
+    assert.match(generateArchiveId(), /^[0-9A-HJK-NP-Z]{4}$/);
+    assert.equal(getShortArchiveId({ short_id: 'ab12' }), 'AB12');
+    assert.equal(getShortArchiveId({ _id: '6aeedd748cacffc0b8d89ae6' }), '9AE6');
+});
+
 test('maps every archive field to a stable backup row', () => {
     const item = {
         _id: 'archive-id',
+        short_id: 'A12B',
         title: 'Gia phả cổ',
         description: 'Bản chép tay',
         category: 'ancient_record',
@@ -30,7 +38,7 @@ test('maps every archive field to a stable backup row', () => {
 
     assert.equal(ARCHIVE_HEADERS.length, mapArchiveItemToRow(item).length);
     assert.deepEqual(mapArchiveItemToRow(item), [
-        'archive-id',
+        'A12B',
         'Gia phả cổ',
         'Bản chép tay',
         'ancient_record',
