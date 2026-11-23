@@ -81,6 +81,7 @@ body.dashboard-page {
     display: flex;
     flex: 1;
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
     width: 100%;
     gap: 5px;
@@ -699,6 +700,7 @@ body.dark-mode #family-chart-canvas {
         min-height: 0;
         flex: 1 1 auto;
         grid-template-columns: none !important;
+        flex-wrap: nowrap !important;
         gap: 4px;
         padding: 16px 12px;
         overscroll-behavior: contain;
@@ -752,6 +754,20 @@ body.dark-mode #family-chart-canvas {
     .tree-view-toolbar {
         align-items: flex-start;
         flex-direction: column;
+    }
+}
+
+@media (max-width: 768px) {
+    .app-sidebar-nav .tab-btn[data-target="#family-print-tab"] {
+        display: flex !important;
+    }
+
+    #family-print-tab {
+        display: none !important;
+    }
+
+    #family-print-tab.active {
+        display: block !important;
     }
 }
 

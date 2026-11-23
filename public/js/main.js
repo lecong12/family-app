@@ -473,7 +473,7 @@ document.addEventListener('DOMContentLoaded', () => {
         console.log('🔒 Đã kích hoạt chế độ Khách: Ẩn toàn bộ nút quản trị bằng CSS.');
     }
 
-    // --- YÊU CẦU: Di chuyển Tab Thành viên lên ngay sau Tab Dashboard ---
+    // Keep the member list next to the dashboard in the shared desktop/mobile order.
     const dashboardBtn = document.querySelector('.tab-btn[data-target="#dashboard-tab"]');
     const membersBtn = document.querySelector('.tab-btn[data-target="#members-tab"]');
     if (dashboardBtn && membersBtn) {
@@ -488,7 +488,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const bookTabBtn = document.createElement('button');
         bookTabBtn.className = 'tab-btn';
         bookTabBtn.dataset.target = '#book-tab';
-        bookTabBtn.innerHTML = '<i class="bi bi-journal-bookmark" aria-hidden="true"></i><span>Sổ tay</span>';
+        bookTabBtn.innerHTML = '<i class="bi bi-journal-bookmark" aria-hidden="true"></i><span>Sổ tay gia phả</span>';
         
         // FIX: Chèn vào sau tab Cây Gia Phả (Tree Tab)
         const treeTabBtn = tabsContainer.querySelector('[data-target="#tree-tab"]');
@@ -511,7 +511,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const genealogyBtn = document.createElement('button');
             genealogyBtn.className = 'tab-btn';
             genealogyBtn.dataset.target = '#genealogy-tab';
-            genealogyBtn.innerHTML = '<i class="bi bi-diagram-2" aria-hidden="true"></i><span>Phả hệ</span>';
+            genealogyBtn.innerHTML = '<i class="bi bi-diagram-2" aria-hidden="true"></i><span>Tra cứu phả hệ</span>';
             const bookBtn = tabsContainer.querySelector('[data-target="#book-tab"]');
             if (bookBtn) bookBtn.after(genealogyBtn);
             else tabsContainer.appendChild(genealogyBtn);
