@@ -132,6 +132,7 @@ function initializeGenealogyAssistant() {
     const setOpen = isOpen => {
         panel.hidden = !isOpen;
         toggle.setAttribute('aria-expanded', String(isOpen));
+        toggle.setAttribute('aria-label', isOpen ? 'Đóng trợ lý ChatGPT gia phả' : 'Mở trợ lý ChatGPT gia phả');
         if (isOpen) input.focus();
     };
     const addMessage = (text, role, className = '') => {
@@ -5400,16 +5401,20 @@ async function renderBookTab() {
 
     // 4. Khởi tạo PageFlip
     // Kích thước sách: Mobile thì full màn hình trừ lề, PC thì cố định đẹp
-    const width = isMobile ? Math.min(window.innerWidth - 20, 400) : 450;
-    const height = isMobile ? Math.min(window.innerHeight - 200, 600) : 650;
+    const bookStage = document.getElementById('so-gia-pha-content');
+    const minWidth = isMobile ? 220 : 300;
+    const width = isMobile
+        ? Math.max(minWidth, Math.min((bookStage?.clientWidth || window.innerWidth) - 16, 400))
+        : 450;
+    const height = isMobile ? Math.max(320, Math.min(window.innerHeight - 180, 600)) : 650;
 
     bookInstance = new St.PageFlip(bookEl, {
         width: width,
         height: height,
         size: isMobile ? "stretch" : "fixed", // Khôi phục: Mobile co giãn, PC cố định
-        minWidth: 300,
-        maxWidth: 600,
-        minHeight: 400,
+        minWidth: minWidth,
+        maxWidth: isMobile ? 400 : 600,
+        minHeight: isMobile ? 320 : 400,
         maxHeight: 800,
         maxShadowOpacity: 0.5, // Độ đậm bóng đổ
         showCover: true,
@@ -8719,12 +8724,21 @@ function renderBranchMembers(branchName) {
 
 // --- CÁC HÀM HỖ TRỢ ĐIỀU HƯỚNG VÀ HIGHLIGHT ---
 
+const memberHighlightTimeouts = new WeakMap();
+
 function scrollToAndHighlight(elementId) {
     const el = document.getElementById(elementId);
     if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const existingTimeout = memberHighlightTimeouts.get(el);
+        if (existingTimeout) clearTimeout(existingTimeout);
+        el.classList.remove('highlight-card');
+        void el.offsetWidth;
         el.classList.add('highlight-card');
-        setTimeout(() => el.classList.remove('highlight-card'), 2000);
+        memberHighlightTimeouts.set(el, setTimeout(() => {
+            el.classList.remove('highlight-card');
+            memberHighlightTimeouts.delete(el);
+        }, 2000));
         return true;
     } else {
         console.warn('Không tìm thấy thẻ thành viên:', elementId);

@@ -789,3 +789,686 @@ body.dark-mode #family-chart-canvas {
         padding: 0;
     }
 }
+
+body.login-page {
+    position: relative;
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+    overflow-x: hidden;
+    overflow-y: auto;
+    margin: 0;
+    padding: 24px;
+    background:
+        radial-gradient(ellipse at 10% 12%, rgba(245, 158, 11, 0.12), transparent 34%),
+        radial-gradient(ellipse at 90% 88%, rgba(37, 99, 235, 0.08), transparent 34%),
+        var(--app-bg);
+    color: var(--app-text);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+body.login-page::before,
+body.login-page::after {
+    position: fixed;
+    z-index: 0;
+    border: 1px solid rgba(217, 119, 6, 0.1);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+}
+
+body.login-page::before {
+    top: -190px;
+    left: -150px;
+    width: 440px;
+    height: 440px;
+}
+
+body.login-page::after {
+    right: -200px;
+    bottom: -240px;
+    width: 520px;
+    height: 520px;
+}
+
+.login-layout {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    width: min(100%, 1000px);
+    min-height: 570px;
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+    overflow: hidden;
+    border: 1px solid rgba(230, 235, 242, 0.9);
+    border-radius: 22px;
+    background: var(--app-surface);
+    box-shadow: 0 28px 80px rgba(21, 37, 61, 0.16);
+}
+
+.login-brand-panel {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    overflow: hidden;
+    padding: 54px 48px 34px;
+    background:
+        radial-gradient(circle at 88% 14%, rgba(245, 181, 69, 0.22), transparent 30%),
+        linear-gradient(145deg, #162e4b 0%, #102139 58%, #0c1a2c 100%);
+    color: #fff;
+}
+
+.login-brand-panel::after {
+    position: absolute;
+    right: -88px;
+    bottom: -124px;
+    width: 300px;
+    height: 300px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    box-shadow: 0 0 0 34px rgba(255, 255, 255, 0.025), 0 0 0 70px rgba(255, 255, 255, 0.02);
+    content: "";
+    pointer-events: none;
+}
+
+.login-brand-mark {
+    display: grid;
+    width: 56px;
+    height: 56px;
+    place-items: center;
+    margin-bottom: auto;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 17px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffc868;
+    font-size: 27px;
+}
+
+.login-brand-eyebrow,
+.login-form-eyebrow {
+    margin: 0;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+}
+
+.login-brand-eyebrow {
+    margin-top: 42px;
+    color: #ffc868;
+}
+
+.login-brand-panel h1 {
+    margin: 11px 0 0;
+    color: #fff;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: clamp(30px, 3.2vw, 40px);
+    font-weight: 750;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+}
+
+.login-brand-copy {
+    max-width: 340px;
+    margin: 17px 0 0;
+    color: #c4d0df;
+    font-size: 15px;
+    line-height: 1.75;
+}
+
+.login-brand-footer {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: auto;
+    padding-top: 38px;
+    color: #c4d0df;
+    font-size: 12px;
+}
+
+.login-brand-footer i {
+    color: #ffc868;
+    font-size: 17px;
+}
+
+.login-form-panel {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    padding: 58px clamp(32px, 5.2vw, 66px) 25px;
+    background: var(--app-surface);
+}
+
+.login-theme-toggle,
+.login-password-toggle {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--app-border);
+    background: var(--app-surface);
+    color: var(--app-muted);
+    cursor: pointer;
+    transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.login-theme-toggle {
+    position: absolute;
+    top: 20px;
+    right: 22px;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    font-size: 17px;
+}
+
+.login-theme-toggle:hover,
+.login-password-toggle:hover {
+    border-color: #efc783;
+    background: var(--app-accent-soft);
+    color: #9a5706;
+}
+
+.login-form-content {
+    width: 100%;
+    max-width: 390px;
+    margin: auto;
+}
+
+.login-form-heading {
+    margin-bottom: 30px;
+}
+
+.login-form-icon {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    margin-bottom: 22px;
+    border-radius: 13px;
+    background: var(--app-accent-soft);
+    color: var(--app-accent);
+    font-size: 20px;
+}
+
+.login-form-eyebrow {
+    color: var(--app-accent);
+}
+
+.login-form-heading h2 {
+    margin: 6px 0 5px;
+    color: var(--app-text);
+    font-size: 29px;
+    font-weight: 750;
+    letter-spacing: -0.035em;
+}
+
+.login-form-heading > p:last-child {
+    margin: 0;
+    color: var(--app-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.login-form {
+    display: grid;
+    gap: 18px;
+}
+
+.login-field {
+    display: grid;
+    min-width: 0;
+    gap: 7px;
+}
+
+.login-field label {
+    color: var(--app-text);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.login-input-wrap {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    align-items: center;
+}
+
+.login-input-wrap > .bi-person,
+.login-input-wrap > .bi-lock {
+    position: absolute;
+    left: 14px;
+    z-index: 1;
+    color: #8a9ab0;
+    font-size: 17px;
+    pointer-events: none;
+}
+
+.login-input-wrap input {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 11px 44px 11px 42px;
+    border: 1px solid var(--app-border);
+    border-radius: 10px;
+    outline: none;
+    background: var(--app-surface);
+    color: var(--app-text);
+    font-size: 14px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.login-input-wrap input::placeholder {
+    color: #9aa8bb;
+}
+
+.login-input-wrap input:focus {
+    border-color: #d99a32;
+    box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.13);
+}
+
+.login-password-toggle {
+    position: absolute;
+    right: 7px;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.btn-login {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 4px;
+    padding: 11px 16px;
+    border: 0;
+    border-radius: 10px;
+    background: linear-gradient(110deg, #d97706, #b85b08);
+    box-shadow: 0 8px 18px rgba(185, 91, 8, 0.18);
+    color: #fff;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+    transition: transform 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+}
+
+.btn-login:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 11px 22px rgba(185, 91, 8, 0.24);
+}
+
+.btn-login:disabled {
+    cursor: wait;
+    opacity: 0.75;
+}
+
+.btn-login:focus-visible,
+.login-theme-toggle:focus-visible,
+.login-password-toggle:focus-visible {
+    outline: 3px solid rgba(217, 119, 6, 0.45);
+    outline-offset: 2px;
+}
+
+.login-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: login-spin 700ms linear infinite;
+}
+
+@keyframes login-spin {
+    to { transform: rotate(360deg); }
+}
+
+.login-form .error:not([hidden]) {
+    margin: -4px 0 0;
+    padding: 10px 12px;
+    border: 1px solid #fecaca;
+    border-radius: 9px;
+    background: #fff1f2;
+    color: #b42332;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: left;
+}
+
+.login-account-help {
+    margin: 20px 0 0;
+    color: var(--app-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.login-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 28px;
+    color: var(--app-muted);
+    font-size: 11px;
+}
+
+.login-card-footer i {
+    color: #7990a8;
+}
+
+body.dark-mode.login-page {
+    background:
+        radial-gradient(ellipse at 10% 12%, rgba(217, 119, 6, 0.12), transparent 34%),
+        radial-gradient(ellipse at 90% 88%, rgba(37, 99, 235, 0.08), transparent 34%),
+        var(--app-bg);
+}
+
+body.dark-mode.login-page .login-layout,
+body.dark-mode.login-page .login-form-panel {
+    border-color: var(--app-border);
+    background: var(--app-surface);
+}
+
+body.dark-mode.login-page .login-input-wrap input {
+    border-color: var(--app-border);
+    background: var(--app-surface-muted);
+    color: var(--app-text);
+}
+
+body.dark-mode.login-page .login-theme-toggle,
+body.dark-mode.login-page .login-password-toggle {
+    background: var(--app-surface);
+    color: var(--app-muted);
+}
+
+body.dark-mode.login-page .login-form .error:not([hidden]) {
+    border-color: #71343d;
+    background: #351e27;
+    color: #ffb4bc;
+}
+
+@media (max-width: 760px) {
+    body.login-page {
+        place-items: start center;
+        padding: max(16px, env(safe-area-inset-top)) 18px max(16px, env(safe-area-inset-bottom));
+    }
+
+    .login-layout {
+        width: min(100%, 500px);
+        min-height: 0;
+        grid-template-columns: minmax(0, 1fr);
+        border-radius: 18px;
+    }
+
+    .login-brand-panel {
+        min-height: 192px;
+        padding: 26px 30px 24px;
+    }
+
+    .login-brand-mark {
+        width: 45px;
+        height: 45px;
+        margin: 0;
+        border-radius: 13px;
+        font-size: 22px;
+    }
+
+    .login-brand-eyebrow {
+        margin-top: 20px;
+        font-size: 9px;
+    }
+
+    .login-brand-panel h1 {
+        margin-top: 6px;
+        font-size: 27px;
+    }
+
+    .login-brand-copy {
+        max-width: 420px;
+        margin-top: 7px;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .login-brand-footer {
+        display: none;
+    }
+
+    .login-form-panel {
+        padding: 35px 34px 25px;
+    }
+
+    .login-form-heading {
+        margin-bottom: 22px;
+    }
+
+    .login-form-icon {
+        display: none;
+    }
+
+    .login-theme-toggle {
+        top: 15px;
+        right: 17px;
+    }
+
+    .login-card-footer {
+        margin-top: 22px;
+    }
+}
+
+@media (max-width: 420px) {
+    body.login-page {
+        padding: max(10px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom));
+    }
+
+    .login-layout {
+        width: 100%;
+        min-height: calc(100vh - 20px);
+        border-right: 0;
+        border-left: 0;
+        border-radius: 0;
+    }
+
+    .login-brand-panel {
+        min-height: 174px;
+        padding: 22px 24px 20px;
+    }
+
+    .login-brand-copy {
+        max-width: 310px;
+    }
+
+    .login-form-panel {
+        padding: 34px 24px 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-spinner {
+        animation-duration: 1.5s;
+    }
+
+    .btn-login,
+    .login-theme-toggle,
+    .login-password-toggle {
+        transition: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .dashboard-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dashboard-col {
+        width: auto;
+        min-width: 0;
+    }
+
+    #book-tab {
+        min-width: 0;
+        padding: 8px;
+    }
+
+    #book-tab .book-controls {
+        max-width: 100%;
+        gap: 6px !important;
+    }
+
+    #book-tab .book-stage {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    #book-tab #my-book,
+    #book-tab .stf__wrapper,
+    #book-tab .stf__block {
+        max-width: 100%;
+    }
+}
+
+.genealogy-assistant {
+    font-family: inherit;
+}
+
+.genealogy-assistant-toggle {
+    min-height: 40px;
+    gap: 8px;
+    padding: 0 14px;
+    border: 1px solid #fed7aa;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 5px 16px rgba(124, 45, 18, 0.16);
+    color: #9a3412;
+    font-size: 13px;
+    font-weight: 650;
+    backdrop-filter: blur(12px);
+    transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.genealogy-assistant-toggle > i {
+    color: #ea580c;
+    font-size: 15px;
+}
+
+.genealogy-assistant-toggle:hover {
+    transform: translateY(-1px);
+    border-color: #fdba74;
+    box-shadow: 0 7px 18px rgba(124, 45, 18, 0.2);
+}
+
+.genealogy-assistant-toggle:focus-visible,
+.genealogy-assistant-header button:focus-visible,
+.genealogy-assistant-form button:focus-visible {
+    outline: 3px solid rgba(249, 115, 22, 0.45);
+    outline-offset: 2px;
+}
+
+.genealogy-assistant-panel {
+    box-sizing: border-box;
+    width: min(360px, calc(100vw - 28px));
+    border-radius: 16px;
+}
+
+@media (max-width: 600px) {
+    .genealogy-assistant {
+        right: max(12px, env(safe-area-inset-right));
+        bottom: max(12px, env(safe-area-inset-bottom));
+    }
+
+    .genealogy-assistant-toggle {
+        width: 48px;
+        height: 48px;
+        min-height: 48px;
+        justify-content: center;
+        padding: 0;
+        border-radius: 50%;
+        font-size: 18px;
+    }
+
+    .genealogy-assistant-toggle > i {
+        font-size: 18px;
+    }
+
+    .genealogy-assistant-toggle > span {
+        display: none;
+    }
+
+    .genealogy-assistant-panel {
+        right: 0;
+        bottom: 60px;
+        width: min(300px, calc(100vw - 24px));
+        height: min(62dvh, 480px);
+        max-height: calc(100dvh - 100px);
+        border-radius: 15px;
+    }
+
+    .genealogy-assistant-header {
+        gap: 8px;
+        padding: 12px 13px;
+    }
+
+    .genealogy-assistant-header strong {
+        font-size: 14px;
+    }
+
+    .genealogy-assistant-header small {
+        font-size: 10px;
+        line-height: 1.4;
+    }
+
+    .genealogy-assistant-messages {
+        min-height: 0;
+        gap: 8px;
+        padding: 11px;
+    }
+
+    .genealogy-assistant-message {
+        max-width: 96%;
+        padding: 9px 10px;
+        font-size: 13px;
+    }
+
+    .genealogy-assistant-message.assistant {
+        max-width: 100%;
+    }
+
+    .genealogy-assistant-suggestions {
+        gap: 6px;
+    }
+
+    .genealogy-assistant-suggestions button {
+        min-height: 34px;
+        padding: 6px 8px;
+    }
+
+    .genealogy-assistant-form {
+        gap: 7px;
+        padding: 9px;
+    }
+
+    .genealogy-assistant-form input {
+        min-height: 44px;
+        padding: 9px 11px;
+        font-size: 13px;
+    }
+
+    .genealogy-assistant-form button {
+        width: 44px;
+        height: 44px;
+        flex-basis: 44px;
+    }
+}
+
+@media (max-width: 360px) {
+    .genealogy-assistant-panel {
+        width: min(300px, calc(100vw - 48px));
+    }
+}
