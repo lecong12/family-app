@@ -269,9 +269,6 @@ function toggleDarkMode() {
     const isCurrentlyDark = isDarkModeActive();
     const newTheme = isCurrentlyDark ? 'light' : 'dark';
     applyTheme(newTheme);
-    if (typeof showToast === 'function') {
-        showToast(newTheme === 'dark' ? '🌙 Đã chuyển sang Giao diện Tối' : '☀️ Đã chuyển sang Giao diện Sáng', 'success');
-    }
 }
 window.toggleDarkMode = toggleDarkMode;
 
