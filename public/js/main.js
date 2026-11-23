@@ -1635,6 +1635,86 @@ function renderMembersTab() {
     executeSearch(); // Render lần đầu
 }
 
+// Xử lý sự kiện double-click trên thành viên: mở form sửa (Admin/Trưởng phái) hoặc form xem (Khách)
+function handleMemberDblClick(memberId, event) {
+    if (event) {
+        if (typeof event.stopPropagation === 'function') event.stopPropagation();
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+    }
+    const m = allMembers.find(x => String(x.id) === String(memberId));
+    if (!m) return;
+
+    // --- PHÂN QUYỀN: Admin mở form Sửa, Khách mở form Xem ---
+    // Cho phép Trưởng phái sửa thành viên của mình
+    const branchCode = getInputBranch();
+    const isBranch = !!branchCode;
+
+    let canEdit = isAdmin();
+    if (isBranch) {
+        if (String(m.branch) === String(branchCode)) canEdit = true;
+    }
+
+    if (canEdit) {
+        openEditModal(m.id);
+    } else {
+        openViewMemberModal(m.id);
+    }
+}
+window.handleMemberDblClick = handleMemberDblClick;
+
+// Định vị và nhảy đến thẻ thành viên trong tab Thành viên
+window.jumpToMemberCard = function(memberId, event) {
+    if (event) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        if (typeof event.stopPropagation === 'function') event.stopPropagation();
+    }
+    if (!memberId) return;
+
+    const member = allMembers.find(m => String(m.id) === String(memberId));
+    if (!member) {
+        if (typeof showToast === 'function') showToast('Không tìm thấy thông tin thành viên.', 'warning');
+        return;
+    }
+
+    // Đóng các modal nếu đang mở
+    if (typeof closeModal === 'function') closeModal();
+    const viewModal = document.getElementById('view-member-modal');
+    if (viewModal) viewModal.style.display = 'none';
+
+    // Chuyển sang tab Thành viên nếu chưa ở tab này
+    const membersTabBtn = document.querySelector('.tab-btn[data-target="#members-tab"]');
+    if (membersTabBtn && !membersTabBtn.classList.contains('active')) {
+        membersTabBtn.click();
+    }
+
+    // Kiểm tra xem thành viên này có trong danh sách phân trang hiện tại không
+    let targetIndex = pagination.data.findIndex(m => String(m.id) === String(memberId));
+
+    // Nếu thành viên không nằm trong danh sách đang hiển thị (do bộ lọc/tìm kiếm)
+    if (targetIndex === -1) {
+        if (typeof resetAllSearch === 'function') {
+            resetAllSearch();
+        } else {
+            renderMemberList(allMembers);
+        }
+        targetIndex = pagination.data.findIndex(m => String(m.id) === String(memberId));
+    }
+
+    // Chuyển đến đúng trang chứa thành viên
+    if (targetIndex !== -1) {
+        const targetPage = Math.floor(targetIndex / pagination.itemsPerPage) + 1;
+        if (pagination.currentPage !== targetPage) {
+            pagination.currentPage = targetPage;
+            renderPagination();
+        }
+    }
+
+    // Cuộn tới thẻ và làm nổi bật
+    setTimeout(() => {
+        scrollToAndHighlight(`member-card-${memberId}`);
+    }, 120);
+};
+
 // 3. Render danh sách thành viên (Sidebar)
 function renderMemberList(members) {
     const container = document.getElementById('membersGrid');
@@ -1690,6 +1770,10 @@ function renderPagination() {
             inLawLabel = (m.gender === 'Nam') ? 'Rể' : 'Dâu';
         }
 
+        // Tìm thông tin cha mẹ
+        const father = m.fid ? allMembers.find(p => String(p.id) === String(m.fid)) : null;
+        const mother = m.mid ? allMembers.find(p => String(p.id) === String(m.mid)) : null;
+
         // Tìm tên vợ/chồng (Hỗ trợ đa thê - Hiển thị tất cả)
         const spouseList = [];
         if (m.pid) {
@@ -1702,21 +1786,10 @@ function renderPagination() {
         });
         spouseList.sort((a, b) => (parseInt(a.order) || 0) - (parseInt(b.order) || 0));
 
-        let spouseName = '';
-        if (spouseList.length > 0) {
-            spouseName = spouseList.map(s => s.full_name).join(', ');
-        }
         const memberNameButton = relatedMember =>
             `<button type="button" class="member-card-related-link" data-member-id="${escapeManagedUserText(relatedMember.id)}">${escapeManagedUserText(relatedMember.full_name || 'Chưa có tên')}</button>`;
         const spouseNamesHtml = spouseList.map(memberNameButton).join(', ');
         const spouseLabel = m.gender === 'Nam' ? 'Vợ' : m.gender === 'Nữ' ? 'Chồng' : 'Vợ/Chồng';
-
-        const father = m.fid
-            ? allMembers.find(member => String(member.id) === String(m.fid))
-            : null;
-        const mother = m.mid
-            ? allMembers.find(member => String(member.id) === String(m.mid))
-            : null;
         const children = allMembers.filter(child =>
             String(child.fid) === String(m.id) || String(child.mid) === String(m.id)
         );
@@ -1729,6 +1802,7 @@ function renderPagination() {
         const card = document.createElement('div');
         card.className = `member-card ${m.gender === 'Nam' ? 'male' : 'female'} ${isDeceased ? 'deceased' : ''}`;
         card.dataset.memberId = String(m.id);
+        card.id = `member-card-${m.id}`;
         
         // Branch display
         const branchMap = { '0': 'Tổ khảo', '1': 'Phái Nhất', '2': 'Phái Nhì', '3': 'Phái Ba', '4': 'Phái Bốn' };
@@ -1758,7 +1832,9 @@ function renderPagination() {
                 </div>
                 <div class="member-card-info">
                     <div class="member-card-title-row">
-                        <h4 class="member-card-name">${escapeManagedUserText(m.full_name || 'Chưa có tên')}</h4>
+                        <h4 class="member-card-name">
+                            <a href="javascript:void(0)" class="jump-link" onclick="jumpToMemberCard('${m.id}', event)" title="Nhấp để định vị, nhấp đúp để mở sửa">${escapeManagedUserText(m.full_name || 'Chưa có tên')}</a>
+                        </h4>
                         <span class="member-card-id">${escapeManagedUserText(m.id)}</span>
                     </div>
                 </div>
@@ -1773,9 +1849,12 @@ function renderPagination() {
             <div class="member-card-body">
                 ${father ? `<p><i class="fas fa-male" aria-hidden="true"></i><span><strong>Cha:</strong> ${memberNameButton(father)}</span></p>` : ''}
                 ${mother ? `<p><i class="fas fa-female" aria-hidden="true"></i><span><strong>Mẹ:</strong> ${memberNameButton(mother)}</span></p>` : ''}
-                ${spouseName ? `<p><i class="fas fa-ring icon-spouse" aria-hidden="true"></i><span><strong>${spouseLabel}:</strong> ${spouseNamesHtml}</span></p>` : ''}
+                ${spouseList.length ? `<p><i class="fas fa-ring icon-spouse" aria-hidden="true"></i><span><strong>${spouseLabel}:</strong> ${spouseNamesHtml}</span></p>` : ''}
                 ${children.length ? `<p><i class="fas fa-child" aria-hidden="true"></i><span><strong>Con (${children.length}):</strong> ${childNamesHtml.join(', ')}${additionalChildren ? `, +${additionalChildren} người khác` : ''}</span></p>` : ''}
-                ${!father && !mother && !spouseName && !children.length ? '<p class="member-card-no-relations">Chưa ghi nhận quan hệ gia đình.</p>' : ''}
+                ${!father && !mother && !spouseList.length && !children.length ? '<p class="member-card-no-relations">Chưa ghi nhận quan hệ gia đình.</p>' : ''}
+                <p><i class="fas fa-birthday-cake icon-birth"></i> <span>${escapeManagedUserText(m.birth_date || 'Không rõ')}</span></p>
+                ${isDeceased ? `<p><i class="fas fa-star-of-life icon-death"></i> <span>Mất (âm lịch): ${escapeManagedUserText(m.death_date || 'Không rõ')}</span></p>` : ''}
+                ${m.job ? `<p><i class="fas fa-briefcase icon-job"></i> <span>${escapeManagedUserText(m.job)}</span></p>` : ''}
             </div>
         `;
 
@@ -1815,7 +1894,10 @@ function renderPagination() {
 
         // Chỉ mở form sửa bằng nhấp đúp vào thẻ thành viên.
         card.style.cursor = 'pointer';
-        card.title = 'Nhấp đúp để mở thông tin thành viên';
+        card.title = 'Nhấp để làm nổi bật; nhấp đúp để mở thông tin thành viên';
+        card.onclick = () => {
+            scrollToAndHighlight(`member-card-${m.id}`);
+        };
         card.addEventListener('dblclick', event => {
             const branchCode = getInputBranch();
             const isBranch = !!branchCode;
@@ -2340,9 +2422,9 @@ function openViewMemberModal(memberId) {
 
             <div style="grid-column: 1 / -1; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px; margin-bottom: 5px; margin-top: 10px; font-weight: 600; color: #f97316;">Quan hệ gia đình</div>
             
-            <div><span style="color:#6b7280;">Cha:</span><br><strong>${father ? father.full_name : '---'}</strong></div>
-            <div><span style="color:#6b7280;">Mẹ:</span><br><strong>${mother ? mother.full_name : '---'}</strong></div>
-            <div style="grid-column: 1 / -1;"><span style="color:#6b7280;">Vợ/Chồng:</span><br><strong>${spouseNames}</strong></div>
+            <div><span style="color:#6b7280;">Cha:</span><br><strong>${father ? `<a href="javascript:void(0)" class="jump-link" onclick="jumpToMemberCard('${father.id}', event)">${escapeManagedUserText(father.full_name)}</a>` : '---'}</strong></div>
+            <div><span style="color:#6b7280;">Mẹ:</span><br><strong>${mother ? `<a href="javascript:void(0)" class="jump-link" onclick="jumpToMemberCard('${mother.id}', event)">${escapeManagedUserText(mother.full_name)}</a>` : '---'}</strong></div>
+            <div style="grid-column: 1 / -1;"><span style="color:#6b7280;">Vợ/Chồng:</span><br><strong>${spouseList.length > 0 ? spouseList.map(s => `<a href="javascript:void(0)" class="jump-link" onclick="jumpToMemberCard('${s.id}', event)">${escapeManagedUserText(s.full_name)}</a>`).join(', ') : '---'}</strong></div>
         </div>
 
         ${member.biography ? `

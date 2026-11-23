@@ -1672,6 +1672,41 @@ body.member-edit-modal-open .genealogy-assistant {
 .icon-death { color: var(--gray-600); }
 .icon-spouse { color: #ec4899; }
 .icon-job { color: var(--warning); }
+.icon-father { color: #3b82f6; }
+.icon-mother { color: #ec4899; }
+
+.member-card-title-row .member-card-name .jump-link {
+    border-bottom: none;
+    color: inherit;
+    text-decoration: none;
+}
+.member-card-title-row .member-card-name .jump-link:hover {
+    color: var(--primary, #f97316);
+    text-decoration: underline;
+}
+
+.member-card-body .jump-link {
+    font-weight: 600;
+    color: #1e3a8a;
+    border-bottom: 1px dashed #60a5fa;
+    text-decoration: none;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.member-card-body .jump-link:hover {
+    color: #f97316;
+    border-bottom-color: #f97316;
+}
+
+.member-card.deceased .member-card-body .jump-link {
+    color: #5d4037;
+    border-bottom-color: #8d6e63;
+}
+
+.member-card.deceased .member-card-body .jump-link:hover {
+    color: #ea580c;
+    border-bottom-color: #ea580c;
+}
 
 /* ===== SETTINGS ===== */
 .settings-section {

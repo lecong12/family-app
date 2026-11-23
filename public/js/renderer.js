@@ -1013,6 +1013,52 @@ function drawTree(sourceData, options = {}) {
     }
 }
 
+// HÀM LỌC THEO ĐỜI (HIGHLIGHT)
+function highlightGeneration(gen) {
+    const generation = Number(gen);
+    d3.selectAll(".m-rect").attr("stroke", "#8b4513").attr("stroke-width", 1).style("filter", "none");
+
+    if (!Number.isFinite(generation) || !globalRootD3) return;
+
+    const normalizeBranch = value => {
+        const key = String(value ?? '').trim();
+        return !key || key === '0' || key.toLowerCase() === 'gốc' ? '0' : key;
+    };
+    const membersInGeneration = (window.currentFamilyData || [])
+        .filter(member => Number(member.generation) === generation)
+        .sort((a, b) => {
+            const branchA = normalizeBranch(a.branch) === '4' ? 0 : 1;
+            const branchB = normalizeBranch(b.branch) === '4' ? 0 : 1;
+            if (branchA !== branchB) return branchA - branchB;
+            const spouseA = a.pid && !a.fid && !a.mid ? 1 : 0;
+            const spouseB = b.pid && !b.fid && !b.mid ? 1 : 0;
+            if (spouseA !== spouseB) return spouseA - spouseB;
+            return (Number(a.order) || Number.MAX_SAFE_INTEGER) -
+                (Number(b.order) || Number.MAX_SAFE_INTEGER);
+        });
+    const memberForGeneration = membersInGeneration.find(member =>
+        normalizeBranch(member.branch) === '4'
+    ) || membersInGeneration[0];
+
+    if (memberForGeneration) {
+        const isRendered = globalRootD3.descendants().some(node =>
+            node.data.members?.some(member => String(member.id) === String(memberForGeneration.id))
+        );
+        if (!isRendered) {
+            const branch = normalizeBranch(memberForGeneration.branch);
+            currentTreeBranch = branch === '0' ? '' : branch;
+            treeFocusMemberId = String(memberForGeneration.id);
+            defaultHorizontalFocusApplied = true;
+            drawTree(window.currentFamilyData || []);
+        }
+        d3.select(`#rect-${memberForGeneration.id}`)
+            .attr("stroke", "#ff0000")
+            .attr("stroke-width", 3)
+            .style("filter", "drop-shadow(0 0 5px red)");
+        zoomToNode(memberForGeneration.id, 1.1);
+    }
+}
+
 function focusOnMember(id, scale = 1.1) {
     zoomToNode(id, scale);
     d3.selectAll(".m-rect").attr("stroke", "#8b4513").attr("stroke-width", 1);
