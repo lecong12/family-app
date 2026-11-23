@@ -664,7 +664,7 @@ body.dark-mode #family-chart-canvas {
 
 @media (max-width: 960px) {
     .app-sidebar {
-        width: min(300px, calc(100vw - 56px));
+        width: min(280px, calc(100vw - 72px));
         transform: translateX(-100%);
         transition: transform 180ms ease;
     }
@@ -772,6 +772,10 @@ body.dark-mode #family-chart-canvas {
 }
 
 @media (max-width: 600px) {
+    .app-sidebar {
+        width: min(248px, calc(100vw - 64px));
+    }
+
     .main-content {
         padding: 18px 14px 8px;
     }
