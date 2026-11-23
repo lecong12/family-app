@@ -10,6 +10,70 @@
     --app-accent: #d97706;
     --app-accent-soft: #fff3df;
     --app-shadow: 0 8px 24px rgba(27, 45, 75, 0.06);
+    --app-control-height: 42px;
+    --app-control-radius: 10px;
+    --app-focus-ring: 0 0 0 3px rgba(217, 119, 6, 0.16);
+}
+
+.app-main :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]), select, textarea),
+.modal-content :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]), select, textarea) {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-height: var(--app-control-height);
+    padding: 9px 12px;
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-control-radius);
+    background-color: var(--app-surface);
+    color: var(--app-text);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.4;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.app-main textarea,
+.modal-content textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.app-main :is(input, select, textarea)::placeholder,
+.modal-content :is(input, textarea)::placeholder {
+    color: var(--app-muted);
+    opacity: 1;
+}
+
+.app-main :is(input, select, textarea):focus-visible,
+.modal-content :is(input, select, textarea):focus-visible {
+    border-color: var(--app-accent);
+    box-shadow: var(--app-focus-ring);
+}
+
+.app-main :focus-visible,
+.modal-content :focus-visible,
+.login-page :focus-visible {
+    outline: 3px solid rgba(217, 119, 6, 0.38);
+    outline-offset: 2px;
+}
+
+.app-main :disabled,
+.modal-content :disabled,
+.login-page :disabled {
+    cursor: not-allowed;
+}
+
+.app-main .form-group label {
+    margin-left: 0;
+    color: var(--app-text);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.dashboard-stat-grid .stat-card,
+#members-tab .member-card,
+.settings-card,
+.archive-card {
+    transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
 body.dashboard-page {
@@ -1432,14 +1496,17 @@ body.dark-mode.login-page .login-form .error:not([hidden]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .login-spinner {
-        animation-duration: 1.5s;
+    .app-main *,
+    .modal-content *,
+    .genealogy-assistant *,
+    body.login-page * {
+        scroll-behavior: auto !important;
+        animation: none !important;
+        transition-duration: 0.01ms !important;
     }
 
-    .btn-login,
-    .login-theme-toggle,
-    .login-password-toggle {
-        transition: none;
+    .login-spinner {
+        animation: none;
     }
 }
 
