@@ -211,6 +211,14 @@ body.dashboard-page {
     gap: 14px;
 }
 
+.app-topbar .header-left {
+    min-width: 0;
+}
+
+.app-topbar .header-info {
+    min-width: 0;
+}
+
 .sidebar-toggle {
     display: none;
     width: 40px;
@@ -229,11 +237,15 @@ body.dashboard-page {
 }
 
 .app-topbar .header-info h1 {
+    max-width: min(48vw, 560px);
+    overflow: hidden;
     margin: 0;
     color: var(--app-text);
     font-size: 17px;
     font-weight: 700;
     letter-spacing: -0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .app-topbar .header-info .user-role {
@@ -487,6 +499,10 @@ body.dashboard-page {
 
 .tree-controls {
     align-items: center;
+}
+
+#tree-tab.family-chart-mode .tree-controls {
+    display: none !important;
 }
 
 .tree-controls .search-box input,
