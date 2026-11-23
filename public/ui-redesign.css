@@ -785,6 +785,8 @@ body.dark-mode #family-chart-canvas {
         top: 0;
         right: 0;
         left: 0;
+        background: rgba(235, 240, 247, 0.98);
+        box-shadow: 0 4px 18px rgba(27, 45, 75, 0.12);
     }
 
     .main-content {
