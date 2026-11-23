@@ -776,38 +776,78 @@ body.dark-mode #family-chart-canvas {
         width: min(248px, calc(100vw - 64px));
     }
 
-    .main-content {
-        padding: 18px 14px 8px;
+    .app-main {
+        padding-top: 54px;
     }
 
-    .app-topbar .header-container {
-        gap: 8px;
-        padding: 8px 14px;
+    .header.app-topbar {
+        position: fixed;
+        top: 0;
+        right: 0;
+        left: 0;
+    }
+
+    .main-content {
+        padding: 18px 14px 8px;
     }
 
     .app-sidebar-nav .tab-btn:hover {
         transform: none;
     }
 
+    .app-topbar .header-container {
+        min-height: 54px;
+        flex-direction: row;
+        gap: 6px;
+        padding: 6px 8px;
+        text-align: left;
+    }
+
     .app-topbar .header-left,
     .app-topbar .header-right {
-        gap: 8px;
+        gap: 6px;
+    }
+
+    .app-topbar .header-left {
+        flex: 1 1 auto;
+    }
+
+    .app-topbar .header-right {
+        flex: 0 0 auto;
+        gap: 5px;
+    }
+
+    .app-topbar .sidebar-toggle {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+    }
+
+    .app-topbar .header-info {
+        flex: 1 1 auto;
     }
 
     .app-topbar .header-info h1 {
-        font-size: 14px;
+        max-width: 100%;
+        font-size: 13px;
     }
 
     .app-topbar .header-info .user-role {
-        font-size: 11px;
+        display: none;
     }
 
     .app-topbar .user-name {
         display: none;
     }
 
+    .app-topbar .theme-toggle-btn,
     .app-topbar .btn-logout {
-        width: 39px;
+        width: 36px;
+        min-height: 36px;
+        flex: 0 0 36px;
+    }
+
+    .app-topbar .btn-logout {
         justify-content: center;
         padding: 0;
     }
