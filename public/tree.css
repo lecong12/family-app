@@ -79,3 +79,45 @@
 .member-box:hover .member-rect {
     stroke-width: 3px;
 }
+
+body.dark-mode .link {
+    stroke: #475569;
+}
+
+body.dark-mode .marriage-link {
+    stroke: #64748b;
+}
+
+body.dark-mode .member-rect.male {
+    fill: #172554;
+    stroke: #60a5fa;
+}
+
+body.dark-mode .member-box.male .member-name {
+    fill: #bfdbfe;
+}
+
+body.dark-mode .member-rect.female {
+    fill: #4a1d35;
+    stroke: #f472b6;
+}
+
+body.dark-mode .member-box.female .member-name {
+    fill: #fbcfe8;
+}
+
+body.dark-mode .member-rect.deceased {
+    fill: #1f2937;
+    stroke: #64748b;
+}
+
+body.dark-mode .member-box.deceased .member-name,
+body.dark-mode .member-box.deceased .member-meta,
+body.dark-mode .member-meta {
+    fill: #cbd5e1;
+}
+
+body.dark-mode .member-rect.highlighted {
+    fill: #78350f;
+    stroke: #fbbf24;
+}

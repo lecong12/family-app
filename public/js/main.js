@@ -213,17 +213,22 @@ function updateHeaderThemeButtonUI(isDark) {
     if (icon) {
         icon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
     }
-    headerBtn.title = isDark ? 'Chuyển sang Giao diện Sáng' : 'Chuyển sang Giao diện Tối';
+    const label = isDark ? 'Chuyển sang Giao diện Sáng' : 'Chuyển sang Giao diện Tối';
+    headerBtn.title = label;
+    headerBtn.setAttribute('aria-label', label);
+    headerBtn.setAttribute('aria-pressed', String(isDark));
 }
 
 function updateDarkModeCardUI(isDark) {
     const card = document.querySelector('.dark-mode-card');
     if (!card) return;
     const icon = card.querySelector('#dark-mode-icon');
-    const title = card.querySelector('#dark-mode-title');
-    const desc = card.querySelector('#dark-mode-desc');
+    const title = card.querySelector('.theme-switch-title');
+    const desc = card.querySelector('.theme-switch-desc');
     const badge = card.querySelector('.theme-switch-badge');
 
+    card.setAttribute('aria-pressed', String(isDark));
+    card.title = isDark ? 'Chuyển sang Giao diện Sáng' : 'Chuyển sang Giao diện Tối';
     if (icon) {
         icon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
         icon.style.color = isDark ? '#f59e0b' : '#6366f1';
@@ -236,7 +241,7 @@ function updateDarkModeCardUI(isDark) {
     }
     if (badge) {
         badge.className = `theme-switch-badge ${isDark ? 'dark' : 'light'}`;
-        badge.innerHTML = isDark ? '🌙 Dark Mode' : '☀️ Light Mode';
+        badge.textContent = isDark ? '🌙 Dark Mode' : '☀️ Light Mode';
     }
 }
 window.updateDarkModeCardUI = updateDarkModeCardUI;
@@ -1040,7 +1045,7 @@ function renderContributionRequests(items) {
 
     if (!items.length) {
         listContainer.innerHTML = `
-            <div style="background:#fff; border:1px dashed #fbbf24; border-radius:16px; padding:28px; text-align:center; color:#7c2d12;">
+            <div class="contribution-empty-state" style="background:#fff; border:1px dashed #fbbf24; border-radius:16px; padding:28px; text-align:center; color:#7c2d12;">
                 <div style="font-size:32px; margin-bottom:10px;">📌</div>
                 <h3 style="margin:0 0 8px;">Chưa có đề nghị nào</h3>
                 <p style="margin:0;">Các đề nghị chỉnh sửa, bổ sung thông tin hoặc tư liệu mới sẽ xuất hiện tại đây.</p>
@@ -1070,24 +1075,24 @@ function renderContributionRequests(items) {
         ` : '';
 
         return `
-            <div style="background:#fff; border:1px solid #f3d4b5; border-radius:16px; padding:18px; box-shadow:0 8px 22px rgba(0,0,0,0.04);">
+            <div class="contribution-card" style="background:#fff; border:1px solid #f3d4b5; border-radius:16px; padding:18px; box-shadow:0 8px 22px rgba(0,0,0,0.04);">
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:8px;">
                     <div>
-                        <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.08em; color:#9a5b1d; font-weight:700; margin-bottom:6px;">${requestLabel}</div>
-                        <h3 style="margin:0; font-size:20px; color:#111827;">${escapeManagedUserText(item.title || 'Đề nghị cập nhật')}</h3>
+                        <div class="contribution-card-label" style="font-size:12px; text-transform:uppercase; letter-spacing:0.08em; color:#9a5b1d; font-weight:700; margin-bottom:6px;">${requestLabel}</div>
+                        <h3 class="contribution-card-title" style="margin:0; font-size:20px; color:#111827;">${escapeManagedUserText(item.title || 'Đề nghị cập nhật')}</h3>
                     </div>
                     <span style="display:inline-block; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; background:${statusMeta.bg}; color:${statusMeta.color};">${statusMeta.label}</span>
                 </div>
-                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin: 12px 0; font-size:13px; color:#4b5563;">
+                <div class="contribution-card-meta" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin: 12px 0; font-size:13px; color:#4b5563;">
                     <div><strong>Người đóng góp:</strong> ${escapeManagedUserText(item.contributor_name || item.created_by_name || 'Không rõ')}</div>
                     <div><strong>Vai trò:</strong> ${escapeManagedUserText(item.contributor_role || 'viewer')}</div>
                     <div><strong>Thành viên:</strong> ${escapeManagedUserText(item.member_name || item.member_id || 'Không rõ')}</div>
                     <div><strong>Ngày gửi:</strong> ${new Date(item.created_at).toLocaleDateString('vi-VN')}</div>
                 </div>
-                <p style="margin:0 0 10px; color:#374151; line-height:1.6;">${escapeManagedUserText(item.summary || 'Không có mô tả chi tiết.')}</p>
-                ${item.reason ? `<p style="margin:0 0 10px; color:#6b7280;"><strong>Lý do:</strong> ${escapeManagedUserText(item.reason)}</p>` : ''}
-                ${item.evidence ? `<p style="margin:0 0 10px; color:#6b7280;"><strong>Minh chứng:</strong> ${escapeManagedUserText(item.evidence)}</p>` : ''}
-                ${item.review_note ? `<p style="margin:0; color:#4b5563; background:#f9fafb; border-radius:10px; padding:10px 12px;"><strong>Ghi chú quản trị:</strong> ${escapeManagedUserText(item.review_note)}</p>` : ''}
+                <p class="contribution-summary" style="margin:0 0 10px; color:#374151; line-height:1.6;">${escapeManagedUserText(item.summary || 'Không có mô tả chi tiết.')}</p>
+                ${item.reason ? `<p class="contribution-detail" style="margin:0 0 10px; color:#6b7280;"><strong>Lý do:</strong> ${escapeManagedUserText(item.reason)}</p>` : ''}
+                ${item.evidence ? `<p class="contribution-detail" style="margin:0 0 10px; color:#6b7280;"><strong>Minh chứng:</strong> ${escapeManagedUserText(item.evidence)}</p>` : ''}
+                ${item.review_note ? `<p class="contribution-review-note" style="margin:0; color:#4b5563; background:#f9fafb; border-radius:10px; padding:10px 12px;"><strong>Ghi chú quản trị:</strong> ${escapeManagedUserText(item.review_note)}</p>` : ''}
                 ${adminActions}
             </div>
         `;
@@ -1799,7 +1804,14 @@ window.jumpToMemberCard = function(memberId, event) {
 
     // Cuộn tới thẻ và làm nổi bật
     setTimeout(() => {
-        scrollToAndHighlight(`member-card-${memberId}`);
+        const targetFound = scrollToAndHighlight(`member-card-${memberId}`);
+        const memberName = escapeManagedUserText(member.full_name || 'thành viên');
+        showToast(
+            targetFound
+                ? `Đã chuyển đến thẻ của ${memberName}.`
+                : `Không tìm thấy thẻ của ${memberName}.`,
+            targetFound ? 'success' : 'warning'
+        );
     }, 120);
 };
 
@@ -4601,18 +4613,22 @@ function renderSettingsTab() {
     const isDarkMode = isDarkModeActive();
 
     wrapper.innerHTML = `
+        <section class="settings-section theme-settings-section" aria-labelledby="theme-settings-title">
+            <h3 id="theme-settings-title" class="settings-section-title">Giao diện</h3>
+            <div class="settings-row">
+                <button type="button" class="settings-card settings-card-toggle dark-mode-card" onclick="toggleDarkMode()" aria-pressed="${isDarkMode}" title="Chuyển sang Giao diện ${isDarkMode ? 'Sáng' : 'Tối'}">
+                    <span class="theme-switch-badge ${isDarkMode ? 'dark' : 'light'}">${isDarkMode ? '🌙 Dark Mode' : '☀️ Light Mode'}</span>
+                    <i id="dark-mode-icon" class="${isDarkMode ? 'fas fa-sun' : 'fas fa-moon'}" style="color: ${isDarkMode ? '#f59e0b' : '#6366f1'};" aria-hidden="true"></i>
+                    <span id="dark-mode-title" class="theme-switch-title">${isDarkMode ? 'Giao diện Tối (Đang bật)' : 'Giao diện Sáng (Đang bật)'}</span>
+                    <span id="dark-mode-desc" class="theme-switch-desc">${isDarkMode ? 'Đang bật chế độ Tối. Nhấn để chuyển sang Sáng.' : 'Đang bật chế độ Sáng. Nhấn để chuyển sang Tối.'}</span>
+                </button>
+            </div>
+        </section>
+
         <!-- PHẦN TRÊN: CÔNG CỤ & THÔNG TIN (NGANG - 4 CỘT) -->
         <div class="settings-section">
             <h3 class="settings-section-title">Công cụ & Thông tin</h3>
             <div class="settings-row">
-                <div class="settings-card dark-mode-card" onclick="toggleDarkMode()" style="cursor: pointer;" title="Nhấp để chuyển đổi Giao diện Tối / Sáng">
-                    <span class="theme-switch-badge ${isDarkMode ? 'dark' : 'light'}">
-                        ${isDarkMode ? '🌙 Dark Mode' : '☀️ Light Mode'}
-                    </span>
-                    <i id="dark-mode-icon" class="${isDarkMode ? 'fas fa-sun' : 'fas fa-moon'}" style="color: ${isDarkMode ? '#f59e0b' : '#6366f1'}; font-size: 32px; display: block; margin-bottom: 12px;"></i>
-                    <h3 id="dark-mode-title">${isDarkMode ? 'Giao diện Tối (Đang bật)' : 'Giao diện Sáng (Đang bật)'}</h3>
-                    <p id="dark-mode-desc">${isDarkMode ? 'Đang bật chế độ Tối. Nhấp để chuyển sang Sáng.' : 'Đang bật chế độ Sáng. Nhấp để chuyển sang Tối.'}</p>
-                </div>
                 ${isAdmin() ? `
                     <div class="settings-card" onclick="syncGoogleSheets()">
                         <i class="fas fa-cloud-download-alt" style="color: #3498db;"></i>
@@ -8699,8 +8715,10 @@ function scrollToAndHighlight(elementId) {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         el.classList.add('highlight-card');
         setTimeout(() => el.classList.remove('highlight-card'), 2000);
+        return true;
     } else {
         console.warn('Không tìm thấy thẻ thành viên:', elementId);
+        return false;
     }
 }
 

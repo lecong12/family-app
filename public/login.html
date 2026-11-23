@@ -4,7 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Đăng nhập - Quản lý Gia phả</title>
-    <link rel="stylesheet" href="/style.css">
+    <script>
+        try {
+            if (localStorage.getItem('theme') === 'dark') {
+                document.documentElement.classList.add('dark-mode');
+            }
+        } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="/style.css?v=20261123-dark-mode">
     <style>
         body { 
             display: flex; 
@@ -86,7 +93,7 @@
         }
     </style>
 </head>
-<body>
+<body class="login-page">
 
     <div class="login-box">
         <h1 style="

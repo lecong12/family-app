@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gia Phả Họ Lê Công</title>
     
-    <link rel="stylesheet" href="../style.css?v=20261107-edit-locked-relationships">
+    <link rel="stylesheet" href="../style.css?v=20261123-dark-mode">
     <link rel="stylesheet" href="../tree.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
@@ -19,6 +19,11 @@
     
 </head>
 <body class="dashboard-page">
+    <script>
+        if (document.documentElement.classList.contains('dark-mode')) {
+            document.body.classList.add('dark-mode');
+        }
+    </script>
     <header class="header">
         <div class="header-container">
             <div class="header-left">
@@ -32,7 +37,7 @@
                 </div>
             </div>
             <div class="header-right">
-                <button type="button" class="theme-toggle-btn" id="headerThemeToggle" onclick="toggleDarkMode()" title="Chuyển đổi Giao diện Tối / Sáng" aria-label="Chuyển đổi Giao diện Tối / Sáng">
+                <button type="button" class="theme-toggle-btn" id="headerThemeToggle" onclick="toggleDarkMode()" title="Chuyển đổi Giao diện Tối / Sáng" aria-label="Chuyển đổi Giao diện Tối / Sáng" aria-pressed="false">
                     <i class="fas fa-moon" aria-hidden="true"></i>
                 </button>
                 <span class="user-name" id="userName">Admin</span>
@@ -430,6 +435,6 @@
     <script defer src="js/member-image-batch.js"></script>
     <script defer src="js/member-card-order.js?v=20261106-spouse-order"></script>
     <script defer src="js/vietnamese-lunar-calendar.js"></script>
-    <script defer src="js/main.js?v=20261107-family-archive"></script>
+    <script defer src="js/main.js?v=20261123-dark-mode"></script>
 </body>
 </html>

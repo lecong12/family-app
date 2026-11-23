@@ -1727,6 +1727,10 @@ body.member-edit-modal-open .genealogy-assistant {
     gap: 24px;
 }
 
+.theme-settings-section .settings-row {
+    grid-template-columns: minmax(240px, 360px);
+}
+
 .settings-col {
     display: flex;
     flex-direction: column;
@@ -1770,6 +1774,22 @@ body.member-edit-modal-open .genealogy-assistant {
 }
 
 .settings-card p {
+    color: var(--gray-600);
+    font-size: 13px;
+}
+
+.theme-switch-title,
+.theme-switch-desc {
+    display: block;
+}
+
+.theme-switch-title {
+    margin-bottom: 8px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.theme-switch-desc {
     color: var(--gray-600);
     font-size: 13px;
 }
@@ -4041,6 +4061,8 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 
 .toast-error { border-left-color: var(--danger); }
 .toast-error i { color: var(--danger); }
+.toast-warning { border-left-color: var(--warning); }
+.toast-warning i { color: var(--warning); }
 
 /* New styles for guide details/summary */
 .guide-details {
@@ -5764,6 +5786,10 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 }
 
 /* ===== COMPREHENSIVE DARK MODE STYLES ===== */
+html.dark-mode {
+    color-scheme: dark;
+}
+
 body.dark-mode {
     background: #0b1120 !important;
     color: #e2e8f0 !important;
@@ -6196,4 +6222,300 @@ body.dark-mode .btn-control {
 body.dark-mode #book-tab .book-container {
     background: #111827 !important;
     color: #f9fafb !important;
+}
+
+body.dark-mode {
+    color-scheme: dark;
+    --gray-50: #0f172a;
+    --gray-100: #111827;
+    --gray-200: #1f2937;
+    --gray-300: #334155;
+    --gray-600: #94a3b8;
+    --gray-700: #cbd5e1;
+    --gray-800: #e2e8f0;
+    --gray-900: #f8fafc;
+}
+
+body.dark-mode .archive-form,
+body.dark-mode .archive-card,
+body.dark-mode .viewer-card,
+body.dark-mode .relationship-connection,
+body.dark-mode .relationship-branches > section,
+body.dark-mode .relationship-node,
+body.dark-mode .member-image-batch-row,
+body.dark-mode .member-image-batch-actions,
+body.dark-mode .search-results,
+body.dark-mode .search-item,
+body.dark-mode .book-pagination {
+    background: #111827 !important;
+    border-color: #334155 !important;
+    color: #e2e8f0 !important;
+}
+
+body.dark-mode .archive-preview,
+body.dark-mode .archive-file-icon,
+body.dark-mode .relationship-finder,
+body.dark-mode .relationship-common-ancestor,
+body.dark-mode .member-image-batch-help,
+body.dark-mode .member-image-batch-summary,
+body.dark-mode .member-image-batch-list-heading,
+body.dark-mode .member-image-batch-progress,
+body.dark-mode .member-image-batch-empty,
+body.dark-mode .member-image-folder-picker,
+body.dark-mode #import-modal .import-container {
+    background: #0f172a !important;
+    border-color: #334155 !important;
+    color: #cbd5e1 !important;
+}
+
+body.dark-mode .relationship-finder {
+    background: #111827 !important;
+}
+
+body.dark-mode .relationship-finder-heading h2,
+body.dark-mode .relationship-branches h3 {
+    color: #f8fafc !important;
+}
+
+body.dark-mode .relationship-finder-heading p,
+body.dark-mode .relationship-finder-controls label,
+body.dark-mode .relationship-common-ancestor span,
+body.dark-mode .relationship-common-ancestor small,
+body.dark-mode .relationship-node small,
+body.dark-mode .relationship-path-self {
+    color: #94a3b8 !important;
+}
+
+body.dark-mode .relationship-state {
+    background: #3f1d0b !important;
+    border-color: #7c2d12 !important;
+    color: #fed7aa !important;
+}
+
+body.dark-mode .relationship-state.error {
+    background: #3f1d1d !important;
+    border-color: #7f1d1d !important;
+    color: #fecaca !important;
+}
+
+body.dark-mode .relationship-summary {
+    color: #e2e8f0 !important;
+}
+
+body.dark-mode .relationship-common-ancestor {
+    background: #422006 !important;
+    border-color: #854d0e !important;
+    color: #fde68a !important;
+}
+
+body.dark-mode .relationship-node.selected {
+    background: #3f1d0b !important;
+    border-color: #9a3412 !important;
+}
+
+body.dark-mode .member-image-folder-picker {
+    color: #bfdbfe !important;
+}
+
+body.dark-mode .member-image-folder-picker:hover,
+body.dark-mode .member-image-files-picker:hover {
+    background: #1e293b !important;
+    border-color: #475569 !important;
+}
+
+body.dark-mode .member-image-folder-picker small,
+body.dark-mode .member-image-batch-help p,
+body.dark-mode .member-image-batch-list-heading > span {
+    color: #94a3b8 !important;
+}
+
+body.dark-mode .member-image-files-picker {
+    background: #111827 !important;
+    color: #cbd5e1 !important;
+}
+
+body.dark-mode .member-image-batch-actions {
+    border-top-color: #334155 !important;
+}
+
+body.dark-mode #import-modal label {
+    color: #60a5fa !important;
+}
+
+body.dark-mode .archive-header p,
+body.dark-mode .archive-card-meta,
+body.dark-mode .archive-card-tags,
+body.dark-mode .archive-card-description,
+body.dark-mode .archive-file-name,
+body.dark-mode .archive-state,
+body.dark-mode .viewer-card-info,
+body.dark-mode .member-image-batch-detail span,
+body.dark-mode .member-image-batch-more,
+body.dark-mode .member-image-batch-status,
+body.dark-mode .search-item,
+body.dark-mode .search-results-info,
+body.dark-mode .filter-tags {
+    color: #94a3b8 !important;
+}
+
+body.dark-mode .archive-card h3,
+body.dark-mode .viewer-card-title,
+body.dark-mode .member-image-batch-detail strong,
+body.dark-mode .lineage-content,
+body.dark-mode .branch-content {
+    color: #e2e8f0 !important;
+}
+
+body.dark-mode .viewer-card,
+body.dark-mode .archive-form {
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35) !important;
+}
+
+body.dark-mode .search-item:hover,
+body.dark-mode .search-item.active {
+    background: #1f2937 !important;
+}
+
+body.dark-mode .member-image-batch-status.ready,
+body.dark-mode .member-image-batch-status.uploaded {
+    color: #6ee7b7 !important;
+}
+
+body.dark-mode .member-image-batch-status.forbidden,
+body.dark-mode .member-image-batch-status.invalid,
+body.dark-mode .member-image-batch-status.unmatched,
+body.dark-mode .member-image-batch-status.duplicate,
+body.dark-mode .member-image-batch-status.too-large,
+body.dark-mode .member-image-batch-status.failed {
+    color: #fca5a5 !important;
+}
+
+body.dark-mode .contribution-empty-state,
+body.dark-mode .contribution-card {
+    background: #111827 !important;
+    border-color: #334155 !important;
+    color: #e2e8f0 !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3) !important;
+}
+
+body.dark-mode .contribution-card-label,
+body.dark-mode .contribution-card-meta,
+body.dark-mode .contribution-detail,
+body.dark-mode .contribution-review-note {
+    color: #cbd5e1 !important;
+}
+
+body.dark-mode .contribution-card-title {
+    color: #f8fafc !important;
+}
+
+body.dark-mode .contribution-summary {
+    color: #e2e8f0 !important;
+}
+
+body.dark-mode .contribution-review-note {
+    background: #0f172a !important;
+}
+
+body.dark-mode .genealogy-assistant-panel,
+body.dark-mode .genealogy-assistant-messages,
+body.dark-mode .genealogy-assistant-form,
+body.dark-mode .genealogy-assistant-message,
+body.dark-mode .genealogy-assistant-suggestions button {
+    background: #111827 !important;
+    border-color: #334155 !important;
+    color: #e2e8f0 !important;
+}
+
+body.dark-mode .genealogy-assistant-message.user {
+    background: #3f1d0b !important;
+    color: #fed7aa !important;
+}
+
+body.dark-mode .genealogy-assistant-message.loading {
+    color: #fdba74 !important;
+}
+
+body.dark-mode .genealogy-assistant-message.error {
+    background: #3f1d1d !important;
+    color: #fecaca !important;
+}
+
+body.dark-mode .genealogy-assistant-form {
+    border-top-color: #334155 !important;
+}
+
+body.dark-mode .toast {
+    background: #111827 !important;
+    color: #f8fafc !important;
+    border-color: #334155;
+}
+
+body.dark-mode .toast-success {
+    border-left-color: var(--success) !important;
+}
+
+body.dark-mode .toast-error {
+    border-left-color: var(--danger) !important;
+}
+
+body.dark-mode .toast-warning {
+    border-left-color: var(--warning) !important;
+}
+
+body.dark-mode .lineage-sidebar,
+body.dark-mode .branch-sidebar {
+    border-color: #334155 !important;
+}
+
+body.dark-mode .lineage-content,
+body.dark-mode .branch-content {
+    background: #0b1120 !important;
+}
+
+body.dark-mode input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+body.dark-mode textarea,
+body.dark-mode select {
+    background-color: #0f172a;
+    border-color: #334155;
+    color: #f8fafc;
+}
+
+body.dark-mode input::placeholder,
+body.dark-mode textarea::placeholder {
+    color: #94a3b8;
+}
+
+body.dark-mode option {
+    background: #111827;
+    color: #f8fafc;
+}
+
+html.dark-mode body.login-page {
+    background-color: #0b1120 !important;
+    color: #e2e8f0;
+}
+
+html.dark-mode body.login-page::before {
+    color: rgba(226, 232, 240, 0.05);
+}
+
+html.dark-mode body.login-page .login-box {
+    background: #111827 !important;
+    color: #e2e8f0;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+html.dark-mode body.login-page .login-box h2 {
+    color: #f8fafc;
+}
+
+html.dark-mode body.login-page .login-box input {
+    background: #0f172a !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+}
+
+html.dark-mode body.login-page .login-box input::placeholder {
+    color: #94a3b8;
 }
