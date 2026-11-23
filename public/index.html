@@ -9,6 +9,13 @@
     <link rel="stylesheet" href="../tree.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+    <script>
+        try {
+            if (localStorage.getItem('theme') === 'dark') {
+                document.documentElement.classList.add('dark-mode');
+            }
+        } catch (e) {}
+    </script>
     
 </head>
 <body class="dashboard-page">
@@ -25,6 +32,9 @@
                 </div>
             </div>
             <div class="header-right">
+                <button type="button" class="theme-toggle-btn" id="headerThemeToggle" onclick="toggleDarkMode()" title="Chuyển đổi Giao diện Tối / Sáng" aria-label="Chuyển đổi Giao diện Tối / Sáng">
+                    <i class="fas fa-moon" aria-hidden="true"></i>
+                </button>
                 <span class="user-name" id="userName">Admin</span>
                 <button class="btn-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Đăng Xuất</button>
             </div>

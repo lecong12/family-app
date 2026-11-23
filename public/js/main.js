@@ -194,8 +194,96 @@ function initializeGenealogyAssistant() {
     });
 }
 
+// --- CHẾ ĐỘ GIAO DIỆN TỐI / SÁNG (DARK / LIGHT MODE) ---
+function isDarkModeActive() {
+    try {
+        return document.documentElement.classList.contains('dark-mode') ||
+               (document.body && document.body.classList.contains('dark-mode')) ||
+               localStorage.getItem('theme') === 'dark';
+    } catch (e) {
+        return false;
+    }
+}
+window.isDarkModeActive = isDarkModeActive;
+
+function updateHeaderThemeButtonUI(isDark) {
+    const headerBtn = document.getElementById('headerThemeToggle');
+    if (!headerBtn) return;
+    const icon = headerBtn.querySelector('i');
+    if (icon) {
+        icon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+    }
+    headerBtn.title = isDark ? 'Chuyển sang Giao diện Sáng' : 'Chuyển sang Giao diện Tối';
+}
+
+function updateDarkModeCardUI(isDark) {
+    const card = document.querySelector('.dark-mode-card');
+    if (!card) return;
+    const icon = card.querySelector('#dark-mode-icon');
+    const title = card.querySelector('#dark-mode-title');
+    const desc = card.querySelector('#dark-mode-desc');
+    const badge = card.querySelector('.theme-switch-badge');
+
+    if (icon) {
+        icon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+        icon.style.color = isDark ? '#f59e0b' : '#6366f1';
+    }
+    if (title) {
+        title.textContent = isDark ? 'Giao diện Tối (Đang bật)' : 'Giao diện Sáng (Đang bật)';
+    }
+    if (desc) {
+        desc.textContent = isDark ? 'Đang bật chế độ Tối. Nhấp để chuyển sang Sáng.' : 'Đang bật chế độ Sáng. Nhấp để chuyển sang Tối.';
+    }
+    if (badge) {
+        badge.className = `theme-switch-badge ${isDark ? 'dark' : 'light'}`;
+        badge.innerHTML = isDark ? '🌙 Dark Mode' : '☀️ Light Mode';
+    }
+}
+window.updateDarkModeCardUI = updateDarkModeCardUI;
+
+function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    if (isDark) {
+        document.documentElement.classList.add('dark-mode');
+        if (document.body) document.body.classList.add('dark-mode');
+    } else {
+        document.documentElement.classList.remove('dark-mode');
+        if (document.body) document.body.classList.remove('dark-mode');
+    }
+    try {
+        localStorage.setItem('theme', theme);
+    } catch (e) {}
+
+    updateHeaderThemeButtonUI(isDark);
+    updateDarkModeCardUI(isDark);
+}
+window.applyTheme = applyTheme;
+
+function toggleDarkMode() {
+    const isCurrentlyDark = isDarkModeActive();
+    const newTheme = isCurrentlyDark ? 'light' : 'dark';
+    applyTheme(newTheme);
+    if (typeof showToast === 'function') {
+        showToast(newTheme === 'dark' ? '🌙 Đã chuyển sang Giao diện Tối' : '☀️ Đã chuyển sang Giao diện Sáng', 'success');
+    }
+}
+window.toggleDarkMode = toggleDarkMode;
+
+function initTheme() {
+    let savedTheme = 'light';
+    try {
+        savedTheme = localStorage.getItem('theme') || 'light';
+    } catch (e) {}
+    applyTheme(savedTheme);
+}
+window.initTheme = initTheme;
+
+// Kích hoạt ngay khi script chạy
+initTheme();
+
 // 1. Khởi tạo khi trang tải xong
 document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
     // FIX: Kiểm tra an toàn cho localStorage (tránh lỗi trên Safari Private Mode)
     let token, userName, userRole;
     try {
@@ -4524,11 +4612,21 @@ function renderSettingsTab() {
     // Xóa class grid mặc định của wrapper để có thể bố trí tự do (Grid + Hướng dẫn)
     wrapper.classList.remove('settings-grid');
     
+    const isDarkMode = isDarkModeActive();
+
     wrapper.innerHTML = `
         <!-- PHẦN TRÊN: CÔNG CỤ & THÔNG TIN (NGANG - 4 CỘT) -->
         <div class="settings-section">
             <h3 class="settings-section-title">Công cụ & Thông tin</h3>
             <div class="settings-row">
+                <div class="settings-card dark-mode-card" onclick="toggleDarkMode()" style="cursor: pointer;" title="Nhấp để chuyển đổi Giao diện Tối / Sáng">
+                    <span class="theme-switch-badge ${isDarkMode ? 'dark' : 'light'}">
+                        ${isDarkMode ? '🌙 Dark Mode' : '☀️ Light Mode'}
+                    </span>
+                    <i id="dark-mode-icon" class="${isDarkMode ? 'fas fa-sun' : 'fas fa-moon'}" style="color: ${isDarkMode ? '#f59e0b' : '#6366f1'}; font-size: 32px; display: block; margin-bottom: 12px;"></i>
+                    <h3 id="dark-mode-title">${isDarkMode ? 'Giao diện Tối (Đang bật)' : 'Giao diện Sáng (Đang bật)'}</h3>
+                    <p id="dark-mode-desc">${isDarkMode ? 'Đang bật chế độ Tối. Nhấp để chuyển sang Sáng.' : 'Đang bật chế độ Sáng. Nhấp để chuyển sang Tối.'}</p>
+                </div>
                 ${isAdmin() ? `
                     <div class="settings-card" onclick="syncGoogleSheets()">
                         <i class="fas fa-cloud-download-alt" style="color: #3498db;"></i>
