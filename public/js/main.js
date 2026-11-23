@@ -1875,16 +1875,13 @@ function renderPagination() {
         spouseList.sort((a, b) => (parseInt(a.order) || 0) - (parseInt(b.order) || 0));
 
         const memberNameButton = relatedMember =>
-            `<button type="button" class="member-card-related-link" data-member-id="${escapeManagedUserText(relatedMember.id)}">${escapeManagedUserText(relatedMember.full_name || 'Chưa có tên')}</button>`;
+            `<button type="button" class="member-card-related-link" data-member-id="${escapeManagedUserText(relatedMember.id)}" title="Nhấn để đến thẻ thành viên">${escapeManagedUserText(relatedMember.full_name || 'Chưa có tên')}</button>`;
         const spouseNamesHtml = spouseList.map(memberNameButton).join(', ');
         const spouseLabel = m.gender === 'Nam' ? 'Vợ' : m.gender === 'Nữ' ? 'Chồng' : 'Vợ/Chồng';
         const children = allMembers.filter(child =>
             String(child.fid) === String(m.id) || String(child.mid) === String(m.id)
         );
-        const childNamesHtml = children
-            .slice(0, 3)
-            .map(memberNameButton);
-        const additionalChildren = children.length - childNamesHtml.length;
+        const childNamesHtml = children.map(memberNameButton);
 
         // Tạo thẻ div thay vì chuỗi HTML để dễ gắn sự kiện onclick
         const card = document.createElement('div');
@@ -1921,7 +1918,7 @@ function renderPagination() {
                 <div class="member-card-info">
                     <div class="member-card-title-row">
                         <h4 class="member-card-name">
-                            <a href="javascript:void(0)" class="jump-link" onclick="jumpToMemberCard('${m.id}', event)" title="Nhấp để định vị, nhấp đúp để mở sửa">${escapeManagedUserText(m.full_name || 'Chưa có tên')}</a>
+                            <a href="javascript:void(0)" class="jump-link" onclick="jumpToMemberCard('${m.id}', event)" title="Nhấn để đến thẻ thành viên">${escapeManagedUserText(m.full_name || 'Chưa có tên')}</a>
                         </h4>
                         <span class="member-card-id">${escapeManagedUserText(m.id)}</span>
                     </div>
@@ -1938,7 +1935,7 @@ function renderPagination() {
                 ${father ? `<p><i class="fas fa-male" aria-hidden="true"></i><span><strong>Cha:</strong> ${memberNameButton(father)}</span></p>` : ''}
                 ${mother ? `<p><i class="fas fa-female" aria-hidden="true"></i><span><strong>Mẹ:</strong> ${memberNameButton(mother)}</span></p>` : ''}
                 ${spouseList.length ? `<p><i class="fas fa-ring icon-spouse" aria-hidden="true"></i><span><strong>${spouseLabel}:</strong> ${spouseNamesHtml}</span></p>` : ''}
-                ${children.length ? `<p><i class="fas fa-child" aria-hidden="true"></i><span><strong>Con (${children.length}):</strong> ${childNamesHtml.join(', ')}${additionalChildren ? `, +${additionalChildren} người khác` : ''}</span></p>` : ''}
+                ${children.length ? `<p><i class="fas fa-child" aria-hidden="true"></i><span><strong>Con (${children.length}):</strong> ${childNamesHtml.join(', ')}</span></p>` : ''}
                 ${!father && !mother && !spouseList.length && !children.length ? '<p class="member-card-no-relations">Chưa ghi nhận quan hệ gia đình.</p>' : ''}
                 <p><i class="fas fa-birthday-cake icon-birth"></i> <span>${escapeManagedUserText(m.birth_date || 'Không rõ')}</span></p>
                 ${isDeceased ? `<p><i class="fas fa-star-of-life icon-death"></i> <span>Mất (âm lịch): ${escapeManagedUserText(m.death_date || 'Không rõ')}</span></p>` : ''}
@@ -1948,18 +1945,7 @@ function renderPagination() {
 
         card.querySelectorAll('.member-card-related-link').forEach(button => {
             button.addEventListener('click', event => {
-                event.stopPropagation();
-                const relatedMember = allMembers.find(member =>
-                    String(member.id) === button.dataset.memberId
-                );
-                if (!relatedMember) return;
-
-                const branchCode = getInputBranch();
-                const canEdit = isAdmin()
-                    || (branchCode && String(relatedMember.branch) === String(branchCode));
-                if (!canEdit) {
-                    openViewMemberModal(relatedMember.id);
-                }
+                window.jumpToMemberCard(button.dataset.memberId, event);
             });
             button.addEventListener('dblclick', event => {
                 event.preventDefault();
