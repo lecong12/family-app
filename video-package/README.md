@@ -2,7 +2,7 @@
 
 Bộ tài liệu dựng video giới thiệu ứng dụng, dùng được cho video YouTube ngang và bản dọc Facebook/Reels. Các ví dụ tên người trong nội dung là dữ liệu minh họa; hãy dùng dữ liệu mẫu hoặc che thông tin riêng tư khi quay màn hình thật.
 
-## Thành phần\;
+## Thành phần
 
 - `loi-dan.md`: lời thuyết minh theo phân đoạn và thời lượng.
 - `storyboard.md`: hướng dẫn quay màn hình, chữ chèn và nhịp dựng.
