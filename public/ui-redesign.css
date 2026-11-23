@@ -245,6 +245,86 @@ body.dashboard-page {
     background: rgba(255, 255, 255, 0.14);
 }
 
+@media (min-width: 961px) {
+    .app-sidebar {
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(0, 0, 0, 0.12)),
+            var(--app-sidebar);
+        box-shadow: 10px 0 32px rgba(16, 34, 58, 0.16);
+    }
+
+    .app-brand {
+        min-height: 88px;
+        padding: 20px;
+    }
+
+    .app-sidebar-nav.tabs-container {
+        gap: 8px;
+        padding: 22px 14px;
+    }
+
+    .app-sidebar-nav .sidebar-nav-label {
+        margin-bottom: 12px;
+        color: #a9bad0;
+    }
+
+    .app-sidebar-nav .tab-btn {
+        min-height: 48px;
+        gap: 14px;
+        padding: 12px 14px;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        font-weight: 600;
+        transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease, transform 160ms ease;
+    }
+
+    .app-sidebar-nav .tab-btn i {
+        width: 22px;
+        font-size: 18px;
+    }
+
+    .app-sidebar-nav .tab-btn:hover {
+        border-color: rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.09);
+        box-shadow: 0 5px 14px rgba(0, 0, 0, 0.12);
+        transform: translateX(3px);
+    }
+
+    .app-sidebar-nav .tab-btn.active {
+        background: linear-gradient(105deg, rgba(217, 119, 6, 0.34), rgba(217, 119, 6, 0.16));
+        box-shadow: inset 3px 0 #f4b545, 0 6px 16px rgba(0, 0, 0, 0.12);
+    }
+
+    .app-sidebar-nav .tab-btn.active:hover {
+        background: linear-gradient(105deg, rgba(217, 119, 6, 0.42), rgba(217, 119, 6, 0.2));
+    }
+
+    body.dark-mode .app-sidebar-nav .tab-btn {
+        border-color: transparent !important;
+        background: transparent !important;
+        color: #d7e0ed !important;
+    }
+
+    body.dark-mode .app-sidebar-nav .tab-btn:hover {
+        border-color: rgba(255, 255, 255, 0.08) !important;
+        background: rgba(255, 255, 255, 0.09) !important;
+        box-shadow: 0 5px 14px rgba(0, 0, 0, 0.2) !important;
+        color: #fff !important;
+    }
+
+    body.dark-mode .app-sidebar-nav .tab-btn.active,
+    body.dark-mode .app-sidebar-nav .tab-btn.active:hover {
+        border-color: transparent !important;
+        background: linear-gradient(105deg, rgba(217, 119, 6, 0.34), rgba(217, 119, 6, 0.16)) !important;
+        box-shadow: inset 3px 0 #f4b545, 0 6px 16px rgba(0, 0, 0, 0.24) !important;
+        color: #fff !important;
+    }
+
+    body.dark-mode .app-sidebar-nav .tab-btn.active i {
+        color: #ffc868 !important;
+    }
+}
+
 body.navigation-open {
     overflow: hidden;
 }
@@ -1524,6 +1604,7 @@ body.dark-mode.login-page .login-form .error:not([hidden]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .app-sidebar *,
     .app-main *,
     .modal-content *,
     .genealogy-assistant *,
