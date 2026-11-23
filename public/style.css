@@ -5718,4 +5718,482 @@ input[type="radio"][value="0"]:checked + .option-deceased {
         min-width: 0;
         padding: 0 10px;
     }
+/* ===== THEME TOGGLE BUTTON & BADGE ===== */
+.theme-toggle-btn {
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: white;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: all 0.25s ease;
+    margin-right: 6px;
+}
+
+.theme-toggle-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(1.08);
+}
+
+.theme-switch-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+    transition: all 0.3s ease;
+}
+
+.theme-switch-badge.light {
+    background: #fef3c7;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+
+.theme-switch-badge.dark {
+    background: #334155;
+    color: #f8fafc;
+    border: 1px solid #475569;
+}
+
+/* ===== COMPREHENSIVE DARK MODE STYLES ===== */
+body.dark-mode {
+    background: #0b1120 !important;
+    color: #e2e8f0 !important;
+}
+
+body.dark-mode .header {
+    background: #111827 !important;
+    border-bottom: 1px solid #1f2937 !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.dark-mode .header-info h1 {
+    color: #f9fafb !important;
+}
+
+body.dark-mode .user-role {
+    color: #9ca3af !important;
+}
+
+body.dark-mode .user-name {
+    color: #f9fafb !important;
+}
+
+body.dark-mode .logo {
+    background: #1f2937 !important;
+    color: var(--primary) !important;
+}
+
+body.dark-mode .theme-toggle-btn {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+    color: #f59e0b !important;
+}
+
+body.dark-mode .btn-logout {
+    background: #1f2937 !important;
+    border-color: #374151 !important;
+    color: #f9fafb !important;
+}
+
+body.dark-mode .btn-logout:hover {
+    background: #374151 !important;
+}
+
+body.dark-mode .home-back-btn {
+    background: #1f2937 !important;
+    border-color: #374151 !important;
+    color: #f9fafb !important;
+}
+
+/* Tabs */
+body.dark-mode .tab-btn {
+    background: #111827 !important;
+    border-color: #1f2937 !important;
+    color: #9ca3af !important;
+}
+
+body.dark-mode .tab-btn:hover {
+    background: #1f2937 !important;
+    color: #f9fafb !important;
+    border-color: #374151 !important;
+}
+
+body.dark-mode .tab-btn.active {
+    background: linear-gradient(135deg, #ea580c, #c2410c) !important;
+    color: white !important;
+    border-color: #ea580c !important;
+    box-shadow: 0 4px 15px rgba(234, 88, 12, 0.4) !important;
+}
+
+/* Cards & Sections */
+body.dark-mode .stat-card {
+    background: #111827 !important;
+    border-top: 4px solid var(--primary) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.dark-mode .stat-card h3 {
+    color: #9ca3af !important;
+}
+
+body.dark-mode .stat-card .stat-number {
+    color: #f9fafb !important;
+}
+
+body.dark-mode .tree-section {
+    background: #111827 !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
+    color: #e2e8f0 !important;
+}
+
+body.dark-mode .tree-section h2,
+body.dark-mode .tree-section h3 {
+    color: #f9fafb !important;
+}
+
+/* Tree Canvas */
+body.dark-mode #tree-canvas {
+    background-color: #0f172a !important;
+}
+
+body.dark-mode .tree-controls select,
+body.dark-mode .tree-controls button,
+body.dark-mode .tree-photo-toggle {
+    background: #111827 !important;
+    color: #e2e8f0 !important;
+    border-color: #374151 !important;
+}
+
+body.dark-mode .tree-photo-toggle.active {
+    background: var(--primary) !important;
+    color: white !important;
+    border-color: var(--primary) !important;
+}
+
+/* Member Cards */
+body.dark-mode .member-card {
+    background: #111827 !important;
+    border-color: #1f2937 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.dark-mode .member-card:hover {
+    background: #1a2234 !important;
+    border-color: var(--primary) !important;
+}
+
+body.dark-mode .member-card-header {
+    border-bottom: 1px solid #1f2937 !important;
+}
+
+body.dark-mode .member-card-name {
+    color: #f9fafb !important;
+}
+
+body.dark-mode .member-card-id {
+    background: #0f172a !important;
+    border-color: #374151 !important;
+    color: #9ca3af !important;
+}
+
+body.dark-mode .member-card-gender {
+    color: #9ca3af !important;
+}
+
+body.dark-mode .member-card-tags {
+    background-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+body.dark-mode .tag {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: #cbd5e1 !important;
+    border-color: #475569 !important;
+}
+
+body.dark-mode .tag-gen {
+    background: #312e81 !important;
+    color: #c7d2fe !important;
+}
+
+body.dark-mode .tag-branch {
+    background: #064e3b !important;
+    color: #a7f3d0 !important;
+}
+
+body.dark-mode .tag-inlaw {
+    background: #831843 !important;
+    color: #fbcfe8 !important;
+}
+
+body.dark-mode .member-card-body {
+    color: #cbd5e1 !important;
+}
+
+body.dark-mode .member-card-body .jump-link {
+    color: #60a5fa !important;
+    border-bottom-color: #3b82f6 !important;
+}
+
+body.dark-mode .member-card-body .jump-link:hover {
+    color: #fb923c !important;
+    border-bottom-color: #fb923c !important;
+}
+
+body.dark-mode .member-card.deceased {
+    background: linear-gradient(135deg, #1c1917, #141210) !important;
+    border: 1px solid #44403c !important;
+    border-left: 5px solid #78716c !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6) !important;
+}
+
+body.dark-mode .member-card.deceased .member-card-name {
+    color: #f5f5f4 !important;
+}
+
+body.dark-mode .member-card.deceased .member-card-body {
+    color: #a8a29e !important;
+}
+
+body.dark-mode .member-card.deceased .member-card-header {
+    border-bottom: 1px solid #292524 !important;
+}
+
+body.dark-mode .member-card.deceased .tag {
+    color: #d6d3d1 !important;
+    border-color: #57534e !important;
+}
+
+body.dark-mode .member-card.deceased .jump-link {
+    color: #d6d3d1 !important;
+    border-bottom-color: #78716c !important;
+}
+
+body.dark-mode .highlight-card {
+    background-color: #451a03 !important;
+    border: 2px solid #f97316 !important;
+}
+
+/* Settings Cards & Sections */
+body.dark-mode .settings-card {
+    background: #111827 !important;
+    color: #f9fafb !important;
+    border-left: 4px solid var(--primary) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.dark-mode .settings-card:hover {
+    background: #1a2234 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.dark-mode .settings-card h3 {
+    color: #f9fafb !important;
+}
+
+body.dark-mode .settings-card p {
+    color: #9ca3af !important;
+}
+
+body.dark-mode .settings-section-title {
+    color: #f9fafb !important;
+    border-left-color: var(--primary) !important;
+}
+
+body.dark-mode .guide-details {
+    background: #111827 !important;
+    border-color: #1f2937 !important;
+    color: #e2e8f0 !important;
+}
+
+body.dark-mode .guide-summary {
+    background: #111827 !important;
+    color: #f9fafb !important;
+}
+
+body.dark-mode .guide-summary h3 {
+    color: #f9fafb !important;
+}
+
+body.dark-mode .guide-body {
+    background: #111827 !important;
+    color: #cbd5e1 !important;
+    border-top: 1px solid #1f2937 !important;
+}
+
+body.dark-mode .managed-users-card {
+    background: #111827 !important;
+    border-color: #1f2937 !important;
+    color: #e2e8f0 !important;
+}
+
+body.dark-mode .managed-users-card-header h3 {
+    color: #f9fafb !important;
+}
+
+body.dark-mode .managed-users-card-header p {
+    color: #9ca3af !important;
+}
+
+/* Modals & Forms */
+body.dark-mode .modal {
+    background-color: rgba(0, 0, 0, 0.8) !important;
+}
+
+body.dark-mode .modal-content {
+    background-color: #111827 !important;
+    color: #f9fafb !important;
+    border: 1px solid #1f2937 !important;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7) !important;
+}
+
+body.dark-mode .modal-header {
+    border-bottom: 1px solid #1f2937 !important;
+}
+
+body.dark-mode .modal-header h2 {
+    color: #f9fafb !important;
+}
+
+body.dark-mode .modal-body {
+    color: #cbd5e1 !important;
+}
+
+body.dark-mode .modal-footer {
+    background-color: #0b1120 !important;
+    border-top: 1px solid #1f2937 !important;
+}
+
+body.dark-mode .form-group label {
+    color: #cbd5e1 !important;
+}
+
+body.dark-mode input[type="text"],
+body.dark-mode input[type="password"],
+body.dark-mode input[type="number"],
+body.dark-mode input[type="date"],
+body.dark-mode textarea,
+body.dark-mode select {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+}
+
+body.dark-mode input:focus,
+body.dark-mode textarea:focus,
+body.dark-mode select:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.3) !important;
+}
+
+body.dark-mode .search-bar {
+    background: #111827 !important;
+    border-color: #1f2937 !important;
+}
+
+body.dark-mode .search-bar input {
+    color: #f8fafc !important;
+    background: transparent !important;
+}
+
+body.dark-mode .search-bar i {
+    color: #9ca3af !important;
+}
+
+body.dark-mode .smart-select-results,
+body.dark-mode .search-results-dropdown {
+    background-color: #111827 !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7) !important;
+}
+
+body.dark-mode .smart-select-item:hover,
+body.dark-mode .search-result-item:hover {
+    background-color: #1f2937 !important;
+}
+
+body.dark-mode .pagination-controls button {
+    background: #111827 !important;
+    border-color: #334155 !important;
+    color: #cbd5e1 !important;
+}
+
+body.dark-mode .pagination-controls button.active {
+    background: var(--primary) !important;
+    color: white !important;
+    border-color: var(--primary) !important;
+}
+
+/* Post Cards */
+body.dark-mode .post-card {
+    background: #111827 !important;
+    border-color: #1f2937 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.dark-mode .post-card-content h3 {
+    color: #f9fafb !important;
+}
+
+body.dark-mode .post-card-content p {
+    color: #9ca3af !important;
+}
+
+/* Phả hệ & Phân phái & Sổ tay */
+body.dark-mode .gen-btn {
+    background: #111827 !important;
+    border-color: #1f2937 !important;
+    color: #9ca3af !important;
+}
+
+body.dark-mode .gen-btn:hover {
+    background: #1f2937 !important;
+    color: #f9fafb !important;
+}
+
+body.dark-mode .gen-btn.active {
+    background: var(--primary) !important;
+    color: white !important;
+    border-color: var(--primary) !important;
+}
+
+body.dark-mode #genealogy-tab,
+body.dark-mode #branches-tab {
+    color: #e2e8f0 !important;
+}
+
+body.dark-mode #branchTitle,
+body.dark-mode #lineageTitle {
+    color: #60a5fa !important;
+    border-bottom-color: #334155 !important;
+    background: #111827 !important;
+}
+
+body.dark-mode .card-details {
+    background: #0f172a !important;
+    border-top-color: #1f2937 !important;
+}
+
+body.dark-mode .sub-name {
+    color: #e2e8f0 !important;
+}
+
+body.dark-mode .btn-control {
+    background: #111827 !important;
+    border-color: #334155 !important;
+    color: #cbd5e1 !important;
+}
+
+body.dark-mode #book-tab .book-container {
+    background: #111827 !important;
+    color: #f9fafb !important;
 }
