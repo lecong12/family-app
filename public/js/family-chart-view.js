@@ -1,0 +1,197 @@
+(function (global) {
+    function toFamilyChartData(members) {
+        if (!Array.isArray(members)) {
+            throw new TypeError('Danh sách thành viên không hợp lệ.');
+        }
+
+        const memberById = new Map();
+        members.forEach(member => {
+            if (member?.id == null || String(member.id).trim() === '') {
+                throw new Error('Có thành viên chưa có mã ID nên không thể tạo phả đồ.');
+            }
+            const id = String(member.id);
+            if (memberById.has(id)) {
+                throw new Error(`Mã thành viên bị trùng: ${id}`);
+            }
+            if (member.gender !== 'Nam' && member.gender !== 'Nữ') {
+                throw new Error(`Giới tính của thành viên ${member.full_name || id} không hợp lệ.`);
+            }
+            memberById.set(id, member);
+        });
+
+        const spousesById = new Map();
+        const childrenById = new Map();
+        memberById.forEach((member, id) => {
+            spousesById.set(id, new Set());
+            childrenById.set(id, new Set());
+        });
+
+        const addSpousePair = (firstId, secondId) => {
+            if (!memberById.has(firstId) || !memberById.has(secondId) || firstId === secondId) return;
+            spousesById.get(firstId).add(secondId);
+            spousesById.get(secondId).add(firstId);
+        };
+
+        memberById.forEach((member, id) => {
+            const spouseId = member.pid == null ? '' : String(member.pid);
+            if (spouseId) addSpousePair(id, spouseId);
+
+            const fatherId = member.fid == null ? '' : String(member.fid);
+            const motherId = member.mid == null ? '' : String(member.mid);
+            [fatherId, motherId].forEach(parentId => {
+                if (parentId && memberById.has(parentId) && parentId !== id) {
+                    childrenById.get(parentId).add(id);
+                }
+            });
+            if (fatherId && motherId) addSpousePair(fatherId, motherId);
+        });
+
+        return Array.from(memberById.entries(), ([id, member]) => ({
+            id,
+            data: {
+                gender: member.gender === 'Nam' ? 'M' : 'F',
+                memberId: id,
+                name: member.full_name || 'Chưa rõ tên',
+                generation: member.generation == null || String(member.generation).trim() === ''
+                    ? 'Chưa rõ đời'
+                    : `Đời ${member.generation}`,
+                branch: member.branch || 'Chưa phân phái',
+                birth_date: member.birth_date || '',
+                death_date: member.death_date || '',
+                avatar: member.image || '',
+                is_live: member.is_live !== false
+            },
+            rels: {
+                parents: [member.fid, member.mid]
+                    .filter(parentId => parentId != null)
+                    .map(String)
+                    .filter((parentId, index, parentIds) =>
+                        parentId !== id && memberById.has(parentId) && parentIds.indexOf(parentId) === index),
+                spouses: Array.from(spousesById.get(id)),
+                children: Array.from(childrenById.get(id))
+            }
+        }));
+    }
+
+    let familyChartModulePromise;
+    let activeRenderPromise;
+    let lastRenderedData = '';
+
+    async function renderFamilyChartView(members) {
+        const container = document.getElementById('family-chart-canvas');
+        if (!container) return;
+
+        let data;
+        try {
+            data = toFamilyChartData(members);
+        } catch (error) {
+            container.textContent = `Không thể chuyển đổi dữ liệu phả hệ: ${error.message}. Bạn vẫn có thể dùng Cây hiện tại.`;
+            throw error;
+        }
+        if (data.length === 0) {
+            container.textContent = 'Chưa có dữ liệu thành viên để tạo phả đồ.';
+            return;
+        }
+
+        const dataSignature = JSON.stringify(data);
+        if (lastRenderedData === dataSignature && container.querySelector('svg')) return;
+        if (activeRenderPromise) return activeRenderPromise;
+
+        container.textContent = 'Đang tải phả đồ...';
+        activeRenderPromise = (async () => {
+            try {
+                familyChartModulePromise = familyChartModulePromise
+                    || import('https://cdn.jsdelivr.net/npm/family-chart@0.9.0/+esm');
+                const familyChartModule = await familyChartModulePromise;
+                const familyChart = familyChartModule.default || familyChartModule;
+                if (typeof familyChart.createChart !== 'function') {
+                    throw new Error('Thư viện phả đồ không cung cấp hàm khởi tạo.');
+                }
+
+                container.replaceChildren();
+                const chart = familyChart.createChart('#family-chart-canvas', data);
+                chart.setCardHtml()
+                    .setCardDisplay([['name'], ['generation', 'branch'], ['birth_date']]);
+                chart.updateTree({ initial: true });
+                lastRenderedData = dataSignature;
+                return chart;
+            } catch (error) {
+                console.error('Không thể tạo phả đồ mới:', error);
+                familyChartModulePromise = null;
+                container.textContent = `Không thể tải phả đồ mới: ${error.message}. Bạn vẫn có thể dùng Cây hiện tại.`;
+                throw error;
+            } finally {
+                activeRenderPromise = null;
+            }
+        })();
+
+        return activeRenderPromise;
+    }
+
+    if (typeof module !== 'undefined' && module.exports) {
+        module.exports = { toFamilyChartData };
+    }
+
+    if (global && typeof document !== 'undefined') {
+        global.toFamilyChartData = toFamilyChartData;
+        global.renderFamilyChartView = renderFamilyChartView;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const shell = document.getElementById('appShell');
+            const sidebarToggle = document.getElementById('sidebarToggle');
+            const sidebar = document.getElementById('appSidebar');
+            const mainTabs = document.getElementById('mainTabs');
+
+            const closeSidebar = () => {
+                if (!shell || !sidebarToggle) return;
+                shell.classList.remove('sidebar-open');
+                sidebarToggle.setAttribute('aria-expanded', 'false');
+            };
+
+            if (sidebarToggle && shell) {
+                sidebarToggle.addEventListener('click', () => {
+                    const isOpen = shell.classList.toggle('sidebar-open');
+                    sidebarToggle.setAttribute('aria-expanded', String(isOpen));
+                });
+            }
+
+            if (mainTabs) {
+                mainTabs.addEventListener('click', event => {
+                    if (event.target.closest('.tab-btn')) closeSidebar();
+                });
+            }
+
+            document.addEventListener('click', event => {
+                if (shell?.classList.contains('sidebar-open')
+                    && !sidebar?.contains(event.target)
+                    && !sidebarToggle?.contains(event.target)) {
+                    closeSidebar();
+                }
+            });
+
+            const treeTab = document.getElementById('tree-tab');
+            const treeCanvas = document.getElementById('tree-canvas');
+            const familyCanvas = document.getElementById('family-chart-canvas');
+            document.querySelectorAll('[data-tree-view]').forEach(button => {
+                button.addEventListener('click', async () => {
+                    const isFamilyChart = button.dataset.treeView === 'family-chart';
+                    document.querySelectorAll('[data-tree-view]').forEach(viewButton => {
+                        const active = viewButton === button;
+                        viewButton.classList.toggle('active', active);
+                        viewButton.setAttribute('aria-pressed', String(active));
+                    });
+                    if (treeTab) treeTab.classList.toggle('family-chart-mode', isFamilyChart);
+                    if (treeCanvas) treeCanvas.hidden = isFamilyChart;
+                    if (familyCanvas) familyCanvas.hidden = !isFamilyChart;
+                    if (isFamilyChart) {
+                        try {
+                            await renderFamilyChartView(global.currentFamilyData || []);
+                        } catch (error) {
+                            console.warn('Phả đồ mới chưa sẵn sàng; cây hiện tại vẫn khả dụng.', error);
+                        }
+                    }
+                });
+            });
+        });
+    }
+})(typeof window !== 'undefined' ? window : globalThis);

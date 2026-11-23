@@ -5,7 +5,8 @@
 ## Chức năng chính
 
 - **Quản lý thành viên:** Thêm, xem, sửa và xóa thông tin; có thể thêm con trực tiếp từ biểu mẫu sửa, tạo nhanh vợ/chồng trong ô quan hệ hoặc mở biểu mẫu đầy đủ để thêm vợ cho người chưa có vợ. Với thành viên nam, có thể thêm nhiều vợ; thứ tự vợ dựa theo trường `order`.
-- **Cây gia phả:** Xem các mối quan hệ và lọc thành viên theo đời.
+- **Giao diện quản trị:** Bố cục Tabler có sidebar thích ứng với điện thoại, dashboard thống kê và chế độ sáng/tối trong Cài đặt.
+- **Cây gia phả:** Xem các mối quan hệ và lọc thành viên theo đời; có thể chuyển giữa cây D3 hiện tại và phả đồ Family Chart. Phả đồ mới chỉ đọc, dùng dữ liệu cha, mẹ, vợ/chồng và con hiện có; cây D3 vẫn được giữ làm lựa chọn dự phòng.
 - **Tra cứu quan hệ:** Gõ tên hoặc chọn hai thành viên từ danh sách gợi ý trong tab **Phả hệ** để xem quan hệ theo dòng cha đã ghi nhận, tổ tiên chung và sơ đồ các thế hệ trung gian; không mở thêm nhánh mẹ khi đã có nhánh cha. Khi dữ liệu xác nhận hai người là con của hai anh em trai, ứng dụng ghi rõ quan hệ anh em con chú con bác và ông nội chung.
 - **Sổ gia phả điện tử:** Trình bày gia phả theo dạng sách lật trang, sắp xếp theo thứ bậc.
 - **Tin tức và sự kiện:** Đăng và quản lý thông báo, tin tức của dòng họ.

@@ -487,7 +487,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const bookTabBtn = document.createElement('button');
         bookTabBtn.className = 'tab-btn';
         bookTabBtn.dataset.target = '#book-tab';
-        bookTabBtn.innerHTML = '<i class="fas fa-book-open"></i> Sổ tay';
+        bookTabBtn.innerHTML = '<i class="bi bi-journal-bookmark" aria-hidden="true"></i><span>Sổ tay</span>';
         
         // FIX: Chèn vào sau tab Cây Gia Phả (Tree Tab)
         const treeTabBtn = tabsContainer.querySelector('[data-target="#tree-tab"]');
@@ -510,7 +510,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const genealogyBtn = document.createElement('button');
             genealogyBtn.className = 'tab-btn';
             genealogyBtn.dataset.target = '#genealogy-tab';
-            genealogyBtn.innerHTML = '<i class="fas fa-project-diagram"></i> Phả hệ';
+            genealogyBtn.innerHTML = '<i class="bi bi-diagram-2" aria-hidden="true"></i><span>Phả hệ</span>';
             const bookBtn = tabsContainer.querySelector('[data-target="#book-tab"]');
             if (bookBtn) bookBtn.after(genealogyBtn);
             else tabsContainer.appendChild(genealogyBtn);
@@ -525,7 +525,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const branchesBtn = document.createElement('button');
             branchesBtn.className = 'tab-btn';
             branchesBtn.dataset.target = '#branches-tab';
-            branchesBtn.innerHTML = '<i class="fas fa-code-branch"></i> Phân phái';
+            branchesBtn.innerHTML = '<i class="bi bi-signpost-split" aria-hidden="true"></i><span>Phân phái</span>';
             const genealogyBtn = tabsContainer.querySelector('[data-target="#genealogy-tab"]');
             if (genealogyBtn) genealogyBtn.after(branchesBtn);
             else tabsContainer.appendChild(branchesBtn);
@@ -537,7 +537,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    if (tabsContainer && !tabsContainer.previousElementSibling?.classList.contains('tabs-container-spacer')) {
+    if (tabsContainer && !tabsContainer.classList.contains('app-sidebar-nav')
+        && !tabsContainer.previousElementSibling?.classList.contains('tabs-container-spacer')) {
         const spacer = document.createElement('div');
         spacer.className = 'tabs-container-spacer';
         tabsContainer.before(spacer);
@@ -641,6 +642,7 @@ async function loadMembers() {
         }
 
         allMembers = await res.json();
+        window.currentFamilyData = allMembers;
         hasLoadedMembers = true;
         console.log(`✅ Đã tải ${allMembers.length} thành viên từ Server.`);
         
@@ -666,6 +668,7 @@ async function loadAndRenderAll() {
         if (cachedData) {
             console.log('⚡️ Tìm thấy dữ liệu trong cache, đang render...');
             allMembers = JSON.parse(cachedData);
+            window.currentFamilyData = allMembers;
             hasLoadedMembers = true;
             renderData(allMembers); // Render ngay lập tức với dữ liệu cũ
         }
@@ -6105,29 +6108,36 @@ function renderDashboardTab() {
 
     // Chèn HTML dashboard vào
     wrapper.innerHTML = `
-        <h2 style="text-align: center; margin-bottom: 20px; color: #ef4444; text-transform: uppercase;">Tổng quan Gia phả</h2>
-        <div class="stats-grid">
+        <section class="dashboard-heading">
+            <div>
+                <span class="dashboard-eyebrow">BẢNG ĐIỀU KHIỂN</span>
+                <h2>Tổng quan gia phả</h2>
+                <p>Theo dõi thành viên, thế hệ và hoạt động của dòng họ.</p>
+            </div>
+            <div class="dashboard-live-status"><span aria-hidden="true"></span>Dữ liệu gia phả</div>
+        </section>
+        <div class="stats-grid dashboard-stat-grid">
             <div class="stat-card">
-                <div class="stat-icon" style="background: linear-gradient(135deg, #f97316, #fbbf24);">
-                    <i class="fa-solid fa-users"></i>
+                <div class="stat-icon">
+                    <i class="bi bi-people-fill" aria-hidden="true"></i>
                 </div>
                 <div class="stat-info">
-                    <h3>Tổng Thành Viên</h3>
+                    <h3>Tổng thành viên</h3>
                     <div class="stat-number" id="totalMembers">—</div>
                 </div>
             </div>
             <div class="stat-card">
-                <div class="stat-icon" style="background: linear-gradient(135deg, #10b981, #34d399);">
-                    <i class="fa-solid fa-layer-group"></i>
+                <div class="stat-icon">
+                    <i class="bi bi-layers-fill" aria-hidden="true"></i>
                 </div>
                 <div class="stat-info">
-                    <h3>Số Thế Hệ</h3>
+                    <h3>Số thế hệ</h3>
                     <div class="stat-number" id="generationCount">—</div>
                 </div>
             </div>
             <div class="stat-card">
-                <div class="stat-icon" style="background: linear-gradient(135deg, #06b6d4, #0ea5e9);">
-                    <i class="fa-solid fa-male"></i>
+                <div class="stat-icon">
+                    <i class="bi bi-person-standing" aria-hidden="true"></i>
                 </div>
                 <div class="stat-info">
                     <h3>Nam</h3>
@@ -6135,8 +6145,8 @@ function renderDashboardTab() {
                 </div>
             </div>
             <div class="stat-card">
-                <div class="stat-icon" style="background: linear-gradient(135deg, #ec4899, #f43f5e);">
-                    <i class="fa-solid fa-female"></i>
+                <div class="stat-icon">
+                    <i class="bi bi-person-standing-dress" aria-hidden="true"></i>
                 </div>
                 <div class="stat-info">
                     <h3>Nữ</h3>
