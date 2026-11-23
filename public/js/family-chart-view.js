@@ -139,25 +139,41 @@
         document.addEventListener('DOMContentLoaded', () => {
             const shell = document.getElementById('appShell');
             const sidebarToggle = document.getElementById('sidebarToggle');
+            const sidebarClose = document.getElementById('sidebarClose');
             const sidebar = document.getElementById('appSidebar');
             const mainTabs = document.getElementById('mainTabs');
 
-            const closeSidebar = () => {
+            const closeSidebar = (restoreFocus = false) => {
                 if (!shell || !sidebarToggle) return;
                 shell.classList.remove('sidebar-open');
+                document.body.classList.remove('navigation-open');
                 sidebarToggle.setAttribute('aria-expanded', 'false');
+                sidebarToggle.setAttribute('aria-label', 'Mở menu điều hướng');
+                sidebarToggle.title = 'Mở menu';
+                if (restoreFocus) sidebarToggle.focus();
             };
 
             if (sidebarToggle && shell) {
                 sidebarToggle.addEventListener('click', () => {
                     const isOpen = shell.classList.toggle('sidebar-open');
+                    document.body.classList.toggle('navigation-open', isOpen);
                     sidebarToggle.setAttribute('aria-expanded', String(isOpen));
+                    sidebarToggle.setAttribute(
+                        'aria-label',
+                        isOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'
+                    );
+                    sidebarToggle.title = isOpen ? 'Đóng menu' : 'Mở menu';
+                    if (isOpen) sidebarClose?.focus();
                 });
+            }
+
+            if (sidebarClose) {
+                sidebarClose.addEventListener('click', () => closeSidebar(true));
             }
 
             if (mainTabs) {
                 mainTabs.addEventListener('click', event => {
-                    if (event.target.closest('.tab-btn')) closeSidebar();
+                    if (event.target.closest('.tab-btn')) closeSidebar(true);
                 });
             }
 
@@ -166,6 +182,12 @@
                     && !sidebar?.contains(event.target)
                     && !sidebarToggle?.contains(event.target)) {
                     closeSidebar();
+                }
+            });
+
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && shell?.classList.contains('sidebar-open')) {
+                    closeSidebar(true);
                 }
             });
 
