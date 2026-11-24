@@ -1,6 +1,26 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { extractMemberImagePublicId } = require('../utils/cloudinary-member-image');
+const {
+    createMemberImagePublicId,
+    extractMemberImagePublicId
+} = require('../utils/cloudinary-member-image');
+
+test('creates a compact public ID with member details and a short unique suffix', () => {
+    const firstId = createMemberImagePublicId({
+        fullName: 'Lê Công Bình',
+        generation: 9,
+        branch: 4
+    });
+    const secondId = createMemberImagePublicId({
+        fullName: 'Lê Công Bình',
+        generation: 9,
+        branch: 4
+    });
+
+    assert.match(firstId, /^lecongbinh_g9_p4_[a-f0-9]{12}$/);
+    assert.equal(firstId.length, 29);
+    assert.notEqual(firstId, secondId);
+});
 
 test('extracts a member image public ID with a version and transformation', () => {
     const url = 'https://res.cloudinary.com/family/image/upload/c_fill,w_400/v123456/family-app/members/abc_g2_p1.jpg';
