@@ -143,29 +143,54 @@
             const sidebar = document.getElementById('appSidebar');
             const mainTabs = document.getElementById('mainTabs');
 
-            const closeSidebar = (restoreFocus = false) => {
+            const setSidebarOpen = (isOpen, restoreFocus = false) => {
                 if (!shell || !sidebarToggle) return;
-                shell.classList.remove('sidebar-open');
-                document.body.classList.remove('navigation-open');
-                sidebarToggle.setAttribute('aria-expanded', 'false');
-                sidebarToggle.setAttribute('aria-label', 'Mở menu điều hướng');
-                sidebarToggle.title = 'Mở menu';
-                if (restoreFocus) sidebarToggle.focus();
+                shell.classList.toggle('sidebar-open', isOpen);
+                document.body.classList.toggle('navigation-open', isOpen);
+                sidebarToggle.setAttribute('aria-expanded', String(isOpen));
+                sidebarToggle.setAttribute('aria-label', isOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng');
+                sidebarToggle.title = isOpen ? 'Đóng menu' : 'Mở menu';
+                if (isOpen) sidebarClose?.focus();
+                else if (restoreFocus) sidebarToggle.focus();
             };
+
+            const closeSidebar = (restoreFocus = false) => setSidebarOpen(false, restoreFocus);
 
             if (sidebarToggle && shell) {
                 sidebarToggle.addEventListener('click', () => {
-                    const isOpen = shell.classList.toggle('sidebar-open');
-                    document.body.classList.toggle('navigation-open', isOpen);
-                    sidebarToggle.setAttribute('aria-expanded', String(isOpen));
-                    sidebarToggle.setAttribute(
-                        'aria-label',
-                        isOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'
-                    );
-                    sidebarToggle.title = isOpen ? 'Đóng menu' : 'Mở menu';
-                    if (isOpen) sidebarClose?.focus();
+                    setSidebarOpen(!shell.classList.contains('sidebar-open'));
                 });
             }
+
+            let swipeStart = null;
+            document.addEventListener('pointerdown', event => {
+                if (event.pointerType !== 'touch' || !window.matchMedia('(max-width: 960px)').matches) return;
+                const isOpen = shell?.classList.contains('sidebar-open') || false;
+                if (!isOpen && event.clientX > 40) return;
+                swipeStart = {
+                    pointerId: event.pointerId,
+                    x: event.clientX,
+                    y: event.clientY,
+                    isOpen
+                };
+            }, { passive: true });
+
+            document.addEventListener('pointerup', event => {
+                if (!swipeStart || event.pointerId !== swipeStart.pointerId) return;
+                const start = swipeStart;
+                swipeStart = null;
+
+                const deltaX = event.clientX - start.x;
+                const deltaY = event.clientY - start.y;
+                if (Math.abs(deltaX) < 64 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
+
+                if (start.isOpen && deltaX < 0) closeSidebar();
+                else if (!start.isOpen && deltaX > 0) setSidebarOpen(true);
+            }, { passive: true });
+
+            document.addEventListener('pointercancel', () => {
+                swipeStart = null;
+            }, { passive: true });
 
             if (sidebarClose) {
                 sidebarClose.addEventListener('click', () => closeSidebar(true));

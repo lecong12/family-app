@@ -6225,13 +6225,6 @@ function renderDashboardTab() {
             </div>
         </div>
 
-        <!-- Thống kê truy cập (Minimalist - Không nền) -->
-        <div style="text-align: center; margin-top: 10px; padding: 10px; color: #6b7280; font-size: 13px; font-weight: 500;">
-            <span style="opacity: 0.8;">
-                <i class="fas fa-chart-line"></i> Lượt truy cập: 
-            </span>
-            <strong id="site-visit-count" style="color: #374151; font-size: 15px;">...</strong>
-        </div>
     `;
 
     const renderVersion = ++dashboardRenderVersion;
@@ -8138,7 +8131,7 @@ function renderGenealogyView() {
             <section class="relationship-finder" aria-labelledby="relationship-finder-title">
                 <div class="relationship-finder-heading">
                     <div>
-                        <h2 id="relationship-finder-title"><i class="fas fa-project-diagram" aria-hidden="true"></i> Tra cứu quan hệ giữa hai thành viên</h2>
+                        <h2 id="relationship-finder-title"><i class="fas fa-project-diagram" aria-hidden="true"></i> Tra cứu mối quan hệ</h2>
                         <p>Tìm tổ tiên chung và các thế hệ trung gian theo dòng cha đã ghi nhận.</p>
                     </div>
                 </div>
