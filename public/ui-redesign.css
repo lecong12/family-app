@@ -1,12 +1,1 @@
-@import url("https://raw.githubusercontent.com/lecong12/family-app/3faaae900e9090f87e5765b48967d2eeb7571bd3/public/ui-redesign.css");
-
-/* Nhấn mạnh tên gia phả trên thanh tiêu đề của trang Tổng quan. */
-#dashboard-tab ~ .app-topbar .header-info h1,
-.app-topbar .header-info h1 {
-    color: #b91c1c;
-    text-shadow: 0 1px 0 rgba(127, 29, 29, 0.12);
-}
-
-body.dark-mode .app-topbar .header-info h1 {
-    color: #f87171;
-}
+@import url("https://cdn.jsdelivr.net/gh/lecong12/family-app@3faaae900e9090f87e5765b48967d2eeb7571bd3/public/ui-redesign.css");
