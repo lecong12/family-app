@@ -6540,7 +6540,7 @@ function renderDashboardTab() {
 
     // Biểu đồ Thành phần
     const chartCompEl = document.getElementById('chartComp');
-    if (typeof Chart !== 'undefined' && chartCompEl) chartInstances.comp = new Chart(chartCompEl, { type: 'doughnut', data: { labels: ['Huyết thống', 'Dâu/Rể'], datasets: [{ data: [coreMembers, spouses], backgroundColor: ['#995c14', '#e9b64d'] }] }, options: chartOptions });
+    if (typeof Chart !== 'undefined' && chartCompEl) chartInstances.comp = new Chart(chartCompEl, { type: 'doughnut', data: { labels: ['Huyết thống', 'Dâu/Rể'], datasets: [{ data: [coreMembers, spouses], backgroundColor: ['#ff1f1f', '#1683ff'] }] }, options: chartOptions });
 
     // Biểu đồ Tình trạng sinh tử
     const chartStatusEl = document.getElementById('chartStatus');
