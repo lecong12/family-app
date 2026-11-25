@@ -409,15 +409,28 @@ body.navigation-open {
 }
 
 .app-topbar .header-info h1 {
+    position: relative;
     max-width: min(48vw, 560px);
     overflow: hidden;
     margin: 0;
+    padding-bottom: 5px;
     color: var(--app-text);
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.app-topbar .header-info h1::after {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 38px;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--app-accent);
+    content: "";
 }
 
 .app-topbar .header-info h1 br {
@@ -1060,7 +1073,7 @@ body.dark-mode #family-chart-canvas {
 
     .app-topbar .header-info h1 {
         max-width: 100%;
-        font-size: 13px;
+        font-size: 15px;
     }
 
     .app-topbar .header-info .user-role {
