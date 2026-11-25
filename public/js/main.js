@@ -6544,11 +6544,7 @@ function renderDashboardTab() {
 
     // Biểu đồ Tình trạng sinh tử
     const chartStatusEl = document.getElementById('chartStatus');
-    const statusTotal = aliveCount + deceasedCount;
-    const statusRotation = statusTotal > 0
-        ? 270 - (aliveCount / statusTotal) * 180
-        : 0;
-    if (typeof Chart !== 'undefined' && chartStatusEl) chartInstances.status = new Chart(chartStatusEl, { type: 'doughnut', data: { labels: ['Còn sống', 'Đã mất'], datasets: [{ data: [aliveCount, deceasedCount], backgroundColor: ['#10b981', '#9ca3af'] }] }, options: { ...chartOptions, rotation: statusRotation } });
+    if (typeof Chart !== 'undefined' && chartStatusEl) chartInstances.status = new Chart(chartStatusEl, { type: 'doughnut', data: { labels: ['Còn sống', 'Đã mất'], datasets: [{ data: [aliveCount, deceasedCount], backgroundColor: ['#10b981', '#9ca3af'] }] }, options: { ...chartOptions, plugins: { ...chartOptions.plugins, legend: { ...chartOptions.plugins.legend, reverse: true } } } });
 
     // Hiển thị danh sách Phân bổ theo Phái
     const branchListContainer = document.getElementById('branch-list-container');
