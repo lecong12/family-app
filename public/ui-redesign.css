@@ -1143,9 +1143,9 @@ body.login-page {
     margin: 0;
     padding: 24px;
     background:
-        radial-gradient(ellipse at 10% 12%, rgba(245, 158, 11, 0.12), transparent 34%),
-        radial-gradient(ellipse at 90% 88%, rgba(37, 99, 235, 0.08), transparent 34%),
-        var(--app-bg);
+        radial-gradient(ellipse at 10% 12%, rgba(217, 119, 6, 0.09), transparent 34%),
+        radial-gradient(ellipse at 90% 88%, rgba(217, 119, 6, 0.045), transparent 34%),
+        linear-gradient(135deg, #f8f5ee, #f2eee5);
     color: var(--app-text);
     font-family: Inter, "Segoe UI", Arial, sans-serif;
 }
@@ -1509,7 +1509,7 @@ body.login-page::after {
 body.dark-mode.login-page {
     background:
         radial-gradient(ellipse at 10% 12%, rgba(217, 119, 6, 0.12), transparent 34%),
-        radial-gradient(ellipse at 90% 88%, rgba(37, 99, 235, 0.08), transparent 34%),
+        radial-gradient(ellipse at 90% 88%, rgba(217, 119, 6, 0.06), transparent 34%),
         var(--app-bg);
 }
 
