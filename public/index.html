@@ -45,6 +45,7 @@
                 <button type="button" class="tab-btn active" data-target="#dashboard-tab"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Tổng quan</span></button>
                 <button type="button" class="tab-btn" data-target="#tree-tab"><i class="bi bi-diagram-3" aria-hidden="true"></i><span>Cây gia phả</span></button>
                 <button type="button" class="tab-btn" data-target="#members-tab"><i class="bi bi-people" aria-hidden="true"></i><span>Thành viên</span></button>
+                <button type="button" class="tab-btn" data-target="#member-data-table-tab"><i class="bi bi-table" aria-hidden="true"></i><span>Bảng dữ liệu</span></button>
                 <button type="button" class="tab-btn" data-target="#posts-tab"><i class="bi bi-megaphone" aria-hidden="true"></i><span>Bản tin</span></button>
                 <button type="button" class="tab-btn" data-target="#archive-tab"><i class="bi bi-archive" aria-hidden="true"></i><span>Tư liệu</span></button>
                 <button type="button" class="tab-btn" data-target="#contributions-tab"><i class="bi bi-inbox" aria-hidden="true"></i><span>Đóng góp</span></button>
@@ -120,6 +121,51 @@
                 <button class="btn-add" onclick="openAddModal()">+ Thêm Thành viên</button>
             </div>
             <div class="members-grid" id="membersGrid"></div>
+        </div>
+
+        <div id="member-data-table-tab" class="tab-content">
+            <section class="tree-section member-data-table-section" aria-labelledby="member-data-table-title">
+                <div class="member-data-table-header">
+                    <div>
+                        <h2 id="member-data-table-title">Bảng dữ liệu thành viên</h2>
+                        <p>Xem đầy đủ thông tin thành viên trong gia phả.</p>
+                    </div>
+                    <div class="member-data-table-search">
+                        <label class="form-label" for="member-data-table-search">Tìm trong toàn bộ dữ liệu</label>
+                        <input class="form-control" type="search" id="member-data-table-search"
+                            placeholder="Nhập tên, mã ID, số điện thoại..." autocomplete="off">
+                    </div>
+                </div>
+                <div class="member-data-table-count text-secondary" id="member-data-table-count" aria-live="polite"></div>
+                <div class="table-responsive member-data-table-scroll">
+                    <table class="table table-vcenter table-striped mb-0" id="member-data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Mã ID</th>
+                                <th scope="col">Họ tên</th>
+                                <th scope="col">Giới tính</th>
+                                <th scope="col">Mã cha</th>
+                                <th scope="col">Mã mẹ</th>
+                                <th scope="col">Mã vợ/chồng</th>
+                                <th scope="col">Ngày sinh</th>
+                                <th scope="col">Ngày mất</th>
+                                <th scope="col">Tình trạng</th>
+                                <th scope="col">Đời</th>
+                                <th scope="col">Thứ tự</th>
+                                <th scope="col">Chi/phái</th>
+                                <th scope="col">Điện thoại</th>
+                                <th scope="col">Địa chỉ</th>
+                                <th scope="col">Nghề nghiệp</th>
+                                <th scope="col">Tiểu sử</th>
+                                <th scope="col">Ghi chú</th>
+                                <th scope="col">Nguồn sheet</th>
+                                <th scope="col">Ảnh đại diện</th>
+                            </tr>
+                        </thead>
+                        <tbody id="member-data-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
         </div>
 
         <div id="family-print-tab" class="tab-content">

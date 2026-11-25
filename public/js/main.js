@@ -736,6 +736,9 @@ function initTabs() {
                 case '#members-tab':
                     renderMembersTab();
                     break;
+                case '#member-data-table-tab':
+                    renderMemberDataTable();
+                    break;
                 case '#family-print-tab':
                     renderFamilyPrintTab();
                     break;
@@ -775,6 +778,7 @@ function renderData(members) {
         case 'dashboard-tab': renderDashboardTab(); break;
         case 'tree-tab': renderTreeTab(); break;
         case 'members-tab': renderMembersTab(); break;
+        case 'member-data-table-tab': renderMemberDataTable(); break;
         case 'family-print-tab': renderFamilyPrintTab(); break;
         case 'posts-tab': renderPostsTab(); break;
         case 'archive-tab': renderArchiveTab(); break;
@@ -783,6 +787,108 @@ function renderData(members) {
         case 'genealogy-tab': renderGenealogyTab(); break;
         case 'branches-tab': renderBranchesTab(); break;
     }
+}
+
+function renderMemberDataTable() {
+    const tableBody = document.getElementById('member-data-table-body');
+    if (!tableBody) return;
+
+    const searchInput = document.getElementById('member-data-table-search');
+    if (searchInput && searchInput.dataset.tableSearchBound !== 'true') {
+        searchInput.dataset.tableSearchBound = 'true';
+        searchInput.addEventListener('input', renderMemberDataTable);
+    }
+
+    const columns = [
+        { key: 'id', label: 'Mã ID' },
+        { key: 'full_name', label: 'Họ tên' },
+        { key: 'gender', label: 'Giới tính' },
+        { key: 'fid', label: 'Mã cha' },
+        { key: 'mid', label: 'Mã mẹ' },
+        { key: 'pid', label: 'Mã vợ/chồng' },
+        { key: 'birth_date', label: 'Ngày sinh' },
+        { key: 'death_date', label: 'Ngày mất' },
+        { key: 'is_live', label: 'Tình trạng' },
+        { key: 'generation', label: 'Đời' },
+        { key: 'order', label: 'Thứ tự' },
+        { key: 'branch', label: 'Chi/phái' },
+        { key: 'phone', label: 'Điện thoại' },
+        { key: 'address', label: 'Địa chỉ' },
+        { key: 'job', label: 'Nghề nghiệp' },
+        { key: 'biography', label: 'Tiểu sử' },
+        { key: 'note', label: 'Ghi chú' },
+        { key: 'sheet_source', label: 'Nguồn sheet' },
+        { key: 'image', label: 'Ảnh đại diện' }
+    ];
+    const members = Array.isArray(allMembers) ? allMembers : [];
+    const query = String(searchInput?.value || '').trim().toLocaleLowerCase('vi');
+    const filteredMembers = query
+        ? members.filter(member => columns.some(({ key }) => {
+            const value = key === 'is_live'
+                ? (isMemberDeceased(member) ? 'Đã mất' : 'Còn sống')
+                : member[key];
+            return String(value ?? '').toLocaleLowerCase('vi').includes(query);
+        }))
+        : members;
+
+    const count = document.getElementById('member-data-table-count');
+    if (count) {
+        count.textContent = query
+            ? `Hiển thị ${filteredMembers.length.toLocaleString('vi-VN')} / ${members.length.toLocaleString('vi-VN')} thành viên`
+            : `Tổng cộng ${members.length.toLocaleString('vi-VN')} thành viên`;
+    }
+
+    const fragment = document.createDocumentFragment();
+    if (!filteredMembers.length) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = columns.length;
+        cell.className = 'text-center text-secondary py-4';
+        cell.textContent = members.length
+            ? 'Không tìm thấy thành viên phù hợp.'
+            : 'Chưa có dữ liệu thành viên.';
+        row.appendChild(cell);
+        fragment.appendChild(row);
+    } else {
+        for (const member of filteredMembers) {
+            const row = document.createElement('tr');
+            for (const { key } of columns) {
+                const cell = document.createElement('td');
+                const rawValue = member[key];
+                const value = key === 'is_live'
+                    ? (isMemberDeceased(member) ? 'Đã mất' : 'Còn sống')
+                    : String(rawValue ?? '').trim() || '—';
+
+                if (key === 'image' && value !== '—') {
+                    try {
+                        const imageUrl = new URL(value, window.location.origin);
+                        if (imageUrl.protocol === 'http:' || imageUrl.protocol === 'https:') {
+                            const link = document.createElement('a');
+                            link.href = imageUrl.href;
+                            link.target = '_blank';
+                            link.rel = 'noopener noreferrer';
+                            link.textContent = 'Mở ảnh';
+                            link.title = value;
+                            link.setAttribute('aria-label', `Mở ảnh đại diện của ${member.full_name || member.id}`);
+                            cell.appendChild(link);
+                        } else {
+                            cell.textContent = value;
+                        }
+                    } catch (error) {
+                        cell.textContent = value;
+                    }
+                } else {
+                    cell.textContent = value;
+                    if (value !== '—') cell.title = value;
+                }
+
+                row.appendChild(cell);
+            }
+            fragment.appendChild(row);
+        }
+    }
+
+    tableBody.replaceChildren(fragment);
 }
 
 async function refreshBookTab() {
