@@ -121,7 +121,7 @@ function formatDeploymentVersion(patch) {
     const minor = initialMinor + Math.floor(totalPatch / 10);
     const currentPatch = totalPatch % 10;
 
-    return `V${major}.${minor}.${currentPatch}`;
+    return `V ${major}.${minor}.${currentPatch}`;
 }
 
 module.exports = {

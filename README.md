@@ -81,7 +81,7 @@ Kết quả mỗi lần chạy được ghi trong mục **Hoạt động gần �
 
 ### Hiển thị phiên bản deploy trên Vercel
 
-Footer bắt đầu ở `V1.1.0`; mỗi deployment Production thành công tiếp theo tăng phiên bản một đơn vị, chuyển `V1.1.9` thành `V1.2.0`. Ứng dụng ghi nhận deployment Production hiện tại làm mốc trong MongoDB vào lần đầu tải trang sau khi bật tính năng. Tải lại trang, deployment Preview hoặc deployment thất bại không làm tăng phiên bản.
+Footer bắt đầu ở `V 1.1.0`; mỗi deployment Production thành công tiếp theo tăng phiên bản một đơn vị, chuyển `V 1.1.9` thành `V 1.2.0`. Ứng dụng ghi nhận deployment Production hiện tại làm mốc trong MongoDB vào lần đầu tải trang sau khi bật tính năng. Tải lại trang, deployment Preview hoặc deployment thất bại không làm tăng phiên bản.
 
 1. Tạo Vercel Access Token giới hạn trong project này tại [Account Tokens](https://vercel.com/account/tokens); sao chép token khi Vercel hiển thị.
 2. Trong Vercel, mở **Project → Settings → Environment Variables** và thêm `VERCEL_ACCESS_TOKEN` với token làm giá trị. Chỉ bật cho **Production**.
