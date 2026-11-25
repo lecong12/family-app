@@ -22,6 +22,37 @@ function findMemberSheetRows(rows, memberId) {
     }, []);
 }
 
+function orderMembersBySheetRows(members, rows) {
+    const membersById = new Map(
+        members.map(member => [String(member.id ?? '').trim(), member])
+    );
+    const orderedMembers = [];
+    const orderedIds = new Set();
+
+    for (const row of rows) {
+        const id = String(Array.isArray(row) ? row[0] ?? '' : row ?? '').trim();
+        const member = membersById.get(id);
+        if (member && !orderedIds.has(id)) {
+            orderedMembers.push(member);
+            orderedIds.add(id);
+        }
+    }
+
+    const newMembers = [];
+    for (const member of members) {
+        const id = String(member.id ?? '').trim();
+        if (!orderedIds.has(id)) {
+            newMembers.push(member);
+        }
+    }
+
+    newMembers.sort((left, right) =>
+        String(left.id).localeCompare(String(right.id), 'en', { numeric: true, sensitivity: 'base' })
+    );
+
+    return [...orderedMembers, ...newMembers];
+}
+
 function classifyMembersBySheetIds(members, dataIds, dDataIds) {
     const sheetById = new Map();
     const sheetByName = new Map();
@@ -92,5 +123,6 @@ function normalizeMemberName(name) {
 module.exports = {
     getMemberSheetName,
     findMemberSheetRows,
+    orderMembersBySheetRows,
     classifyMembersBySheetIds
 };

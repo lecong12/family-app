@@ -6,6 +6,7 @@ const ArchiveItem = require('../models/ArchiveItem');
 const {
     getMemberSheetName,
     findMemberSheetRows,
+    orderMembersBySheetRows,
     classifyMembersBySheetIds
 } = require('../utils/member-sheets');
 const { syncArchiveItemsToSheet, ARCHIVE_SHEET_NAME } = require('../utils/archive-sheets');
@@ -1172,8 +1173,8 @@ const exportToGoogleSheets = async (req, res) => {
                 message: `Đã dừng đồng bộ an toàn: ${error.message} Không có sheet nào bị thay đổi.`
             });
         }
-        const dataMembers = groups.Data;
-        const dDataMembers = groups.dData;
+        const dataMembers = orderMembersBySheetRows(groups.Data, getRows(existingDataIds));
+        const dDataMembers = orderMembersBySheetRows(groups.dData, getRows(existingDDataIds));
 
         const rowsData = dataMembers.map(m => mapMemberToRow(m, 'Data'));
         const rowsdData = dDataMembers.map(m => mapMemberToRow(m, 'dData'));

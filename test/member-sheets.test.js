@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {
     getMemberSheetName,
     findMemberSheetRows,
+    orderMembersBySheetRows,
     classifyMembersBySheetIds
 } = require('../utils/member-sheets');
 
@@ -24,6 +25,18 @@ test('matches sheet IDs exactly, including string IDs and leading zeroes', () =>
     assert.deepEqual(findMemberSheetRows(rows, '001'), [3]);
     assert.deepEqual(findMemberSheetRows(rows, '1'), [4]);
     assert.deepEqual(findMemberSheetRows(rows, ''), []);
+});
+
+test('preserves existing sheet row order and appends members not yet on that sheet', () => {
+    const members = [{ id: '4' }, { id: '10' }, { id: '2' }, { id: '3' }];
+
+    const ordered = orderMembersBySheetRows(
+        members,
+        [['2'], ['removed-member'], ['4']]
+    );
+
+    assert.deepEqual(ordered.map(member => member.id), ['2', '4', '3', '10']);
+    assert.deepEqual(members.map(member => member.id), ['4', '10', '2', '3']);
 });
 
 test('classifies website members from IDs in the restored sheets regardless of ID range', () => {
