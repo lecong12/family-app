@@ -1,6 +1,6 @@
 const cloudinary = require('cloudinary').v2;
 const { CloudinaryStorage } = require('multer-storage-cloudinary');
-const crypto = require('crypto');
+const { createMemberImageFileName } = require('../utils/cloudinary-member-image');
 
 // Cấu hình Cloudinary từ biến môi trường
 cloudinary.config({
@@ -13,20 +13,11 @@ cloudinary.config({
 const memberStorage = new CloudinaryStorage({
     cloudinary: cloudinary,
     params: async (req, file) => {
-        // --- HÀM HỖ TRỢ: Chuyển "Họ Tên" -> "hoten" ---
-        const slugify = (str) => {
-            if (!str) return 'unknown';
-            // Chuyển thành chuỗi để tránh lỗi nếu đầu vào là số
-            const s = str.toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
-            return s.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
-        };
-
-        const fullName = req.body.full_name || 'unknown';
-        const generation = req.body.generation || 'g';
-        const branch = req.body.branch || 'b';
-
-        const baseName = slugify(fullName);
-        const fileName = `${baseName}_g${generation}_p${branch}_${crypto.randomUUID()}`;
+        const fileName = createMemberImageFileName(
+            req.body.full_name || 'unknown',
+            req.body.generation || 'g',
+            req.body.branch || 'b'
+        );
 
         return {
             folder: 'family-app/members',
