@@ -798,6 +798,16 @@ function renderMemberDataTable() {
     const tableBody = document.getElementById('member-data-table-body');
     if (!tableBody) return;
 
+    const adminCanManageMembers = isAdmin();
+    const inputBranch = getInputBranch();
+    const canManageAnyMembers = adminCanManageMembers || Boolean(inputBranch);
+    const canManageMember = member => adminCanManageMembers
+        || Boolean(inputBranch && String(member.branch || '') === String(inputBranch));
+    const addButton = document.getElementById('member-data-table-add');
+    const actionsHeading = document.getElementById('member-data-table-actions-heading');
+    if (addButton) addButton.hidden = !canManageAnyMembers;
+    if (actionsHeading) actionsHeading.hidden = !canManageAnyMembers;
+
     const searchInput = document.getElementById('member-data-table-search');
     if (searchInput && searchInput.dataset.tableSearchBound !== 'true') {
         searchInput.dataset.tableSearchBound = 'true';
@@ -847,7 +857,7 @@ function renderMemberDataTable() {
     if (!filteredMembers.length) {
         const row = document.createElement('tr');
         const cell = document.createElement('td');
-        cell.colSpan = columns.length;
+        cell.colSpan = columns.length + Number(canManageAnyMembers);
         cell.className = 'text-center text-secondary py-4';
         cell.textContent = members.length
             ? 'Không tìm thấy thành viên phù hợp.'
@@ -869,6 +879,7 @@ function renderMemberDataTable() {
                         const imageUrl = new URL(value, window.location.origin);
                         if (imageUrl.protocol === 'http:' || imageUrl.protocol === 'https:') {
                             const link = document.createElement('a');
+                            link.className = 'member-data-table-image-link';
                             link.href = imageUrl.href;
                             link.target = '_blank';
                             link.rel = 'noopener noreferrer';
@@ -888,6 +899,39 @@ function renderMemberDataTable() {
                 }
 
                 row.appendChild(cell);
+            }
+            if (canManageAnyMembers) {
+                const actionCell = document.createElement('td');
+                if (canManageMember(member)) {
+                    const actions = document.createElement('div');
+                    actions.className = 'member-data-table-actions';
+
+                    const editButton = document.createElement('button');
+                    editButton.type = 'button';
+                    editButton.className = 'member-data-table-action member-data-table-action-edit';
+                    editButton.textContent = 'Sửa';
+                    editButton.setAttribute('aria-label', `Sửa thông tin ${member.full_name || member.id}`);
+                    editButton.addEventListener('click', event => {
+                        event.stopPropagation();
+                        window.openEditModal(member.id, event);
+                    });
+                    actions.appendChild(editButton);
+
+                    const deleteButton = document.createElement('button');
+                    deleteButton.type = 'button';
+                    deleteButton.className = 'member-data-table-action member-data-table-action-delete';
+                    deleteButton.textContent = 'Xóa';
+                    deleteButton.setAttribute('aria-label', `Xóa thành viên ${member.full_name || member.id}`);
+                    deleteButton.addEventListener('click', event => {
+                        event.stopPropagation();
+                        deleteMember(member.id);
+                    });
+                    actions.appendChild(deleteButton);
+                    actionCell.appendChild(actions);
+                } else {
+                    actionCell.textContent = '—';
+                }
+                row.appendChild(actionCell);
             }
             fragment.appendChild(row);
         }
@@ -2248,9 +2292,13 @@ function openAddModal() {
     document.getElementById('add-member-modal').style.display = 'flex';
 }
 
-// Mở modal Sửa chỉ từ thao tác nhấp đúp của người dùng.
+// Mở modal Sửa từ thao tác đúp hoặc nút Sửa của bảng dữ liệu.
 window.openEditModal = function(memberId, event) {
-    if (event?.type !== 'dblclick' || !event.isTrusted) return;
+    const isTableEditClick = event?.type === 'click'
+        && event.isTrusted
+        && event.target instanceof Element
+        && event.target.closest('.member-data-table-action-edit');
+    if (!event?.isTrusted || (event.type !== 'dblclick' && !isTableEditClick)) return;
 
     const branchCode = getInputBranch();
     const isBranch = !!branchCode;
@@ -3492,6 +3540,7 @@ async function saveMember() {
         window.setTimeout(async () => {
             try {
                 renderData(allMembers);
+                renderMemberDataTable();
                 if (savedFromBook) await refreshBookTab();
             } catch (err) {
                 console.error('Đã lưu thành viên nhưng không thể làm mới giao diện:', err);
@@ -3513,12 +3562,12 @@ async function saveMember() {
     }
 }
 
-// Hàm xóa thành viên (được gọi từ nút Xóa trong modal)
-async function deleteMember() {
+// Xóa thành viên từ modal hoặc trực tiếp từ bảng dữ liệu.
+async function deleteMember(memberId = currentEditingId) {
     if (memberMutationInFlight) return;
     const branchCode = getInputBranch();
     const isBranch = !!branchCode;
-    const memberIdForDelete = currentEditingId;
+    const memberIdForDelete = memberId ?? currentEditingId;
 
     // Bảo vệ: Chỉ Admin hoặc Trưởng phái mới được xóa
     if (!isAdmin() && !isBranch) {
@@ -3565,6 +3614,7 @@ async function deleteMember() {
         allMembers = allMembers.filter(m => String(m.id) !== String(memberIdForDelete));
         localStorage.setItem('familyData', JSON.stringify(allMembers));
         renderData(allMembers);
+        renderMemberDataTable();
 
         alert(`✅ ${data.message}`);
         closeModal();

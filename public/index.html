@@ -130,10 +130,16 @@
                         <h2 id="member-data-table-title">Bảng dữ liệu thành viên</h2>
                         <p>Xem đầy đủ thông tin thành viên trong gia phả.</p>
                     </div>
-                    <div class="member-data-table-search">
-                        <label class="form-label" for="member-data-table-search">Tìm trong toàn bộ dữ liệu</label>
-                        <input class="form-control" type="search" id="member-data-table-search"
-                            placeholder="Nhập tên, mã ID, số điện thoại..." autocomplete="off">
+                    <div class="member-data-table-controls">
+                        <div class="member-data-table-search">
+                            <label class="form-label" for="member-data-table-search">Tìm trong toàn bộ dữ liệu</label>
+                            <input class="form-control" type="search" id="member-data-table-search"
+                                placeholder="Nhập tên, mã ID, số điện thoại..." autocomplete="off">
+                        </div>
+                        <button type="button" class="btn-add member-data-table-add" id="member-data-table-add"
+                            onclick="openAddModal()" hidden>
+                            <i class="fas fa-plus" aria-hidden="true"></i> Thêm thành viên
+                        </button>
                     </div>
                 </div>
                 <div class="member-data-table-count text-secondary" id="member-data-table-count" aria-live="polite"></div>
@@ -160,6 +166,7 @@
                                 <th scope="col">Ghi chú</th>
                                 <th scope="col">Nguồn sheet</th>
                                 <th scope="col">Ảnh đại diện</th>
+                                <th scope="col" id="member-data-table-actions-heading" hidden>Thao tác</th>
                             </tr>
                         </thead>
                         <tbody id="member-data-table-body"></tbody>
