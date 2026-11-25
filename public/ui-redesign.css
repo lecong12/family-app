@@ -538,18 +538,11 @@ body.navigation-open {
     align-items: flex-end;
     justify-content: space-between;
     gap: 20px;
-    margin: 0 0 22px;
-}
-
-.dashboard-eyebrow {
-    color: var(--app-accent);
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.14em;
+    margin: 0 0 14px;
 }
 
 .dashboard-heading h2 {
-    margin: 5px 0 4px;
+    margin: 0 0 4px;
     color: var(--app-text);
     font-size: clamp(24px, 3vw, 32px);
     font-weight: 750;

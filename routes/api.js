@@ -17,6 +17,10 @@ const axios = require('axios');
 const { exportToGEDCOM } = require('../utils/api');
 const { normalizeImagePath } = require('../utils/image-path');
 const { extractMemberImagePublicId } = require('../utils/cloudinary-member-image');
+const {
+    describeMemberImageChange,
+    shortenMemberImageUrlsInDescription
+} = require('../utils/member-activity');
 const { validateGenealogy } = require('../utils/genealogy-validation');
 const { toGenealogyDiagnosticsCsv } = require('../utils/genealogy-report');
 const { hasMemberIdentity, validateReplacementMembers } = require('../utils/import-safety');
@@ -147,7 +151,7 @@ const formatMemberDetails = async member => {
             return [`${label}: ${isLive ? 'Còn sống' : 'Đã mất'}`];
         }
         if (field === 'image') {
-            return value ? [`${label}: ${value}`] : [];
+            return value ? [`${label}: đã có ảnh`] : [];
         }
         if (['fid', 'mid', 'pid'].includes(field)) {
             if (value == null || String(value).trim() === '') return [];
@@ -213,7 +217,6 @@ const logMemberChanges = async (req, before, after) => {
             if (value == null || String(value).trim() === '') return 'chưa có';
             return relationNames.get(String(value)) || String(value);
         }
-        if (field === 'image') return value || 'chưa có ảnh';
         const normalized = normalize(field, value);
         return normalized === '' ? 'chưa có' : normalized;
     };
@@ -221,6 +224,9 @@ const logMemberChanges = async (req, before, after) => {
     const changes = changedFields.map(([field, label]) => {
         const oldValue = before[field];
         const newValue = after[field];
+        if (field === 'image') {
+            return describeMemberImageChange(oldValue, newValue);
+        }
         if (field === 'full_name') {
             return `đổi họ tên thành ${displayValue(field, newValue)}`;
         }
@@ -345,7 +351,11 @@ router.get('/activities', auth, async (req, res) => {
             ? { before: lastLog.created_at, beforeId: lastLog._id }
             : null;
 
-        res.json({ success: true, logs, hasMore, nextCursor });
+        const displayLogs = logs.map(log => ({
+            ...log,
+            description: shortenMemberImageUrlsInDescription(log.description)
+        }));
+        res.json({ success: true, logs: displayLogs, hasMore, nextCursor });
     } catch (error) {
         console.error('Lỗi tải hoạt động:', error);
         res.status(500).json({ success: false, message: 'Không thể tải lịch sử hoạt động.' });

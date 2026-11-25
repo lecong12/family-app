@@ -6112,7 +6112,6 @@ function renderDashboardTab() {
     wrapper.innerHTML = `
         <section class="dashboard-heading">
             <div>
-                <span class="dashboard-eyebrow">BẢNG ĐIỀU KHIỂN</span>
                 <h2>Tổng quan gia phả</h2>
                 <p>Theo dõi thành viên, thế hệ và hoạt động của dòng họ.</p>
             </div>
