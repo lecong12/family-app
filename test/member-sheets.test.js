@@ -92,6 +92,17 @@ test('recovers the original sheet for untagged members by matching full name', (
     assert.deepEqual(groups.dData.map(member => member.id), ['781']);
 });
 
+test('prefers an exact sheet ID over a same-name match in the other sheet', () => {
+    const groups = classifyMembersBySheetIds(
+        [{ id: '5001', full_name: 'Same name' }],
+        [['12', 'Same name']],
+        [['5001', 'Previous name']]
+    );
+
+    assert.deepEqual(groups.Data, []);
+    assert.deepEqual(groups.dData.map(member => member.id), ['5001']);
+});
+
 test('stops safely when an untagged ID collides with a different sheet member', () => {
     assert.throws(
         () => classifyMembersBySheetIds(

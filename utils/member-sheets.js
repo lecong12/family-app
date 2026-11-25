@@ -56,24 +56,24 @@ function classifyMembersBySheetIds(members, dataIds, dDataIds) {
         memberIds.add(id);
 
         const memberName = normalizeMemberName(member.full_name);
+        const matchedSheetName = sheetById.get(id);
         let sheetName;
         if (member.sheet_source === DATA_SHEET || member.sheet_source === SPOUSE_DATA_SHEET) {
             sheetName = member.sheet_source;
+        } else if (matchedSheetName) {
+            const matchedName = normalizeMemberName(
+                (matchedSheetName === DATA_SHEET ? dataIds : dDataIds)
+                    .find(row => String(Array.isArray(row) ? row[0] ?? '' : row ?? '').trim() === id)?.[1]
+            );
+            if (memberName && matchedName && memberName !== matchedName && !sheetByName.has(memberName)) {
+                throw new Error(`Mã "${id}" khớp sheet ${matchedSheetName} nhưng tên không khớp; không thể xác định sheet nguồn an toàn.`);
+            }
+            sheetName = matchedSheetName;
         } else if (sheetByName.has(memberName)) {
             sheetName = sheetByName.get(memberName);
             if (!sheetName) {
                 throw new Error(`Tên "${member.full_name}" xuất hiện ở cả hai sheet; không thể xác định sheet nguồn an toàn.`);
             }
-        } else if (sheetById.has(id)) {
-            const matchedSheetName = sheetById.get(id);
-            const matchedName = normalizeMemberName(
-                (matchedSheetName === DATA_SHEET ? dataIds : dDataIds)
-                    .find(row => String(Array.isArray(row) ? row[0] ?? '' : row ?? '').trim() === id)?.[1]
-            );
-            if (memberName && matchedName && memberName !== matchedName) {
-                throw new Error(`Mã "${id}" khớp sheet ${matchedSheetName} nhưng tên không khớp; không thể xác định sheet nguồn an toàn.`);
-            }
-            sheetName = matchedSheetName;
         } else if (sheetById.size) {
             throw new Error(`Không xác định được sheet nguồn cho thành viên "${member.full_name || id}".`);
         } else {
