@@ -7,10 +7,13 @@ const {
     formatDeploymentVersion
 } = require('../utils/vercel-deployment-version');
 
-test('formats deployment count as a patch version starting at V1.1.0', () => {
+test('rolls patch version over to the next minor after nine', () => {
     assert.equal(formatDeploymentVersion(0), 'V1.1.0');
     assert.equal(formatDeploymentVersion(1), 'V1.1.1');
-    assert.equal(formatDeploymentVersion(12), 'V1.1.12');
+    assert.equal(formatDeploymentVersion(9), 'V1.1.9');
+    assert.equal(formatDeploymentVersion(10), 'V1.2.0');
+    assert.equal(formatDeploymentVersion(19), 'V1.2.9');
+    assert.equal(formatDeploymentVersion(20), 'V1.3.0');
 });
 
 test('counts successful production deploys after the baseline only', () => {

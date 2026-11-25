@@ -109,13 +109,19 @@ function formatDeploymentVersion(patch) {
         throw new Error('The deployment version counter is invalid.');
     }
 
-    const [major, minor, basePatch] = INITIAL_VERSION.split('.');
+    const [major, baseMinor, basePatch] = INITIAL_VERSION.split('.');
+    const initialMinor = Number(baseMinor);
     const initialPatch = Number(basePatch);
-    if (!Number.isSafeInteger(initialPatch) || initialPatch < 0) {
+    if (!Number.isSafeInteger(initialMinor) || initialMinor < 0
+        || !Number.isSafeInteger(initialPatch) || initialPatch < 0) {
         throw new Error('The initial application version is invalid.');
     }
 
-    return `V${major}.${minor}.${initialPatch + patch}`;
+    const totalPatch = initialPatch + patch;
+    const minor = initialMinor + Math.floor(totalPatch / 10);
+    const currentPatch = totalPatch % 10;
+
+    return `V${major}.${minor}.${currentPatch}`;
 }
 
 module.exports = {
