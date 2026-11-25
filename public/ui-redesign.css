@@ -1965,3 +1965,91 @@ body.dark-mode #members-tab .member-card {
         0 12px 28px rgba(0, 0, 0, 0.28),
         0 2px 8px rgba(0, 0, 0, 0.18);
 }
+
+#member-data-table-tab .member-data-table-section {
+    padding: 20px;
+}
+
+.member-data-table-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.member-data-table-header h2 {
+    margin: 0 0 6px;
+    color: var(--app-text);
+    font-size: 22px;
+}
+
+.member-data-table-header p {
+    margin: 0;
+    color: var(--app-muted);
+}
+
+.member-data-table-search {
+    flex: 0 1 360px;
+    min-width: min(100%, 260px);
+}
+
+.member-data-table-count {
+    margin-bottom: 10px;
+    font-size: 13px;
+}
+
+#member-data-table-tab .member-data-table-scroll {
+    max-height: calc(100vh - 300px);
+    border: 1px solid var(--app-border);
+    border-radius: 12px;
+}
+
+#member-data-table-tab #member-data-table {
+    min-width: 1900px;
+    color: var(--app-text);
+}
+
+#member-data-table-tab #member-data-table th {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    background: var(--app-surface-muted);
+    color: var(--app-text);
+    white-space: nowrap;
+}
+
+#member-data-table-tab #member-data-table td {
+    max-width: 320px;
+    border-color: var(--app-border);
+    color: var(--app-text);
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+}
+
+#member-data-table-tab #member-data-table tbody tr:nth-of-type(odd) > * {
+    background-color: var(--app-surface-muted);
+}
+
+#member-data-table-tab #member-data-table tbody tr:hover > * {
+    background-color: color-mix(in srgb, var(--app-surface-muted) 70%, var(--app-accent) 30%);
+}
+
+@media (max-width: 600px) {
+    #member-data-table-tab .member-data-table-section {
+        padding: 14px;
+    }
+
+    .member-data-table-header {
+        align-items: stretch;
+    }
+
+    .member-data-table-search {
+        flex-basis: 100%;
+    }
+
+    #member-data-table-tab .member-data-table-scroll {
+        max-height: calc(100vh - 280px);
+    }
+}

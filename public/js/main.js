@@ -535,6 +535,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    const memberDataTableButton = tabsContainer?.querySelector('[data-target="#member-data-table-tab"]');
+    if (membersBtn && memberDataTableButton) {
+        membersBtn.after(memberDataTableButton);
+    }
+
     if (tabsContainer && !tabsContainer.classList.contains('app-sidebar-nav')
         && !tabsContainer.previousElementSibling?.classList.contains('tabs-container-spacer')) {
         const spacer = document.createElement('div');
