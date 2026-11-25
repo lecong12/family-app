@@ -10,3 +10,5 @@ services:
         sync: false
       - key: MONGO_URI
         sync: false
+      - key: RENDER_API_KEY
+        sync: false

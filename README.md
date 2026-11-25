@@ -67,7 +67,10 @@ Trong **Environment** của Render, cấu hình:
 
 - `JWT_SECRET`: chuỗi bí mật ngẫu nhiên dài ít nhất 32 ký tự. Nếu thiếu hoặc ngắn hơn, server sẽ thoát ngay khi khởi động.
 - `MONGO_URI`: MongoDB connection string. Cho phép Render kết nối trong MongoDB Atlas Network Access (ví dụ `0.0.0.0/0`, nếu chính sách bảo mật của bạn cho phép).
+- `RENDER_API_KEY`: API key Render chỉ dùng phía máy chủ để đọc lịch sử deploy và cập nhật số phiên bản ở footer. `RENDER_SERVICE_ID` được Render cung cấp tự động.
 - `OPENAI_API_KEY`: tùy chọn; chỉ cần nếu muốn dùng ChatGPT trong trợ lý gia phả.
+
+Phiên bản bắt đầu ở `V1.1.0`. Khi có lần đầu xem sau khi bật tính năng, ứng dụng ghi nhận deploy Render đang chạy làm mốc trong MongoDB. Mỗi deploy thành công tiếp theo sẽ tăng phần cuối một đơn vị; tải lại trang hoặc deploy thất bại không làm tăng số phiên bản. Hãy tạo API key có quyền đọc deploy trên Render, lưu vào `RENDER_API_KEY` trong **Environment** và triển khai lại service; không đưa key vào Git hoặc trình duyệt.
 
 Sau khi lưu biến môi trường, triển khai lại service. Có thể kiểm tra server bằng endpoint `/status`; endpoint `/health` sẽ báo database chưa kết nối nếu `MONGO_URI` chưa được cấu hình hoặc Atlas từ chối kết nối.
 

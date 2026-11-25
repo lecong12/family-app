@@ -7,6 +7,7 @@ let chartLoadScheduled = false;
 let siteVisitCount = null;
 let siteVisitIncrementPromise = null;
 let siteVisitCountLoading = false;
+let appVersionLoadPromise = null;
 let currentDisplayedMembers = []; // Biến lưu danh sách đang hiển thị để xuất PDF
 let chartInstances = {};
 const scriptPromises = new Map();
@@ -6367,6 +6368,7 @@ function renderDashboardTab() {
         if (renderVersion !== dashboardRenderVersion) return;
         loadRecentActivities();
         loadVisitCount();
+        loadAppVersion();
     });
 
     if (!window.Chart && !chartLoadScheduled) {
@@ -6881,6 +6883,30 @@ async function loadVisitCount() {
     } finally {
         siteVisitCountLoading = false;
     }
+}
+
+function loadAppVersion() {
+    const el = document.getElementById('app-version');
+    if (!el || appVersionLoadPromise) return appVersionLoadPromise;
+
+    appVersionLoadPromise = (async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const response = await fetch(`${API_URL}/api/version`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success || typeof data.version !== 'string') {
+                throw new Error(data.message || `HTTP ${response.status}`);
+            }
+            el.textContent = data.version;
+        } catch (error) {
+            console.error('Lỗi tải phiên bản ứng dụng:', error);
+            el.textContent = 'Không khả dụng';
+        }
+    })();
+
+    return appVersionLoadPromise;
 }
 
 function renderSiteVisitCount() {

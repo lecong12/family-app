@@ -3,6 +3,13 @@ const router = express.Router();
 const Member = require('../models/Member');
 const MemberSequence = require('../models/MemberSequence');
 const ArchiveItem = require('../models/ArchiveItem');
+const DeploymentVersion = require('../models/DeploymentVersion');
+const {
+    formatDeploymentVersion,
+    getLatestLiveDeployment,
+    getRenderDeployments,
+    countSuccessfulDeploymentsSince
+} = require('../utils/render-deployment-version');
 const {
     getMemberSheetName,
     findMemberSheetRows,
@@ -370,6 +377,63 @@ router.delete('/activities', auth, adminOnly, async (req, res) => {
     } catch (error) {
         console.error('Lỗi xóa hoạt động:', error);
         res.status(500).json({ success: false, message: 'Không thể xóa lịch sử hoạt động.' });
+    }
+});
+
+router.get('/version', auth, async (req, res) => {
+    if (process.env.RENDER !== 'true') {
+        return res.json({ success: true, version: formatDeploymentVersion(0) });
+    }
+
+    try {
+        const apiKey = process.env.RENDER_API_KEY;
+        const serviceId = process.env.RENDER_SERVICE_ID;
+        let baseline = await DeploymentVersion.findById('site').lean();
+
+        if (!baseline) {
+            const deployments = await getRenderDeployments({
+                apiKey,
+                serviceId,
+                status: 'live',
+                maxPages: 1
+            });
+            const liveDeployment = getLatestLiveDeployment(deployments);
+
+            try {
+                baseline = await DeploymentVersion.findOneAndUpdate(
+                    { _id: 'site' },
+                    {
+                        $setOnInsert: {
+                            baselineDeployId: liveDeployment.id,
+                            baselineCreatedAt: new Date(liveDeployment.createdAt)
+                        }
+                    },
+                    { upsert: true, new: true, setDefaultsOnInsert: true }
+                ).lean();
+            } catch (error) {
+                if (error.code !== 11000) throw error;
+                baseline = await DeploymentVersion.findById('site').lean();
+                if (!baseline) throw error;
+            }
+        }
+
+        const deployments = await getRenderDeployments({
+            apiKey,
+            serviceId,
+            createdAfter: baseline.baselineCreatedAt.toISOString()
+        });
+        const patch = countSuccessfulDeploymentsSince(deployments, {
+            id: baseline.baselineDeployId,
+            createdAt: baseline.baselineCreatedAt
+        });
+
+        res.json({ success: true, version: formatDeploymentVersion(patch) });
+    } catch (error) {
+        console.error('Lỗi xác định phiên bản từ lịch sử deploy Render:', error);
+        res.status(503).json({
+            success: false,
+            message: 'Không thể xác định phiên bản deploy. Vui lòng kiểm tra cấu hình Render API.'
+        });
     }
 });
 
