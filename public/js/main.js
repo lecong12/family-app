@@ -867,6 +867,17 @@ function renderMemberDataTable() {
     } else {
         for (const member of filteredMembers) {
             const row = document.createElement('tr');
+            if (canManageMember(member)) {
+                row.classList.add('member-data-table-editable-row');
+                row.title = 'Nhấp đúp để chỉnh sửa thông tin thành viên';
+                row.addEventListener('dblclick', event => {
+                    if (event.target instanceof Element && event.target.closest('a, button, input, select, textarea')) {
+                        return;
+                    }
+                    window.openEditModal(member.id, event);
+                });
+            }
+
             for (const { key } of columns) {
                 const cell = document.createElement('td');
                 const rawValue = member[key];

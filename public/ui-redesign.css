@@ -2095,6 +2095,10 @@ body.dark-mode #members-tab .member-card {
     text-align: center;
 }
 
+#member-data-table-tab #member-data-table tbody tr.member-data-table-editable-row {
+    cursor: pointer;
+}
+
 .member-data-table-image-link {
     display: inline-flex;
     align-items: center;
