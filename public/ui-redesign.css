@@ -2100,6 +2100,14 @@ body.dark-mode #members-tab .member-card {
     font-weight: 700;
 }
 
+.member-data-table-empty-value {
+    color: var(--app-muted) !important;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-align: center;
+}
+
 .member-data-table-image-link {
     display: inline-flex;
     align-items: center;

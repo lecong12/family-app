@@ -870,11 +870,16 @@ function renderMemberDataTable() {
             for (const { key } of columns) {
                 const cell = document.createElement('td');
                 const rawValue = member[key];
+                const normalizedValue = String(rawValue ?? '').trim();
                 const value = key === 'is_live'
                     ? (isMemberDeceased(member) ? 'Đã mất' : 'Còn sống')
-                    : String(rawValue ?? '').trim() || '—';
+                    : normalizedValue || '–';
 
-                if (key === 'image' && value !== '—') {
+                if (key !== 'is_live' && !normalizedValue) {
+                    cell.classList.add('member-data-table-empty-value');
+                }
+
+                if (key === 'image' && value !== '–') {
                     try {
                         const imageUrl = new URL(value, window.location.origin);
                         if (imageUrl.protocol === 'http:' || imageUrl.protocol === 'https:') {
@@ -895,7 +900,7 @@ function renderMemberDataTable() {
                     }
                 } else {
                     cell.textContent = value;
-                    if (value !== '—') cell.title = value;
+                    if (value !== '–') cell.title = value;
                 }
 
                 row.appendChild(cell);
@@ -929,7 +934,8 @@ function renderMemberDataTable() {
                     actions.appendChild(deleteButton);
                     actionCell.appendChild(actions);
                 } else {
-                    actionCell.textContent = '—';
+                    actionCell.classList.add('member-data-table-empty-value');
+                    actionCell.textContent = '–';
                 }
                 row.appendChild(actionCell);
             }
