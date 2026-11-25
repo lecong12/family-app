@@ -2233,6 +2233,71 @@ body.dark-mode .member-data-table-action-delete:hover {
         flex-basis: 100%;
         flex-wrap: nowrap;
     }
+}
+
+#dashboard-tab {
+    --dashboard-bronze: #995c14;
+    --dashboard-gold: #d8911d;
+    --dashboard-soft-gold: #fff1d2;
+    --dashboard-card: #fffdf8;
+    --dashboard-card-warm: #fff7e8;
+    --dashboard-border: #ead7b5;
+}
+
+#dashboard-tab .dashboard-heading h2 {
+    color: var(--dashboard-bronze);
+}
+
+#dashboard-tab .dashboard-stat-grid .stat-card {
+    border-color: var(--dashboard-border);
+    background: linear-gradient(135deg, var(--dashboard-card), var(--dashboard-card-warm));
+}
+
+#dashboard-tab .dashboard-stat-grid .stat-card:nth-child(n) {
+    border-top-color: var(--dashboard-gold);
+}
+
+#dashboard-tab .dashboard-stat-grid .stat-card:nth-child(n) .stat-icon {
+    background: var(--dashboard-soft-gold);
+    color: var(--dashboard-bronze);
+}
+
+#dashboard-tab .dashboard-stat-grid .stat-card:hover {
+    border-color: #d9b36f;
+    box-shadow: 0 14px 28px rgba(153, 92, 20, 0.16);
+}
+
+#dashboard-tab .dashboard-col {
+    border-color: var(--dashboard-border);
+    background: linear-gradient(145deg, var(--dashboard-card), var(--dashboard-card-warm));
+}
+
+#dashboard-tab .dashboard-col h3 {
+    color: var(--dashboard-bronze);
+}
+
+#dashboard-tab .dashboard-family-stats-table th {
+    background: var(--dashboard-soft-gold);
+    color: var(--dashboard-bronze);
+}
+
+#dashboard-tab .dashboard-family-stats-table th,
+#dashboard-tab .dashboard-family-stats-table td {
+    border-color: var(--dashboard-border);
+}
+
+body.dark-mode #dashboard-tab {
+    --dashboard-bronze: #f1c16b;
+    --dashboard-gold: #d99a37;
+    --dashboard-soft-gold: rgba(217, 154, 55, 0.16);
+    --dashboard-card: #28251f;
+    --dashboard-card-warm: #30291f;
+    --dashboard-border: #55452d;
+}
+
+body.dark-mode #dashboard-tab .dashboard-stat-grid .stat-card:hover {
+    border-color: #806334 !important;
+    box-shadow: 0 16px 30px rgba(0, 0, 0, 0.42) !important;
 
     .member-data-table-search {
         flex: 1 1 auto;

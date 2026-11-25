@@ -220,33 +220,6 @@ function updateHeaderThemeButtonUI(isDark) {
     headerBtn.setAttribute('aria-pressed', String(isDark));
 }
 
-function updateDarkModeCardUI(isDark) {
-    const card = document.querySelector('.dark-mode-card');
-    if (!card) return;
-    const icon = card.querySelector('#dark-mode-icon');
-    const title = card.querySelector('.theme-switch-title');
-    const desc = card.querySelector('.theme-switch-desc');
-    const badge = card.querySelector('.theme-switch-badge');
-
-    card.setAttribute('aria-pressed', String(isDark));
-    card.title = isDark ? 'Chuyển sang Giao diện Sáng' : 'Chuyển sang Giao diện Tối';
-    if (icon) {
-        icon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
-        icon.style.color = isDark ? '#f59e0b' : '#6366f1';
-    }
-    if (title) {
-        title.textContent = isDark ? 'Giao diện Tối (Đang bật)' : 'Giao diện Sáng (Đang bật)';
-    }
-    if (desc) {
-        desc.textContent = isDark ? 'Đang bật chế độ Tối. Nhấp để chuyển sang Sáng.' : 'Đang bật chế độ Sáng. Nhấp để chuyển sang Tối.';
-    }
-    if (badge) {
-        badge.className = `theme-switch-badge ${isDark ? 'dark' : 'light'}`;
-        badge.textContent = isDark ? '🌙 Dark Mode' : '☀️ Light Mode';
-    }
-}
-window.updateDarkModeCardUI = updateDarkModeCardUI;
-
 function applyTheme(theme) {
     const isDark = theme === 'dark';
     if (isDark) {
@@ -261,7 +234,6 @@ function applyTheme(theme) {
     } catch (e) {}
 
     updateHeaderThemeButtonUI(isDark);
-    updateDarkModeCardUI(isDark);
 }
 window.applyTheme = applyTheme;
 
@@ -4789,21 +4761,7 @@ function renderSettingsTab() {
     // Xóa class grid mặc định của wrapper để có thể bố trí tự do (Grid + Hướng dẫn)
     wrapper.classList.remove('settings-grid');
     
-    const isDarkMode = isDarkModeActive();
-
     wrapper.innerHTML = `
-        <section class="settings-section theme-settings-section" aria-labelledby="theme-settings-title">
-            <h3 id="theme-settings-title" class="settings-section-title">Giao diện</h3>
-            <div class="settings-row">
-                <button type="button" class="settings-card settings-card-toggle dark-mode-card" onclick="toggleDarkMode()" aria-pressed="${isDarkMode}" title="Chuyển sang Giao diện ${isDarkMode ? 'Sáng' : 'Tối'}">
-                    <span class="theme-switch-badge ${isDarkMode ? 'dark' : 'light'}">${isDarkMode ? '🌙 Dark Mode' : '☀️ Light Mode'}</span>
-                    <i id="dark-mode-icon" class="${isDarkMode ? 'fas fa-sun' : 'fas fa-moon'}" style="color: ${isDarkMode ? '#f59e0b' : '#6366f1'};" aria-hidden="true"></i>
-                    <span id="dark-mode-title" class="theme-switch-title">${isDarkMode ? 'Giao diện Tối (Đang bật)' : 'Giao diện Sáng (Đang bật)'}</span>
-                    <span id="dark-mode-desc" class="theme-switch-desc">${isDarkMode ? 'Đang bật chế độ Tối. Nhấn để chuyển sang Sáng.' : 'Đang bật chế độ Sáng. Nhấn để chuyển sang Tối.'}</span>
-                </button>
-            </div>
-        </section>
-
         <!-- PHẦN TRÊN: CÔNG CỤ & THÔNG TIN (NGANG - 4 CỘT) -->
         <div class="settings-section">
             <h3 class="settings-section-title">Công cụ & Thông tin</h3>
@@ -6577,7 +6535,7 @@ function renderDashboardTab() {
 
     // Biểu đồ Thành phần
     const chartCompEl = document.getElementById('chartComp');
-    if (typeof Chart !== 'undefined' && chartCompEl) chartInstances.comp = new Chart(chartCompEl, { type: 'doughnut', data: { labels: ['Huyết thống', 'Dâu/Rể'], datasets: [{ data: [coreMembers, spouses], backgroundColor: ['#ef4444', '#3b82f6'] }] }, options: chartOptions });
+    if (typeof Chart !== 'undefined' && chartCompEl) chartInstances.comp = new Chart(chartCompEl, { type: 'doughnut', data: { labels: ['Huyết thống', 'Dâu/Rể'], datasets: [{ data: [coreMembers, spouses], backgroundColor: ['#995c14', '#e9b64d'] }] }, options: chartOptions });
 
     // Biểu đồ Tình trạng sinh tử
     const chartStatusEl = document.getElementById('chartStatus');
