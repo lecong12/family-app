@@ -2319,3 +2319,46 @@ body.dark-mode #dashboard-tab .dashboard-stat-grid .stat-card:hover {
     border-color: #806334 !important;
     box-shadow: 0 16px 30px rgba(0, 0, 0, 0.42) !important;
 }
+
+#dashboard-tab .dashboard-heading {
+    position: relative;
+    padding-bottom: 13px;
+    border-bottom: 1px solid var(--dashboard-border);
+}
+
+#dashboard-tab .dashboard-heading::after {
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--dashboard-gold), color-mix(in srgb, var(--dashboard-gold) 28%, transparent) 38%, transparent 82%);
+    content: "";
+    pointer-events: none;
+}
+
+#dashboard-tab .dashboard-stat-grid .stat-card::before {
+    position: absolute;
+    z-index: 1;
+    inset: 6px;
+    border: 1px solid color-mix(in srgb, var(--dashboard-gold) 34%, transparent);
+    border-radius: 9px;
+    content: "";
+    pointer-events: none;
+}
+
+#dashboard-tab .dashboard-col h3 {
+    position: relative;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--dashboard-border);
+}
+
+#dashboard-tab .dashboard-col h3::after {
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: 42px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--dashboard-gold), color-mix(in srgb, var(--dashboard-gold) 35%, transparent));
+    content: "";
+}
