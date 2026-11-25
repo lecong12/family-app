@@ -2233,6 +2233,26 @@ body.dark-mode .member-data-table-action-delete:hover {
         flex-basis: 100%;
         flex-wrap: nowrap;
     }
+
+    .member-data-table-search {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .member-data-table-add {
+        min-height: 36px;
+        padding-right: 9px;
+        padding-left: 9px;
+        justify-content: center;
+    }
+
+    #member-data-table-tab .member-data-table-scroll {
+        max-height: min(840px, max(160px, calc(100vh - 195px)));
+    }
+
+    #member-data-table-tab #member-data-table {
+        min-width: 100%;
+    }
 }
 
 #dashboard-tab {
@@ -2298,24 +2318,4 @@ body.dark-mode #dashboard-tab {
 body.dark-mode #dashboard-tab .dashboard-stat-grid .stat-card:hover {
     border-color: #806334 !important;
     box-shadow: 0 16px 30px rgba(0, 0, 0, 0.42) !important;
-
-    .member-data-table-search {
-        flex: 1 1 auto;
-        min-width: 0;
-    }
-
-    .member-data-table-add {
-        min-height: 36px;
-        padding-right: 9px;
-        padding-left: 9px;
-        justify-content: center;
-    }
-
-    #member-data-table-tab .member-data-table-scroll {
-        max-height: min(840px, max(160px, calc(100vh - 195px)));
-    }
-
-    #member-data-table-tab #member-data-table {
-        min-width: 100%;
-    }
 }
