@@ -1018,6 +1018,9 @@ function renderTreeTab() {
 
     if (typeof drawTree === 'function') {
         drawTree(dataToDraw);
+        if (selectedGen > 0 && typeof window.focusTreeGeneration === 'function') {
+            window.focusTreeGeneration(selectedGen);
+        }
     }
 
     const controls = treeContainer.querySelector(':scope > .tree-controls');
