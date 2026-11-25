@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="../style.css?v=20261123-mobile-highlight">
     <link rel="stylesheet" href="../tree.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/family-chart@0.9.0/dist/styles/family-chart.css">
-    <link rel="stylesheet" href="../ui-redesign.css?v=20261125-highlight-title">
+    <link rel="stylesheet" href="../ui-redesign.css?v=20261125-compact-tree-space">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     <script>
@@ -97,8 +97,7 @@
         </div>
 
         <div id="tree-tab" class="tab-content">
-            <div class="tree-view-toolbar">
-                <div class="tree-controls" style="margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+            <div class="tree-controls">
                 <div class="search-box" style="position: relative;">
                     <input type="text" id="tree-search-input" placeholder="Tìm người trong Họ">
                     <div id="tree-search-results" class="search-results-dropdown"></div>
@@ -107,7 +106,6 @@
                     <i class="fas fa-image" aria-hidden="true"></i>
                     <span>Ẩn ảnh</span>
                 </button>
-                </div>
             </div>
             <div class="tree-section">
                 <div id="tree-canvas"></div>
@@ -437,7 +435,7 @@
         </div>
     </div>
 
-    <button id="btn-back-to-top" onclick="scrollToTop()" title="Lên đầu trang"><i class="fas fa-chevron-up"></i></button>
+    <button id="btn-back-to-top" class="btn-back-to-top" onclick="scrollToTop()" title="Lên đầu trang"><i class="fas fa-chevron-up"></i></button>
 
     <section id="genealogy-assistant" class="genealogy-assistant" aria-label="Trợ lý tra cứu gia phả">
         <button type="button" id="genealogy-assistant-toggle" class="genealogy-assistant-toggle"

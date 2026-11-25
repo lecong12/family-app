@@ -494,6 +494,10 @@ body.navigation-open {
     padding: 28px 30px 12px;
 }
 
+.dashboard-page.tree-tab-active .main-content {
+    padding-top: 10px;
+}
+
 .tab-content {
     width: 100%;
     max-width: 1500px;
