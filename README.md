@@ -1,4 +1,5 @@
-# Quản lý gia phả họ Lê Công xx
+# Quản lý gia phả họ Lê Công - Yhoon Linh An
+
 
 Ứng dụng hỗ trợ quản lý thành viên, quan hệ gia đình, tin tức và sự kiện của dòng họ.
 
