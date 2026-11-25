@@ -1967,7 +1967,7 @@ body.dark-mode #members-tab .member-card {
 }
 
 #member-data-table-tab .member-data-table-section {
-    padding: 20px;
+    padding: 14px;
 }
 
 .member-data-table-header {
@@ -1975,44 +1975,29 @@ body.dark-mode #members-tab .member-card {
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 14px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--app-border);
+    gap: 10px;
+    margin-bottom: 8px;
 }
 
 .member-data-table-header h2 {
-    margin: 0 0 6px;
+    margin: 0;
     color: var(--app-text);
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 750;
     letter-spacing: -0.02em;
 }
 
-.member-data-table-header p {
-    margin: 0;
-    color: var(--app-muted);
-}
-
 .member-data-table-search {
     flex: 1 1 280px;
-    min-width: min(100%, 260px);
-}
-
-.member-data-table-search .form-label {
-    display: block;
-    margin-bottom: 6px;
-    color: var(--app-text);
-    font-size: 12px;
-    font-weight: 650;
+    min-width: min(100%, 180px);
 }
 
 .member-data-table-controls {
     display: flex;
     flex: 0 1 520px;
-    align-items: flex-end;
+    align-items: center;
     justify-content: flex-end;
-    gap: 10px;
+    gap: 8px;
 }
 
 .member-data-table-add[hidden],
@@ -2026,7 +2011,9 @@ body.dark-mode #members-tab .member-card {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: var(--app-control-height);
+    min-height: 38px;
+    padding-right: 12px;
+    padding-left: 12px;
     white-space: nowrap;
 }
 
@@ -2034,8 +2021,8 @@ body.dark-mode #members-tab .member-card {
     display: flex;
     width: fit-content;
     align-items: center;
-    margin-bottom: 10px;
-    padding: 5px 10px;
+    margin-bottom: 6px;
+    padding: 3px 8px;
     border: 1px solid var(--app-border);
     border-radius: 999px;
     background: var(--app-surface-muted);
@@ -2045,7 +2032,7 @@ body.dark-mode #members-tab .member-card {
 }
 
 #member-data-table-tab .member-data-table-scroll {
-    max-height: min(780px, max(180px, calc(100vh - 270px)));
+    max-height: min(840px, max(180px, calc(100vh - 215px)));
     max-width: 100%;
     overflow: auto;
     border: 1px solid var(--app-border);
@@ -2066,7 +2053,7 @@ body.dark-mode #members-tab .member-card {
     position: sticky;
     z-index: 2;
     top: 0;
-    padding: 12px 14px;
+    padding: 9px 12px;
     background: color-mix(in srgb, var(--app-surface-muted) 82%, var(--app-accent) 18%);
     color: var(--app-text);
     font-size: 11px;
@@ -2078,7 +2065,7 @@ body.dark-mode #members-tab .member-card {
 
 #member-data-table-tab #member-data-table td {
     max-width: 320px;
-    padding: 11px 14px;
+    padding: 8px 12px;
     border-color: var(--app-border);
     color: var(--app-text);
     line-height: 1.45;
@@ -2231,29 +2218,32 @@ body.dark-mode .member-data-table-action-delete:hover {
 
 @media (max-width: 600px) {
     #member-data-table-tab .member-data-table-section {
-        padding: 14px;
+        padding: 10px;
     }
 
     .member-data-table-header {
         align-items: stretch;
     }
 
-    .member-data-table-search {
-        flex-basis: 100%;
-    }
-
     .member-data-table-controls {
         flex-basis: 100%;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+    }
+
+    .member-data-table-search {
+        flex: 1 1 auto;
+        min-width: 0;
     }
 
     .member-data-table-add {
-        width: 100%;
+        min-height: 36px;
+        padding-right: 9px;
+        padding-left: 9px;
         justify-content: center;
     }
 
     #member-data-table-tab .member-data-table-scroll {
-        max-height: min(780px, max(160px, calc(100vh - 250px)));
+        max-height: min(840px, max(160px, calc(100vh - 195px)));
     }
 
     #member-data-table-tab #member-data-table {

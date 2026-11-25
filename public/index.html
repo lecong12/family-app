@@ -126,15 +126,12 @@
         <div id="member-data-table-tab" class="tab-content">
             <section class="tree-section member-data-table-section" aria-labelledby="member-data-table-title">
                 <div class="member-data-table-header">
-                    <div>
-                        <h2 id="member-data-table-title">Bảng dữ liệu thành viên</h2>
-                        <p>Xem đầy đủ thông tin thành viên trong gia phả.</p>
-                    </div>
+                    <h2 id="member-data-table-title">Bảng dữ liệu thành viên</h2>
                     <div class="member-data-table-controls">
                         <div class="member-data-table-search">
-                            <label class="form-label" for="member-data-table-search">Tìm trong toàn bộ dữ liệu</label>
                             <input class="form-control" type="search" id="member-data-table-search"
-                                placeholder="Nhập tên, mã ID, số điện thoại..." autocomplete="off">
+                                aria-label="Tìm tên, mã ID hoặc số điện thoại"
+                                placeholder="Tên, mã ID, số điện thoại..." autocomplete="off">
                         </div>
                         <button type="button" class="btn-add member-data-table-add" id="member-data-table-add"
                             onclick="openAddModal()" hidden>
