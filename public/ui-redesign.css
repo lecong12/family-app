@@ -2001,23 +2001,29 @@ body.dark-mode #members-tab .member-card {
 }
 
 #member-data-table-tab .member-data-table-scroll {
-    max-height: calc(100vh - 300px);
+    max-height: min(780px, max(180px, calc(100vh - 270px)));
+    max-width: 100%;
+    overflow: auto;
     border: 1px solid var(--app-border);
     border-radius: 12px;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 #member-data-table-tab #member-data-table {
+    width: max-content;
     min-width: 1900px;
     color: var(--app-text);
 }
 
 #member-data-table-tab #member-data-table th {
     position: sticky;
-    z-index: 1;
+    z-index: 2;
     top: 0;
-    background: var(--app-surface-muted);
+    background: color-mix(in srgb, var(--app-surface-muted) 82%, var(--app-accent) 18%);
     color: var(--app-text);
     white-space: nowrap;
+    box-shadow: inset 0 -1px var(--app-border);
 }
 
 #member-data-table-tab #member-data-table td {
@@ -2050,6 +2056,10 @@ body.dark-mode #members-tab .member-card {
     }
 
     #member-data-table-tab .member-data-table-scroll {
-        max-height: calc(100vh - 280px);
+        max-height: min(780px, max(160px, calc(100vh - 250px)));
+    }
+
+    #member-data-table-tab #member-data-table {
+        min-width: 100%;
     }
 }
