@@ -6,10 +6,10 @@ const ArchiveItem = require('../models/ArchiveItem');
 const DeploymentVersion = require('../models/DeploymentVersion');
 const {
     formatDeploymentVersion,
-    getLatestLiveDeployment,
-    getRenderDeployments,
+    getLatestProductionDeployment,
+    getVercelDeployments,
     countSuccessfulDeploymentsSince
-} = require('../utils/render-deployment-version');
+} = require('../utils/vercel-deployment-version');
 const {
     getMemberSheetName,
     findMemberSheetRows,
@@ -381,31 +381,36 @@ router.delete('/activities', auth, adminOnly, async (req, res) => {
 });
 
 router.get('/version', auth, async (req, res) => {
-    if (process.env.RENDER !== 'true') {
+    const isNonProductionDeployment = process.env.VERCEL_ENV
+        && process.env.VERCEL_ENV !== 'production';
+    const isLocalDevelopment = process.env.NODE_ENV !== 'production'
+        && !process.env.VERCEL_ACCESS_TOKEN;
+    if (isNonProductionDeployment || isLocalDevelopment) {
         return res.json({ success: true, version: formatDeploymentVersion(0) });
     }
 
     try {
-        const apiKey = process.env.RENDER_API_KEY;
-        const serviceId = process.env.RENDER_SERVICE_ID;
+        const accessToken = process.env.VERCEL_ACCESS_TOKEN;
+        const projectId = process.env.VERCEL_PROJECT_ID;
+        const teamId = process.env.VERCEL_TEAM_ID;
         let baseline = await DeploymentVersion.findById('site').lean();
 
         if (!baseline) {
-            const deployments = await getRenderDeployments({
-                apiKey,
-                serviceId,
-                status: 'live',
+            const deployments = await getVercelDeployments({
+                accessToken,
+                projectId,
+                teamId,
                 maxPages: 1
             });
-            const liveDeployment = getLatestLiveDeployment(deployments);
+            const productionDeployment = getLatestProductionDeployment(deployments);
 
             try {
                 baseline = await DeploymentVersion.findOneAndUpdate(
                     { _id: 'site' },
                     {
                         $setOnInsert: {
-                            baselineDeployId: liveDeployment.id,
-                            baselineCreatedAt: new Date(liveDeployment.createdAt)
+                            baselineDeployId: productionDeployment.uid,
+                            baselineCreatedAt: new Date(productionDeployment.created)
                         }
                     },
                     { upsert: true, new: true, setDefaultsOnInsert: true }
@@ -417,10 +422,11 @@ router.get('/version', auth, async (req, res) => {
             }
         }
 
-        const deployments = await getRenderDeployments({
-            apiKey,
-            serviceId,
-            createdAfter: baseline.baselineCreatedAt.toISOString()
+        const deployments = await getVercelDeployments({
+            accessToken,
+            projectId,
+            teamId,
+            since: baseline.baselineCreatedAt.getTime()
         });
         const patch = countSuccessfulDeploymentsSince(deployments, {
             id: baseline.baselineDeployId,
@@ -429,10 +435,10 @@ router.get('/version', auth, async (req, res) => {
 
         res.json({ success: true, version: formatDeploymentVersion(patch) });
     } catch (error) {
-        console.error('Lỗi xác định phiên bản từ lịch sử deploy Render:', error);
+        console.error('Lỗi xác định phiên bản từ lịch sử deploy Vercel:', error);
         res.status(503).json({
             success: false,
-            message: 'Không thể xác định phiên bản deploy. Vui lòng kiểm tra cấu hình Render API.'
+            message: 'Không thể xác định phiên bản deploy. Vui lòng kiểm tra cấu hình Vercel API.'
         });
     }
 });

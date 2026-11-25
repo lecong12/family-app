@@ -67,10 +67,7 @@ Trong **Environment** của Render, cấu hình:
 
 - `JWT_SECRET`: chuỗi bí mật ngẫu nhiên dài ít nhất 32 ký tự. Nếu thiếu hoặc ngắn hơn, server sẽ thoát ngay khi khởi động.
 - `MONGO_URI`: MongoDB connection string. Cho phép Render kết nối trong MongoDB Atlas Network Access (ví dụ `0.0.0.0/0`, nếu chính sách bảo mật của bạn cho phép).
-- `RENDER_API_KEY`: API key Render chỉ dùng phía máy chủ để đọc lịch sử deploy và cập nhật số phiên bản ở footer. `RENDER_SERVICE_ID` được Render cung cấp tự động.
 - `OPENAI_API_KEY`: tùy chọn; chỉ cần nếu muốn dùng ChatGPT trong trợ lý gia phả.
-
-Phiên bản bắt đầu ở `V1.1.0`. Khi có lần đầu xem sau khi bật tính năng, ứng dụng ghi nhận deploy Render đang chạy làm mốc trong MongoDB. Mỗi deploy thành công tiếp theo sẽ tăng phần cuối một đơn vị; tải lại trang hoặc deploy thất bại không làm tăng số phiên bản. Hãy tạo API key có quyền đọc deploy trên Render, lưu vào `RENDER_API_KEY` trong **Environment** và triển khai lại service; không đưa key vào Git hoặc trình duyệt.
 
 Sau khi lưu biến môi trường, triển khai lại service. Có thể kiểm tra server bằng endpoint `/status`; endpoint `/health` sẽ báo database chưa kết nối nếu `MONGO_URI` chưa được cấu hình hoặc Atlas từ chối kết nối.
 
@@ -81,6 +78,15 @@ Vercel Cron gọi endpoint đồng bộ mỗi ngày lúc 15:00 giờ Việt Nam 
 Trước khi triển khai, hãy thêm biến môi trường `CRON_SECRET` vào cấu hình Production trên Vercel. Secret này dùng để bảo vệ endpoint cron; không đưa giá trị vào mã nguồn.
 
 Kết quả mỗi lần chạy được ghi trong mục **Hoạt động gần đây** và Vercel Function Logs. Tác vụ chạy tự động không hiển thị thông báo bật lên trên trình duyệt.
+
+### Hiển thị phiên bản deploy trên Vercel
+
+Footer bắt đầu ở `V1.1.0`; mỗi deployment Production thành công tiếp theo tăng phần cuối một đơn vị. Ứng dụng ghi nhận deployment Production hiện tại làm mốc trong MongoDB vào lần đầu tải trang sau khi bật tính năng. Tải lại trang, deployment Preview hoặc deployment thất bại không làm tăng phiên bản.
+
+1. Tạo Vercel Access Token giới hạn trong project này tại [Account Tokens](https://vercel.com/account/tokens); sao chép token khi Vercel hiển thị.
+2. Trong Vercel, mở **Project → Settings → Environment Variables** và thêm `VERCEL_ACCESS_TOKEN` với token làm giá trị. Chỉ bật cho **Production**.
+3. Trong **Project → Settings → Environment Variables**, bật **Enable access to System Environment Variables** để ứng dụng nhận `VERCEL_PROJECT_ID`. `VERCEL_ENV` cũng được Vercel cung cấp để phân biệt Production với Preview.
+4. Lưu cấu hình và triển khai lại Production. Không đưa token vào mã nguồn, Git hoặc trình duyệt.
 
 ### Nạp dữ liệu từ Google Sheets
 

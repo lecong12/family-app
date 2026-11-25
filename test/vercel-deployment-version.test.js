@@ -1,0 +1,84 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+    getVercelDeployments,
+    getLatestProductionDeployment,
+    countSuccessfulDeploymentsSince,
+    formatDeploymentVersion
+} = require('../utils/vercel-deployment-version');
+
+test('formats deployment count as a patch version starting at V1.1.0', () => {
+    assert.equal(formatDeploymentVersion(0), 'V1.1.0');
+    assert.equal(formatDeploymentVersion(1), 'V1.1.1');
+    assert.equal(formatDeploymentVersion(12), 'V1.1.12');
+});
+
+test('counts successful production deploys after the baseline only', () => {
+    const baseline = { id: 'base', createdAt: 1764064800000 };
+    const deployments = [
+        { uid: 'new-ready', target: 'production', readyState: 'READY', created: 1764072000000 },
+        { uid: 'old-ready', target: 'production', readyState: 'READY', created: 1764068400000 },
+        { uid: 'failed', target: 'production', readyState: 'ERROR', created: 1764075600000 },
+        { uid: 'preview', target: 'preview', readyState: 'READY', created: 1764079200000 },
+        { uid: 'base', target: 'production', readyState: 'READY', created: baseline.createdAt }
+    ];
+
+    assert.equal(countSuccessfulDeploymentsSince(deployments, baseline), 2);
+});
+
+test('selects the latest ready production deployment as the initial baseline', () => {
+    const deployments = [
+        { uid: 'older', target: 'production', readyState: 'READY', created: 1764064800000 },
+        { uid: 'preview', target: 'preview', readyState: 'READY', created: 1764079200000 },
+        { uid: 'failed', target: 'production', readyState: 'ERROR', created: 1764075600000 },
+        { uid: 'latest', target: 'production', readyState: 'READY', created: 1764072000000 }
+    ];
+
+    assert.equal(getLatestProductionDeployment(deployments).uid, 'latest');
+});
+
+test('paginates Vercel deployment results and applies production filters', async () => {
+    const requests = [];
+    const pages = [
+        {
+            deployments: [{ uid: 'first', target: 'production', readyState: 'READY' }],
+            pagination: { next: 1764064800000 }
+        },
+        {
+            deployments: [{ uid: 'second', target: 'production', readyState: 'READY' }],
+            pagination: { next: null }
+        }
+    ];
+    const fetchImpl = async (url, options) => {
+        requests.push({ url, options });
+        return { ok: true, json: async () => pages[requests.length - 1] };
+    };
+
+    const deployments = await getVercelDeployments({
+        accessToken: 'test-token',
+        projectId: 'prj-test',
+        teamId: 'team-test',
+        since: 1764061200000,
+        fetchImpl
+    });
+
+    assert.deepEqual(deployments.map(deployment => deployment.uid), ['first', 'second']);
+    assert.match(requests[0].url, /projectId=prj-test/);
+    assert.match(requests[0].url, /target=production/);
+    assert.match(requests[0].url, /state=READY/);
+    assert.match(requests[0].url, /since=1764061200000/);
+    assert.match(requests[1].url, /until=1764064800000/);
+    assert.match(requests[0].url, /teamId=team-test/);
+    assert.equal(requests[0].options.headers.Authorization, 'Bearer test-token');
+});
+
+test('reports Vercel API errors instead of returning an empty history', async () => {
+    await assert.rejects(
+        getVercelDeployments({
+            accessToken: 'test-token',
+            projectId: 'prj-test',
+            fetchImpl: async () => ({ ok: false, status: 403 })
+        }),
+        /HTTP 403/
+    );
+});
