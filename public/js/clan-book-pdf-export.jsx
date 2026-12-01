@@ -603,7 +603,7 @@ function FolderTreePage({ page, options }) {
     );
     const pageHeight = Math.min(
         MAX_PDF_SIDE,
-        TOP_PAD + BOTTOM_PAD + 92 + page.rows.length * 13
+        TOP_PAD + BOTTOM_PAD + 500 + page.rows.length * 20
     );
 
     return (

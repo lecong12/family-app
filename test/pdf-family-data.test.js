@@ -29,3 +29,13 @@ test('assigns missing descendant generations and rejects empty data', async () =
     assert.equal(members[1].generation, undefined);
     assert.throws(() => createPdfFamilyDataFromMembers([]), /Không có dữ liệu thành viên/);
 });
+
+test('identifies connected tree roots after assigning missing generations', async () => {
+    const { createPdfFamilyDataFromMembers } = await import('../public/js/pdf-family-data.mjs');
+    const family = createPdfFamilyDataFromMembers([
+        { id: 'root', full_name: 'Tổ tiên' },
+        { id: 'orphan', full_name: 'Người chưa nối', generation: 4 }
+    ]);
+
+    assert.deepEqual(Array.from(family.connectedRootIds), ['root']);
+});

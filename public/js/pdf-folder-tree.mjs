@@ -1,6 +1,6 @@
 import { comparePdfMembers } from './pdf-family-data.mjs';
 
-export function planPdfFolderTreePages(family, roots, maxRowsPerPage = 900) {
+export function planPdfFolderTreePages(family, roots, maxRowsPerPage = 600) {
     if (!Array.isArray(roots) || !roots.length) return [];
 
     const rows = [];

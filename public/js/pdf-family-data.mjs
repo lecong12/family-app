@@ -98,20 +98,6 @@ export function createPdfFamilyDataFromMembers(sourceMembers) {
     });
 
     const roots = nodes.filter(node => !parentByNode.has(node));
-    const rootGenerations = new Map(roots.map(node => [
-        node,
-        generationOf(node.lineageMember)
-    ]));
-    const declaredRootGenerations = Array.from(rootGenerations.values())
-        .filter(generation => generation !== null);
-    const earliestRootGeneration = declaredRootGenerations.length
-        ? Math.min(...declaredRootGenerations)
-        : null;
-    const connectedRootIds = new Set(roots
-        .filter(node => earliestRootGeneration === null ||
-            rootGenerations.get(node) === earliestRootGeneration)
-        .map(node => String(node.lineageMember.id)));
-
     const sortNodes = familyNodes => {
         familyNodes.sort((first, second) =>
             comparePdfMembers(first.lineageMember, second.lineageMember)
@@ -138,6 +124,15 @@ export function createPdfFamilyDataFromMembers(sourceMembers) {
             });
         }
     });
+    const rootGenerations = roots.map(node => generationOf(node.lineageMember))
+        .filter(generation => generation !== null);
+    const earliestRootGeneration = rootGenerations.length
+        ? Math.min(...rootGenerations)
+        : null;
+    const connectedRootIds = new Set(roots
+        .filter(node => earliestRootGeneration === null ||
+            generationOf(node.lineageMember) === earliestRootGeneration)
+        .map(node => String(node.lineageMember.id)));
 
     const childrenByParent = new Map();
     nodes.forEach(node => {
