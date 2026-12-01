@@ -662,3 +662,449 @@ export async function createTreePdfBlobFromData(family) {
 export async function createCurrentTreePdfBlob() {
     return createTreePdfBlobFromData(createFamilyData(getVisibleRoots()));
 }
+
+function hasMemberId(value) {
+    return value !== undefined && value !== null && String(value).trim() !== '';
+}
+
+function generationOf(member) {
+    if (member.generation === undefined || member.generation === null || member.generation === '') {
+        return null;
+    }
+    const generation = Number(member.generation);
+    return Number.isFinite(generation) ? generation : null;
+}
+
+function compareBookMembers(first, second) {
+    const firstGeneration = generationOf(first);
+    const secondGeneration = generationOf(second);
+    const generationOrder = (firstGeneration ?? Number.MAX_SAFE_INTEGER) -
+        (secondGeneration ?? Number.MAX_SAFE_INTEGER);
+    if (generationOrder) return generationOrder;
+    const orderDifference = (Number(first.order) || Number.MAX_SAFE_INTEGER) -
+        (Number(second.order) || Number.MAX_SAFE_INTEGER);
+    return orderDifference || String(first.full_name || '').localeCompare(String(second.full_name || ''), 'vi');
+}
+
+function createFamilyDataFromMembers(sourceMembers) {
+    if (!Array.isArray(sourceMembers) || !sourceMembers.length) {
+        throw new Error('Không có dữ liệu thành viên để tạo sổ gia phả.');
+    }
+
+    const memberById = new Map();
+    sourceMembers.forEach(member => {
+        if (member && hasMemberId(member.id)) {
+            memberById.set(String(member.id), { ...member });
+        }
+    });
+    const members = Array.from(memberById.values());
+    if (!members.length) throw new Error('Không tìm thấy thành viên hợp lệ để tạo sổ gia phả.');
+
+    const spouseIdsByMember = new Map();
+    const addSpouse = (firstId, secondId) => {
+        if (!hasMemberId(firstId) || !hasMemberId(secondId)) return;
+        const first = String(firstId);
+        const second = String(secondId);
+        if (first === second || !memberById.has(first) || !memberById.has(second)) return;
+        if (!spouseIdsByMember.has(first)) spouseIdsByMember.set(first, new Set());
+        if (!spouseIdsByMember.has(second)) spouseIdsByMember.set(second, new Set());
+        spouseIdsByMember.get(first).add(second);
+        spouseIdsByMember.get(second).add(first);
+    };
+    members.forEach(member => {
+        addSpouse(member.id, member.pid);
+        addSpouse(member.fid, member.mid);
+    });
+
+    const memberToNode = new Map();
+    const processed = new Set();
+    const nodes = [];
+    members.forEach(member => {
+        const memberId = String(member.id);
+        if (processed.has(memberId)) return;
+        let head = member;
+        if (member.gender === 'Nữ') {
+            const husbandId = Array.from(spouseIdsByMember.get(memberId) || [])
+                .find(id => memberById.get(id)?.gender === 'Nam');
+            if (husbandId) head = memberById.get(husbandId);
+        }
+        if (processed.has(String(head.id))) return;
+        const familyMembers = [head, ...Array.from(spouseIdsByMember.get(String(head.id)) || [])
+            .map(id => memberById.get(id))
+            .filter(Boolean)];
+        const node = { members: familyMembers, data: head, lineageMember: head, children: [] };
+        familyMembers.forEach(familyMember => {
+            const familyId = String(familyMember.id);
+            processed.add(familyId);
+            memberToNode.set(familyId, node);
+        });
+        nodes.push(node);
+    });
+
+    const parentByNode = new Map();
+    nodes.forEach(node => {
+        const candidates = [node.data, ...node.members.filter(member => member !== node.data)];
+        const representative = candidates.find(member =>
+            (hasMemberId(member.fid) && memberToNode.has(String(member.fid))) ||
+            (hasMemberId(member.mid) && memberToNode.has(String(member.mid)))
+        ) || candidates.find(member => hasMemberId(member.fid) || hasMemberId(member.mid)) || node.data;
+        node.lineageMember = representative;
+        const parentNode = memberToNode.get(String(representative.fid)) ||
+            memberToNode.get(String(representative.mid));
+        if (!parentNode || parentNode === node) return;
+
+        let ancestor = parentNode;
+        const visited = new Set();
+        while (ancestor && !visited.has(ancestor)) {
+            if (ancestor === node) return;
+            visited.add(ancestor);
+            ancestor = parentByNode.get(ancestor);
+        }
+        parentByNode.set(node, parentNode);
+        parentNode.children.push(node);
+    });
+
+    const roots = nodes.filter(node => !parentByNode.has(node));
+    const sortNodes = familyNodes => {
+        familyNodes.sort((first, second) =>
+            compareBookMembers(first.lineageMember, second.lineageMember)
+        );
+        familyNodes.forEach(node => sortNodes(node.children));
+    };
+    sortNodes(roots);
+
+    roots.forEach(root => {
+        const stack = [{ node: root, generation: 1 }];
+        const visited = new Set();
+        while (stack.length) {
+            const { node, generation } = stack.pop();
+            if (visited.has(node)) continue;
+            visited.add(node);
+            const currentGeneration = generationOf(node.lineageMember);
+            if (currentGeneration === null) node.lineageMember.generation = generation;
+            node.children.forEach(child => {
+                stack.push({ node: child, generation: Number(node.lineageMember.generation) + 1 });
+            });
+        }
+    });
+
+    const childrenByParent = new Map();
+    nodes.forEach(node => {
+        const parentNode = parentByNode.get(node);
+        const child = node.lineageMember;
+        if (!parentNode || !hasMemberId(child.id)) return;
+        const parent = parentNode.lineageMember;
+        const key = String(parent.id);
+        if (!childrenByParent.has(key)) childrenByParent.set(key, []);
+        childrenByParent.get(key).push(String(child.id));
+    });
+
+    const spousesByPerson = new Map();
+    spouseIdsByMember.forEach((spouseIds, memberId) => {
+        spousesByPerson.set(memberId, Array.from(spouseIds));
+    });
+    return {
+        roots: roots.map(node => node.lineageMember)
+            .filter(person => generationOf(person) !== null),
+        childrenByParent,
+        personById: memberById,
+        spousesByPerson,
+        members
+    };
+}
+
+function chunkMembers(members, size) {
+    const chunks = [];
+    for (let index = 0; index < members.length; index += size) {
+        chunks.push(members.slice(index, index + size));
+    }
+    return chunks;
+}
+
+function formatMemberDates(member) {
+    const birth = String(member.birth_date || '').trim();
+    const death = member.is_live === true || member.is_living === true
+        ? ''
+        : String(member.death_date || '').trim();
+    if (birth && death) return `${birth} - ${death}`;
+    if (birth) return `Sinh ${birth}`;
+    if (death) return `Mất ${death}`;
+    return 'Chưa rõ';
+}
+
+function familyNamesFor(ids, personById) {
+    return (ids || [])
+        .map(id => personById.get(String(id))?.full_name)
+        .filter(Boolean)
+        .join(', ') || 'Chưa cập nhật';
+}
+
+function BookCoverPage({ memberCount, generationCount, branchCount }) {
+    return (
+        <Page
+            size="A4"
+            style={{
+                fontFamily: 'TreeSerif',
+                backgroundColor: '#3E2723',
+                color: '#F3E8D0',
+                padding: 48
+            }}
+        >
+            <View
+                style={{
+                    flex: 1,
+                    borderWidth: 3,
+                    borderColor: '#D7CCC8',
+                    padding: 42,
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                }}
+            >
+                <Text style={{ fontSize: 15, letterSpacing: 4, color: '#D7CCC8' }}>PHẢ HỆ TỘC LÊ CÔNG</Text>
+                <View style={{ width: 70, height: 2, backgroundColor: COLORS.accent, marginVertical: 28 }} />
+                <Text style={{ fontSize: 32, textAlign: 'center', lineHeight: 1.4, fontWeight: 'bold' }}>
+                    GIA PHẢ{'\n'}HỌ LÊ CÔNG
+                </Text>
+                <Text style={{ fontSize: 12, textAlign: 'center', lineHeight: 1.8, marginTop: 24 }}>
+                    Thôn Linh An, xã Nam Cửa Việt{'\n'}tỉnh Quảng Trị
+                </Text>
+                <View style={{ marginTop: 44, alignItems: 'center', lineHeight: 1.7 }}>
+                    <Text>{memberCount} thành viên · {generationCount} thế hệ · {branchCount} chi/phái</Text>
+                    <Text style={{ marginTop: 5 }}>Biên soạn năm {new Date().getFullYear()}</Text>
+                </View>
+            </View>
+        </Page>
+    );
+}
+
+function BookContentsPage({ treePageCount, registerPageCount, profilePageCount, memberCount }) {
+    const sections = [
+        ['Sơ đồ cây gia phả', 3, treePageCount],
+        ['Danh lục thành viên', 3 + treePageCount, registerPageCount],
+        ['Hồ sơ cuộc đời', 3 + treePageCount + registerPageCount, profilePageCount]
+    ].filter(([, , count]) => count > 0);
+    return (
+        <Page size="A4" style={{ ...pageStyles.page, paddingTop: 52, paddingBottom: 54 }}>
+            <VineBorder width={595} height={842} />
+            <PageNumber />
+            <Text style={{ ...pageStyles.heading, fontSize: 23 }}>MỤC LỤC SỔ GIA PHẢ</Text>
+            <View style={pageStyles.underline} />
+            <Text style={{ color: COLORS.muted, marginBottom: 24 }}>
+                Gồm {memberCount} thành viên, được sắp xếp theo đời và thứ tự gia đình.
+            </Text>
+            {sections.map(([title, page, count]) => (
+                <View
+                    key={title}
+                    style={{
+                        flexDirection: 'row',
+                        borderBottomWidth: 0.7,
+                        borderBottomColor: COLORS.divider,
+                        paddingVertical: 12
+                    }}
+                >
+                    <Text style={{ flex: 1, fontSize: 12 }}>{title}</Text>
+                    <Text style={{ width: 120, textAlign: 'right', fontSize: 10, color: COLORS.muted }}>
+                        {count} trang · từ trang {page}
+                    </Text>
+                </View>
+            ))}
+            <View style={{ marginTop: 26, padding: 14, backgroundColor: '#F1E6D0' }}>
+                <Text style={{ fontSize: 10, lineHeight: 1.5, color: COLORS.muted }}>
+                    Danh lục chỉ hiển thị thông tin gia phả được lưu trong hồ sơ thành viên. Thông tin liên hệ cá nhân không được đưa vào bản PDF.
+                </Text>
+            </View>
+        </Page>
+    );
+}
+
+function MemberRegisterPage({ generationLabel, chunkIndex, chunkCount, members, startIndex, personById, spousesByPerson }) {
+    const columns = [
+        { label: 'THÀNH VIÊN', width: '31%' },
+        { label: 'GIỚI', width: '8%' },
+        { label: 'CHI/PHÁI', width: '15%' },
+        { label: 'SINH / MẤT', width: '18%' },
+        { label: 'CHA / MẸ', width: '28%' }
+    ];
+    return (
+        <Page
+            size="A4"
+            style={{ ...pageStyles.page, paddingTop: 48, paddingBottom: 54, paddingHorizontal: 42 }}
+        >
+            <VineBorder width={595} height={842} />
+            <PageNumber />
+            <Text style={{ ...pageStyles.heading, fontSize: 19 }}>DANH LỤC THÀNH VIÊN</Text>
+            <View style={pageStyles.underline} />
+            <Text style={{ ...pageStyles.intro, marginBottom: 12 }}>
+                {generationLabel}{chunkCount > 1 ? ` · phần ${chunkIndex + 1}/${chunkCount}` : ''}
+            </Text>
+            <View style={{ flexDirection: 'row', backgroundColor: '#E8D9BC', paddingVertical: 6 }}>
+                {columns.map(column => (
+                    <Text key={column.label} style={{ width: column.width, fontSize: 7, fontWeight: 'bold' }}>
+                        {column.label}
+                    </Text>
+                ))}
+            </View>
+            {members.map((member, index) => {
+                const spouseIds = spousesByPerson.get(String(member.id)) || [];
+                const spouseNames = familyNamesFor(spouseIds, personById);
+                const parentNames = [
+                    personById.get(String(member.fid))?.full_name,
+                    personById.get(String(member.mid))?.full_name
+                ].filter(Boolean).join(' / ') || 'Chưa cập nhật';
+                return (
+                    <View
+                        key={String(member.id)}
+                        wrap={false}
+                        style={{
+                            flexDirection: 'row',
+                            borderBottomWidth: 0.5,
+                            borderBottomColor: COLORS.divider,
+                            paddingVertical: 5,
+                            minHeight: 31
+                        }}
+                    >
+                        <View style={{ width: columns[0].width, paddingRight: 4 }}>
+                            <Text style={{ fontSize: 7.5, fontWeight: 'bold' }}>
+                                {startIndex + index + 1}. {member.full_name || 'Chưa rõ tên'}
+                            </Text>
+                            <Text style={{ fontSize: 6.5, color: COLORS.muted }}>
+                                Vợ/chồng: {spouseNames}
+                            </Text>
+                        </View>
+                        <Text style={{ width: columns[1].width, fontSize: 7 }}>{member.gender || '—'}</Text>
+                        <Text style={{ width: columns[2].width, fontSize: 7 }}>{member.branch || '—'}</Text>
+                        <Text style={{ width: columns[3].width, fontSize: 7 }}>{formatMemberDates(member)}</Text>
+                        <Text style={{ width: columns[4].width, fontSize: 7 }}>{parentNames}</Text>
+                    </View>
+                );
+            })}
+        </Page>
+    );
+}
+
+function MemberProfilePage({ member, personById, spousesByPerson }) {
+    const spouseIds = spousesByPerson.get(String(member.id)) || [];
+    const parentNames = [
+        personById.get(String(member.fid))?.full_name,
+        personById.get(String(member.mid))?.full_name
+    ].filter(Boolean).join(' / ') || 'Chưa cập nhật';
+    const details = [
+        ['Đời', member.generation ? `Đời ${member.generation}` : 'Chưa cập nhật'],
+        ['Chi/phái', member.branch || 'Chưa cập nhật'],
+        ['Ngày sinh / mất', formatMemberDates(member)],
+        ['Cha / mẹ', parentNames],
+        ['Vợ / chồng', familyNamesFor(spouseIds, personById)],
+        ['Nghề nghiệp', member.job || 'Chưa cập nhật']
+    ];
+    return (
+        <Page size="A4" style={{ ...pageStyles.page, paddingTop: 52, paddingBottom: 54 }}>
+            <VineBorder width={595} height={842} />
+            <PageNumber />
+            <Text style={{ ...pageStyles.heading, fontSize: 22 }}>{member.full_name || 'Hồ sơ thành viên'}</Text>
+            <View style={pageStyles.underline} />
+            <View style={{ marginBottom: 20 }}>
+                {details.map(([label, value]) => (
+                    <View key={label} style={{ flexDirection: 'row', marginBottom: 7 }}>
+                        <Text style={{ width: 115, fontSize: 9, color: COLORS.muted }}>{label}</Text>
+                        <Text style={{ flex: 1, fontSize: 9 }}>{value}</Text>
+                    </View>
+                ))}
+            </View>
+            <Text style={{ fontSize: 11, color: COLORS.primary, fontWeight: 'bold', marginBottom: 7 }}>
+                HỒ SƠ CUỘC ĐỜI
+            </Text>
+            <Text style={{ fontSize: 10, lineHeight: 1.65 }}>
+                {member.biography || member.note || member.job || 'Chưa có nội dung tiểu sử.'}
+            </Text>
+        </Page>
+    );
+}
+
+function ClanBookDocument({ family, treePages, registerGroups, profiles, generationCount, branchCount }) {
+    const registerPageCount = registerGroups.reduce((count, group) => count + group.chunks.length, 0);
+    const profilePageCount = profiles.length;
+    return (
+        <Document title="Sổ gia phả họ Lê Công" author="Family Tree">
+            <BookCoverPage
+                memberCount={family.members.length}
+                generationCount={generationCount}
+                branchCount={branchCount}
+            />
+            <BookContentsPage
+                treePageCount={treePages.length}
+                registerPageCount={registerPageCount}
+                profilePageCount={profilePageCount}
+                memberCount={family.members.length}
+            />
+            {treePages.map(page => (
+                <TreeDiagramPage
+                    key={`tree-${page.sequence}`}
+                    page={page}
+                    personById={family.personById}
+                    childrenByParent={family.childrenByParent}
+                    spousesByPerson={family.spousesByPerson}
+                />
+            ))}
+            {registerGroups.flatMap((group, groupIndex) => group.chunks.map((members, chunkIndex) => (
+                <MemberRegisterPage
+                    key={`register-${groupIndex}-${chunkIndex}`}
+                    generationLabel={group.label}
+                    chunkIndex={chunkIndex}
+                    chunkCount={group.chunks.length}
+                    members={members}
+                    startIndex={group.startIndex + chunkIndex * 12}
+                    personById={family.personById}
+                    spousesByPerson={family.spousesByPerson}
+                />
+            )))}
+            {profiles.map(member => (
+                <MemberProfilePage
+                    key={`profile-${member.id}`}
+                    member={member}
+                    personById={family.personById}
+                    spousesByPerson={family.spousesByPerson}
+                />
+            ))}
+        </Document>
+    );
+}
+
+export async function createClanBookPdfBlob(sourceMembers) {
+    const family = createFamilyDataFromMembers(sourceMembers);
+    const treePages = planTreePdfPages({
+        ...family,
+        generationOffset: 0,
+        budget: 24
+    });
+    const sortedMembers = family.members.slice().sort(compareBookMembers);
+    const groupsByGeneration = new Map();
+    sortedMembers.forEach((member, index) => {
+        const generation = generationOf(member);
+        const key = generation === null ? 'Chưa rõ đời' : `Đời ${generation}`;
+        if (!groupsByGeneration.has(key)) {
+            groupsByGeneration.set(key, { label: key, members: [], startIndex: index });
+        }
+        groupsByGeneration.get(key).members.push(member);
+    });
+    const registerGroups = Array.from(groupsByGeneration.values()).map(group => ({
+        ...group,
+        chunks: chunkMembers(group.members, 12)
+    }));
+    const profiles = sortedMembers.filter(member =>
+        String(member.biography || member.note || '').trim() ||
+        String(member.job || '').trim()
+    );
+    const generations = new Set(sortedMembers.map(generationOf).filter(generation => generation !== null));
+    const branches = new Set(sortedMembers.map(member => String(member.branch || '').trim())
+        .filter(Boolean));
+    return pdf(
+        <ClanBookDocument
+            family={family}
+            treePages={treePages}
+            registerGroups={registerGroups}
+            profiles={profiles}
+            generationCount={generations.size}
+            branchCount={branches.size}
+        />
+    ).toBlob();
+}

@@ -15,7 +15,7 @@ async function buildTreePdf() {
         format: 'esm',
         jsx: 'automatic',
         loader: { '.ttf': 'dataurl' },
-        outfile: path.join(outputDirectory, 'tree-pdf-export.esm-v3.bundle.js')
+        outfile: path.join(outputDirectory, 'tree-pdf-export.esm-v4.bundle.js')
     });
 
     fs.mkdirSync(pdfDataDirectory, { recursive: true });

@@ -5407,7 +5407,7 @@ async function renderBookTab() {
     // Nút in ấn cho Admin
     let adminControls = '';
     if (isAdmin()) {
-        adminControls = `<button class="btn-control" id="btn-book-print" style="width:32px; height:32px; padding:0; min-width:32px; flex:0 0 auto; color: #c0392b;" title="In Sổ (PDF)"><i class="fas fa-file-pdf"></i></button>`;
+        adminControls = `<button class="btn-control" id="btn-book-print" style="width:32px; height:32px; padding:0; min-width:32px; flex:0 0 auto; color: #c0392b;" title="Xuất sổ gia phả PDF" aria-label="Xuất sổ gia phả PDF"><i class="fas fa-file-pdf"></i></button>`;
     }
     const canEditBook = allMembers.some(member =>
         typeof window.canEditTreeMember === 'function' && window.canEditTreeMember(member.id)
@@ -5611,7 +5611,7 @@ async function renderBookTab() {
     });
 
     if (isAdmin()) {
-        document.getElementById('btn-book-print').onclick = printGenealogyBook;
+        document.getElementById('btn-book-print').onclick = downloadClanBookPDF;
     }
 
     const updateInfo = () => {
@@ -8092,6 +8092,41 @@ function downloadMemberPDF() {
     printWindow.document.close();
 }
 
+async function downloadClanBookPDF() {
+    if (!isAdmin()) return;
+    const downloadButton = document.getElementById('btn-book-print');
+    const originalButtonHtml = downloadButton?.innerHTML;
+    if (downloadButton) {
+        downloadButton.disabled = true;
+        downloadButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    }
+
+    try {
+        const bundleUrl = new URL(
+            'js/tree-pdf-export.esm-v4.bundle.js?v=20261201-react-pdf-v5',
+            document.baseURI
+        );
+        const exporter = await import(bundleUrl.href);
+        const pdfBlob = await exporter.createClanBookPdfBlob(allMembers);
+        const downloadUrl = URL.createObjectURL(pdfBlob);
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = `SoGiaPha_LeCong_${new Date().toISOString().slice(0, 10)}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60_000);
+    } catch (error) {
+        console.error('Không thể xuất sổ gia phả thành PDF:', error);
+        alert(`Không thể xuất sổ gia phả PDF: ${error.message}`);
+    } finally {
+        if (downloadButton?.isConnected) {
+            downloadButton.disabled = false;
+            if (originalButtonHtml !== undefined) downloadButton.innerHTML = originalButtonHtml;
+        }
+    }
+}
+
 async function downloadTreePDF() {
     const downloadButton = document.getElementById('btn-download-tree');
     const originalButtonText = downloadButton?.innerHTML;
@@ -8102,7 +8137,7 @@ async function downloadTreePDF() {
 
     try {
         const bundleUrl = new URL(
-            'js/tree-pdf-export.esm-v3.bundle.js?v=20261201-react-pdf-v4',
+            'js/tree-pdf-export.esm-v4.bundle.js?v=20261201-react-pdf-v5',
             document.baseURI
         );
         const exporter = await import(bundleUrl.href);
