@@ -4,6 +4,7 @@ const DEFAULT_OPTIONS = {
     includeStatistics: true,
     includeContents: true,
     includeTree: true,
+    includeFolderTree: true,
     includeRegister: true,
     includeSpouses: true,
     includeProfiles: true,
@@ -12,6 +13,9 @@ const DEFAULT_OPTIONS = {
     showPageNumbers: true,
     paperSize: 'A4',
     treeDensity: 'balanced',
+    treeLayout: 'single',
+    treeUnlinked: false,
+    watermark: 'phoenix',
     font: 'serif',
     familyName: 'Họ Lê Công',
     location: 'Thôn Linh An, xã Nam Cửa Việt, tỉnh Quảng Trị',
@@ -24,6 +28,7 @@ const SECTIONS = [
     { key: 'introduction', option: 'includeIntroduction', title: 'Phả ký và lời nói đầu' },
     { key: 'statistics', option: 'includeStatistics', title: 'Thống kê gia phả' },
     { key: 'tree', option: 'includeTree', title: 'Sơ đồ phả hệ' },
+    { key: 'folderTree', option: 'includeFolderTree', title: 'Cây thư mục' },
     { key: 'register', option: 'includeRegister', title: 'Danh lục thành viên' },
     { key: 'spouses', option: 'includeSpouses', title: 'Dâu và rể' },
     { key: 'profiles', option: 'includeProfiles', title: 'Hồ sơ thành viên' },
@@ -49,6 +54,11 @@ export function normalizeClanBookOptions(input = {}) {
     normalized.treeDensity = ['readable', 'balanced', 'compact'].includes(source.treeDensity)
         ? source.treeDensity
         : DEFAULT_OPTIONS.treeDensity;
+    normalized.treeLayout = source.treeLayout === 'paged' ? 'paged' : 'single';
+    normalized.treeUnlinked = source.treeUnlinked === true;
+    normalized.watermark = ['phoenix', 'dragon', 'none'].includes(source.watermark)
+        ? source.watermark
+        : DEFAULT_OPTIONS.watermark;
     normalized.font = source.font === 'sans' ? 'sans' : 'serif';
     normalized.familyName = boundedText(source.familyName, DEFAULT_OPTIONS.familyName, 100);
     normalized.location = boundedText(source.location, DEFAULT_OPTIONS.location, 200);

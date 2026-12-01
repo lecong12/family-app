@@ -16,9 +16,28 @@ test('normalizes supported layout settings and bounds custom text', async () => 
     assert.equal(options.treeDensity, 'readable');
     assert.equal(options.font, 'sans');
     assert.equal(options.includeCover, false);
+    assert.equal(options.includeFolderTree, true);
+    assert.equal(options.treeLayout, 'single');
+    assert.equal(options.treeUnlinked, false);
+    assert.equal(options.watermark, 'phoenix');
     assert.equal(options.compiledYear, '2026');
     assert.equal(options.preface.length, 6000);
     assert.equal(options.includeContents, true);
+});
+
+test('normalizes tree layout, detached-member and watermark choices', async () => {
+    const { normalizeClanBookOptions } = await import('../public/js/pdf-clan-book-options.mjs');
+    const options = normalizeClanBookOptions({
+        treeLayout: 'paged',
+        treeUnlinked: true,
+        includeFolderTree: false,
+        watermark: 'dragon'
+    });
+
+    assert.equal(options.treeLayout, 'paged');
+    assert.equal(options.treeUnlinked, true);
+    assert.equal(options.includeFolderTree, false);
+    assert.equal(options.watermark, 'dragon');
 });
 
 test('plans table-of-contents page numbers from enabled sections and front matter', async () => {
@@ -54,4 +73,37 @@ test('does not reserve pages for disabled or empty sections', async () => {
         startPage: 1,
         pageCount: 2
     }]);
+});
+
+test('includes the folder tree in the planned contents when enabled', async () => {
+    const { planClanBookSections } = await import('../public/js/pdf-clan-book-options.mjs');
+    const sections = planClanBookSections(
+        { tree: 1, folderTree: 2 },
+        { includeCover: false, includeContents: false, includeTree: true, includeFolderTree: true }
+    );
+
+    assert.deepEqual(sections.map(section => [section.key, section.startPage, section.pageCount]), [
+        ['tree', 1, 1],
+        ['folderTree', 2, 2]
+    ]);
+});
+
+test('plans a folder outline in bounded pages without losing disconnected roots', async () => {
+    const { createPdfFamilyDataFromMembers } = await import('../public/js/pdf-family-data.mjs');
+    const { planPdfFolderTreePages } = await import('../public/js/pdf-folder-tree.mjs');
+    const family = createPdfFamilyDataFromMembers([
+        { id: 'root', full_name: 'Tổ tiên', generation: 1 },
+        { id: 'child', full_name: 'Người con', fid: 'root', generation: 2 },
+        { id: 'orphan', full_name: 'Người chưa nối', generation: 4 }
+    ]);
+    const pages = planPdfFolderTreePages(family, family.roots, 2);
+
+    assert.equal(pages.length, 2);
+    assert.deepEqual(pages.flatMap(page => page.rows.map(row => row.person.id)), [
+        'root',
+        'child',
+        'orphan'
+    ]);
+    assert.deepEqual(pages[1].rows.map(row => row.depth), [0]);
+    assert.deepEqual(Array.from(family.connectedRootIds), ['root']);
 });

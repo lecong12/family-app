@@ -24,6 +24,7 @@ import {
     normalizeClanBookOptions,
     planClanBookSections
 } from './pdf-clan-book-options.mjs';
+import { planPdfFolderTreePages } from './pdf-folder-tree.mjs';
 
 const COLORS = {
     ink: '#1F1A17',
@@ -110,11 +111,53 @@ function yearOf(person) {
     return '';
 }
 
-function VineBorder({ width = PAGE_WIDTH, height = PAGE_HEIGHT, options }) {
-    if (options) {
-        width = options.paperSize === 'A3' ? 842 : 595;
-        height = options.paperSize === 'A3' ? 1191 : 842;
-    }
+function WatermarkBackground({ width, height, watermark }) {
+    if (!watermark || watermark === 'none') return null;
+
+    const scale = Math.min(width, height) / 700;
+    const x = value => width / 2 + value * scale;
+    const y = value => height / 2 + value * scale;
+    const stroke = '#B8862A';
+    const strokeWidth = Math.max(1, scale * 2.2);
+    const paths = watermark === 'phoenix'
+        ? [
+            `M ${x(0)} ${y(105)} C ${x(-42)} ${y(64)} ${x(-37)} ${y(9)} ${x(0)} ${y(-31)} C ${x(37)} ${y(9)} ${x(42)} ${y(64)} ${x(0)} ${y(105)}`,
+            `M ${x(-9)} ${y(23)} C ${x(-92)} ${y(-6)} ${x(-151)} ${y(-89)} ${x(-190)} ${y(-197)} C ${x(-103)} ${y(-168)} ${x(-42)} ${y(-96)} ${x(-5)} ${y(-35)}`,
+            `M ${x(9)} ${y(23)} C ${x(92)} ${y(-6)} ${x(151)} ${y(-89)} ${x(190)} ${y(-197)} C ${x(103)} ${y(-168)} ${x(42)} ${y(-96)} ${x(5)} ${y(-35)}`,
+            `M ${x(-8)} ${y(93)} C ${x(-42)} ${y(158)} ${x(-103)} ${y(191)} ${x(-157)} ${y(213)} M ${x(8)} ${y(93)} C ${x(42)} ${y(158)} ${x(103)} ${y(191)} ${x(157)} ${y(213)}`
+        ]
+        : [
+            `M ${x(-202)} ${y(12)} C ${x(-125)} ${y(-88)} ${x(-23)} ${y(-88)} ${x(29)} ${y(-23)} C ${x(78)} ${y(40)} ${x(27)} ${y(107)} ${x(-38)} ${y(78)} C ${x(-89)} ${y(55)} ${x(-51)} ${y(-6)} ${x(-6)} ${y(8)} C ${x(37)} ${y(23)} ${x(101)} ${y(85)} ${x(202)} ${y(6)}`,
+            `M ${x(100)} ${y(11)} C ${x(142)} ${y(-9)} ${x(164)} ${y(-38)} ${x(178)} ${y(-73)} L ${x(190)} ${y(-50)} L ${x(212)} ${y(-56)} C ${x(193)} ${y(-8)} ${x(163)} ${y(27)} ${x(119)} ${y(42)}`,
+            `M ${x(-184)} ${y(26)} C ${x(-162)} ${y(59)} ${x(-139)} ${y(79)} ${x(-105)} ${y(91)} M ${x(-162)} ${y(52)} L ${x(-181)} ${y(77)} M ${x(-137)} ${y(72)} L ${x(-151)} ${y(99)}`
+        ];
+
+    return (
+        <Svg
+            width={width}
+            height={height}
+            viewBox={`0 0 ${width} ${height}`}
+            style={{ position: 'absolute', top: 0, left: 0 }}
+        >
+            {paths.map((path, index) => (
+                <Path
+                    key={`watermark-${index}`}
+                    d={path}
+                    fill="none"
+                    stroke={stroke}
+                    strokeWidth={strokeWidth}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    opacity={0.075}
+                />
+            ))}
+        </Svg>
+    );
+}
+
+function VineBorder({ width, height, options }) {
+    width = width || (options?.paperSize === 'A3' ? 842 : 595);
+    height = height || (options?.paperSize === 'A3' ? 1191 : 842);
     return (
         <View
             fixed
@@ -126,6 +169,7 @@ function VineBorder({ width = PAGE_WIDTH, height = PAGE_HEIGHT, options }) {
                 height
             }}
         >
+            <WatermarkBackground width={width} height={height} watermark={options?.watermark} />
             <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
                 <Rect
                     x={24}
@@ -503,7 +547,7 @@ function TreeDiagramPage({
             orientation={fitPage ? undefined : 'landscape'}
             style={bookPageStyle(options)}
         >
-            <VineBorder width={pageWidth} height={pageHeight} />
+            <VineBorder width={pageWidth} height={pageHeight} options={options} />
             <PageNumber options={options} />
             <Text style={pageStyles.heading}>{page.title}</Text>
             <View style={pageStyles.underline} />
@@ -542,6 +586,61 @@ function TreeDiagramPage({
                     </Svg>
                     <Text style={{ fontSize: 8.5, color: COLORS.muted }}>Cha mẹ - con</Text>
                 </View>
+            </View>
+        </Page>
+    );
+}
+
+function FolderTreePage({ page, options }) {
+    const maxDepth = page.rows.reduce((max, row) => Math.max(max, row.depth), 0);
+    const longestLine = page.rows.reduce((max, row) => {
+        const spouseNames = row.spouses.map(spouse => spouse.full_name).join(', ');
+        return Math.max(max, String(row.person.full_name || '').length + spouseNames.length);
+    }, 0);
+    const pageWidth = Math.min(
+        MAX_PDF_SIDE,
+        Math.max(595, SIDE_PAD * 2 + maxDepth * 14 + longestLine * 4.8)
+    );
+    const pageHeight = Math.min(
+        MAX_PDF_SIDE,
+        TOP_PAD + BOTTOM_PAD + 82 + page.rows.length * 12
+    );
+
+    return (
+        <Page
+            key={`folder-tree-${page.sequence}`}
+            size={[pageWidth, pageHeight]}
+            style={bookPageStyle(options)}
+        >
+            <VineBorder width={pageWidth} height={pageHeight} options={options} />
+            <PageNumber options={options} />
+            <Text style={pageStyles.heading}>CÂY THƯ MỤC GIA PHẢ</Text>
+            <View style={pageStyles.underline} />
+            <Text style={pageStyles.intro}>
+                Danh sách thành viên theo nhánh; các trang tiếp theo nối tiếp thứ tự cây.
+            </Text>
+            <View style={{ marginTop: 4 }}>
+                {page.rows.map(({ person, spouses, depth }, index) => {
+                    const spouseNames = spouses.map(spouse => spouse.full_name).join(', ');
+                    const generation = generationOf(person);
+                    return (
+                        <Text
+                            key={`${person.id}-${index}`}
+                            wrap={false}
+                            style={{
+                                fontFamily: fontFamilyOf(options),
+                                fontSize: 8.5,
+                                lineHeight: 12,
+                                marginBottom: 1,
+                                marginLeft: depth * 14
+                            }}
+                        >
+                            {generation === null ? '' : `Đời ${generation} · `}
+                            {person.full_name || 'Chưa rõ tên'}
+                            {spouseNames ? ` · Vợ/chồng: ${spouseNames}` : ''}
+                        </Text>
+                    );
+                })}
             </View>
         </Page>
     );
@@ -888,6 +987,7 @@ function AppendixPage({ members, pageIndex, pageCount, options }) {
 function ClanBookDocument({
     family,
     treePages,
+    folderTreePages,
     registerGroups,
     profiles,
     spousePairs,
@@ -904,6 +1004,7 @@ function ClanBookDocument({
         introduction: introductionPages.length,
         statistics: options.includeStatistics ? 1 : 0,
         tree: treePages.length,
+        folderTree: folderTreePages.length,
         register: registerPageCount,
         spouses: spousePageCount,
         profiles: profiles.length,
@@ -936,6 +1037,13 @@ function ClanBookDocument({
                     personById={family.personById}
                     childrenByParent={family.childrenByParent}
                     spousesByPerson={family.spousesByPerson}
+                    options={options}
+                />
+            ))}
+            {options.includeFolderTree && folderTreePages.map(page => (
+                <FolderTreePage
+                    key={`folder-tree-${page.sequence}`}
+                    page={page}
                     options={options}
                 />
             ))}
@@ -1005,13 +1113,21 @@ function getSpousePairs(family) {
 export async function createClanBookPdfBlob(sourceMembers, inputOptions = {}) {
     const options = normalizeClanBookOptions(inputOptions);
     const family = createPdfFamilyDataFromMembers(sourceMembers);
+    const treeRoots = options.treeUnlinked
+        ? family.roots
+        : family.roots.filter(person => family.connectedRootIds.has(idOf(person)));
     const densityBudgets = { readable: 15, balanced: 24, compact: 36 };
     const treePages = options.includeTree
         ? planTreePdfPages({
             ...family,
+            roots: treeRoots,
             generationOffset: 0,
-            budget: densityBudgets[options.treeDensity]
+            budget: densityBudgets[options.treeDensity],
+            singlePage: options.treeLayout === 'single'
         })
+        : [];
+    const folderTreePages = options.includeFolderTree
+        ? planPdfFolderTreePages(family, treeRoots)
         : [];
     const sortedMembers = family.members.slice().sort(comparePdfMembers);
     const groupsByGeneration = new Map();
@@ -1057,6 +1173,7 @@ export async function createClanBookPdfBlob(sourceMembers, inputOptions = {}) {
         <ClanBookDocument
             family={family}
             treePages={treePages}
+            folderTreePages={folderTreePages}
             registerGroups={registerGroups}
             profiles={profiles}
             spousePairs={spousePairs}
