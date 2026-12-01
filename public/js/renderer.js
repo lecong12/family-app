@@ -718,7 +718,8 @@ function drawTree(sourceData, options = {}) {
                 ? (index - (members.length - 1) / 2) * (memberNodeHeight() + CONFIG.spouseGap)
                 : 0;
             const memberX = currentLayout === 'vertical' ? -memberWidth / 2 : cX;
-            const box = group.append("g").attr("class", "tree-member-box")
+            const box = group.append("g")
+                .attr("class", `tree-member-box ${m.gender === 'Nam' ? 'male' : 'female'}`)
                 .attr("transform", `translate(${memberX},${memberY})`)
                 .style("cursor", "pointer")
                 .attr("title", "Nhấp đúp để chỉnh sửa")

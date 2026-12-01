@@ -2368,6 +2368,65 @@ body.dark-mode #tree-canvas > .tree-controls > button:hover {
     background: var(--app-surface-muted) !important;
 }
 
+body.dark-mode #tree-canvas {
+    background: var(--app-bg) !important;
+}
+
+body.dark-mode #tree-canvas svg {
+    background: transparent !important;
+}
+
+body.dark-mode #tree-canvas .tree-member-box.male .m-rect {
+    fill: #172554 !important;
+    stroke: #60a5fa;
+}
+
+body.dark-mode #tree-canvas .tree-member-box.female .m-rect {
+    fill: #4a1d35 !important;
+    stroke: #f472b6;
+}
+
+body.dark-mode #tree-canvas .tree-member-box.male text {
+    fill: #bfdbfe !important;
+}
+
+body.dark-mode #tree-canvas .tree-member-box.female text {
+    fill: #fbcfe8 !important;
+}
+
+body.dark-mode #tree-canvas .generation-axis > rect:first-child {
+    fill: #192436 !important;
+}
+
+body.dark-mode #tree-canvas .generation-axis > line {
+    stroke: #334155 !important;
+}
+
+body.dark-mode #tree-canvas .generation-axis-label rect {
+    fill: #202d40 !important;
+    stroke: #475569 !important;
+}
+
+body.dark-mode #tree-canvas .generation-axis-label text {
+    fill: #d7e0ed !important;
+}
+
+body.dark-mode #tree-canvas .tree-member-id-badge rect {
+    fill: #0f172a !important;
+    fill-opacity: 0.9 !important;
+}
+
+body.dark-mode #tree-canvas .tree-horizontal-scrollbar,
+body.dark-mode #tree-canvas .tree-vertical-scrollbar {
+    background: #202d40 !important;
+    border-color: #475569 !important;
+}
+
+body.dark-mode #tree-canvas .tree-horizontal-scrollbar-thumb,
+body.dark-mode #tree-canvas .tree-vertical-scrollbar-thumb {
+    background: #64748b !important;
+}
+
 body.dark-mode #view-member-body {
     color: var(--app-text);
 }
@@ -2392,6 +2451,38 @@ body.dark-mode #view-member-body .member-note {
 
 body.dark-mode .contribution-status-badge {
     background: var(--app-surface-muted) !important;
+}
+
+body.dark-mode #gen-list-container .dashboard-generation-item {
+    background-color: #29251f !important;
+    border-color: #66502d !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+}
+
+body.dark-mode #gen-list-container .dashboard-generation-item:hover {
+    background-color: #352d20 !important;
+    border-color: #806334 !important;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35) !important;
+}
+
+body.dark-mode #gen-list-container .dashboard-distribution-label {
+    color: #f1c16b !important;
+}
+
+body.dark-mode #branch-list-container .dashboard-branch-item {
+    background-color: #1b2b3a !important;
+    border-color: #31516b !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+}
+
+body.dark-mode #branch-list-container .dashboard-branch-item:hover {
+    background-color: #22384a !important;
+    border-color: #426d8d !important;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35) !important;
+}
+
+body.dark-mode #branch-list-container .dashboard-distribution-label {
+    color: #9ad8ff !important;
 }
 
 body.dark-mode .app-main [style*="background:#fff;"],
