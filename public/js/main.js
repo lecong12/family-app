@@ -8101,11 +8101,8 @@ async function downloadTreePDF() {
     }
 
     try {
-        const exporter = window.treePdfExport;
-        if (typeof exporter?.createTreePdfBlob !== 'function') {
-            throw new Error('Không tải được bộ tạo PDF cây gia phả.');
-        }
-        const pdfBlob = await exporter.createTreePdfBlob();
+        const exporter = await import('./tree-pdf-export.bundle.js?v=20261201-react-pdf');
+        const pdfBlob = await exporter.createCurrentTreePdfBlob();
         const filename = `CayGiaPha_${new Date().toISOString().slice(0, 10)}.pdf`;
         const downloadUrl = URL.createObjectURL(pdfBlob);
         const link = document.createElement('a');

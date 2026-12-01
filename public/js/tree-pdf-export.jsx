@@ -659,10 +659,6 @@ export async function createTreePdfBlobFromData(family) {
     ).toBlob();
 }
 
-async function createTreePdfBlob() {
+export async function createCurrentTreePdfBlob() {
     return createTreePdfBlobFromData(createFamilyData(getVisibleRoots()));
-}
-
-if (typeof window !== 'undefined') {
-    window.treePdfExport = { createTreePdfBlob };
 }

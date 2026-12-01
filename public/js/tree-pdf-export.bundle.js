@@ -90526,13 +90526,11 @@ async function createTreePdfBlobFromData(family) {
     )
   ).toBlob();
 }
-async function createTreePdfBlob() {
+async function createCurrentTreePdfBlob() {
   return createTreePdfBlobFromData(createFamilyData(getVisibleRoots()));
 }
-if (typeof window !== "undefined") {
-  window.treePdfExport = { createTreePdfBlob };
-}
 export {
+  createCurrentTreePdfBlob,
   createTreePdfBlobFromData
 };
 /*! Bundled license information:
