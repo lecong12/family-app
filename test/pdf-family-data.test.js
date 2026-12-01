@@ -39,3 +39,27 @@ test('identifies connected tree roots after assigning missing generations', asyn
 
     assert.deepEqual(Array.from(family.connectedRootIds), ['root']);
 });
+
+test('orders siblings and cousin branches by recorded order before unordered members', async () => {
+    const { createPdfFamilyDataFromMembers } = await import('../public/js/pdf-family-data.mjs');
+    const family = createPdfFamilyDataFromMembers([
+        { id: 'ancestor', full_name: 'Tổ tiên', generation: 1, order: 1 },
+        { id: 'older-uncle', full_name: 'Anh con bác', generation: 2, fid: 'ancestor', order: 1 },
+        { id: 'younger-uncle', full_name: 'Em con chú', generation: 2, fid: 'ancestor', order: 2 },
+        { id: 'younger-sibling', full_name: 'Em', generation: 3, fid: 'older-uncle', order: 2 },
+        { id: 'older-sibling', full_name: 'Anh', generation: 3, fid: 'older-uncle', order: 1 },
+        { id: 'first-cousin', full_name: 'Anh con bác', generation: 3, fid: 'younger-uncle', order: 1 },
+        { id: 'unordered', full_name: 'Chưa rõ thứ tự', generation: 2, fid: 'ancestor' }
+    ]);
+
+    assert.deepEqual(family.childrenByParent.get('ancestor'), [
+        'older-uncle',
+        'younger-uncle',
+        'unordered'
+    ]);
+    assert.deepEqual(family.childrenByParent.get('older-uncle'), [
+        'older-sibling',
+        'younger-sibling'
+    ]);
+    assert.deepEqual(family.childrenByParent.get('younger-uncle'), ['first-cousin']);
+});

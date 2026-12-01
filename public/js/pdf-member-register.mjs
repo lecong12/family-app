@@ -1,0 +1,80 @@
+export function formatRegisterGenerationHeading(label, continuation = false) {
+    const text = String(label || '').trim();
+    const match = /^Đời\s+(\d+)$/i.exec(text);
+    const generation = match ? Number(match[1]) : null;
+    const roman = generation && generation <= 3999
+        ? toRoman(generation)
+        : null;
+    const heading = roman ? `ĐỜI THỨ ${roman}` : text.toLocaleUpperCase('vi');
+    return continuation ? `${heading} (TIẾP)` : heading;
+}
+
+export function planMemberRegisterPages(groups, maxEntriesPerPage = 4) {
+    const pageCapacity = Math.max(1, Math.floor(Number(maxEntriesPerPage) || 4));
+    const pages = [];
+    let pageGroups = [];
+    let pageEntryCount = 0;
+    let currentGeneration = null;
+
+    const finishPage = () => {
+        if (!pageGroups.length) return;
+        pages.push({ sequence: pages.length, groups: pageGroups });
+        pageGroups = [];
+        pageEntryCount = 0;
+        currentGeneration = null;
+    };
+
+    groups.forEach(generation => {
+        let generationOffset = 0;
+        generation.families.forEach(family => {
+            let familyOffset = 0;
+            while (familyOffset < family.members.length) {
+                if (pageEntryCount === pageCapacity) finishPage();
+                if (!currentGeneration || currentGeneration.source !== generation) {
+                    currentGeneration = {
+                        source: generation,
+                        label: generation.label,
+                        totalCount: generation.totalCount,
+                        continuation: generationOffset > 0,
+                        families: []
+                    };
+                    pageGroups.push(currentGeneration);
+                }
+
+                const count = Math.min(pageCapacity - pageEntryCount, family.members.length - familyOffset);
+                currentGeneration.families.push({
+                    label: family.label,
+                    totalCount: family.members.length,
+                    members: family.members.slice(familyOffset, familyOffset + count),
+                    startOrder: familyOffset,
+                    continuation: familyOffset > 0
+                });
+                familyOffset += count;
+                generationOffset += count;
+                pageEntryCount += count;
+                if (pageEntryCount === pageCapacity) finishPage();
+            }
+        });
+    });
+
+    finishPage();
+    return pages;
+}
+
+function toRoman(value) {
+    const numerals = [
+        [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'],
+        [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'],
+        [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']
+    ];
+    let remaining = value;
+    let result = '';
+
+    numerals.forEach(([number, numeral]) => {
+        while (remaining >= number) {
+            result += numeral;
+            remaining -= number;
+        }
+    });
+    return result;
+}

@@ -8117,7 +8117,7 @@ async function openGenealogyPdfOptionsModal() {
                         <label><input type="checkbox" name="includeStatistics"> Thống kê</label>
                         <label><input type="checkbox" name="includeTree"> Sơ đồ phả hệ</label>
                         <label><input type="checkbox" name="includeFolderTree"> Cây thư mục</label>
-                        <label><input type="checkbox" name="includeRegister"> Danh lục thành viên</label>
+                        <label><input type="checkbox" name="includeRegister"> Phả hệ theo đời</label>
                         <label><input type="checkbox" name="includeSpouses"> Dâu và rể</label>
                         <label><input type="checkbox" name="includeProfiles"> Hồ sơ thành viên</label>
                         <label><input type="checkbox" name="includeAppendix"> Phụ lục người đã khuất</label>

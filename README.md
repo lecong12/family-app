@@ -22,7 +22,7 @@
 
 Trong tab **Sổ gia phả**, Admin/Owner chọn **In / PDF** để in hoặc lưu các trang đang hiển thị thành PDF; nội dung được lấy trực tiếp từ từng trang của sách lật, giữ nguyên bìa, trang lót, nền giấy, kiểu chữ và số trang. Chọn **Save as PDF / Lưu dưới dạng PDF** trong hộp thoại in của trình duyệt.
 
-Các tùy chọn xuất PDF nhiều phần nằm tại nút **Xuất PDF** trong tab **Cây gia phả**. Sơ đồ cây mặc định được dàn trên một trang lớn khổ tự tính; có thể chuyển sang nhiều trang A4 theo đời, thêm thành viên chưa nối vào cây, thêm cây thư mục và chọn hình nền mờ Phượng/Rồng. Các phần khác gồm bìa, mục lục, phả ký, thống kê, danh lục, dâu/rể, hồ sơ, ảnh, phụ lục; có thể chọn khổ giấy, mật độ sơ đồ và font tiếng Việt. Chức năng này tách biệt với bản PDF sao chép trang Sổ gia phả. PDF không chứa địa chỉ hoặc số điện thoại cá nhân.
+Các tùy chọn xuất PDF nhiều phần nằm tại nút **Xuất PDF** trong tab **Cây gia phả**. Sơ đồ cây mặc định được dàn trên một trang lớn khổ tự tính; có thể chuyển sang nhiều trang A4 theo đời, thêm thành viên chưa nối vào cây, thêm cây thư mục và chọn hình nền mờ Phượng/Rồng. Sơ đồ ngang sắp đời trước bên trái, đời sau dần sang phải; thứ tự anh chị em và các nhánh con bác/con chú lấy theo trường `Order`. Các phần khác gồm bìa, mục lục, phả ký, thống kê, phả hệ phân nhóm theo đời, dâu/rể, hồ sơ, ảnh, phụ lục; có thể chọn khổ giấy, mật độ sơ đồ và font tiếng Việt. Chức năng này tách biệt với bản PDF sao chép trang Sổ gia phả. PDF không chứa địa chỉ hoặc số điện thoại cá nhân.
 
 ## Phân quyền và tài khoản.
 

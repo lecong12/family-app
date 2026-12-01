@@ -14,9 +14,16 @@ export function comparePdfMembers(first, second) {
     const generationOrder = (generationOf(first) ?? Number.MAX_SAFE_INTEGER) -
         (generationOf(second) ?? Number.MAX_SAFE_INTEGER);
     if (generationOrder) return generationOrder;
-    const orderDifference = (Number(first.order) || Number.MAX_SAFE_INTEGER) -
-        (Number(second.order) || Number.MAX_SAFE_INTEGER);
-    return orderDifference || String(first.full_name || '').localeCompare(String(second.full_name || ''), 'vi');
+    const firstOrder = Number.parseInt(first.order, 10);
+    const secondOrder = Number.parseInt(second.order, 10);
+    const validFirstOrder = Number.isFinite(firstOrder) && firstOrder > 0 ? firstOrder : null;
+    const validSecondOrder = Number.isFinite(secondOrder) && secondOrder > 0 ? secondOrder : null;
+    if (validFirstOrder !== null || validSecondOrder !== null) {
+        if (validFirstOrder === null) return 1;
+        if (validSecondOrder === null) return -1;
+        if (validFirstOrder !== validSecondOrder) return validFirstOrder - validSecondOrder;
+    }
+    return String(first.full_name || '').localeCompare(String(second.full_name || ''), 'vi');
 }
 
 export function createPdfFamilyDataFromMembers(sourceMembers) {
@@ -135,14 +142,19 @@ export function createPdfFamilyDataFromMembers(sourceMembers) {
         .map(node => String(node.lineageMember.id)));
 
     const childrenByParent = new Map();
-    nodes.forEach(node => {
-        const parentNode = parentByNode.get(node);
-        const child = node.lineageMember;
-        if (!parentNode || !hasMemberId(child.id)) return;
-        const parentId = String(parentNode.lineageMember.id);
-        if (!childrenByParent.has(parentId)) childrenByParent.set(parentId, []);
-        childrenByParent.get(parentId).push(String(child.id));
-    });
+    const collectOrderedChildren = node => {
+        const children = node.children
+            .map(child => child.lineageMember)
+            .filter(child => hasMemberId(child.id));
+        if (children.length) {
+            childrenByParent.set(
+                String(node.lineageMember.id),
+                children.map(child => String(child.id))
+            );
+        }
+        node.children.forEach(collectOrderedChildren);
+    };
+    roots.forEach(collectOrderedChildren);
 
     const spousesByPerson = new Map();
     spouseIdsByMember.forEach((spouseIds, personId) => {

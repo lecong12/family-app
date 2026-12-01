@@ -25,6 +25,10 @@ import {
     normalizeClanBookOptions,
     planClanBookSections
 } from './pdf-clan-book-options.mjs';
+import {
+    formatRegisterGenerationHeading,
+    planMemberRegisterPages
+} from './pdf-member-register.mjs';
 import { planPdfFolderTreePages } from './pdf-folder-tree.mjs';
 
 const COLORS = {
@@ -85,11 +89,13 @@ const pageStyles = {
         fontWeight: 600,
         lineHeight: 1.2,
         color: COLORS.primary,
+        textAlign: 'center',
         marginBottom: 2
     },
     underline: {
         width: 60,
         height: 1.5,
+        alignSelf: 'center',
         backgroundColor: COLORS.accent,
         marginBottom: 14
     },
@@ -303,74 +309,77 @@ function TreeDiagramPage({
     const marriageGap = 6;
     const siblingGap = 12;
     const rowGap = 26;
-    const rowPitch = cardHeight + rowGap;
+    const columnPitch = cardWidth + 42;
     const cards = [];
     const childLinks = [];
     const marriageLinks = [];
-    let cursor = 0;
-
-    function place(person, depth) {
+    const measureSubtree = person => {
         const spouses = spousesToShow(person.id);
-        const groupWidth = (1 + spouses.length) * cardWidth + spouses.length * marriageGap;
-        const children = kidsOf(person.id);
-        const startCardIndex = cards.length;
-        const childCards = [];
-        let groupLeft;
-
-        if (!children.length) {
-            groupLeft = cursor;
-            cursor += groupWidth + siblingGap;
-        } else {
-            const childStart = cursor;
-            children.forEach(child => childCards.push(place(child, depth + 1)));
-            const childrenWidth = cursor - siblingGap - childStart;
-            const childrenCenter = (
-                childCards[0].coupleCenterX +
-                childCards[childCards.length - 1].coupleCenterX
-            ) / 2;
-            if (groupWidth > childrenWidth) {
-                const shift = (groupWidth - childrenWidth) / 2;
-                for (let index = startCardIndex; index < cards.length; index++) {
-                    cards[index].cx += shift;
-                    cards[index].coupleCenterX += shift;
-                }
-                groupLeft = childStart;
-                cursor = childStart + groupWidth + siblingGap;
-            } else {
-                groupLeft = childrenCenter - groupWidth / 2;
-            }
-        }
-
-        const y = depth * rowPitch;
+        const children = kidsOf(person.id).map(measureSubtree);
+        const coupleHeight = cardHeight + spouses.length * (cardHeight + marriageGap);
+        const childrenHeight = children.reduce((height, child) => height + child.height, 0) +
+            Math.max(0, children.length - 1) * siblingGap;
+        return {
+            person,
+            spouses,
+            children,
+            coupleHeight,
+            height: Math.max(coupleHeight, childrenHeight)
+        };
+    };
+    const addCouple = (person, depth, top, spouses, coupleHeight) => {
+        const x = depth * columnPitch;
         const primary = {
             person,
-            cx: groupLeft + cardWidth / 2,
-            y,
-            spouse: false,
-            coupleCenterX: groupLeft + groupWidth / 2,
-            hasSpouse: spouses.length > 0
+            cx: x + cardWidth / 2,
+            y: top,
+            centerY: top + cardHeight / 2,
+            spouse: false
         };
         cards.push(primary);
-        let spouseX = groupLeft + cardWidth + marriageGap;
-        spouses.forEach(spouse => {
+        spouses.forEach((spouse, index) => {
+            const spouseTop = top + cardHeight + marriageGap + index * (cardHeight + marriageGap);
             const card = {
                 person: spouse,
-                cx: spouseX + cardWidth / 2,
-                y,
-                spouse: true,
-                coupleCenterX: spouseX + cardWidth / 2,
-                hasSpouse: false
+                cx: primary.cx,
+                y: spouseTop,
+                centerY: spouseTop + cardHeight / 2,
+                spouse: true
             };
             cards.push(card);
             marriageLinks.push({ first: primary, second: card });
             shownAsSpouse.add(idOf(spouse));
-            spouseX += cardWidth + marriageGap;
         });
-        childCards.forEach(child => childLinks.push({ parent: primary, child }));
         return primary;
-    }
+    };
+    const placeSubtree = (layout, depth, top) => {
+        const coupleTop = top + (layout.height - layout.coupleHeight) / 2;
+        const primary = addCouple(
+            layout.person,
+            depth,
+            coupleTop,
+            layout.spouses,
+            layout.coupleHeight
+        );
+        if (layout.children.length) {
+            const childrenHeight = layout.children.reduce((height, child) => height + child.height, 0) +
+                (layout.children.length - 1) * siblingGap;
+            let childTop = top + (layout.height - childrenHeight) / 2;
+            layout.children.forEach(childLayout => {
+                const child = placeSubtree(childLayout, depth + 1, childTop);
+                childLinks.push({ parent: primary, child });
+                childTop += childLayout.height + siblingGap;
+            });
+        }
+        return primary;
+    };
 
-    connectedRoots.forEach(person => place(person, 0));
+    const connectedLayouts = connectedRoots.map(measureSubtree);
+    let connectedTop = 0;
+    connectedLayouts.forEach(layout => {
+        placeSubtree(layout, 0, connectedTop);
+        connectedTop += layout.height + siblingGap;
+    });
     const singleRoots = page.roots.filter(person =>
         kidsOf(person.id).length === 0 &&
         !lineagePrimaries.has(idOf(person)) &&
@@ -379,47 +388,22 @@ function TreeDiagramPage({
     if (singleRoots.length) {
         const treeBottom = cards.reduce((max, card) => Math.max(max, card.y + cardHeight), 0);
         const gridTop = connectedRoots.length ? treeBottom + rowGap * 1.4 : 0;
-        const layoutWidth = options.paperSize === 'A3' ? 1191 - SIDE_PAD * 2 : SVG_WIDTH;
-        const layoutHeight = options.paperSize === 'A3' ? 580 : SVG_HEIGHT;
-        const columns = Math.max(1, Math.ceil(Math.sqrt(singleRoots.length * (layoutWidth / layoutHeight))));
-        let x = 0;
-        let y = gridTop;
-        let column = 0;
+        const knownGenerations = singleRoots
+            .map(person => Number(person.generation))
+            .filter(Number.isFinite);
+        const firstGeneration = knownGenerations.length ? Math.min(...knownGenerations) : null;
+        const nextTopByDepth = new Map();
         singleRoots.forEach(person => {
             if (shownAsSpouse.has(idOf(person))) return;
             const spouses = spousesToShow(person.id);
-            const groupWidth = (1 + spouses.length) * cardWidth + spouses.length * marriageGap;
-            const primary = {
-                person,
-                cx: x + cardWidth / 2,
-                y,
-                spouse: false,
-                coupleCenterX: x + groupWidth / 2,
-                hasSpouse: spouses.length > 0
-            };
-            cards.push(primary);
-            let spouseX = x + cardWidth + marriageGap;
-            spouses.forEach(spouse => {
-                const card = {
-                    person: spouse,
-                    cx: spouseX + cardWidth / 2,
-                    y,
-                    spouse: true,
-                    coupleCenterX: spouseX + cardWidth / 2,
-                    hasSpouse: false
-                };
-                cards.push(card);
-                marriageLinks.push({ first: primary, second: card });
-                shownAsSpouse.add(idOf(spouse));
-                spouseX += cardWidth + marriageGap;
-            });
-            x += groupWidth + siblingGap;
-            column++;
-            if (column >= columns) {
-                column = 0;
-                x = 0;
-                y += cardHeight + rowGap * 0.7;
-            }
+            const generation = Number(person.generation);
+            const depth = firstGeneration === null || !Number.isFinite(generation)
+                ? 0
+                : Math.max(0, generation - firstGeneration);
+            const top = nextTopByDepth.has(depth) ? nextTopByDepth.get(depth) : gridTop;
+            const coupleHeight = cardHeight + spouses.length * (cardHeight + marriageGap);
+            addCouple(person, depth, top, spouses, coupleHeight);
+            nextTopByDepth.set(depth, top + coupleHeight + siblingGap);
         });
     }
 
@@ -428,7 +412,6 @@ function TreeDiagramPage({
     if (minX < 0) {
         cards.forEach(card => {
             card.cx -= minX;
-            card.coupleCenterX -= minX;
         });
     }
     const contentWidth = Math.max(
@@ -462,14 +445,13 @@ function TreeDiagramPage({
         : treePageHeight;
 
     const childPaths = childLinks.map((link, index) => {
-        const parentY = link.parent.hasSpouse
-            ? link.parent.y + cardHeight / 2
-            : link.parent.y + cardHeight;
-        const middleY = (link.parent.y + cardHeight + link.child.y) / 2;
+        const parentX = link.parent.cx + cardWidth / 2;
+        const childX = link.child.cx - cardWidth / 2;
+        const middleX = (parentX + childX) / 2;
         return (
             <Path
                 key={`child-${index}`}
-                d={`M ${link.parent.coupleCenterX} ${parentY} V ${middleY} H ${link.child.cx} V ${link.child.y}`}
+                d={`M ${parentX} ${link.parent.centerY} H ${middleX} V ${link.child.centerY} H ${childX}`}
                 stroke={COLORS.accent}
                 strokeWidth={0.9}
                 fill="none"
@@ -479,7 +461,7 @@ function TreeDiagramPage({
     const marriagePaths = marriageLinks.map((link, index) => (
         <Path
             key={`marriage-${index}`}
-            d={`M ${link.first.cx + cardWidth / 2} ${link.first.y + cardHeight / 2} H ${link.second.cx - cardWidth / 2}`}
+            d={`M ${link.first.cx} ${link.first.y + cardHeight} V ${link.second.y}`}
             stroke={COLORS.primary}
             strokeWidth={0.9}
             fill="none"
@@ -573,7 +555,7 @@ function TreeDiagramPage({
             <View style={pageStyles.underline} />
             <Text style={pageStyles.intro}>
                 {page.subtitle ||
-                    'Mỗi ô là một thành viên; ô nhạt viền đứt là dâu/rể kết hôn vào họ. Tên đọc từ trên xuống. Thuỷ tổ ở đầu, các đời xuôi xuống dưới.'}
+                    'Mỗi ô là một thành viên; ô nhạt viền đứt là dâu/rể kết hôn vào họ. Người thuộc đời trước ở bên trái, các đời sau dần sang phải; con cái được xếp theo thứ tự Order.'}
             </Text>
             <View style={{ alignItems: 'center' }}>
                 <Svg
@@ -684,14 +666,6 @@ function LegendItem({ label, fill, dashed = false }) {
             <Text style={{ fontSize: 8.5, color: COLORS.muted }}>{label}</Text>
         </View>
     );
-}
-
-function chunkMembers(members, size) {
-    const chunks = [];
-    for (let index = 0; index < members.length; index += size) {
-        chunks.push(members.slice(index, index + size));
-    }
-    return chunks;
 }
 
 function formatMemberDates(member) {
@@ -850,7 +824,7 @@ function BookStatisticsPage({ family, generationCount, branchCount, options }) {
     );
 }
 
-function MemberRegisterPage({ generationLabel, chunkIndex, chunkCount, members, startIndex, personById, spousesByPerson, options }) {
+function MemberRegisterPage({ groups, personById, spousesByPerson, options }) {
     return (
         <Page
             size={options.paperSize}
@@ -858,120 +832,141 @@ function MemberRegisterPage({ generationLabel, chunkIndex, chunkCount, members, 
         >
             <VineBorder options={options} />
             <PageNumber options={options} />
-            <Text style={{ ...pageStyles.heading, fontSize: 20 }}>DANH LỤC THÀNH VIÊN</Text>
+            <Text style={{ ...pageStyles.heading, fontSize: 20 }}>PHẢ HỆ</Text>
             <View style={pageStyles.underline} />
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    backgroundColor: '#EFE3C6',
-                    borderRadius: 4,
-                    paddingVertical: 6,
-                    paddingHorizontal: 9,
-                    marginBottom: 11
-                }}
-            >
-                <Text style={{ color: COLORS.primary, fontSize: 10, fontWeight: 'bold' }}>
-                    {generationLabel}
-                </Text>
-                <Text style={{ color: COLORS.muted, fontSize: 8 }}>
-                    {members.length} thành viên{chunkCount > 1 ? ` · phần ${chunkIndex + 1}/${chunkCount}` : ''}
-                </Text>
-            </View>
-            {members.map((member, index) => {
-                const spouseIds = spousesByPerson.get(String(member.id)) || [];
-                const spouses = spouseIds
-                    .map(id => personById.get(String(id)))
-                    .filter(Boolean);
-                const spouseLabel = ['Nam', 'M'].includes(member.gender)
-                    ? 'Vợ'
-                    : ['Nữ', 'F'].includes(member.gender)
-                        ? 'Chồng'
-                        : 'Vợ/chồng';
-                const parentNames = [
-                    personById.get(String(member.fid))?.full_name,
-                    personById.get(String(member.mid))?.full_name
-                ].filter(Boolean).join(' / ') || 'Chưa cập nhật';
-                return (
+            <Text style={{ ...pageStyles.intro, textAlign: 'center', marginBottom: 12 }}>
+                Danh sách thành viên được sắp xếp và phân nhóm theo từng đời.
+            </Text>
+            {groups.map((group, groupIndex) => (
+                <View key={`${group.label}-${groupIndex}`}>
                     <View
-                        key={String(member.id)}
-                        wrap={false}
                         style={{
                             flexDirection: 'row',
-                            alignItems: 'flex-start',
-                            paddingVertical: 7,
-                            paddingHorizontal: 8,
-                            marginBottom: 6,
-                            backgroundColor: '#FCF8EC',
-                            borderWidth: 0.5,
-                            borderColor: COLORS.divider,
-                            borderRadius: 5
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            backgroundColor: COLORS.primary,
+                            borderRadius: 4,
+                            paddingVertical: 6,
+                            paddingHorizontal: 9,
+                            marginTop: groupIndex > 0 ? 5 : 0,
+                            marginBottom: 8
                         }}
                     >
-                        <View
-                            style={{
-                                width: 20,
-                                height: 20,
-                                borderRadius: 10,
-                                backgroundColor: COLORS.accent,
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                marginRight: 8,
-                                marginTop: 1
-                            }}
-                        >
-                            <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: 'bold' }}>
-                                {startIndex + index + 1}
-                            </Text>
-                        </View>
-                        <View style={{ flex: 1 }}>
-                            <View style={{ flexDirection: 'row', alignItems: 'baseline', marginBottom: 2 }}>
-                                <Text style={{ flex: 1, color: COLORS.ink, fontSize: 11.5, fontWeight: 'bold' }}>
-                                    {member.full_name || 'Chưa rõ tên'}
-                                </Text>
-                                <Text style={{ color: COLORS.muted, fontSize: 8.5 }}>
-                                    {member.gender || 'Chưa rõ giới tính'}
-                                </Text>
-                            </View>
-                            <Text style={{ color: COLORS.muted, fontSize: 8.5, lineHeight: 1.35 }}>
-                                <Text style={{ color: COLORS.primary, fontWeight: 'bold' }}>Con của </Text>
-                                {parentNames}
-                            </Text>
-                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 2 }}>
-                                <Text style={{ color: COLORS.muted, fontSize: 8.5, marginRight: 12 }}>
-                                    <Text style={{ color: COLORS.ink }}>Chi/phái: </Text>
-                                    {member.branch || 'Chưa cập nhật'}
-                                </Text>
-                                <Text style={{ color: COLORS.muted, fontSize: 8.5 }}>
-                                    <Text style={{ color: COLORS.ink }}>Sinh / mất: </Text>
-                                    {formatMemberDates(member)}
-                                </Text>
-                            </View>
-                            {spouses.map(spouse => (
-                                <View
-                                    key={String(spouse.id)}
-                                    style={{
-                                        marginTop: 4,
-                                        flexDirection: 'row',
-                                        backgroundColor: '#F4ECD6',
-                                        borderRadius: 4,
-                                        paddingVertical: 3,
-                                        paddingHorizontal: 6
-                                    }}
-                                >
-                                    <Text style={{ width: 50, color: COLORS.primary, fontSize: 8.5, fontWeight: 'bold' }}>
-                                        {spouseLabel}
-                                    </Text>
-                                    <Text style={{ flex: 1, color: COLORS.ink, fontSize: 9.5, fontWeight: 'bold' }}>
-                                        {spouse.full_name || 'Chưa rõ tên'}
-                                    </Text>
-                                </View>
-                            ))}
-                        </View>
+                        <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: 'bold' }}>
+                            {formatRegisterGenerationHeading(group.label, group.continuation)}
+                        </Text>
+                        <Text style={{ color: '#FFFFFF', fontSize: 8 }}>
+                            {group.totalCount} người
+                        </Text>
                     </View>
-                );
-            })}
+                    {group.families.map((family, familyIndex) => (
+                        <View key={`${family.label}-${familyIndex}`}>
+                            <View
+                                style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    backgroundColor: '#EFE3C6',
+                                    borderRadius: 4,
+                                    paddingVertical: 5,
+                                    paddingHorizontal: 9,
+                                    marginBottom: 7
+                                }}
+                            >
+                                <Text style={{ color: COLORS.muted, fontSize: 8.5, flex: 1 }}>
+                                    {family.label}
+                                </Text>
+                                <Text style={{ color: COLORS.primary, fontSize: 8, marginLeft: 8 }}>
+                                    {family.totalCount} người con
+                                </Text>
+                            </View>
+                            {family.members.map((member, index) => {
+                                const spouseIds = spousesByPerson.get(String(member.id)) || [];
+                                const spouses = spouseIds
+                                    .map(id => personById.get(String(id)))
+                                    .filter(Boolean);
+                                const spouseLabel = ['Nam', 'M'].includes(member.gender)
+                                    ? 'Vợ'
+                                    : ['Nữ', 'F'].includes(member.gender)
+                                        ? 'Chồng'
+                                        : 'Vợ/chồng';
+                                return (
+                                    <View
+                                        key={String(member.id)}
+                                        wrap={false}
+                                        style={{
+                                            flexDirection: 'row',
+                                            alignItems: 'flex-start',
+                                            paddingVertical: 7,
+                                            paddingHorizontal: 8,
+                                            marginBottom: 6,
+                                            backgroundColor: '#FCF8EC',
+                                            borderWidth: 0.5,
+                                            borderColor: COLORS.divider,
+                                            borderRadius: 5
+                                        }}
+                                    >
+                                        <View style={{
+                                            width: 20,
+                                            height: 20,
+                                            borderRadius: 10,
+                                            backgroundColor: COLORS.accent,
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            marginRight: 8,
+                                            marginTop: 1
+                                        }}>
+                                            <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: 'bold' }}>
+                                                {family.startOrder + index + 1}
+                                            </Text>
+                                        </View>
+                                        <View style={{ flex: 1 }}>
+                                            <View style={{ flexDirection: 'row', alignItems: 'baseline', marginBottom: 2 }}>
+                                                <Text style={{ flex: 1, color: COLORS.ink, fontSize: 11.5, fontWeight: 'bold' }}>
+                                                    {member.full_name || 'Chưa rõ tên'}
+                                                </Text>
+                                                <Text style={{ color: COLORS.muted, fontSize: 8.5 }}>
+                                                    {member.gender || 'Chưa rõ giới tính'}
+                                                </Text>
+                                            </View>
+                                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 2 }}>
+                                                <Text style={{ color: COLORS.muted, fontSize: 8.5, marginRight: 12 }}>
+                                                    <Text style={{ color: COLORS.ink }}>Chi/phái: </Text>
+                                                    {member.branch || 'Chưa cập nhật'}
+                                                </Text>
+                                                <Text style={{ color: COLORS.muted, fontSize: 8.5 }}>
+                                                    <Text style={{ color: COLORS.ink }}>Sinh / mất: </Text>
+                                                    {formatMemberDates(member)}
+                                                </Text>
+                                            </View>
+                                            {spouses.map(spouse => (
+                                                <View
+                                                    key={String(spouse.id)}
+                                                    style={{
+                                                        marginTop: 4,
+                                                        flexDirection: 'row',
+                                                        backgroundColor: '#F4ECD6',
+                                                        borderRadius: 4,
+                                                        paddingVertical: 3,
+                                                        paddingHorizontal: 6
+                                                    }}
+                                                >
+                                                    <Text style={{ width: 50, color: COLORS.primary, fontSize: 8.5, fontWeight: 'bold' }}>
+                                                        {spouseLabel}
+                                                    </Text>
+                                                    <Text style={{ flex: 1, color: COLORS.ink, fontSize: 9.5, fontWeight: 'bold' }}>
+                                                        {spouse.full_name || 'Chưa rõ tên'}
+                                                    </Text>
+                                                </View>
+                                            ))}
+                                        </View>
+                                    </View>
+                                );
+                            })}
+                        </View>
+                    ))}
+                </View>
+            ))}
         </Page>
     );
 }
@@ -1069,7 +1064,7 @@ function ClanBookDocument({
     family,
     treePages,
     folderTreePages,
-    registerGroups,
+    registerPages,
     profiles,
     spousePairs,
     deceasedMembers,
@@ -1078,7 +1073,7 @@ function ClanBookDocument({
     branchCount,
     options
 }) {
-    const registerPageCount = registerGroups.reduce((count, group) => count + group.chunks.length, 0);
+    const registerPageCount = registerPages.length;
     const spousePageCount = Math.ceil(spousePairs.length / 18);
     const appendixPageCount = Math.ceil(deceasedMembers.length / 18);
     const pageCounts = {
@@ -1128,19 +1123,15 @@ function ClanBookDocument({
                     options={options}
                 />
             ))}
-            {options.includeRegister && registerGroups.flatMap((group, groupIndex) => group.chunks.map((members, chunkIndex) => (
+            {options.includeRegister && registerPages.map(page => (
                 <MemberRegisterPage
-                    key={`register-${groupIndex}-${chunkIndex}`}
-                    generationLabel={group.label}
-                    chunkIndex={chunkIndex}
-                    chunkCount={group.chunks.length}
-                    members={members}
-                    startIndex={group.startIndex + chunkIndex * 12}
+                    key={`register-${page.sequence}`}
+                    groups={page.groups}
                     personById={family.personById}
                     spousesByPerson={family.spousesByPerson}
                     options={options}
                 />
-            )))}
+            ))}
             {options.includeSpouses && spousePairs.length > 0 && Array.from({ length: spousePageCount }, (_, pageIndex) => (
                 <SpousesPage key={`spouses-${pageIndex}`} pairs={spousePairs} pageIndex={pageIndex} pageCount={spousePageCount} options={options} />
             ))}
@@ -1212,18 +1203,42 @@ export async function createClanBookPdfBlob(sourceMembers, inputOptions = {}) {
         : [];
     const sortedMembers = family.members.slice().sort(comparePdfMembers);
     const groupsByGeneration = new Map();
-    sortedMembers.forEach((member, index) => {
+    sortedMembers.forEach(member => {
         const generation = generationOf(member);
         const key = generation === null ? 'Chưa rõ đời' : `Đời ${generation}`;
         if (!groupsByGeneration.has(key)) {
-            groupsByGeneration.set(key, { label: key, members: [], startIndex: index });
+            groupsByGeneration.set(key, {
+                label: key,
+                totalCount: 0,
+                familiesByParents: new Map()
+            });
         }
-        groupsByGeneration.get(key).members.push(member);
+        const generationGroup = groupsByGeneration.get(key);
+        const fatherId = String(member.fid || '').trim();
+        const motherId = String(member.mid || '').trim();
+        const parentKey = fatherId || motherId
+            ? `${fatherId}\u0000${motherId}`
+            : `unknown:${String(member.id)}`;
+        if (!generationGroup.familiesByParents.has(parentKey)) {
+            const fatherName = family.personById.get(fatherId)?.full_name;
+            const motherName = family.personById.get(motherId)?.full_name;
+            const label = fatherId || motherId
+                ? `Con của ${fatherName || 'chưa rõ cha'} và ${motherName || 'chưa rõ mẹ'}`
+                : 'Cha mẹ chưa cập nhật';
+            generationGroup.familiesByParents.set(parentKey, {
+                label,
+                members: []
+            });
+        }
+        generationGroup.familiesByParents.get(parentKey).members.push(member);
+        generationGroup.totalCount += 1;
     });
     const registerGroups = Array.from(groupsByGeneration.values()).map(group => ({
-        ...group,
-        chunks: chunkMembers(group.members, 5)
+        label: group.label,
+        totalCount: group.totalCount,
+        families: Array.from(group.familiesByParents.values())
     }));
+    const registerPages = planMemberRegisterPages(registerGroups);
     const profiles = options.includeProfiles ? sortedMembers.flatMap(member => {
         const hasBiography = String(member.biography || member.note || '').trim();
         const hasImage = options.includeImages && String(member.image || '').trim();
@@ -1255,7 +1270,7 @@ export async function createClanBookPdfBlob(sourceMembers, inputOptions = {}) {
             family={family}
             treePages={treePages}
             folderTreePages={folderTreePages}
-            registerGroups={registerGroups}
+            registerPages={registerPages}
             profiles={profiles}
             spousePairs={spousePairs}
             deceasedMembers={deceasedMembers}

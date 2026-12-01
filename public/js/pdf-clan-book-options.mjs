@@ -29,7 +29,7 @@ const SECTIONS = [
     { key: 'statistics', option: 'includeStatistics', title: 'Thống kê gia phả' },
     { key: 'tree', option: 'includeTree', title: 'Sơ đồ phả hệ' },
     { key: 'folderTree', option: 'includeFolderTree', title: 'Cây thư mục' },
-    { key: 'register', option: 'includeRegister', title: 'Danh lục thành viên' },
+    { key: 'register', option: 'includeRegister', title: 'Phả hệ theo đời' },
     { key: 'spouses', option: 'includeSpouses', title: 'Dâu và rể' },
     { key: 'profiles', option: 'includeProfiles', title: 'Hồ sơ thành viên' },
     { key: 'appendix', option: 'includeAppendix', title: 'Phụ lục người đã khuất' }
