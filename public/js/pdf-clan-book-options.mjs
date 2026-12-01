@@ -1,0 +1,83 @@
+const DEFAULT_OPTIONS = {
+    includeCover: true,
+    includeIntroduction: true,
+    includeStatistics: true,
+    includeContents: true,
+    includeTree: true,
+    includeRegister: true,
+    includeSpouses: true,
+    includeProfiles: true,
+    includeAppendix: true,
+    includeImages: false,
+    showPageNumbers: true,
+    paperSize: 'A4',
+    treeDensity: 'balanced',
+    font: 'serif',
+    familyName: 'Họ Lê Công',
+    location: 'Thôn Linh An, xã Nam Cửa Việt, tỉnh Quảng Trị',
+    compiledYear: String(new Date().getFullYear()),
+    preface: '',
+    history: ''
+};
+
+const SECTIONS = [
+    { key: 'introduction', option: 'includeIntroduction', title: 'Phả ký và lời nói đầu' },
+    { key: 'statistics', option: 'includeStatistics', title: 'Thống kê gia phả' },
+    { key: 'tree', option: 'includeTree', title: 'Sơ đồ phả hệ' },
+    { key: 'register', option: 'includeRegister', title: 'Danh lục thành viên' },
+    { key: 'spouses', option: 'includeSpouses', title: 'Dâu và rể' },
+    { key: 'profiles', option: 'includeProfiles', title: 'Hồ sơ thành viên' },
+    { key: 'appendix', option: 'includeAppendix', title: 'Phụ lục người đã khuất' }
+];
+
+function boundedText(value, fallback, maxLength, allowEmpty = false) {
+    const text = String(value ?? fallback).replace(/\0/g, '').trim().slice(0, maxLength);
+    return text || (allowEmpty ? '' : fallback);
+}
+
+export function normalizeClanBookOptions(input = {}) {
+    const source = input && typeof input === 'object' ? input : {};
+    const normalized = {};
+
+    Object.keys(DEFAULT_OPTIONS).forEach(key => {
+        normalized[key] = typeof DEFAULT_OPTIONS[key] === 'boolean'
+            ? (source[key] === undefined ? DEFAULT_OPTIONS[key] : source[key] === true)
+            : DEFAULT_OPTIONS[key];
+    });
+
+    normalized.paperSize = source.paperSize === 'A3' ? 'A3' : 'A4';
+    normalized.treeDensity = ['readable', 'balanced', 'compact'].includes(source.treeDensity)
+        ? source.treeDensity
+        : DEFAULT_OPTIONS.treeDensity;
+    normalized.font = source.font === 'sans' ? 'sans' : 'serif';
+    normalized.familyName = boundedText(source.familyName, DEFAULT_OPTIONS.familyName, 100);
+    normalized.location = boundedText(source.location, DEFAULT_OPTIONS.location, 200);
+    normalized.compiledYear = boundedText(source.compiledYear, DEFAULT_OPTIONS.compiledYear, 12);
+    normalized.preface = boundedText(source.preface, '', 6000, true);
+    normalized.history = boundedText(source.history, '', 12000, true);
+
+    return normalized;
+}
+
+export function planClanBookSections(pageCounts, inputOptions) {
+    const options = normalizeClanBookOptions(inputOptions);
+    let nextPage = 1 + Number(options.includeCover) + Number(options.includeContents);
+    const sections = [];
+
+    SECTIONS.forEach(section => {
+        if (!options[section.option]) return;
+
+        const pageCount = Math.max(0, Math.floor(Number(pageCounts?.[section.key]) || 0));
+        if (!pageCount) return;
+
+        sections.push({
+            key: section.key,
+            title: section.title,
+            startPage: nextPage,
+            pageCount
+        });
+        nextPage += pageCount;
+    });
+
+    return sections;
+}

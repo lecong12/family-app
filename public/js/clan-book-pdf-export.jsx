@@ -2,6 +2,7 @@ import React from 'react';
 import {
     Document,
     Font,
+    Image,
     Page,
     Path,
     Rect,
@@ -12,11 +13,17 @@ import {
 } from '@react-pdf/renderer';
 import { planTreePdfPages } from './tree-pdf-pages';
 import vietnameseSerifFont from '../fonts/NotoSerif-Vietnamese.ttf';
+import vietnameseSansFont from '../fonts/be-vietnam-pro-400.ttf';
+import vietnameseSansSemiBoldFont from '../fonts/be-vietnam-pro-600.ttf';
 import {
     comparePdfMembers,
     createPdfFamilyDataFromMembers,
     generationOf
 } from './pdf-family-data.mjs';
+import {
+    normalizeClanBookOptions,
+    planClanBookSections
+} from './pdf-clan-book-options.mjs';
 
 const COLORS = {
     ink: '#1F1A17',
@@ -36,6 +43,16 @@ const BOTTOM_PAD = 68;
 const MAX_PDF_SIDE = 14400;
 
 Font.register({ family: 'TreeSerif', src: vietnameseSerifFont });
+Font.register({ family: 'TreeSans', src: vietnameseSansFont });
+Font.register({ family: 'TreeSans', src: vietnameseSansSemiBoldFont, fontWeight: 600 });
+
+function fontFamilyOf(options) {
+    return options.font === 'sans' ? 'TreeSans' : 'TreeSerif';
+}
+
+function bookPageStyle(options, overrides = {}) {
+    return { ...pageStyles.page, fontFamily: fontFamilyOf(options), ...overrides };
+}
 
 const pageStyles = {
     page: {
@@ -93,7 +110,11 @@ function yearOf(person) {
     return '';
 }
 
-function VineBorder({ width = PAGE_WIDTH, height = PAGE_HEIGHT }) {
+function VineBorder({ width = PAGE_WIDTH, height = PAGE_HEIGHT, options }) {
+    if (options) {
+        width = options.paperSize === 'A3' ? 842 : 595;
+        height = options.paperSize === 'A3' ? 1191 : 842;
+    }
     return (
         <View
             fixed
@@ -141,7 +162,8 @@ function VineBorder({ width = PAGE_WIDTH, height = PAGE_HEIGHT }) {
     );
 }
 
-function PageNumber() {
+function PageNumber({ options }) {
+    if (options?.showPageNumbers === false) return null;
     return (
         <Text
             fixed
@@ -161,7 +183,8 @@ function TreeDiagramPage({
     page,
     personById,
     childrenByParent,
-    spousesByPerson
+    spousesByPerson,
+    options
 }) {
     const kidsOf = id => (childrenByParent.get(String(id)) || [])
         .map(childId => personById.get(String(childId)))
@@ -439,7 +462,7 @@ function TreeDiagramPage({
                         x={card.cx}
                         y={card.y + paddingTop + (lineIndex + 1) * lineHeight - 1.8}
                         style={{
-                            fontFamily: 'TreeSerif',
+                            fontFamily: fontFamilyOf(options),
                             fontSize: nameFontSize,
                             fontWeight: card.spouse ? 400 : 600,
                             fill: COLORS.ink,
@@ -454,7 +477,7 @@ function TreeDiagramPage({
                         x={card.cx}
                         y={card.y + cardHeight - 4}
                         style={{
-                            fontFamily: 'TreeSerif',
+                            fontFamily: fontFamilyOf(options),
                             fontSize: yearFontSize,
                             fill: COLORS.muted,
                             textAnchor: 'middle'
@@ -470,12 +493,12 @@ function TreeDiagramPage({
     return (
         <Page
             key={page.sequence}
-            size={fitPage ? [pageWidth, pageHeight] : 'A4'}
+            size={fitPage ? [pageWidth, pageHeight] : options.paperSize}
             orientation={fitPage ? undefined : 'landscape'}
-            style={pageStyles.page}
+            style={bookPageStyle(options)}
         >
             <VineBorder width={pageWidth} height={pageHeight} />
-            <PageNumber />
+            <PageNumber options={options} />
             <Text style={pageStyles.heading}>{page.title}</Text>
             <View style={pageStyles.underline} />
             <Text style={pageStyles.intro}>
@@ -564,12 +587,12 @@ function familyNamesFor(ids, personById) {
         .join(', ') || 'Chưa cập nhật';
 }
 
-function BookCoverPage({ memberCount, generationCount, branchCount }) {
+function BookCoverPage({ memberCount, generationCount, branchCount, options }) {
     return (
         <Page
-            size="A4"
+            size={options.paperSize}
             style={{
-                fontFamily: 'TreeSerif',
+                fontFamily: fontFamilyOf(options),
                 backgroundColor: '#3E2723',
                 color: '#F3E8D0',
                 padding: 48
@@ -585,41 +608,36 @@ function BookCoverPage({ memberCount, generationCount, branchCount }) {
                     justifyContent: 'center'
                 }}
             >
-                <Text style={{ fontSize: 15, letterSpacing: 4, color: '#D7CCC8' }}>PHẢ HỆ TỘC LÊ CÔNG</Text>
+                <Text style={{ fontSize: 15, letterSpacing: 4, color: '#D7CCC8' }}>PHẢ HỆ DÒNG HỌ</Text>
                 <View style={{ width: 70, height: 2, backgroundColor: COLORS.accent, marginVertical: 28 }} />
                 <Text style={{ fontSize: 32, textAlign: 'center', lineHeight: 1.4, fontWeight: 'bold' }}>
-                    GIA PHẢ{'\n'}HỌ LÊ CÔNG
+                    GIA PHẢ{'\n'}{options.familyName.toUpperCase()}
                 </Text>
                 <Text style={{ fontSize: 12, textAlign: 'center', lineHeight: 1.8, marginTop: 24 }}>
-                    Thôn Linh An, xã Nam Cửa Việt{'\n'}tỉnh Quảng Trị
+                    {options.location}
                 </Text>
                 <View style={{ marginTop: 44, alignItems: 'center', lineHeight: 1.7 }}>
                     <Text>{memberCount} thành viên · {generationCount} thế hệ · {branchCount} chi/phái</Text>
-                    <Text style={{ marginTop: 5 }}>Biên soạn năm {new Date().getFullYear()}</Text>
+                    <Text style={{ marginTop: 5 }}>Biên soạn năm {options.compiledYear}</Text>
                 </View>
             </View>
         </Page>
     );
 }
 
-function BookContentsPage({ treePageCount, registerPageCount, profilePageCount, memberCount }) {
-    const sections = [
-        ['Sơ đồ cây gia phả', 3, treePageCount],
-        ['Danh lục thành viên', 3 + treePageCount, registerPageCount],
-        ['Hồ sơ cuộc đời', 3 + treePageCount + registerPageCount, profilePageCount]
-    ].filter(([, , count]) => count > 0);
+function BookContentsPage({ sections, memberCount, options }) {
     return (
-        <Page size="A4" style={{ ...pageStyles.page, paddingTop: 52, paddingBottom: 54 }}>
-            <VineBorder width={595} height={842} />
-            <PageNumber />
+        <Page size={options.paperSize} style={bookPageStyle(options, { paddingTop: 52, paddingBottom: 54 })}>
+            <VineBorder options={options} />
+            <PageNumber options={options} />
             <Text style={{ ...pageStyles.heading, fontSize: 23 }}>MỤC LỤC SỔ GIA PHẢ</Text>
             <View style={pageStyles.underline} />
             <Text style={{ color: COLORS.muted, marginBottom: 24 }}>
                 Gồm {memberCount} thành viên, được sắp xếp theo đời và thứ tự gia đình.
             </Text>
-            {sections.map(([title, page, count]) => (
+            {sections.map(section => (
                 <View
-                    key={title}
+                    key={section.key}
                     style={{
                         flexDirection: 'row',
                         borderBottomWidth: 0.7,
@@ -627,9 +645,9 @@ function BookContentsPage({ treePageCount, registerPageCount, profilePageCount, 
                         paddingVertical: 12
                     }}
                 >
-                    <Text style={{ flex: 1, fontSize: 12 }}>{title}</Text>
+                    <Text style={{ flex: 1, fontSize: 12 }}>{section.title}</Text>
                     <Text style={{ width: 120, textAlign: 'right', fontSize: 10, color: COLORS.muted }}>
-                        {count} trang · từ trang {page}
+                        {section.pageCount} trang · từ trang {section.startPage}
                     </Text>
                 </View>
             ))}
@@ -642,7 +660,72 @@ function BookContentsPage({ treePageCount, registerPageCount, profilePageCount, 
     );
 }
 
-function MemberRegisterPage({ generationLabel, chunkIndex, chunkCount, members, startIndex, personById, spousesByPerson }) {
+function chunkText(text, maxLength = 1800) {
+    const remaining = String(text || '').trim();
+    const chunks = [];
+    let offset = 0;
+    while (offset < remaining.length) {
+        let end = Math.min(offset + maxLength, remaining.length);
+        if (end < remaining.length) {
+            const boundary = remaining.lastIndexOf(' ', end);
+            if (boundary > offset + maxLength * 0.6) end = boundary;
+        }
+        chunks.push(remaining.slice(offset, end).trim());
+        offset = end;
+        while (remaining[offset] === ' ') offset++;
+    }
+    return chunks;
+}
+
+function BookIntroductionPage({ section, options, memberCount, generationCount }) {
+    const textPage = section;
+    return (
+        <Page size={options.paperSize} style={bookPageStyle(options)}>
+            <VineBorder options={options} />
+            <PageNumber options={options} />
+            <Text style={pageStyles.heading}>{textPage.heading}</Text>
+            <View style={pageStyles.underline} />
+            {textPage.text
+                ? <Text style={{ fontSize: 10, lineHeight: 1.7 }}>{textPage.text}</Text>
+                : <Text style={{ fontSize: 10, lineHeight: 1.7 }}>
+                    Cuốn sổ này ghi lại các thành viên, mối liên hệ gia đình và những tư liệu được lưu trong hồ sơ gia phả. Dữ liệu hiện có gồm {memberCount} thành viên thuộc {generationCount} thế hệ. Nội dung được tổng hợp từ thông tin đã ghi nhận; những mục chưa có dữ liệu được giữ nguyên là chưa cập nhật, không suy đoán bổ sung.
+                </Text>}
+        </Page>
+    );
+}
+
+function BookStatisticsPage({ family, generationCount, branchCount, options }) {
+    const men = family.members.filter(member => ['Nam', 'M'].includes(member.gender)).length;
+    const women = family.members.filter(member => ['Nữ', 'F'].includes(member.gender)).length;
+    const deceased = family.members.filter(member =>
+        member.is_live !== true && member.is_living !== true && Boolean(String(member.death_date || '').trim())
+    ).length;
+    const statistics = [
+        ['Tổng số thành viên', family.members.length],
+        ['Số thế hệ đã ghi nhận', generationCount],
+        ['Số chi/phái đã ghi nhận', branchCount],
+        ['Nam', men],
+        ['Nữ', women],
+        ['Có ngày mất trong hồ sơ', deceased]
+    ];
+    return (
+        <Page size={options.paperSize} style={bookPageStyle(options)}>
+            <VineBorder options={options} />
+            <PageNumber options={options} />
+            <Text style={pageStyles.heading}>THỐNG KÊ GIA PHẢ</Text>
+            <View style={pageStyles.underline} />
+            <Text style={pageStyles.intro}>Thống kê được tính từ hồ sơ thành viên trong lần xuất này.</Text>
+            {statistics.map(([label, count]) => (
+                <View key={label} style={{ flexDirection: 'row', borderBottomWidth: 0.6, borderBottomColor: COLORS.divider, paddingVertical: 11 }}>
+                    <Text style={{ flex: 1 }}>{label}</Text>
+                    <Text style={{ width: 80, textAlign: 'right', fontWeight: 'bold', color: COLORS.primary }}>{count}</Text>
+                </View>
+            ))}
+        </Page>
+    );
+}
+
+function MemberRegisterPage({ generationLabel, chunkIndex, chunkCount, members, startIndex, personById, spousesByPerson, options }) {
     const columns = [
         { label: 'THÀNH VIÊN', width: '31%' },
         { label: 'GIỚI', width: '8%' },
@@ -652,11 +735,11 @@ function MemberRegisterPage({ generationLabel, chunkIndex, chunkCount, members, 
     ];
     return (
         <Page
-            size="A4"
-            style={{ ...pageStyles.page, paddingTop: 48, paddingBottom: 54, paddingHorizontal: 42 }}
+            size={options.paperSize}
+            style={bookPageStyle(options, { paddingTop: 48, paddingBottom: 54, paddingHorizontal: 42 })}
         >
-            <VineBorder width={595} height={842} />
-            <PageNumber />
+            <VineBorder options={options} />
+            <PageNumber options={options} />
             <Text style={{ ...pageStyles.heading, fontSize: 19 }}>DANH LỤC THÀNH VIÊN</Text>
             <View style={pageStyles.underline} />
             <Text style={{ ...pageStyles.intro, marginBottom: 12 }}>
@@ -707,7 +790,8 @@ function MemberRegisterPage({ generationLabel, chunkIndex, chunkCount, members, 
     );
 }
 
-function MemberProfilePage({ member, personById, spousesByPerson }) {
+function MemberProfilePage({ profile, personById, spousesByPerson, options }) {
+    const { member } = profile;
     const spouseIds = spousesByPerson.get(String(member.id)) || [];
     const parentNames = [
         personById.get(String(member.fid))?.full_name,
@@ -722,55 +806,134 @@ function MemberProfilePage({ member, personById, spousesByPerson }) {
         ['Nghề nghiệp', member.job || 'Chưa cập nhật']
     ];
     return (
-        <Page size="A4" style={{ ...pageStyles.page, paddingTop: 52, paddingBottom: 54 }}>
-            <VineBorder width={595} height={842} />
-            <PageNumber />
-            <Text style={{ ...pageStyles.heading, fontSize: 22 }}>{member.full_name || 'Hồ sơ thành viên'}</Text>
+        <Page size={options.paperSize} style={bookPageStyle(options, { paddingTop: 52, paddingBottom: 54 })}>
+            <VineBorder options={options} />
+            <PageNumber options={options} />
+            <Text style={{ ...pageStyles.heading, fontSize: 22 }}>
+                {member.full_name || 'Hồ sơ thành viên'}{profile.pageIndex > 0 ? ' (tiếp)' : ''}
+            </Text>
             <View style={pageStyles.underline} />
-            <View style={{ marginBottom: 20 }}>
+            {profile.pageIndex === 0 && options.includeImages && member.image && (
+                <Image
+                    src={member.image}
+                    style={{ width: 120, height: 140, objectFit: 'cover', marginBottom: 16 }}
+                />
+            )}
+            {profile.pageIndex === 0 && <View style={{ marginBottom: 20 }}>
                 {details.map(([label, value]) => (
                     <View key={label} style={{ flexDirection: 'row', marginBottom: 7 }}>
                         <Text style={{ width: 115, fontSize: 9, color: COLORS.muted }}>{label}</Text>
                         <Text style={{ flex: 1, fontSize: 9 }}>{value}</Text>
                     </View>
                 ))}
-            </View>
+            </View>}
             <Text style={{ fontSize: 11, color: COLORS.primary, fontWeight: 'bold', marginBottom: 7 }}>
-                HỒ SƠ CUỘC ĐỜI
+                HỒ SƠ CUỘC ĐỜI{profile.pageCount > 1 ? ` · phần ${profile.pageIndex + 1}/${profile.pageCount}` : ''}
             </Text>
             <Text style={{ fontSize: 10, lineHeight: 1.65 }}>
-                {member.biography || member.note || member.job || 'Chưa có nội dung tiểu sử.'}
+                {profile.biography}
             </Text>
         </Page>
     );
 }
 
-function ClanBookDocument({ family, treePages, registerGroups, profiles, generationCount, branchCount }) {
-    const registerPageCount = registerGroups.reduce((count, group) => count + group.chunks.length, 0);
-    const profilePageCount = profiles.length;
+function SpousesPage({ pairs, pageIndex, pageCount, options }) {
+    const pagePairs = pairs.slice(pageIndex * 18, (pageIndex + 1) * 18);
     return (
-        <Document title="Sổ gia phả họ Lê Công" author="Family Tree">
-            <BookCoverPage
+        <Page size={options.paperSize} style={bookPageStyle(options)}>
+            <VineBorder options={options} />
+            <PageNumber options={options} />
+            <Text style={pageStyles.heading}>DÂU VÀ RỂ</Text>
+            <View style={pageStyles.underline} />
+            <Text style={pageStyles.intro}>Các mối liên kết vợ/chồng được ghi nhận trong hồ sơ thành viên.</Text>
+            {pagePairs.map(([first, second]) => (
+                <View key={`${first.id}-${second.id}`} style={{ flexDirection: 'row', borderBottomWidth: 0.6, borderBottomColor: COLORS.divider, paddingVertical: 8 }}>
+                    <Text style={{ flex: 1, fontSize: 9 }}>{first.full_name || 'Chưa rõ tên'}</Text>
+                    <Text style={{ width: 52, textAlign: 'center', color: COLORS.primary }}>↔</Text>
+                    <Text style={{ flex: 1, fontSize: 9 }}>{second.full_name || 'Chưa rõ tên'}</Text>
+                </View>
+            ))}
+            {pageCount > 1 && <Text style={{ marginTop: 10, color: COLORS.muted, fontSize: 8 }}>Phần {pageIndex + 1}/{pageCount}</Text>}
+        </Page>
+    );
+}
+
+function AppendixPage({ members, pageIndex, pageCount, options }) {
+    const pageMembers = members.slice(pageIndex * 18, (pageIndex + 1) * 18);
+    return (
+        <Page size={options.paperSize} style={bookPageStyle(options)}>
+            <VineBorder options={options} />
+            <PageNumber options={options} />
+            <Text style={pageStyles.heading}>PHỤ LỤC NGƯỜI ĐÃ KHUẤT</Text>
+            <View style={pageStyles.underline} />
+            {pageMembers.map(member => (
+                <View key={String(member.id)} style={{ flexDirection: 'row', borderBottomWidth: 0.6, borderBottomColor: COLORS.divider, paddingVertical: 7 }}>
+                    <Text style={{ flex: 1, fontSize: 9 }}>{member.full_name || 'Chưa rõ tên'}</Text>
+                    <Text style={{ width: 110, textAlign: 'right', fontSize: 9, color: COLORS.muted }}>
+                        {formatMemberDates(member)}
+                    </Text>
+                </View>
+            ))}
+            {pageCount > 1 && <Text style={{ marginTop: 10, color: COLORS.muted, fontSize: 8 }}>Phần {pageIndex + 1}/{pageCount}</Text>}
+        </Page>
+    );
+}
+
+function ClanBookDocument({
+    family,
+    treePages,
+    registerGroups,
+    profiles,
+    spousePairs,
+    deceasedMembers,
+    introductionPages,
+    generationCount,
+    branchCount,
+    options
+}) {
+    const registerPageCount = registerGroups.reduce((count, group) => count + group.chunks.length, 0);
+    const spousePageCount = Math.ceil(spousePairs.length / 18);
+    const appendixPageCount = Math.ceil(deceasedMembers.length / 18);
+    const pageCounts = {
+        introduction: introductionPages.length,
+        statistics: options.includeStatistics ? 1 : 0,
+        tree: treePages.length,
+        register: registerPageCount,
+        spouses: spousePageCount,
+        profiles: profiles.length,
+        appendix: appendixPageCount
+    };
+    const sections = planClanBookSections(pageCounts, options);
+    return (
+        <Document title={`Sổ gia phả ${options.familyName}`} author="Family Tree">
+            {options.includeCover && <BookCoverPage
                 memberCount={family.members.length}
                 generationCount={generationCount}
                 branchCount={branchCount}
-            />
-            <BookContentsPage
-                treePageCount={treePages.length}
-                registerPageCount={registerPageCount}
-                profilePageCount={profilePageCount}
-                memberCount={family.members.length}
-            />
-            {treePages.map(page => (
+                options={options}
+            />}
+            {options.includeContents && <BookContentsPage sections={sections} memberCount={family.members.length} options={options} />}
+            {options.includeIntroduction && introductionPages.map((section, pageIndex) => (
+                <BookIntroductionPage
+                    key={`intro-${pageIndex}`}
+                    section={section}
+                    options={options}
+                    memberCount={family.members.length}
+                    generationCount={generationCount}
+                />
+            ))}
+            {options.includeStatistics && <BookStatisticsPage family={family} generationCount={generationCount} branchCount={branchCount} options={options} />}
+            {options.includeTree && treePages.map(page => (
                 <TreeDiagramPage
                     key={`tree-${page.sequence}`}
                     page={page}
                     personById={family.personById}
                     childrenByParent={family.childrenByParent}
                     spousesByPerson={family.spousesByPerson}
+                    options={options}
                 />
             ))}
-            {registerGroups.flatMap((group, groupIndex) => group.chunks.map((members, chunkIndex) => (
+            {options.includeRegister && registerGroups.flatMap((group, groupIndex) => group.chunks.map((members, chunkIndex) => (
                 <MemberRegisterPage
                     key={`register-${groupIndex}-${chunkIndex}`}
                     generationLabel={group.label}
@@ -780,27 +943,70 @@ function ClanBookDocument({ family, treePages, registerGroups, profiles, generat
                     startIndex={group.startIndex + chunkIndex * 12}
                     personById={family.personById}
                     spousesByPerson={family.spousesByPerson}
+                    options={options}
                 />
             )))}
-            {profiles.map(member => (
+            {options.includeSpouses && spousePairs.length > 0 && Array.from({ length: spousePageCount }, (_, pageIndex) => (
+                <SpousesPage key={`spouses-${pageIndex}`} pairs={spousePairs} pageIndex={pageIndex} pageCount={spousePageCount} options={options} />
+            ))}
+            {options.includeProfiles && profiles.map((profile, index) => (
                 <MemberProfilePage
-                    key={`profile-${member.id}`}
-                    member={member}
+                    key={`profile-${profile.member.id}-${profile.pageIndex}-${index}`}
+                    profile={profile}
                     personById={family.personById}
                     spousesByPerson={family.spousesByPerson}
+                    options={options}
                 />
+            ))}
+            {options.includeAppendix && deceasedMembers.length > 0 && Array.from({ length: appendixPageCount }, (_, pageIndex) => (
+                <AppendixPage key={`appendix-${pageIndex}`} members={deceasedMembers} pageIndex={pageIndex} pageCount={appendixPageCount} options={options} />
             ))}
         </Document>
     );
 }
 
-export async function createClanBookPdfBlob(sourceMembers) {
-    const family = createPdfFamilyDataFromMembers(sourceMembers);
-    const treePages = planTreePdfPages({
-        ...family,
-        generationOffset: 0,
-        budget: 24
+function createIntroductionPages(options) {
+    const pages = [];
+    [
+        ['LỜI NÓI ĐẦU', options.preface],
+        ['LỊCH SỬ DÒNG HỌ', options.history]
+    ].forEach(([heading, text]) => {
+        chunkText(text).forEach(chunk => pages.push({ heading, text: chunk }));
     });
+    if (!pages.length) pages.push({ heading: 'LỜI NÓI ĐẦU', text: '' });
+    return pages;
+}
+
+function getSpousePairs(family) {
+    const pairs = [];
+    const seen = new Set();
+    family.spousesByPerson.forEach((spouseIds, personId) => {
+        const first = family.personById.get(String(personId));
+        if (!first) return;
+        spouseIds.forEach(spouseId => {
+            const second = family.personById.get(String(spouseId));
+            if (!second) return;
+            const ids = [String(first.id), String(second.id)].sort();
+            const key = ids.join(':');
+            if (seen.has(key)) return;
+            seen.add(key);
+            pairs.push([first, second]);
+        });
+    });
+    return pairs.sort((a, b) => comparePdfMembers(a[0], b[0]));
+}
+
+export async function createClanBookPdfBlob(sourceMembers, inputOptions = {}) {
+    const options = normalizeClanBookOptions(inputOptions);
+    const family = createPdfFamilyDataFromMembers(sourceMembers);
+    const densityBudgets = { readable: 15, balanced: 24, compact: 36 };
+    const treePages = options.includeTree
+        ? planTreePdfPages({
+            ...family,
+            generationOffset: 0,
+            budget: densityBudgets[options.treeDensity]
+        })
+        : [];
     const sortedMembers = family.members.slice().sort(comparePdfMembers);
     const groupsByGeneration = new Map();
     sortedMembers.forEach((member, index) => {
@@ -815,10 +1021,29 @@ export async function createClanBookPdfBlob(sourceMembers) {
         ...group,
         chunks: chunkMembers(group.members, 12)
     }));
-    const profiles = sortedMembers.filter(member =>
-        String(member.biography || member.note || '').trim() ||
-        String(member.job || '').trim()
-    );
+    const profiles = options.includeProfiles ? sortedMembers.flatMap(member => {
+        const hasBiography = String(member.biography || member.note || '').trim();
+        const hasImage = options.includeImages && String(member.image || '').trim();
+        if (!hasBiography && !String(member.job || '').trim() && !hasImage) return [];
+        const biography = String(member.biography || member.note || member.job || '').trim() ||
+            'Chưa có nội dung tiểu sử.';
+        const pages = chunkText(biography);
+        return pages.map((text, pageIndex) => ({
+            member,
+            biography: text,
+            pageIndex,
+            pageCount: pages.length
+        }));
+    }) : [];
+    const spousePairs = options.includeSpouses ? getSpousePairs(family) : [];
+    const deceasedMembers = options.includeAppendix
+        ? sortedMembers.filter(member =>
+            String(member.death_date || '').trim() &&
+            member.is_live !== true &&
+            member.is_living !== true
+        )
+        : [];
+    const introductionPages = createIntroductionPages(options);
     const generations = new Set(sortedMembers.map(generationOf).filter(generation => generation !== null));
     const branches = new Set(sortedMembers.map(member => String(member.branch || '').trim())
         .filter(Boolean));
@@ -828,8 +1053,12 @@ export async function createClanBookPdfBlob(sourceMembers) {
             treePages={treePages}
             registerGroups={registerGroups}
             profiles={profiles}
+            spousePairs={spousePairs}
+            deceasedMembers={deceasedMembers}
+            introductionPages={introductionPages}
             generationCount={generations.size}
             branchCount={branches.size}
+            options={options}
         />
     ).toBlob();
 }

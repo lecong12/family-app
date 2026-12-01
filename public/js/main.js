@@ -5407,7 +5407,7 @@ async function renderBookTab() {
     // Nút in ấn cho Admin
     let adminControls = '';
     if (isAdmin()) {
-        adminControls = `<button class="btn-control" id="btn-book-print" style="width:32px; height:32px; padding:0; min-width:32px; flex:0 0 auto; color: #c0392b;" title="Xuất sổ gia phả PDF" aria-label="Xuất sổ gia phả PDF"><i class="fas fa-file-pdf"></i></button>`;
+        adminControls = `<button class="btn-control" id="btn-book-print" type="button" title="Tùy chọn xuất sổ gia phả PDF" aria-label="Tùy chọn xuất sổ gia phả PDF"><i class="fas fa-file-pdf"></i> Xuất PDF</button>`;
     }
     const canEditBook = allMembers.some(member =>
         typeof window.canEditTreeMember === 'function' && window.canEditTreeMember(member.id)
@@ -5611,7 +5611,7 @@ async function renderBookTab() {
     });
 
     if (isAdmin()) {
-        document.getElementById('btn-book-print').onclick = downloadClanBookPDF;
+        document.getElementById('btn-book-print').onclick = openClanBookExportModal;
     }
 
     const updateInfo = () => {
@@ -8092,7 +8092,86 @@ function downloadMemberPDF() {
     printWindow.document.close();
 }
 
-async function downloadClanBookPDF() {
+async function openClanBookExportModal() {
+    const previousModal = document.getElementById('clan-book-export-modal');
+    if (previousModal) previousModal.remove();
+
+    try {
+        const helper = await import(new URL('js/pdf-clan-book-options.mjs', document.baseURI).href);
+        const defaults = helper.normalizeClanBookOptions();
+        const modal = document.createElement('div');
+        modal.id = 'clan-book-export-modal';
+        modal.className = 'clan-book-export-backdrop';
+        modal.innerHTML = `
+            <section class="clan-book-export-dialog" role="dialog" aria-modal="true" aria-labelledby="clan-book-export-title">
+                <header class="clan-book-export-header">
+                    <div><h2 id="clan-book-export-title">Tùy chọn xuất sổ gia phả</h2><p>Chọn nội dung và cách trình bày cho bản PDF.</p></div>
+                    <button type="button" class="clan-book-export-close" data-close aria-label="Đóng">×</button>
+                </header>
+                <form id="clan-book-export-form">
+                    <fieldset class="clan-book-export-options">
+                        <legend>Nội dung xuất</legend>
+                        <label><input type="checkbox" name="includeCover"> Bìa</label>
+                        <label><input type="checkbox" name="includeContents"> Mục lục</label>
+                        <label><input type="checkbox" name="includeIntroduction"> Lời nói đầu / lịch sử</label>
+                        <label><input type="checkbox" name="includeStatistics"> Thống kê</label>
+                        <label><input type="checkbox" name="includeTree"> Sơ đồ phả hệ</label>
+                        <label><input type="checkbox" name="includeRegister"> Danh lục thành viên</label>
+                        <label><input type="checkbox" name="includeSpouses"> Dâu và rể</label>
+                        <label><input type="checkbox" name="includeProfiles"> Hồ sơ thành viên</label>
+                        <label><input type="checkbox" name="includeAppendix"> Phụ lục người đã khuất</label>
+                        <label><input type="checkbox" name="includeImages"> Ảnh trong hồ sơ</label>
+                        <label><input type="checkbox" name="showPageNumbers"> Số trang</label>
+                    </fieldset>
+                    <div class="clan-book-export-fields">
+                        <label>Khổ giấy<select name="paperSize"><option value="A4">A4</option><option value="A3">A3</option></select></label>
+                        <label>Mật độ sơ đồ<select name="treeDensity"><option value="readable">Thoáng, dễ đọc</option><option value="balanced">Cân bằng</option><option value="compact">Gọn, ít trang</option></select></label>
+                        <label>Font chữ<select name="font"><option value="serif">Noto Serif</option><option value="sans">Be Vietnam Pro</option></select></label>
+                        <label>Tên dòng họ<input name="familyName" maxlength="100"></label>
+                        <label>Địa danh<input name="location" maxlength="200"></label>
+                        <label>Năm biên soạn<input name="compiledYear" maxlength="12"></label>
+                        <label class="clan-book-export-wide">Lời nói đầu<textarea name="preface" maxlength="6000" rows="3"></textarea></label>
+                        <label class="clan-book-export-wide">Lịch sử dòng họ<textarea name="history" maxlength="12000" rows="4"></textarea></label>
+                    </div>
+                    <footer class="clan-book-export-footer">
+                        <span>Thông tin liên hệ cá nhân không được đưa vào PDF.</span>
+                        <div><button type="button" class="btn-control" data-close>Hủy</button><button type="submit" class="btn-control clan-book-export-submit"><i class="fas fa-file-pdf"></i> Tạo PDF</button></div>
+                    </footer>
+                </form>
+            </section>`;
+
+        const form = modal.querySelector('#clan-book-export-form');
+        Object.entries(defaults).forEach(([key, value]) => {
+            const control = form.elements.namedItem(key);
+            if (!control) return;
+            if (control.type === 'checkbox') control.checked = value;
+            else control.value = value;
+        });
+        modal.querySelectorAll('[data-close]').forEach(button => {
+            button.addEventListener('click', () => modal.remove());
+        });
+        modal.addEventListener('click', event => {
+            if (event.target === modal) modal.remove();
+        });
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            const options = {};
+            Object.keys(defaults).forEach(key => {
+                const control = form.elements.namedItem(key);
+                if (control) options[key] = control.type === 'checkbox' ? control.checked : control.value;
+            });
+            modal.remove();
+            downloadClanBookPDF(options);
+        });
+        document.body.appendChild(modal);
+        form.elements.namedItem('familyName').focus();
+    } catch (error) {
+        console.error('Không thể mở tùy chọn xuất sổ gia phả:', error);
+        alert(`Không thể mở tùy chọn xuất sổ gia phả: ${error.message}`);
+    }
+}
+
+async function downloadClanBookPDF(options = {}) {
     if (!isAdmin()) return;
     const downloadButton = document.getElementById('btn-book-print');
     const originalButtonHtml = downloadButton?.innerHTML;
@@ -8103,11 +8182,11 @@ async function downloadClanBookPDF() {
 
     try {
         const bundleUrl = new URL(
-            'js/clan-book-pdf-export.esm-v3.bundle.js?v=20261201-clan-book-pdf-v3',
+            'js/clan-book-pdf-export.esm-v4.bundle.js?v=20261205-clan-book-pdf-v4',
             document.baseURI
         );
         const exporter = await import(bundleUrl.href);
-        const pdfBlob = await exporter.createClanBookPdfBlob(allMembers);
+        const pdfBlob = await exporter.createClanBookPdfBlob(allMembers, options);
         const downloadUrl = URL.createObjectURL(pdfBlob);
         const link = document.createElement('a');
         link.href = downloadUrl;

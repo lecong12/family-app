@@ -18,6 +18,10 @@
 - **Hồ sơ cuộc đời:** Lưu tiểu sử, quá trình công tác, đóng góp và kỷ niệm của từng thành viên; nội dung được hiển thị trong hồ sơ thành viên và đồng bộ cùng dữ liệu.
 - **Kho tư liệu lịch sử:** Lưu và phân loại gia phả cổ, sắc phong, văn bản, ảnh và video theo thời kỳ, đời, chi phái và thành viên liên quan.
 
+### Xuất sổ gia phả PDF
+
+Trong tab **Sổ gia phả**, Admin/Owner chọn **Xuất PDF** để cấu hình bìa, mục lục, phả ký, thống kê, sơ đồ vector, danh lục, dâu/rể, hồ sơ, ảnh và phụ lục. Có thể chọn khổ A4/A3, mật độ sơ đồ, font tiếng Việt, thông tin bìa, lời nói đầu và lịch sử dòng họ. Bộ xuất sổ gia phả độc lập với chức năng xuất sơ đồ PDF trong tab **In ấn**. PDF không chứa địa chỉ hoặc số điện thoại cá nhân.
+
 ## Phân quyền và tài khoản.
 
 Đặt biến môi trường `JWT_SECRET` thành chuỗi bí mật ngẫu nhiên dài ít nhất 32 ký tự cho từng môi trường. Máy chủ sẽ không khởi động nếu thiếu khóa hoặc khóa quá ngắn. Không dùng khóa mẫu và không đưa secret vào Git. 1234

@@ -6,7 +6,7 @@
       "use": "@vercel/static"
     },
     {
-      "src": "public/js/clan-book-pdf-export.esm-v3.bundle.js",
+      "src": "public/js/clan-book-pdf-export.esm-v4.bundle.js",
       "use": "@vercel/static"
     },
     {
@@ -20,8 +20,8 @@
       "dest": "/public/js/tree-pdf-export-v2.bundle.js"
     },
     {
-      "src": "/js/clan-book-pdf-export.esm-v3.bundle.js",
-      "dest": "/public/js/clan-book-pdf-export.esm-v3.bundle.js"
+      "src": "/js/clan-book-pdf-export.esm-v4.bundle.js",
+      "dest": "/public/js/clan-book-pdf-export.esm-v4.bundle.js"
     },
     {
       "src": "/(.*)",

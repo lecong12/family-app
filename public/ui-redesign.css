@@ -3026,3 +3026,176 @@ body.dark-mode .modal-content [style*="background-color:#f3f4f6"] {
     background: linear-gradient(90deg, var(--dashboard-gold), color-mix(in srgb, var(--dashboard-gold) 35%, transparent));
     content: "";
 }
+
+.clan-book-export-backdrop {
+    position: fixed;
+    z-index: 10050;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: rgba(15, 23, 42, 0.62);
+}
+
+.clan-book-export-dialog {
+    width: min(760px, 100%);
+    max-height: calc(100vh - 24px);
+    overflow: auto;
+    padding: 22px;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    background: #fff;
+    color: #1f2937;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
+}
+
+.clan-book-export-header,
+.clan-book-export-footer {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.clan-book-export-header h2 {
+    margin: 0 0 5px;
+    font-size: 1.25rem;
+}
+
+.clan-book-export-header p,
+.clan-book-export-footer span {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.875rem;
+}
+
+.clan-book-export-close {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: 1.8rem;
+    line-height: 1;
+}
+
+.clan-book-export-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 18px;
+    margin: 20px 0;
+    padding: 14px;
+    border: 1px solid #dbe2ea;
+    border-radius: 10px;
+}
+
+.clan-book-export-options legend {
+    padding: 0 6px;
+    font-weight: 700;
+}
+
+.clan-book-export-options label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+}
+
+.clan-book-export-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.clan-book-export-fields label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.clan-book-export-fields input,
+.clan-book-export-fields select,
+.clan-book-export-fields textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 9px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    color: #1f2937;
+    font: inherit;
+    font-weight: 400;
+}
+
+.clan-book-export-wide {
+    grid-column: 1 / -1;
+}
+
+.clan-book-export-footer {
+    align-items: center;
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.clan-book-export-footer > div {
+    display: flex;
+    gap: 8px;
+}
+
+.clan-book-export-submit {
+    color: #fff;
+    background: #7a2230;
+}
+
+.dark-mode .clan-book-export-dialog {
+    border-color: #3b4252;
+    background: #171923;
+    color: #f3f4f6;
+}
+
+.dark-mode .clan-book-export-header p,
+.dark-mode .clan-book-export-footer span {
+    color: #a7b0c0;
+}
+
+.dark-mode .clan-book-export-options {
+    border-color: #3b4252;
+}
+
+.dark-mode .clan-book-export-fields input,
+.dark-mode .clan-book-export-fields select,
+.dark-mode .clan-book-export-fields textarea {
+    border-color: #4b5563;
+    background: #222632;
+    color: #f3f4f6;
+}
+
+.dark-mode .clan-book-export-footer {
+    border-color: #3b4252;
+}
+
+@media (max-width: 620px) {
+    .clan-book-export-dialog {
+        padding: 16px;
+    }
+
+    .clan-book-export-options {
+        grid-template-columns: 1fr;
+    }
+
+    .clan-book-export-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .clan-book-export-footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .clan-book-export-footer > div {
+        justify-content: flex-end;
+    }
+}
