@@ -6,8 +6,8 @@
     "node": ">=18.0.0"
   },
   "scripts": {
-    "build": "npm run build:tree-pdf",
-    "build:tree-pdf": "node scripts/build-tree-pdf.mjs",
+    "build": "npm run build:pdf-exporters",
+    "build:pdf-exporters": "node scripts/build-pdf-exporters.mjs",
     "vercel-build": "npm run build",
     "start": "node server.js",
     "test": "node --test"

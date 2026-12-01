@@ -1,1 +1,1 @@
-export { createClanBookPdfBlob } from './tree-pdf-export.jsx';
+export { createClanBookPdfBlob } from './clan-book-pdf-export.jsx';

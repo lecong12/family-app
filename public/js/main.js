@@ -1047,8 +1047,8 @@ function renderTreeTab() {
         downloadBtn.className = 'btn-control';
         downloadBtn.setAttribute('aria-label', 'Xuất cây gia phả thành PDF');
         downloadBtn.innerHTML = '<i class="fas fa-file-pdf"></i> <span class="btn-text">Xuất PDF</span>';
-        downloadBtn.title = 'Xuất cây gia phả thành nhiều trang A2 ngang, có phần chồng lấn để dễ ghép';
-        downloadBtn.onclick = downloadTreePDF;
+        downloadBtn.title = 'Xuất sơ đồ cây gia phả PDF V2 khổ A4, tự chia trang theo nhánh';
+        downloadBtn.onclick = downloadTreePdfV2;
         controls.appendChild(downloadBtn);
     }
 
@@ -8103,7 +8103,7 @@ async function downloadClanBookPDF() {
 
     try {
         const bundleUrl = new URL(
-            'js/clan-book-pdf-export.esm-v2.bundle.js?v=20261201-clan-book-pdf-v2',
+            'js/clan-book-pdf-export.esm-v3.bundle.js?v=20261201-clan-book-pdf-v3',
             document.baseURI
         );
         const exporter = await import(bundleUrl.href);
@@ -8127,7 +8127,7 @@ async function downloadClanBookPDF() {
     }
 }
 
-async function downloadTreePDF() {
+async function downloadTreePdfV2() {
     const downloadButton = document.getElementById('btn-download-tree');
     const originalButtonText = downloadButton?.innerHTML;
     if (downloadButton) {
@@ -8137,12 +8137,12 @@ async function downloadTreePDF() {
 
     try {
         const bundleUrl = new URL(
-            'js/tree-pdf-export.esm-v6.bundle.js?v=20261201-tree-pdf-v6',
+            'js/tree-pdf-export-v2.bundle.js?v=20261201-tree-pdf-v2',
             document.baseURI
         );
         const exporter = await import(bundleUrl.href);
-        const pdfBlob = await exporter.createCurrentTreePdfBlob();
-        const filename = `CayGiaPha_${new Date().toISOString().slice(0, 10)}.pdf`;
+        const pdfBlob = await exporter.createTreePdfV2Blob(allMembers);
+        const filename = `CayGiaPha_V2_${new Date().toISOString().slice(0, 10)}.pdf`;
         const downloadUrl = URL.createObjectURL(pdfBlob);
         const link = document.createElement('a');
         link.href = downloadUrl;
@@ -8152,8 +8152,8 @@ async function downloadTreePDF() {
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60_000);
     } catch (error) {
-        console.error('Không thể xuất cây gia phả thành PDF:', error);
-        alert(`Không thể xuất PDF: ${error.message}`);
+        console.error('Không thể xuất cây gia phả PDF V2:', error);
+        alert(`Không thể xuất PDF V2: ${error.message}`);
     } finally {
         if (downloadButton?.isConnected) {
             downloadButton.disabled = false;

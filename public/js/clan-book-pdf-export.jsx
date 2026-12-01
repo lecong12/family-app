@@ -12,6 +12,11 @@ import {
 } from '@react-pdf/renderer';
 import { planTreePdfPages } from './tree-pdf-pages';
 import vietnameseSerifFont from '../fonts/NotoSerif-Vietnamese.ttf';
+import {
+    comparePdfMembers,
+    createPdfFamilyDataFromMembers,
+    generationOf
+} from './pdf-family-data.mjs';
 
 const COLORS = {
     ink: '#1F1A17',
@@ -86,99 +91,6 @@ function yearOf(person) {
     if (birth && !living) return `${birth}-`;
     if (death && !living) return `-${death}`;
     return '';
-}
-
-function getVisibleRoots() {
-    const svg = document.querySelector('#tree-canvas svg');
-    if (!svg) throw new Error('Không tìm thấy cây gia phả để tải.');
-    const contentGroup = Array.from(svg.children).find(element =>
-        element.tagName.toLowerCase() === 'g' &&
-        !element.classList.contains('generation-axis')
-    );
-    if (!contentGroup) throw new Error('Không tìm thấy nội dung cây gia phả.');
-    const roots = Array.from(contentGroup.children)
-        .filter(element => element.classList.contains('node'))
-        .map(element => element.__data__)
-        .filter(node => node?.parent?.data?.id === 'super-root');
-    if (!roots.length) throw new Error('Không tìm thấy gốc cây gia phả để dàn trang.');
-    return roots;
-}
-
-function createFamilyData(hierarchyRoots) {
-    const nodes = [];
-    const stack = [...hierarchyRoots].reverse();
-    const seenNodes = new Set();
-    while (stack.length) {
-        const node = stack.pop();
-        if (!node || seenNodes.has(node)) continue;
-        seenNodes.add(node);
-        nodes.push(node);
-        const children = node.children || [];
-        for (let index = children.length - 1; index >= 0; index--) {
-            stack.push(children[index]);
-        }
-    }
-
-    const personById = new Map();
-    nodes.forEach(node => {
-        const source = [
-            ...(node.data?.members || []),
-            ...(node.data?.lineageMember ? [node.data.lineageMember] : [])
-        ];
-        source.forEach(person => {
-            if (person?.id !== undefined && person?.id !== null) {
-                personById.set(idOf(person), person);
-            }
-        });
-    });
-
-    const childrenByParent = new Map();
-    const addChild = (parentId, childId) => {
-        const parentKey = String(parentId);
-        const childKey = String(childId);
-        if (!childrenByParent.has(parentKey)) childrenByParent.set(parentKey, []);
-        const childList = childrenByParent.get(parentKey);
-        if (!childList.includes(childKey)) childList.push(childKey);
-    };
-    nodes.forEach(node => {
-        if (!node.parent || node.parent.data?.id === 'super-root') return;
-        const child = node.data?.lineageMember || node.data?.members?.[0];
-        if (!child || child.generation === null || child.generation === undefined) return;
-        const parentMembers = node.parent.data?.members || [];
-        const parentIds = new Set(parentMembers.map(idOf));
-        const biologicalParents = [child.fid, child.mid]
-            .filter(parentId => parentId !== null && parentId !== undefined)
-            .map(String)
-            .filter(parentId => parentIds.has(parentId));
-        if (!biologicalParents.length) return;
-        const lineageParent = node.parent.data?.lineageMember || parentMembers[0];
-        if (lineageParent) addChild(lineageParent.id, child.id);
-    });
-
-    const spousesByPerson = new Map();
-    const addSpouse = (firstId, secondId) => {
-        if (firstId === undefined || firstId === null || secondId === undefined || secondId === null) return;
-        const first = String(firstId);
-        const second = String(secondId);
-        if (first === second || !personById.has(first) || !personById.has(second)) return;
-        if (!spousesByPerson.has(first)) spousesByPerson.set(first, []);
-        if (!spousesByPerson.has(second)) spousesByPerson.set(second, []);
-        if (!spousesByPerson.get(first).includes(second)) spousesByPerson.get(first).push(second);
-        if (!spousesByPerson.get(second).includes(first)) spousesByPerson.get(second).push(first);
-    };
-    nodes.forEach(node => {
-        const members = node.data?.members || [];
-        members.forEach(member => addSpouse(member.id, member.pid));
-        const primaryId = node.data?.lineageMember?.id ?? members[0]?.id;
-        for (const member of members) {
-            if (String(member.id) !== String(primaryId)) addSpouse(primaryId, member.id);
-        }
-    });
-
-    const roots = hierarchyRoots
-        .map(node => node.data?.lineageMember || node.data?.members?.[0])
-        .filter(person => person && person.generation !== null && person.generation !== undefined);
-    return { roots, childrenByParent, personById, spousesByPerson };
 }
 
 function VineBorder({ width = PAGE_WIDTH, height = PAGE_HEIGHT }) {
@@ -626,193 +538,6 @@ function LegendItem({ label, fill, dashed = false }) {
     );
 }
 
-function TreePdfDocument({ pages, personById, childrenByParent, spousesByPerson }) {
-    return (
-        <Document title="Sơ đồ cây gia phả" author="Family Tree">
-            {pages.map(page => (
-                <TreeDiagramPage
-                    key={page.sequence}
-                    page={page}
-                    personById={personById}
-                    childrenByParent={childrenByParent}
-                    spousesByPerson={spousesByPerson}
-                />
-            ))}
-        </Document>
-    );
-}
-
-export async function createTreePdfBlobFromData(family) {
-    const pages = planTreePdfPages({
-        ...family,
-        generationOffset: 0,
-        budget: 24
-    });
-    if (!pages.length) throw new Error('Không có trang nào được tạo cho cây gia phả.');
-    return pdf(
-        <TreePdfDocument
-            pages={pages}
-            personById={family.personById}
-            childrenByParent={family.childrenByParent}
-            spousesByPerson={family.spousesByPerson}
-        />
-    ).toBlob();
-}
-
-export async function createCurrentTreePdfBlob() {
-    return createTreePdfBlobFromData(createFamilyData(getVisibleRoots()));
-}
-
-function hasMemberId(value) {
-    return value !== undefined && value !== null && String(value).trim() !== '';
-}
-
-function generationOf(member) {
-    if (member.generation === undefined || member.generation === null || member.generation === '') {
-        return null;
-    }
-    const generation = Number(member.generation);
-    return Number.isFinite(generation) ? generation : null;
-}
-
-function compareBookMembers(first, second) {
-    const firstGeneration = generationOf(first);
-    const secondGeneration = generationOf(second);
-    const generationOrder = (firstGeneration ?? Number.MAX_SAFE_INTEGER) -
-        (secondGeneration ?? Number.MAX_SAFE_INTEGER);
-    if (generationOrder) return generationOrder;
-    const orderDifference = (Number(first.order) || Number.MAX_SAFE_INTEGER) -
-        (Number(second.order) || Number.MAX_SAFE_INTEGER);
-    return orderDifference || String(first.full_name || '').localeCompare(String(second.full_name || ''), 'vi');
-}
-
-function createFamilyDataFromMembers(sourceMembers) {
-    if (!Array.isArray(sourceMembers) || !sourceMembers.length) {
-        throw new Error('Không có dữ liệu thành viên để tạo sổ gia phả.');
-    }
-
-    const memberById = new Map();
-    sourceMembers.forEach(member => {
-        if (member && hasMemberId(member.id)) {
-            memberById.set(String(member.id), { ...member });
-        }
-    });
-    const members = Array.from(memberById.values());
-    if (!members.length) throw new Error('Không tìm thấy thành viên hợp lệ để tạo sổ gia phả.');
-
-    const spouseIdsByMember = new Map();
-    const addSpouse = (firstId, secondId) => {
-        if (!hasMemberId(firstId) || !hasMemberId(secondId)) return;
-        const first = String(firstId);
-        const second = String(secondId);
-        if (first === second || !memberById.has(first) || !memberById.has(second)) return;
-        if (!spouseIdsByMember.has(first)) spouseIdsByMember.set(first, new Set());
-        if (!spouseIdsByMember.has(second)) spouseIdsByMember.set(second, new Set());
-        spouseIdsByMember.get(first).add(second);
-        spouseIdsByMember.get(second).add(first);
-    };
-    members.forEach(member => {
-        addSpouse(member.id, member.pid);
-        addSpouse(member.fid, member.mid);
-    });
-
-    const memberToNode = new Map();
-    const processed = new Set();
-    const nodes = [];
-    members.forEach(member => {
-        const memberId = String(member.id);
-        if (processed.has(memberId)) return;
-        let head = member;
-        if (member.gender === 'Nữ') {
-            const husbandId = Array.from(spouseIdsByMember.get(memberId) || [])
-                .find(id => memberById.get(id)?.gender === 'Nam');
-            if (husbandId) head = memberById.get(husbandId);
-        }
-        if (processed.has(String(head.id))) return;
-        const familyMembers = [head, ...Array.from(spouseIdsByMember.get(String(head.id)) || [])
-            .map(id => memberById.get(id))
-            .filter(Boolean)];
-        const node = { members: familyMembers, data: head, lineageMember: head, children: [] };
-        familyMembers.forEach(familyMember => {
-            const familyId = String(familyMember.id);
-            processed.add(familyId);
-            memberToNode.set(familyId, node);
-        });
-        nodes.push(node);
-    });
-
-    const parentByNode = new Map();
-    nodes.forEach(node => {
-        const candidates = [node.data, ...node.members.filter(member => member !== node.data)];
-        const representative = candidates.find(member =>
-            (hasMemberId(member.fid) && memberToNode.has(String(member.fid))) ||
-            (hasMemberId(member.mid) && memberToNode.has(String(member.mid)))
-        ) || candidates.find(member => hasMemberId(member.fid) || hasMemberId(member.mid)) || node.data;
-        node.lineageMember = representative;
-        const parentNode = memberToNode.get(String(representative.fid)) ||
-            memberToNode.get(String(representative.mid));
-        if (!parentNode || parentNode === node) return;
-
-        let ancestor = parentNode;
-        const visited = new Set();
-        while (ancestor && !visited.has(ancestor)) {
-            if (ancestor === node) return;
-            visited.add(ancestor);
-            ancestor = parentByNode.get(ancestor);
-        }
-        parentByNode.set(node, parentNode);
-        parentNode.children.push(node);
-    });
-
-    const roots = nodes.filter(node => !parentByNode.has(node));
-    const sortNodes = familyNodes => {
-        familyNodes.sort((first, second) =>
-            compareBookMembers(first.lineageMember, second.lineageMember)
-        );
-        familyNodes.forEach(node => sortNodes(node.children));
-    };
-    sortNodes(roots);
-
-    roots.forEach(root => {
-        const stack = [{ node: root, generation: 1 }];
-        const visited = new Set();
-        while (stack.length) {
-            const { node, generation } = stack.pop();
-            if (visited.has(node)) continue;
-            visited.add(node);
-            const currentGeneration = generationOf(node.lineageMember);
-            if (currentGeneration === null) node.lineageMember.generation = generation;
-            node.children.forEach(child => {
-                stack.push({ node: child, generation: Number(node.lineageMember.generation) + 1 });
-            });
-        }
-    });
-
-    const childrenByParent = new Map();
-    nodes.forEach(node => {
-        const parentNode = parentByNode.get(node);
-        const child = node.lineageMember;
-        if (!parentNode || !hasMemberId(child.id)) return;
-        const parent = parentNode.lineageMember;
-        const key = String(parent.id);
-        if (!childrenByParent.has(key)) childrenByParent.set(key, []);
-        childrenByParent.get(key).push(String(child.id));
-    });
-
-    const spousesByPerson = new Map();
-    spouseIdsByMember.forEach((spouseIds, memberId) => {
-        spousesByPerson.set(memberId, Array.from(spouseIds));
-    });
-    return {
-        roots: roots.map(node => node.lineageMember)
-            .filter(person => generationOf(person) !== null),
-        childrenByParent,
-        personById: memberById,
-        spousesByPerson,
-        members
-    };
-}
-
 function chunkMembers(members, size) {
     const chunks = [];
     for (let index = 0; index < members.length; index += size) {
@@ -1070,13 +795,13 @@ function ClanBookDocument({ family, treePages, registerGroups, profiles, generat
 }
 
 export async function createClanBookPdfBlob(sourceMembers) {
-    const family = createFamilyDataFromMembers(sourceMembers);
+    const family = createPdfFamilyDataFromMembers(sourceMembers);
     const treePages = planTreePdfPages({
         ...family,
         generationOffset: 0,
         budget: 24
     });
-    const sortedMembers = family.members.slice().sort(compareBookMembers);
+    const sortedMembers = family.members.slice().sort(comparePdfMembers);
     const groupsByGeneration = new Map();
     sortedMembers.forEach((member, index) => {
         const generation = generationOf(member);
