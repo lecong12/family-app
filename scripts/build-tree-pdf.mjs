@@ -57,8 +57,8 @@ async function buildPdfExporter(entryFile, outputFile) {
 }
 
 async function buildPdfExporters() {
-    await buildPdfExporter('tree-pdf-export.entry.jsx', 'tree-pdf-export.esm-v5.bundle.js');
-    await buildPdfExporter('clan-book-pdf-export.entry.jsx', 'clan-book-pdf-export.esm-v1.bundle.js');
+    await buildPdfExporter('tree-pdf-export.entry.jsx', 'tree-pdf-export.esm-v6.bundle.js');
+    await buildPdfExporter('clan-book-pdf-export.entry.jsx', 'clan-book-pdf-export.esm-v2.bundle.js');
     await buildPdfExporter('pdf-export-legacy.entry.jsx', 'tree-pdf-export.esm-v4.bundle.js');
     await buildPdfExporter('pdf-export-legacy.entry.jsx', 'tree-pdf-export.esm-v3.bundle.js');
 
