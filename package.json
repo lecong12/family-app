@@ -8,6 +8,7 @@
   "scripts": {
     "build": "npm run build:tree-pdf",
     "build:tree-pdf": "node scripts/build-tree-pdf.js",
+    "vercel-build": "npm run build",
     "start": "node server.js",
     "test": "node --test"
   },
