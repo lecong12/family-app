@@ -8093,12 +8093,6 @@ function downloadMemberPDF() {
 }
 
 async function downloadTreePDF() {
-    const svgElement = document.querySelector('#tree-canvas svg');
-    if (!svgElement) {
-        alert("Không tìm thấy cây gia phả để tải.");
-        return;
-    }
-
     const downloadButton = document.getElementById('btn-download-tree');
     const originalButtonText = downloadButton?.innerHTML;
     if (downloadButton) {
@@ -8107,87 +8101,12 @@ async function downloadTreePDF() {
     }
 
     try {
-        const layout = window.treePdfLayout;
-        if (!layout) {
-            throw new Error('Không tải được bộ dàn trang PDF cây gia phả.');
+        const exporter = window.treePdfExport;
+        if (typeof exporter?.createTreePdfBlob !== 'function') {
+            throw new Error('Không tải được bộ tạo PDF cây gia phả.');
         }
-        if (!window.jspdf?.jsPDF) {
-            await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
-        }
-        const JsPdf = window.jspdf?.jsPDF;
-        if (typeof JsPdf !== 'function') throw new Error('Không thể tải thư viện tạo PDF.');
-
-        const contentG = Array.from(svgElement.children)
-            .find(element => element.tagName.toLowerCase() === 'g' && !element.classList.contains('generation-axis'));
-        if (!contentG) throw new Error('Không tìm thấy nội dung cây gia phả.');
-        const hierarchyRoots = Array.from(contentG.children)
-            .filter(element => element.classList.contains('node'))
-            .map(element => element.__data__)
-            .filter(node => node?.parent?.data?.id === 'super-root');
-        if (!hierarchyRoots.length) throw new Error('Không tìm thấy gốc cây gia phả để dàn trang.');
-
-        const pages = layout.planTreePdfPages(
-            hierarchyRoots,
-            nodeIds => layout.measureTreePdfPage(hierarchyRoots, nodeIds).scale,
-            { maxDepth: 6, leafBudget: 24, minScale: 0.55 }
-        );
-        if (!pages.length) throw new Error('Không có trang nào được tạo cho cây gia phả.');
-
-        const pdf = new JsPdf({
-            unit: 'mm',
-            format: 'a4',
-            orientation: 'landscape',
-            compress: true
-        });
-        const canvas = document.createElement('canvas');
-        const context = canvas.getContext('2d');
-        if (!context) throw new Error('Trình duyệt không hỗ trợ kết xuất PDF.');
-        const pageWidthMm = 297;
-        const pageHeightMm = 210;
-        const rasterScale = 3;
-        const pageWidthPixels = 842 * rasterScale;
-        const pageHeightPixels = 595 * rasterScale;
-
-        for (let index = 0; index < pages.length; index++) {
-            const page = pages[index];
-            if (downloadButton) {
-                downloadButton.innerHTML = `<i class="fas fa-spinner fa-spin"></i> <span class="btn-text">Đang tạo PDF ${index + 1}/${pages.length}...</span>`;
-            }
-            const pageSvg = layout.renderTreePdfPageSvg(
-                hierarchyRoots,
-                page,
-                index + 1,
-                pages.length,
-                rasterScale
-            );
-            const svgUrl = URL.createObjectURL(new Blob(
-                [pageSvg],
-                { type: 'image/svg+xml;charset=utf-8' }
-            ));
-            const image = new Image();
-            try {
-                await new Promise((resolve, reject) => {
-                    image.onload = resolve;
-                    image.onerror = () => reject(new Error(`Không thể kết xuất trang PDF ${index + 1}.`));
-                    image.src = svgUrl;
-                });
-
-                canvas.width = pageWidthPixels;
-                canvas.height = pageHeightPixels;
-                context.drawImage(image, 0, 0, pageWidthPixels, pageHeightPixels);
-
-                if (index > 0) pdf.addPage('a4', 'landscape');
-                pdf.addImage(canvas, 'PNG', 0, 0, pageWidthMm, pageHeightMm);
-            } finally {
-                URL.revokeObjectURL(svgUrl);
-                image.onload = null;
-                image.onerror = null;
-                image.removeAttribute('src');
-            }
-        }
-
+        const pdfBlob = await exporter.createTreePdfBlob();
         const filename = `CayGiaPha_${new Date().toISOString().slice(0, 10)}.pdf`;
-        const pdfBlob = pdf.output('blob');
         const downloadUrl = URL.createObjectURL(pdfBlob);
         const link = document.createElement('a');
         link.href = downloadUrl;

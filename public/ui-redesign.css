@@ -2801,6 +2801,19 @@ body.dark-mode #members-tab .member-card.deceased .member-card-body .jump-link {
     color: #93c5fd !important;
 }
 
+html.dark-mode #members-tab .members-header > .btn-control {
+    border-color: #3a4b64 !important;
+    background: #202d40 !important;
+    color: #dce7f5 !important;
+}
+
+html.dark-mode #members-tab .members-header > .btn-control:hover,
+html.dark-mode #members-tab .members-header > .btn-control:focus-visible {
+    border-color: #627895 !important;
+    background: #2a3a50 !important;
+    color: #f8fafc !important;
+}
+
 body.dark-mode #book-tab .book-controls .btn-control {
     border-color: var(--app-border) !important;
     background: var(--app-surface) !important;
