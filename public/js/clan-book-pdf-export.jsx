@@ -315,7 +315,9 @@ function TreeDiagramPage({
     if (singleRoots.length) {
         const treeBottom = cards.reduce((max, card) => Math.max(max, card.y + cardHeight), 0);
         const gridTop = connectedRoots.length ? treeBottom + rowGap * 1.4 : 0;
-        const columns = Math.max(1, Math.ceil(Math.sqrt(singleRoots.length * (SVG_WIDTH / SVG_HEIGHT))));
+        const layoutWidth = options.paperSize === 'A3' ? 1191 - SIDE_PAD * 2 : SVG_WIDTH;
+        const layoutHeight = options.paperSize === 'A3' ? 580 : SVG_HEIGHT;
+        const columns = Math.max(1, Math.ceil(Math.sqrt(singleRoots.length * (layoutWidth / layoutHeight))));
         let x = 0;
         let y = gridTop;
         let column = 0;
@@ -374,6 +376,10 @@ function TreeDiagramPage({
         cards.reduce((max, card) => Math.max(max, card.y + cardHeight), 0)
     );
     const fitPage = page.fitPage === true;
+    const treePageWidth = options.paperSize === 'A3' ? 1191 : PAGE_WIDTH;
+    const treePageHeight = options.paperSize === 'A3' ? 842 : PAGE_HEIGHT;
+    const diagramWidth = treePageWidth - SIDE_PAD * 2;
+    const diagramHeight = options.paperSize === 'A3' ? 580 : SVG_HEIGHT;
     const headerHeight = 96;
     const fit = fitPage
         ? Math.min(
@@ -381,15 +387,15 @@ function TreeDiagramPage({
             (MAX_PDF_SIDE - SIDE_PAD * 2) / contentWidth,
             (MAX_PDF_SIDE - TOP_PAD - BOTTOM_PAD - headerHeight) / contentHeight
         )
-        : Math.min(SVG_WIDTH / contentWidth, SVG_HEIGHT / contentHeight);
+        : Math.min(diagramWidth / contentWidth, diagramHeight / contentHeight);
     const drawWidth = Math.max(1, Math.round(contentWidth * fit));
     const drawHeight = Math.max(1, Math.round(contentHeight * fit));
     const pageWidth = fitPage
         ? Math.max(PAGE_WIDTH, drawWidth + SIDE_PAD * 2)
-        : PAGE_WIDTH;
+        : treePageWidth;
     const pageHeight = fitPage
         ? Math.max(PAGE_HEIGHT, drawHeight + TOP_PAD + BOTTOM_PAD + headerHeight)
-        : PAGE_HEIGHT;
+        : treePageHeight;
 
     const childPaths = childLinks.map((link, index) => {
         const parentY = link.parent.hasSpouse
@@ -849,7 +855,7 @@ function SpousesPage({ pairs, pageIndex, pageCount, options }) {
             {pagePairs.map(([first, second]) => (
                 <View key={`${first.id}-${second.id}`} style={{ flexDirection: 'row', borderBottomWidth: 0.6, borderBottomColor: COLORS.divider, paddingVertical: 8 }}>
                     <Text style={{ flex: 1, fontSize: 9 }}>{first.full_name || 'Chưa rõ tên'}</Text>
-                    <Text style={{ width: 52, textAlign: 'center', color: COLORS.primary }}>↔</Text>
+                    <Text style={{ width: 52, textAlign: 'center', color: COLORS.primary }}>với</Text>
                     <Text style={{ flex: 1, fontSize: 9 }}>{second.full_name || 'Chưa rõ tên'}</Text>
                 </View>
             ))}

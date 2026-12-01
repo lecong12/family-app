@@ -8097,7 +8097,7 @@ async function openClanBookExportModal() {
     if (previousModal) previousModal.remove();
 
     try {
-        const helper = await import(new URL('js/pdf-clan-book-options.mjs', document.baseURI).href);
+        const helper = await import(new URL('/js/pdf-clan-book-options.mjs', window.location.origin).href);
         const defaults = helper.normalizeClanBookOptions();
         const modal = document.createElement('div');
         modal.id = 'clan-book-export-modal';
@@ -8182,8 +8182,8 @@ async function downloadClanBookPDF(options = {}) {
 
     try {
         const bundleUrl = new URL(
-            'js/clan-book-pdf-export.esm-v4.bundle.js?v=20261205-clan-book-pdf-v4',
-            document.baseURI
+            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261205-clan-book-pdf-v4',
+            window.location.origin
         );
         const exporter = await import(bundleUrl.href);
         const pdfBlob = await exporter.createClanBookPdfBlob(allMembers, options);
