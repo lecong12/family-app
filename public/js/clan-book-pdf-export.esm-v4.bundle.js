@@ -78721,7 +78721,7 @@ function FgA({ page: A, options: B }) {
     Math.max(595, ef * 2 + g * 14 + Q * 4.8)
   ), e = Math.min(
     al,
-    Ml + cl + 82 + A.rows.length * 12
+    Ml + cl + 92 + A.rows.length * 13
   );
   return /* @__PURE__ */ cB.jsxs(
     Wo,
