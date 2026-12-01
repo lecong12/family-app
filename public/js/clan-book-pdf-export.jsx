@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+    Circle,
     Document,
     Font,
     Image,
@@ -43,9 +44,22 @@ const TOP_PAD = 60;
 const BOTTOM_PAD = 68;
 const MAX_PDF_SIDE = 14400;
 
-Font.register({ family: 'TreeSerif', src: vietnameseSerifFont });
-Font.register({ family: 'TreeSans', src: vietnameseSansFont });
-Font.register({ family: 'TreeSans', src: vietnameseSansSemiBoldFont, fontWeight: 600 });
+Font.register({
+    family: 'TreeSerif',
+    fonts: [
+        { src: vietnameseSerifFont, fontWeight: 400 },
+        { src: vietnameseSerifFont, fontWeight: 600 },
+        { src: vietnameseSerifFont, fontWeight: 700 }
+    ]
+});
+Font.register({
+    family: 'TreeSans',
+    fonts: [
+        { src: vietnameseSansFont, fontWeight: 400 },
+        { src: vietnameseSansSemiBoldFont, fontWeight: 600 },
+        { src: vietnameseSansSemiBoldFont, fontWeight: 700 }
+    ]
+});
 
 function fontFamilyOf(options) {
     return options.font === 'sans' ? 'TreeSans' : 'TreeSerif';
@@ -177,8 +191,8 @@ function VineBorder({ width, height, options }) {
                     width={width - 48}
                     height={height - 48}
                     fill="none"
-                    stroke="#3A2A22"
-                    strokeWidth={2.4}
+                    stroke={COLORS.primary}
+                    strokeWidth={1.4}
                 />
                 <Rect
                     x={32}
@@ -201,6 +215,12 @@ function VineBorder({ width, height, options }) {
                     stroke={COLORS.accent}
                     strokeWidth={1}
                 />
+                <Circle cx={48} cy={48} r={2.2} fill={COLORS.primary} />
+                <Circle cx={width - 48} cy={48} r={2.2} fill={COLORS.primary} />
+                <Circle cx={48} cy={height - 48} r={2.2} fill={COLORS.primary} />
+                <Circle cx={width - 48} cy={height - 48} r={2.2} fill={COLORS.primary} />
+                <Circle cx={width / 2} cy={24} r={2.2} fill={COLORS.primary} />
+                <Circle cx={width / 2} cy={height - 24} r={2.2} fill={COLORS.primary} />
             </Svg>
         </View>
     );
@@ -831,13 +851,6 @@ function BookStatisticsPage({ family, generationCount, branchCount, options }) {
 }
 
 function MemberRegisterPage({ generationLabel, chunkIndex, chunkCount, members, startIndex, personById, spousesByPerson, options }) {
-    const columns = [
-        { label: 'THÀNH VIÊN', width: '31%' },
-        { label: 'GIỚI', width: '8%' },
-        { label: 'CHI/PHÁI', width: '15%' },
-        { label: 'SINH / MẤT', width: '18%' },
-        { label: 'CHA / MẸ', width: '28%' }
-    ];
     return (
         <Page
             size={options.paperSize}
@@ -845,21 +858,37 @@ function MemberRegisterPage({ generationLabel, chunkIndex, chunkCount, members, 
         >
             <VineBorder options={options} />
             <PageNumber options={options} />
-            <Text style={{ ...pageStyles.heading, fontSize: 19 }}>DANH LỤC THÀNH VIÊN</Text>
+            <Text style={{ ...pageStyles.heading, fontSize: 20 }}>DANH LỤC THÀNH VIÊN</Text>
             <View style={pageStyles.underline} />
-            <Text style={{ ...pageStyles.intro, marginBottom: 12 }}>
-                {generationLabel}{chunkCount > 1 ? ` · phần ${chunkIndex + 1}/${chunkCount}` : ''}
-            </Text>
-            <View style={{ flexDirection: 'row', backgroundColor: '#E8D9BC', paddingVertical: 6 }}>
-                {columns.map(column => (
-                    <Text key={column.label} style={{ width: column.width, fontSize: 7, fontWeight: 'bold' }}>
-                        {column.label}
-                    </Text>
-                ))}
+            <View
+                style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: '#EFE3C6',
+                    borderRadius: 4,
+                    paddingVertical: 6,
+                    paddingHorizontal: 9,
+                    marginBottom: 11
+                }}
+            >
+                <Text style={{ color: COLORS.primary, fontSize: 10, fontWeight: 'bold' }}>
+                    {generationLabel}
+                </Text>
+                <Text style={{ color: COLORS.muted, fontSize: 8 }}>
+                    {members.length} thành viên{chunkCount > 1 ? ` · phần ${chunkIndex + 1}/${chunkCount}` : ''}
+                </Text>
             </View>
             {members.map((member, index) => {
                 const spouseIds = spousesByPerson.get(String(member.id)) || [];
-                const spouseNames = familyNamesFor(spouseIds, personById);
+                const spouses = spouseIds
+                    .map(id => personById.get(String(id)))
+                    .filter(Boolean);
+                const spouseLabel = ['Nam', 'M'].includes(member.gender)
+                    ? 'Vợ'
+                    : ['Nữ', 'F'].includes(member.gender)
+                        ? 'Chồng'
+                        : 'Vợ/chồng';
                 const parentNames = [
                     personById.get(String(member.fid))?.full_name,
                     personById.get(String(member.mid))?.full_name
@@ -870,24 +899,76 @@ function MemberRegisterPage({ generationLabel, chunkIndex, chunkCount, members, 
                         wrap={false}
                         style={{
                             flexDirection: 'row',
-                            borderBottomWidth: 0.5,
-                            borderBottomColor: COLORS.divider,
-                            paddingVertical: 5,
-                            minHeight: 31
+                            alignItems: 'flex-start',
+                            paddingVertical: 7,
+                            paddingHorizontal: 8,
+                            marginBottom: 6,
+                            backgroundColor: '#FCF8EC',
+                            borderWidth: 0.5,
+                            borderColor: COLORS.divider,
+                            borderRadius: 5
                         }}
                     >
-                        <View style={{ width: columns[0].width, paddingRight: 4 }}>
-                            <Text style={{ fontSize: 7.5, fontWeight: 'bold' }}>
-                                {startIndex + index + 1}. {member.full_name || 'Chưa rõ tên'}
-                            </Text>
-                            <Text style={{ fontSize: 6.5, color: COLORS.muted }}>
-                                Vợ/chồng: {spouseNames}
+                        <View
+                            style={{
+                                width: 20,
+                                height: 20,
+                                borderRadius: 10,
+                                backgroundColor: COLORS.accent,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                marginRight: 8,
+                                marginTop: 1
+                            }}
+                        >
+                            <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: 'bold' }}>
+                                {startIndex + index + 1}
                             </Text>
                         </View>
-                        <Text style={{ width: columns[1].width, fontSize: 7 }}>{member.gender || '—'}</Text>
-                        <Text style={{ width: columns[2].width, fontSize: 7 }}>{member.branch || '—'}</Text>
-                        <Text style={{ width: columns[3].width, fontSize: 7 }}>{formatMemberDates(member)}</Text>
-                        <Text style={{ width: columns[4].width, fontSize: 7 }}>{parentNames}</Text>
+                        <View style={{ flex: 1 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'baseline', marginBottom: 2 }}>
+                                <Text style={{ flex: 1, color: COLORS.ink, fontSize: 11.5, fontWeight: 'bold' }}>
+                                    {member.full_name || 'Chưa rõ tên'}
+                                </Text>
+                                <Text style={{ color: COLORS.muted, fontSize: 8.5 }}>
+                                    {member.gender || 'Chưa rõ giới tính'}
+                                </Text>
+                            </View>
+                            <Text style={{ color: COLORS.muted, fontSize: 8.5, lineHeight: 1.35 }}>
+                                <Text style={{ color: COLORS.primary, fontWeight: 'bold' }}>Con của </Text>
+                                {parentNames}
+                            </Text>
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 2 }}>
+                                <Text style={{ color: COLORS.muted, fontSize: 8.5, marginRight: 12 }}>
+                                    <Text style={{ color: COLORS.ink }}>Chi/phái: </Text>
+                                    {member.branch || 'Chưa cập nhật'}
+                                </Text>
+                                <Text style={{ color: COLORS.muted, fontSize: 8.5 }}>
+                                    <Text style={{ color: COLORS.ink }}>Sinh / mất: </Text>
+                                    {formatMemberDates(member)}
+                                </Text>
+                            </View>
+                            {spouses.map(spouse => (
+                                <View
+                                    key={String(spouse.id)}
+                                    style={{
+                                        marginTop: 4,
+                                        flexDirection: 'row',
+                                        backgroundColor: '#F4ECD6',
+                                        borderRadius: 4,
+                                        paddingVertical: 3,
+                                        paddingHorizontal: 6
+                                    }}
+                                >
+                                    <Text style={{ width: 50, color: COLORS.primary, fontSize: 8.5, fontWeight: 'bold' }}>
+                                        {spouseLabel}
+                                    </Text>
+                                    <Text style={{ flex: 1, color: COLORS.ink, fontSize: 9.5, fontWeight: 'bold' }}>
+                                        {spouse.full_name || 'Chưa rõ tên'}
+                                    </Text>
+                                </View>
+                            ))}
+                        </View>
                     </View>
                 );
             })}
@@ -1141,7 +1222,7 @@ export async function createClanBookPdfBlob(sourceMembers, inputOptions = {}) {
     });
     const registerGroups = Array.from(groupsByGeneration.values()).map(group => ({
         ...group,
-        chunks: chunkMembers(group.members, 12)
+        chunks: chunkMembers(group.members, 5)
     }));
     const profiles = options.includeProfiles ? sortedMembers.flatMap(member => {
         const hasBiography = String(member.biography || member.note || '').trim();
