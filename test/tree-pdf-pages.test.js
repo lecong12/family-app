@@ -28,6 +28,15 @@ test('keeps a shallow family on one page', () => {
     assert.equal(pages[0].memberFilter, undefined);
 });
 
+test('supports the reference module single-page layout option', () => {
+    const family = makeFamily(8);
+    const pages = planTreePdfPages({ ...family, singlePage: true });
+
+    assert.equal(pages.length, 1);
+    assert.equal(pages[0].fitPage, true);
+    assert.equal(pages[0].memberFilter, undefined);
+});
+
 test('splits deep families by six generations and repeats the boundary as context', () => {
     const family = makeFamily(8);
     const pages = planTreePdfPages(family);

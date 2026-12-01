@@ -87,12 +87,15 @@
 
         if (singlePage) {
             addPage(roots, undefined, 'Sơ đồ cây gia phả');
-            return pages.map(({ roots: pageRoots, memberFilter, title, subtitle, generation }) => ({
+            pages[0].fitPage = true;
+            return pages.map(({ roots: pageRoots, memberFilter, title, subtitle, generation, sequence, fitPage }) => ({
                 roots: pageRoots,
                 memberFilter,
                 title,
                 subtitle,
-                generation
+                generation,
+                sequence,
+                fitPage
             }));
         }
 
@@ -112,7 +115,10 @@
         function depthSlice(rootsForPage, memberFilter, maxGenerations) {
             const included = new Set();
             const frontier = [];
-            const stack = rootsForPage.map(person => ({ person, depth: 0 }));
+            const stack = rootsForPage
+                .slice()
+                .reverse()
+                .map(person => ({ person, depth: 0 }));
             while (stack.length) {
                 const { person, depth } = stack.pop();
                 included.add(memberId(person));
@@ -128,7 +134,7 @@
             return { included, frontier };
         }
 
-        function emitTree(rootsForPage, memberFilter, title, subtitle, keyPrefix) {
+        function emitTree(rootsForPage, memberFilter, title, subtitle) {
             const isDeep = subtreeDepth(rootsForPage, memberFilter) > MAX_GENERATIONS_PER_PAGE;
             const isWide = countLeaves(rootsForPage, memberFilter) > budget;
             if (!isDeep && !isWide) {
@@ -150,13 +156,12 @@
                     title,
                     subtitle ? `${subtitle} · đời sau ở trang kế` : 'Đời sau tiếp ở trang kế'
                 );
-                frontier.forEach((person, index) => {
+                frontier.forEach(person => {
                     emitTree(
                         [person],
                         descendantsIn(person.id, memberFilter),
                         `Phả hệ từ ${person.full_name} — ${generationLabel(person)} (tiếp)`,
-                        undefined,
-                        `${keyPrefix}d${index}`
+                        undefined
                     );
                 });
                 return;
@@ -175,28 +180,29 @@
             );
             children
                 .filter(child => kidsIn(child.id, memberFilter).length > 0)
-                .forEach((child, index) => {
+                .forEach(child => {
                     emitTree(
                         [child],
                         descendantsIn(child.id, memberFilter),
                         `Phả hệ từ ${child.full_name} — ${generationLabel(child)}`,
-                        undefined,
-                        `${keyPrefix}c${index}`
+                        undefined
                     );
                 });
         }
 
-        emitTree(roots, undefined, 'Sơ đồ cây gia phả', undefined, 'tree');
+        emitTree(roots, undefined, 'Sơ đồ cây gia phả', undefined);
         return pages
             .sort((first, second) =>
                 first.generation - second.generation || first.sequence - second.sequence
             )
-            .map(({ roots: pageRoots, memberFilter, title, subtitle, generation }) => ({
+            .map(({ roots: pageRoots, memberFilter, title, subtitle, generation, sequence, fitPage }) => ({
                 roots: pageRoots,
                 memberFilter,
                 title,
                 subtitle,
-                generation
+                generation,
+                sequence,
+                fitPage
             }));
     }
 

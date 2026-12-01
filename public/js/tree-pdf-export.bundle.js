@@ -8042,12 +8042,15 @@ var require_tree_pdf_pages = __commonJS({
         };
         if (singlePage) {
           addPage(roots, void 0, "S\u01A1 \u0111\u1ED3 c\xE2y gia ph\u1EA3");
-          return pages.map(({ roots: pageRoots, memberFilter, title, subtitle, generation }) => ({
+          pages[0].fitPage = true;
+          return pages.map(({ roots: pageRoots, memberFilter, title, subtitle, generation, sequence: sequence2, fitPage }) => ({
             roots: pageRoots,
             memberFilter,
             title,
             subtitle,
-            generation
+            generation,
+            sequence: sequence2,
+            fitPage
           }));
         }
         function subtreeDepth(rootsForPage, memberFilter) {
@@ -8065,7 +8068,7 @@ var require_tree_pdf_pages = __commonJS({
         function depthSlice(rootsForPage, memberFilter, maxGenerations) {
           const included = /* @__PURE__ */ new Set();
           const frontier = [];
-          const stack = rootsForPage.map((person) => ({ person, depth: 0 }));
+          const stack = rootsForPage.slice().reverse().map((person) => ({ person, depth: 0 }));
           while (stack.length) {
             const { person, depth } = stack.pop();
             included.add(memberId(person));
@@ -8080,7 +8083,7 @@ var require_tree_pdf_pages = __commonJS({
           }
           return { included, frontier };
         }
-        function emitTree(rootsForPage, memberFilter, title, subtitle, keyPrefix) {
+        function emitTree(rootsForPage, memberFilter, title, subtitle) {
           const isDeep = subtreeDepth(rootsForPage, memberFilter) > MAX_GENERATIONS_PER_PAGE;
           const isWide = countLeaves(rootsForPage, memberFilter) > budget;
           if (!isDeep && !isWide) {
@@ -8100,13 +8103,12 @@ var require_tree_pdf_pages = __commonJS({
               title,
               subtitle ? `${subtitle} \xB7 \u0111\u1EDDi sau \u1EDF trang k\u1EBF` : "\u0110\u1EDDi sau ti\u1EBFp \u1EDF trang k\u1EBF"
             );
-            frontier.forEach((person, index2) => {
+            frontier.forEach((person) => {
               emitTree(
                 [person],
                 descendantsIn(person.id, memberFilter),
                 `Ph\u1EA3 h\u1EC7 t\u1EEB ${person.full_name} \u2014 ${generationLabel(person)} (ti\u1EBFp)`,
-                void 0,
-                `${keyPrefix}d${index2}`
+                void 0
               );
             });
             return;
@@ -8122,25 +8124,26 @@ var require_tree_pdf_pages = __commonJS({
             title,
             subtitle || "T\u1ED5ng quan c\xE1c nh\xE1nh"
           );
-          children.filter((child) => kidsIn(child.id, memberFilter).length > 0).forEach((child, index2) => {
+          children.filter((child) => kidsIn(child.id, memberFilter).length > 0).forEach((child) => {
             emitTree(
               [child],
               descendantsIn(child.id, memberFilter),
               `Ph\u1EA3 h\u1EC7 t\u1EEB ${child.full_name} \u2014 ${generationLabel(child)}`,
-              void 0,
-              `${keyPrefix}c${index2}`
+              void 0
             );
           });
         }
-        emitTree(roots, void 0, "S\u01A1 \u0111\u1ED3 c\xE2y gia ph\u1EA3", void 0, "tree");
+        emitTree(roots, void 0, "S\u01A1 \u0111\u1ED3 c\xE2y gia ph\u1EA3", void 0);
         return pages.sort(
           (first2, second) => first2.generation - second.generation || first2.sequence - second.sequence
-        ).map(({ roots: pageRoots, memberFilter, title, subtitle, generation }) => ({
+        ).map(({ roots: pageRoots, memberFilter, title, subtitle, generation, sequence: sequence2, fitPage }) => ({
           roots: pageRoots,
           memberFilter,
           title,
           subtitle,
-          generation
+          generation,
+          sequence: sequence2,
+          fitPage
         }));
       }
       return { planTreePdfPages: planTreePdfPages2 };
@@ -89940,6 +89943,7 @@ var SVG_HEIGHT = 352;
 var SIDE_PAD = 56;
 var TOP_PAD = 60;
 var BOTTOM_PAD = 68;
+var MAX_PDF_SIDE = 14400;
 Font.register({ family: "TreeSerif", src: NotoSerif_Vietnamese_default });
 var pageStyles = {
   page: {
@@ -90315,9 +90319,17 @@ function TreeDiagramPage({
     1,
     cards.reduce((max3, card) => Math.max(max3, card.y + cardHeight), 0)
   );
-  const fit2 = Math.min(SVG_WIDTH / contentWidth, SVG_HEIGHT / contentHeight);
+  const fitPage = page.fitPage === true;
+  const headerHeight = 96;
+  const fit2 = fitPage ? Math.min(
+    1.5,
+    (MAX_PDF_SIDE - SIDE_PAD * 2) / contentWidth,
+    (MAX_PDF_SIDE - TOP_PAD - BOTTOM_PAD - headerHeight) / contentHeight
+  ) : Math.min(SVG_WIDTH / contentWidth, SVG_HEIGHT / contentHeight);
   const drawWidth = Math.max(1, Math.round(contentWidth * fit2));
   const drawHeight = Math.max(1, Math.round(contentHeight * fit2));
+  const pageWidth = fitPage ? Math.max(PAGE_WIDTH, drawWidth + SIDE_PAD * 2) : PAGE_WIDTH;
+  const pageHeight = fitPage ? Math.max(PAGE_HEIGHT, drawHeight + TOP_PAD + BOTTOM_PAD + headerHeight) : PAGE_HEIGHT;
   const childPaths = childLinks.map((link, index2) => {
     const parentY = link.parent.hasSpouse ? link.parent.y + cardHeight / 2 : link.parent.y + cardHeight;
     const middleY = (link.parent.y + cardHeight + link.child.y) / 2;
@@ -90412,13 +90424,11 @@ function TreeDiagramPage({
       )
     ] }, `${idOf(person)}-${index2}`);
   });
-  const pageWidth = PAGE_WIDTH;
-  const pageHeight = PAGE_HEIGHT;
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
     Page,
     {
-      size: "A4",
-      orientation: "landscape",
+      size: fitPage ? [pageWidth, pageHeight] : "A4",
+      orientation: fitPage ? void 0 : "landscape",
       style: pageStyles.page,
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(VineBorder, { width: pageWidth, height: pageHeight }),
@@ -90464,7 +90474,7 @@ function TreeDiagramPage({
         )
       ]
     },
-    `${page.title}-${page.generation || 0}`
+    page.sequence
   );
 }
 function LegendItem({ label, fill: fill3, dashed = false }) {
@@ -90494,7 +90504,7 @@ function TreePdfDocument({ pages, personById, childrenByParent, spousesByPerson 
       childrenByParent,
       spousesByPerson
     },
-    `${page.title}-${page.generation || 0}`
+    page.sequence
   )) });
 }
 async function createTreePdfBlobFromData(family) {

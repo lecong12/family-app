@@ -438,9 +438,23 @@ function TreeDiagramPage({
         1,
         cards.reduce((max, card) => Math.max(max, card.y + cardHeight), 0)
     );
-    const fit = Math.min(SVG_WIDTH / contentWidth, SVG_HEIGHT / contentHeight);
+    const fitPage = page.fitPage === true;
+    const headerHeight = 96;
+    const fit = fitPage
+        ? Math.min(
+            1.5,
+            (MAX_PDF_SIDE - SIDE_PAD * 2) / contentWidth,
+            (MAX_PDF_SIDE - TOP_PAD - BOTTOM_PAD - headerHeight) / contentHeight
+        )
+        : Math.min(SVG_WIDTH / contentWidth, SVG_HEIGHT / contentHeight);
     const drawWidth = Math.max(1, Math.round(contentWidth * fit));
     const drawHeight = Math.max(1, Math.round(contentHeight * fit));
+    const pageWidth = fitPage
+        ? Math.max(PAGE_WIDTH, drawWidth + SIDE_PAD * 2)
+        : PAGE_WIDTH;
+    const pageHeight = fitPage
+        ? Math.max(PAGE_HEIGHT, drawHeight + TOP_PAD + BOTTOM_PAD + headerHeight)
+        : PAGE_HEIGHT;
 
     const childPaths = childLinks.map((link, index) => {
         const parentY = link.parent.hasSpouse
@@ -541,13 +555,11 @@ function TreeDiagramPage({
         );
     });
 
-    const pageWidth = PAGE_WIDTH;
-    const pageHeight = PAGE_HEIGHT;
     return (
         <Page
-            key={`${page.title}-${page.generation || 0}`}
-            size="A4"
-            orientation="landscape"
+            key={page.sequence}
+            size={fitPage ? [pageWidth, pageHeight] : 'A4'}
+            orientation={fitPage ? undefined : 'landscape'}
             style={pageStyles.page}
         >
             <VineBorder width={pageWidth} height={pageHeight} />
@@ -619,7 +631,7 @@ function TreePdfDocument({ pages, personById, childrenByParent, spousesByPerson 
         <Document title="Sơ đồ cây gia phả" author="Family Tree">
             {pages.map(page => (
                 <TreeDiagramPage
-                    key={`${page.title}-${page.generation || 0}`}
+                    key={page.sequence}
                     page={page}
                     personById={personById}
                     childrenByParent={childrenByParent}
