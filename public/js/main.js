@@ -8103,7 +8103,7 @@ async function downloadClanBookPDF() {
 
     try {
         const bundleUrl = new URL(
-            'js/tree-pdf-export.esm-v4.bundle.js?v=20261201-react-pdf-v5',
+            'js/clan-book-pdf-export.esm-v1.bundle.js?v=20261201-clan-book-pdf-v1',
             document.baseURI
         );
         const exporter = await import(bundleUrl.href);
@@ -8137,7 +8137,7 @@ async function downloadTreePDF() {
 
     try {
         const bundleUrl = new URL(
-            'js/tree-pdf-export.esm-v4.bundle.js?v=20261201-react-pdf-v5',
+            'js/tree-pdf-export.esm-v5.bundle.js?v=20261201-tree-pdf-v5',
             document.baseURI
         );
         const exporter = await import(bundleUrl.href);

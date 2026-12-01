@@ -2273,6 +2273,10 @@ body.dark-mode .member-data-table-action-delete:hover {
     background: linear-gradient(135deg, var(--dashboard-card), var(--dashboard-card-warm));
 }
 
+#dashboard-tab .stats-grid .stat-card {
+    transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+
 #dashboard-tab .dashboard-stat-grid .stat-card:nth-child(n) {
     border-top-color: var(--dashboard-gold);
 }
@@ -2306,13 +2310,27 @@ body.dark-mode .member-data-table-action-delete:hover {
     border-color: var(--dashboard-border);
 }
 
-body.dark-mode #dashboard-tab {
+html.dark-mode #dashboard-tab {
     --dashboard-bronze: #f1c16b;
     --dashboard-gold: #d99a37;
     --dashboard-soft-gold: rgba(217, 154, 55, 0.16);
     --dashboard-card: #28251f;
     --dashboard-card-warm: #30291f;
     --dashboard-border: #55452d;
+}
+
+html.dark-mode #dashboard-tab .stats-grid .stat-card {
+    border-color: var(--dashboard-border) !important;
+    border-top-color: var(--dashboard-gold) !important;
+    background: linear-gradient(135deg, var(--dashboard-card), var(--dashboard-card-warm)) !important;
+}
+
+html.dark-mode #dashboard-tab .stats-grid .stat-card h3 {
+    color: #b6ad9e !important;
+}
+
+html.dark-mode #dashboard-tab .stats-grid .stat-card .stat-number {
+    color: #f3eadb !important;
 }
 
 body.dark-mode #dashboard-tab .dashboard-stat-grid .stat-card:hover {
