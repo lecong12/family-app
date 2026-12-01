@@ -8116,6 +8116,7 @@ async function openGenealogyPdfOptionsModal() {
                         <label><input type="checkbox" name="includeIntroduction"> Lời nói đầu / lịch sử</label>
                         <label><input type="checkbox" name="includeStatistics"> Thống kê</label>
                         <label><input type="checkbox" name="includeTree"> Sơ đồ phả hệ</label>
+                        <label><input type="checkbox" name="includeFolderTree"> Cây thư mục</label>
                         <label><input type="checkbox" name="includeRegister"> Danh lục thành viên</label>
                         <label><input type="checkbox" name="includeSpouses"> Dâu và rể</label>
                         <label><input type="checkbox" name="includeProfiles"> Hồ sơ thành viên</label>
@@ -8125,8 +8126,11 @@ async function openGenealogyPdfOptionsModal() {
                     </fieldset>
                     <div class="clan-book-export-fields">
                         <label>Khổ giấy<select name="paperSize"><option value="A4">A4</option><option value="A3">A3</option></select></label>
-                        <label>Mật độ sơ đồ<select name="treeDensity"><option value="readable">Thoáng, dễ đọc</option><option value="balanced">Cân bằng</option><option value="compact">Gọn, ít trang</option></select></label>
+                        <label>Sơ đồ cây<select name="treeLayout"><option value="single">Một trang lớn chứa cả cây (mặc định)</option><option value="paged">Tách nhiều trang A4 theo đời</option></select></label>
+                        <label data-tree-density>Mật độ sơ đồ<select name="treeDensity"><option value="readable">Thoáng, dễ đọc</option><option value="balanced">Cân bằng</option><option value="compact">Gọn, ít trang</option></select></label>
                         <label>Font chữ<select name="font"><option value="serif">Noto Serif</option><option value="sans">Be Vietnam Pro</option></select></label>
+                        <label>Hình nền mờ<select name="watermark"><option value="phoenix">Phượng</option><option value="dragon">Rồng</option><option value="none">Không dùng hình nền</option></select></label>
+                        <label class="clan-book-export-wide"><input type="checkbox" name="treeUnlinked"> Kèm thành viên chưa gắn vào cây</label>
                         <label>Tên dòng họ<input name="familyName" maxlength="100"></label>
                         <label>Địa danh<input name="location" maxlength="200"></label>
                         <label>Năm biên soạn<input name="compiledYear" maxlength="12"></label>
@@ -8141,12 +8145,18 @@ async function openGenealogyPdfOptionsModal() {
             </section>`;
 
         const form = modal.querySelector('#clan-book-export-form');
+        const treeDensityField = form.querySelector('[data-tree-density]');
+        const updateTreeDensityVisibility = () => {
+            treeDensityField.hidden = form.elements.namedItem('treeLayout').value !== 'paged';
+        };
         Object.entries(defaults).forEach(([key, value]) => {
             const control = form.elements.namedItem(key);
             if (!control) return;
             if (control.type === 'checkbox') control.checked = value;
             else control.value = value;
         });
+        form.elements.namedItem('treeLayout').addEventListener('change', updateTreeDensityVisibility);
+        updateTreeDensityVisibility();
         modal.querySelectorAll('[data-close]').forEach(button => {
             button.addEventListener('click', () => modal.remove());
         });
@@ -8284,7 +8294,7 @@ async function downloadConfiguredGenealogyPDF(options = {}) {
 
     try {
         const bundleUrl = new URL(
-            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261201-genealogy-pdf-v5',
+            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261201-genealogy-pdf-v6',
             window.location.origin
         );
         const exporter = await import(bundleUrl.href);
