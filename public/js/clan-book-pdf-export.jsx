@@ -17,6 +17,9 @@ import vietnameseSerifFont from '../fonts/NotoSerif-Vietnamese.ttf';
 import vietnameseSansFont from '../fonts/be-vietnam-pro-400.ttf';
 import vietnameseSansSemiBoldFont from '../fonts/be-vietnam-pro-600.ttf';
 import {
+    branchKeyOf,
+    branchLabelOf,
+    comparePdfBranches,
     comparePdfMembers,
     createPdfFamilyDataFromMembers,
     generationOf
@@ -656,72 +659,95 @@ function FolderTreePage({ page, options }) {
                                 {group.totalCount} người
                             </Text>
                         </View>
-                        {group.families.map((family, familyIndex) => (
-                            <View key={`${family.label}-${familyIndex}`}>
+                        {group.branches.map((branch, branchIndex) => (
+                            <View key={`${branch.label}-${branchIndex}`}>
                                 <View
                                     style={{
                                         flexDirection: 'row',
                                         justifyContent: 'space-between',
                                         alignItems: 'center',
-                                        backgroundColor: '#EFE3C6',
-                                        borderRadius: 4,
-                                        paddingVertical: 5,
+                                        borderBottomWidth: 0.6,
+                                        borderBottomColor: COLORS.accent,
+                                        paddingVertical: 4,
                                         paddingHorizontal: 9,
-                                        marginBottom: 6
+                                        marginBottom: 5
                                     }}
                                 >
-                                    <Text style={{ flex: 1, color: COLORS.muted, fontSize: 8.5 }}>
-                                        {family.label}
+                                    <Text style={{ color: COLORS.primary, fontSize: 9, fontWeight: 'bold' }}>
+                                        {branch.label}{branch.continuation ? ' (tiếp)' : ''}
                                     </Text>
-                                    <Text style={{ marginLeft: 8, color: COLORS.primary, fontSize: 8 }}>
-                                        {family.totalCount} người con
+                                    <Text style={{ color: COLORS.muted, fontSize: 8 }}>
+                                        {branch.totalCount} người
                                     </Text>
                                 </View>
-                                {family.rows.map(({ person, spouses, depth, siblingOrder }, index) => (
-                                    <View
-                                        key={`${person.id}-${index}`}
-                                        wrap={false}
-                                        style={{
-                                            flexDirection: 'row',
-                                            alignItems: 'flex-start',
-                                            marginLeft: Math.min(depth * 10, 40),
-                                            marginBottom: 5,
-                                            paddingVertical: 5,
-                                            paddingHorizontal: 7,
-                                            backgroundColor: '#FCF8EC',
-                                            borderWidth: 0.5,
-                                            borderColor: COLORS.divider,
-                                            borderRadius: 4
-                                        }}
-                                    >
+                                {branch.families.map((family, familyIndex) => (
+                                    <View key={`${family.label}-${familyIndex}`}>
                                         <View
                                             style={{
-                                                width: 18,
-                                                height: 18,
-                                                borderRadius: 9,
-                                                marginRight: 7,
+                                                flexDirection: 'row',
+                                                justifyContent: 'space-between',
                                                 alignItems: 'center',
-                                                justifyContent: 'center',
-                                                backgroundColor: COLORS.accent
+                                                backgroundColor: '#EFE3C6',
+                                                borderRadius: 4,
+                                                paddingVertical: 5,
+                                                paddingHorizontal: 9,
+                                                marginBottom: 6
                                             }}
                                         >
-                                            <Text style={{ color: '#FFFFFF', fontSize: 8, fontWeight: 'bold' }}>
-                                                {siblingOrder}
+                                            <Text style={{ flex: 1, color: COLORS.muted, fontSize: 8.5 }}>
+                                                {family.label}
+                                            </Text>
+                                            <Text style={{ marginLeft: 8, color: COLORS.primary, fontSize: 8 }}>
+                                                {family.totalCount} người con
                                             </Text>
                                         </View>
-                                        <View style={{ flex: 1 }}>
-                                            <Text style={{ fontSize: 9.5, fontWeight: 'bold', color: COLORS.ink }}>
-                                                {person.full_name || 'Chưa rõ tên'}
-                                            </Text>
-                                            {spouses.map(spouse => (
-                                                <Text
-                                                    key={String(spouse.id)}
-                                                    style={{ marginTop: 2, fontSize: 8, color: COLORS.muted }}
+                                        {family.rows.map(({ person, spouses, depth, siblingOrder }, index) => (
+                                            <View
+                                                key={`${person.id}-${index}`}
+                                                wrap={false}
+                                                style={{
+                                                    flexDirection: 'row',
+                                                    alignItems: 'flex-start',
+                                                    marginLeft: Math.min(depth * 10, 40),
+                                                    marginBottom: 5,
+                                                    paddingVertical: 5,
+                                                    paddingHorizontal: 7,
+                                                    backgroundColor: '#FCF8EC',
+                                                    borderWidth: 0.5,
+                                                    borderColor: COLORS.divider,
+                                                    borderRadius: 4
+                                                }}
+                                            >
+                                                <View
+                                                    style={{
+                                                        width: 18,
+                                                        height: 18,
+                                                        borderRadius: 9,
+                                                        marginRight: 7,
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        backgroundColor: COLORS.accent
+                                                    }}
                                                 >
-                                                    Vợ/chồng: {spouse.full_name || 'Chưa rõ tên'}
-                                                </Text>
-                                            ))}
-                                        </View>
+                                                    <Text style={{ color: '#FFFFFF', fontSize: 8, fontWeight: 'bold' }}>
+                                                        {siblingOrder}
+                                                    </Text>
+                                                </View>
+                                                <View style={{ flex: 1 }}>
+                                                    <Text style={{ fontSize: 9.5, fontWeight: 'bold', color: COLORS.ink }}>
+                                                        {person.full_name || 'Chưa rõ tên'}
+                                                    </Text>
+                                                    {spouses.map(spouse => (
+                                                        <Text
+                                                            key={String(spouse.id)}
+                                                            style={{ marginTop: 2, fontSize: 8, color: COLORS.muted }}
+                                                        >
+                                                            Vợ/chồng: {spouse.full_name || 'Chưa rõ tên'}
+                                                        </Text>
+                                                    ))}
+                                                </View>
+                                            </View>
+                                        ))}
                                     </View>
                                 ))}
                             </View>
@@ -944,28 +970,49 @@ function MemberRegisterPage({ groups, personById, spousesByPerson, childrenByMem
                             {group.totalCount} người
                         </Text>
                     </View>
-                    {group.families.map((family, familyIndex) => (
-                        <View key={`${family.label}-${familyIndex}`}>
+                    {group.branches.map((branch, branchIndex) => (
+                        <View key={`${branch.label}-${branchIndex}`}>
                             <View
                                 style={{
                                     flexDirection: 'row',
                                     alignItems: 'center',
                                     justifyContent: 'space-between',
-                                    backgroundColor: '#EFE3C6',
-                                    borderRadius: 4,
-                                    paddingVertical: 5,
+                                    borderBottomWidth: 0.6,
+                                    borderBottomColor: COLORS.accent,
+                                    paddingVertical: 4,
                                     paddingHorizontal: 9,
-                                    marginBottom: 7
+                                    marginBottom: 5
                                 }}
                             >
-                                <Text style={{ color: COLORS.muted, fontSize: 8.5, flex: 1 }}>
-                                    {family.label}
+                                <Text style={{ color: COLORS.primary, fontSize: 9, fontWeight: 'bold' }}>
+                                    {branch.label}{branch.continuation ? ' (tiếp)' : ''}
                                 </Text>
-                                <Text style={{ color: COLORS.primary, fontSize: 8, marginLeft: 8 }}>
-                                    {family.totalCount} người con
+                                <Text style={{ color: COLORS.muted, fontSize: 8 }}>
+                                    {branch.totalCount} người
                                 </Text>
                             </View>
-                            {family.members.map((member, index) => {
+                            {branch.families.map((family, familyIndex) => (
+                                <View key={`${family.label}-${familyIndex}`}>
+                                    <View
+                                        style={{
+                                            flexDirection: 'row',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            backgroundColor: '#EFE3C6',
+                                            borderRadius: 4,
+                                            paddingVertical: 5,
+                                            paddingHorizontal: 9,
+                                            marginBottom: 7
+                                        }}
+                                    >
+                                        <Text style={{ color: COLORS.muted, fontSize: 8.5, flex: 1 }}>
+                                            {family.label}
+                                        </Text>
+                                        <Text style={{ color: COLORS.primary, fontSize: 8, marginLeft: 8 }}>
+                                            {family.totalCount} người con
+                                        </Text>
+                                    </View>
+                                    {family.members.map((member, index) => {
                                 const spouseIds = spousesByPerson.get(String(member.id)) || [];
                                 const spouses = spouseIds
                                     .map(id => personById.get(String(id)))
@@ -1004,7 +1051,7 @@ function MemberRegisterPage({ groups, personById, spousesByPerson, childrenByMem
                                             marginTop: 1
                                         }}>
                                             <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: 'bold' }}>
-                                                {family.startOrder + index + 1}
+                                                {family.memberNumbers[index]}
                                             </Text>
                                         </View>
                                         <View style={{ flex: 1 }}>
@@ -1055,7 +1102,9 @@ function MemberRegisterPage({ groups, personById, spousesByPerson, childrenByMem
                                         </View>
                                     </View>
                                 );
-                            })}
+                                    })}
+                                </View>
+                            ))}
                         </View>
                     ))}
                 </View>
@@ -1309,6 +1358,29 @@ export async function createClanBookPdfBlob(sourceMembers, inputOptions = {}) {
         ? planPdfFolderTreePages(family, treeRoots)
         : [];
     const sortedMembers = family.members.slice().sort(comparePdfMembers);
+    const siblingsByParents = new Map();
+    sortedMembers.forEach(member => {
+        const generation = generationOf(member);
+        const generationLabel = generation === null ? 'Chưa rõ đời' : `Đời ${generation}`;
+        const fatherId = String(member.fid || '').trim();
+        const motherId = String(member.mid || '').trim();
+        const parentKey = fatherId || motherId
+            ? `${fatherId}\u0000${motherId}`
+            : `unknown:${String(member.id)}`;
+        const key = `${generationLabel}\u0000${parentKey}`;
+        if (!siblingsByParents.has(key)) siblingsByParents.set(key, []);
+        siblingsByParents.get(key).push(member);
+    });
+    const siblingOrderByMember = new Map();
+    siblingsByParents.forEach(siblings => {
+        siblings.sort(comparePdfMembers).forEach((member, index) => {
+            const order = Number.parseInt(member.order, 10);
+            siblingOrderByMember.set(
+                String(member.id),
+                Number.isFinite(order) && order > 0 ? order : index + 1
+            );
+        });
+    });
     const groupsByGeneration = new Map();
     sortedMembers.forEach(member => {
         const generation = generationOf(member);
@@ -1317,33 +1389,66 @@ export async function createClanBookPdfBlob(sourceMembers, inputOptions = {}) {
             groupsByGeneration.set(key, {
                 label: key,
                 totalCount: 0,
-                familiesByParents: new Map()
+                branchesByKey: new Map(),
+                parentCountsByKey: new Map()
             });
         }
         const generationGroup = groupsByGeneration.get(key);
+        const branchKey = branchKeyOf(member);
+        if (!generationGroup.branchesByKey.has(branchKey)) {
+            generationGroup.branchesByKey.set(branchKey, {
+                key: branchKey,
+                label: branchLabelOf(member),
+                totalCount: 0,
+                familiesByParents: new Map()
+            });
+        }
+        const branchGroup = generationGroup.branchesByKey.get(branchKey);
         const fatherId = String(member.fid || '').trim();
         const motherId = String(member.mid || '').trim();
         const parentKey = fatherId || motherId
             ? `${fatherId}\u0000${motherId}`
             : `unknown:${String(member.id)}`;
-        if (!generationGroup.familiesByParents.has(parentKey)) {
+        generationGroup.parentCountsByKey.set(
+            parentKey,
+            (generationGroup.parentCountsByKey.get(parentKey) || 0) + 1
+        );
+        if (!branchGroup.familiesByParents.has(parentKey)) {
             const fatherName = family.personById.get(fatherId)?.full_name;
             const motherName = family.personById.get(motherId)?.full_name;
             const label = fatherId || motherId
                 ? `Con của ${fatherName || 'chưa rõ cha'} và ${motherName || 'chưa rõ mẹ'}`
                 : 'Cha mẹ chưa cập nhật';
-            generationGroup.familiesByParents.set(parentKey, {
+            branchGroup.familiesByParents.set(parentKey, {
                 label,
+                parentKey,
                 members: []
             });
         }
-        generationGroup.familiesByParents.get(parentKey).members.push(member);
+        branchGroup.familiesByParents.get(parentKey).members.push(member);
+        branchGroup.totalCount += 1;
         generationGroup.totalCount += 1;
     });
     const registerGroups = Array.from(groupsByGeneration.values()).map(group => ({
         label: group.label,
         totalCount: group.totalCount,
-        families: Array.from(group.familiesByParents.values())
+        branches: Array.from(group.branchesByKey.values())
+            .sort((first, second) => comparePdfBranches(
+                { branch: first.key },
+                { branch: second.key }
+            ))
+            .map(branch => ({
+                label: branch.label,
+                totalCount: branch.totalCount,
+                families: Array.from(branch.familiesByParents.values()).map(familyGroup => ({
+                    label: familyGroup.label,
+                    totalCount: group.parentCountsByKey.get(familyGroup.parentKey),
+                    members: familyGroup.members,
+                    memberNumbers: familyGroup.members.map(member =>
+                        siblingOrderByMember.get(String(member.id))
+                    )
+                }))
+            }))
     }));
     const registerPages = planMemberRegisterPages(registerGroups);
     const profiles = options.includeProfiles ? sortedMembers.flatMap(member => {

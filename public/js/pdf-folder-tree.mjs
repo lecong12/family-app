@@ -1,4 +1,10 @@
-import { comparePdfMembers, generationOf } from './pdf-family-data.mjs';
+import {
+    branchKeyOf,
+    branchLabelOf,
+    comparePdfBranches,
+    comparePdfMembers,
+    generationOf
+} from './pdf-family-data.mjs';
 
 export function planPdfFolderTreePages(family, roots, maxRowsPerPage = 8) {
     if (!Array.isArray(roots) || !roots.length) return [];
@@ -7,24 +13,40 @@ export function planPdfFolderTreePages(family, roots, maxRowsPerPage = 8) {
     const visited = new Set();
     const primaryIds = new Set();
     const generationCounts = new Map();
+    const branchCounts = new Map();
+    const familyCountsByParents = new Map();
+    const siblingsByParents = new Map();
     const familyGroups = new Map();
     const detailsByMember = new Map();
     family.members.forEach(member => {
         const generation = generationOf(member);
         const generationLabel = generation === null ? 'Chưa rõ đời' : `Đời ${generation}`;
         generationCounts.set(generationLabel, (generationCounts.get(generationLabel) || 0) + 1);
+        const branchKey = branchKeyOf(member);
+        const branchCountKey = `${generationLabel}\u0000${branchKey}`;
+        branchCounts.set(branchCountKey, (branchCounts.get(branchCountKey) || 0) + 1);
         const fatherId = String(member.fid || '').trim();
         const motherId = String(member.mid || '').trim();
         const parentKey = fatherId || motherId
             ? `${fatherId}\u0000${motherId}`
             : `unknown:${String(member.id)}`;
-        const key = `${generationLabel}\u0000${parentKey}`;
+        const parentGroupKey = `${generationLabel}\u0000${parentKey}`;
+        familyCountsByParents.set(
+            parentGroupKey,
+            (familyCountsByParents.get(parentGroupKey) || 0) + 1
+        );
+        if (!siblingsByParents.has(parentGroupKey)) siblingsByParents.set(parentGroupKey, []);
+        siblingsByParents.get(parentGroupKey).push(member);
+        const key = `${generationLabel}\u0000${branchKey}\u0000${parentKey}`;
         if (!familyGroups.has(key)) {
             const fatherName = family.personById.get(fatherId)?.full_name;
             const motherName = family.personById.get(motherId)?.full_name;
             familyGroups.set(key, {
                 generationLabel,
+                branchKey,
+                branchLabel: branchLabelOf(member),
                 parentKey,
+                parentGroupKey,
                 label: fatherId || motherId
                     ? `Con của ${fatherName || 'chưa rõ cha'} và ${motherName || 'chưa rõ mẹ'}`
                     : 'Cha mẹ chưa cập nhật',
@@ -33,16 +55,28 @@ export function planPdfFolderTreePages(family, roots, maxRowsPerPage = 8) {
         }
         familyGroups.get(key).members.push(member);
     });
-    familyGroups.forEach(group => {
-        group.members.sort(comparePdfMembers).forEach((member, index) => {
+    const siblingOrderByMember = new Map();
+    siblingsByParents.forEach(siblings => {
+        siblings.sort(comparePdfMembers).forEach((member, index) => {
             const order = Number.parseInt(member.order, 10);
+            siblingOrderByMember.set(
+                String(member.id),
+                Number.isFinite(order) && order > 0 ? order : index + 1
+            );
+        });
+    });
+    familyGroups.forEach(group => {
+        group.members.sort(comparePdfMembers).forEach(member => {
             detailsByMember.set(String(member.id), {
                 generationLabel: group.generationLabel,
                 generationTotalCount: generationCounts.get(group.generationLabel),
-                familyKey: `${group.generationLabel}\u0000${group.parentKey}`,
+                branchKey: group.branchKey,
+                branchLabel: group.branchLabel,
+                branchTotalCount: branchCounts.get(`${group.generationLabel}\u0000${group.branchKey}`),
+                familyKey: `${group.generationLabel}\u0000${group.branchKey}\u0000${group.parentKey}`,
                 familyLabel: group.label,
-                familyTotalCount: group.members.length,
-                siblingOrder: Number.isFinite(order) && order > 0 ? order : index + 1
+                familyTotalCount: familyCountsByParents.get(group.parentGroupKey),
+                siblingOrder: siblingOrderByMember.get(String(member.id))
             });
         });
     });
@@ -93,31 +127,53 @@ export function planPdfFolderTreePages(family, roots, maxRowsPerPage = 8) {
                 groupsByGeneration.set(generationLabel, {
                     label: generationLabel,
                     totalCount: row.generationTotalCount || 0,
-                    familiesByKey: new Map()
+                    branchesByKey: new Map()
                 });
             }
             const generationGroup = groupsByGeneration.get(generationLabel);
+            const branchKey = row.branchKey || '0';
+            if (!generationGroup.branchesByKey.has(branchKey)) {
+                generationGroup.branchesByKey.set(branchKey, {
+                    key: branchKey,
+                    label: row.branchLabel || 'Chưa phân phái',
+                    totalCount: row.branchTotalCount || 0,
+                    familiesByKey: new Map()
+                });
+            }
+            const branchGroup = generationGroup.branchesByKey.get(branchKey);
             const familyKey = row.familyKey || `unknown:${String(row.person.id)}`;
-            if (!generationGroup.familiesByKey.has(familyKey)) {
-                generationGroup.familiesByKey.set(familyKey, {
+            if (!branchGroup.familiesByKey.has(familyKey)) {
+                branchGroup.familiesByKey.set(familyKey, {
                     label: row.familyLabel || 'Cha mẹ chưa cập nhật',
                     totalCount: row.familyTotalCount || 1,
                     rows: []
                 });
             }
-            generationGroup.familiesByKey.get(familyKey).rows.push(row);
+            branchGroup.familiesByKey.get(familyKey).rows.push(row);
         });
         const groups = Array.from(groupsByGeneration.values()).map(group => ({
             label: group.label,
             totalCount: group.totalCount,
             continuation: false,
-            families: Array.from(group.familiesByKey.values())
+            branches: Array.from(group.branchesByKey.values())
+                .sort((first, second) => comparePdfBranches(
+                    { branch: first.key },
+                    { branch: second.key }
+                ))
+                .map(branch => ({
+                    ...branch,
+                    continuation: false,
+                    families: Array.from(branch.familiesByKey.values())
+                }))
         }));
-        const previousPageLastGeneration = pages.length
-            ? pages[pages.length - 1].rows[pages[pages.length - 1].rows.length - 1].generationLabel
+        const previousPageLastRow = pages.length
+            ? pages[pages.length - 1].rows[pages[pages.length - 1].rows.length - 1]
             : null;
-        if (groups.length && groups[0].label === previousPageLastGeneration) {
+        if (groups.length && groups[0].label === previousPageLastRow?.generationLabel) {
             groups[0].continuation = true;
+            if (pageRows[0]?.branchKey === previousPageLastRow.branchKey) {
+                groups[0].branches[0].continuation = true;
+            }
         }
         pages.push({
             sequence: pages.length,

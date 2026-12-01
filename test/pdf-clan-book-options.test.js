@@ -138,8 +138,8 @@ test('shows generation totals, parent child counts, and sibling order in folder 
     const generation = pages.flatMap(page => page.groups).find(group => group.label === 'Đời 2');
 
     assert.equal(generation.totalCount, 2);
-    assert.equal(generation.families[0].totalCount, 2);
-    assert.deepEqual(generation.families[0].rows.map(row => row.siblingOrder), [1, 2]);
+    assert.equal(generation.branches[0].families[0].totalCount, 2);
+    assert.deepEqual(generation.branches[0].families[0].rows.map(row => row.siblingOrder), [1, 2]);
 });
 
 test('lists folder rows by ascending generation and branch number', async () => {
@@ -158,5 +158,34 @@ test('lists folder rows by ascending generation and branch number', async () => 
         'branch-1',
         'branch-2',
         'branch-10'
+    ]);
+    assert.deepEqual(pages[0].groups.map(group => [
+        group.label,
+        group.branches.map(branch => branch.label)
+    ]), [
+        ['Đời 1', ['Phái 2']],
+        ['Đời 2', ['Phái 1', 'Phái 2', 'Phái 10']]
+    ]);
+});
+
+test('preserves sibling order when one parent family spans multiple branches', async () => {
+    const { createPdfFamilyDataFromMembers } = await import('../public/js/pdf-family-data.mjs');
+    const { planPdfFolderTreePages } = await import('../public/js/pdf-folder-tree.mjs');
+    const family = createPdfFamilyDataFromMembers([
+        { id: 'father', full_name: 'Cha', generation: 1, branch: '1', order: 1, gender: 'Nam', pid: 'mother' },
+        { id: 'mother', full_name: 'Mẹ', generation: 1, branch: '1', order: 2, gender: 'Nữ', pid: 'father' },
+        { id: 'branch-1-child', full_name: 'Con phái một', generation: 2, branch: '1', order: 1, fid: 'father', mid: 'mother' },
+        { id: 'branch-2-child', full_name: 'Con phái hai', generation: 2, branch: '2', order: 2, fid: 'father', mid: 'mother' }
+    ]);
+    const pages = planPdfFolderTreePages(family, family.roots, 8);
+    const generation = pages.flatMap(page => page.groups).find(group => group.label === 'Đời 2');
+
+    assert.deepEqual(generation.branches.map(branch => [
+        branch.label,
+        branch.families[0].totalCount,
+        branch.families[0].rows.map(row => row.siblingOrder)
+    ]), [
+        ['Phái 1', 2, [1]],
+        ['Phái 2', 2, [2]]
     ]);
 });

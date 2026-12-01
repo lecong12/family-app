@@ -35,34 +35,59 @@ export function planMemberRegisterPages(groups, maxEntriesPerPage = 2) {
 
     groups.forEach(generation => {
         let generationOffset = 0;
-        generation.families.forEach(family => {
-            let familyOffset = 0;
-            while (familyOffset < family.members.length) {
-                if (pageEntryCount === pageCapacity) finishPage();
-                if (!currentGeneration || currentGeneration.source !== generation) {
-                    currentGeneration = {
-                        source: generation,
-                        label: generation.label,
-                        totalCount: generation.totalCount,
-                        continuation: generationOffset > 0,
-                        families: []
-                    };
-                    pageGroups.push(currentGeneration);
-                }
+        generation.branches.forEach(branch => {
+            let branchOffset = 0;
+            let currentBranch = null;
+            branch.families.forEach(family => {
+                let familyOffset = 0;
+                while (familyOffset < family.members.length) {
+                    if (pageEntryCount === pageCapacity) finishPage();
+                    if (!currentGeneration || currentGeneration.source !== generation) {
+                        currentGeneration = {
+                            source: generation,
+                            label: generation.label,
+                            totalCount: generation.totalCount,
+                            continuation: generationOffset > 0,
+                            branches: []
+                        };
+                        pageGroups.push(currentGeneration);
+                        currentBranch = null;
+                    }
+                    if (!currentBranch || currentBranch.source !== branch) {
+                        currentBranch = {
+                            source: branch,
+                            label: branch.label,
+                            totalCount: branch.totalCount,
+                            continuation: branchOffset > 0,
+                            families: []
+                        };
+                        currentGeneration.branches.push(currentBranch);
+                    }
 
-                const count = Math.min(pageCapacity - pageEntryCount, family.members.length - familyOffset);
-                currentGeneration.families.push({
-                    label: family.label,
-                    totalCount: family.members.length,
-                    members: family.members.slice(familyOffset, familyOffset + count),
-                    startOrder: familyOffset,
-                    continuation: familyOffset > 0
-                });
-                familyOffset += count;
-                generationOffset += count;
-                pageEntryCount += count;
-                if (pageEntryCount === pageCapacity) finishPage();
-            }
+                    const count = Math.min(pageCapacity - pageEntryCount, family.members.length - familyOffset);
+                    const members = family.members.slice(familyOffset, familyOffset + count);
+                    const memberNumbers = family.memberNumbers?.slice(familyOffset, familyOffset + count) ||
+                        members.map((member, index) => {
+                            const order = Number.parseInt(member?.order, 10);
+                            return Number.isFinite(order) && order > 0
+                                ? order
+                                : familyOffset + index + 1;
+                        });
+                    currentBranch.families.push({
+                        label: family.label,
+                        totalCount: family.totalCount ?? family.members.length,
+                        members,
+                        memberNumbers,
+                        startOrder: familyOffset,
+                        continuation: familyOffset > 0
+                    });
+                    familyOffset += count;
+                    branchOffset += count;
+                    generationOffset += count;
+                    pageEntryCount += count;
+                    if (pageEntryCount === pageCapacity) finishPage();
+                }
+            });
         });
     });
 

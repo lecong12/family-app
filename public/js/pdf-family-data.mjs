@@ -10,17 +10,29 @@ export function generationOf(member) {
     return Number.isFinite(generation) ? generation : null;
 }
 
+export function branchKeyOf(member) {
+    const branch = String(member.branch ?? '').trim();
+    return !branch || branch === '0' || branch.toLocaleLowerCase('vi') === 'gốc'
+        ? '0'
+        : branch;
+}
+
+export function branchLabelOf(member) {
+    const branch = String(member.branch ?? '').trim();
+    if (branch.toLocaleLowerCase('vi') === 'gốc') return 'Gốc';
+    if (!branch || branch === '0') return 'Chưa phân phái';
+    return /^phái\b/i.test(branch) ? branch : `Phái ${branch}`;
+}
+
+export function comparePdfBranches(first, second) {
+    return branchKeyOf(first).localeCompare(branchKeyOf(second), undefined, { numeric: true });
+}
+
 export function comparePdfMembers(first, second) {
     const generationOrder = (generationOf(first) ?? Number.MAX_SAFE_INTEGER) -
         (generationOf(second) ?? Number.MAX_SAFE_INTEGER);
     if (generationOrder) return generationOrder;
-    const firstBranch = first.branch === 'Gốc' || !first.branch || String(first.branch) === '0'
-        ? '0'
-        : String(first.branch);
-    const secondBranch = second.branch === 'Gốc' || !second.branch || String(second.branch) === '0'
-        ? '0'
-        : String(second.branch);
-    const branchOrder = firstBranch.localeCompare(secondBranch, undefined, { numeric: true });
+    const branchOrder = comparePdfBranches(first, second);
     if (branchOrder) return branchOrder;
     const firstOrder = Number.parseInt(first.order, 10);
     const secondOrder = Number.parseInt(second.order, 10);

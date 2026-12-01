@@ -8294,7 +8294,7 @@ async function downloadConfiguredGenealogyPDF(options = {}) {
 
     try {
         const bundleUrl = new URL(
-            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261201-genealogy-pdf-v9-generation-branch-order',
+            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261201-genealogy-pdf-v11-branch-blocks',
             window.location.origin
         );
         const exporter = await import(bundleUrl.href);
