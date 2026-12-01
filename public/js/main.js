@@ -8101,7 +8101,11 @@ async function downloadTreePDF() {
     }
 
     try {
-        const exporter = await import('./tree-pdf-export.v2.bundle.js?v=20261201-react-pdf-v2');
+        const bundleUrl = new URL(
+            'js/tree-pdf-export.v2.bundle.js?v=20261201-react-pdf-v2',
+            document.baseURI
+        );
+        const exporter = await import(bundleUrl.href);
         const pdfBlob = await exporter.createCurrentTreePdfBlob();
         const filename = `CayGiaPha_${new Date().toISOString().slice(0, 10)}.pdf`;
         const downloadUrl = URL.createObjectURL(pdfBlob);
