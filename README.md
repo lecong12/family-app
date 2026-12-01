@@ -18,9 +18,11 @@
 - **Hồ sơ cuộc đời:** Lưu tiểu sử, quá trình công tác, đóng góp và kỷ niệm của từng thành viên; nội dung được hiển thị trong hồ sơ thành viên và đồng bộ cùng dữ liệu.
 - **Kho tư liệu lịch sử:** Lưu và phân loại gia phả cổ, sắc phong, văn bản, ảnh và video theo thời kỳ, đời, chi phái và thành viên liên quan.
 
-### Xuất sổ gia phả PDF
+### Xuất PDF gia phả
 
-Trong tab **Sổ gia phả**, Admin/Owner chọn **Xuất PDF** để cấu hình bìa, mục lục, phả ký, thống kê, sơ đồ vector, danh lục, dâu/rể, hồ sơ, ảnh và phụ lục. Có thể chọn khổ A4/A3, mật độ sơ đồ, font tiếng Việt, thông tin bìa, lời nói đầu và lịch sử dòng họ. Bộ xuất sổ gia phả độc lập với chức năng xuất sơ đồ PDF trong tab **In ấn**. PDF không chứa địa chỉ hoặc số điện thoại cá nhân.
+Trong tab **Sổ gia phả**, Admin/Owner chọn **In / PDF** để in hoặc lưu các trang đang hiển thị thành PDF; nội dung được lấy trực tiếp từ từng trang của sách lật, giữ nguyên bìa, trang lót, nền giấy, kiểu chữ và số trang. Chọn **Save as PDF / Lưu dưới dạng PDF** trong hộp thoại in của trình duyệt.
+
+Các tùy chọn xuất PDF nhiều phần nằm tại nút **Xuất PDF** trong tab **Cây gia phả**. Có thể chọn bìa, mục lục, phả ký, thống kê, sơ đồ vector, danh lục, dâu/rể, hồ sơ, ảnh, phụ lục, khổ giấy, mật độ sơ đồ và font tiếng Việt. Chức năng này tách biệt với bản PDF sao chép trang Sổ gia phả. PDF không chứa địa chỉ hoặc số điện thoại cá nhân.
 
 ## Phân quyền và tài khoản.
 

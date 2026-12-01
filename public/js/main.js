@@ -1047,8 +1047,8 @@ function renderTreeTab() {
         downloadBtn.className = 'btn-control';
         downloadBtn.setAttribute('aria-label', 'Xuất cây gia phả thành PDF');
         downloadBtn.innerHTML = '<i class="fas fa-file-pdf"></i> <span class="btn-text">Xuất PDF</span>';
-        downloadBtn.title = 'Xuất sơ đồ cây gia phả PDF V2 khổ A4, tự chia trang theo nhánh';
-        downloadBtn.onclick = downloadTreePdfV2;
+        downloadBtn.title = 'Tùy chọn và xuất PDF gia phả';
+        downloadBtn.onclick = openGenealogyPdfOptionsModal;
         controls.appendChild(downloadBtn);
     }
 
@@ -5407,7 +5407,7 @@ async function renderBookTab() {
     // Nút in ấn cho Admin
     let adminControls = '';
     if (isAdmin()) {
-        adminControls = `<button class="btn-control" id="btn-book-print" type="button" title="Tùy chọn xuất sổ gia phả PDF" aria-label="Tùy chọn xuất sổ gia phả PDF"><i class="fas fa-file-pdf"></i> Xuất PDF</button>`;
+        adminControls = `<button class="btn-control" id="btn-book-print" type="button" title="In hoặc lưu PDF đúng các trang sổ đang hiển thị" aria-label="In hoặc lưu PDF các trang sổ gia phả"><i class="fas fa-file-pdf"></i> In / PDF</button>`;
     }
     const canEditBook = allMembers.some(member =>
         typeof window.canEditTreeMember === 'function' && window.canEditTreeMember(member.id)
@@ -5611,7 +5611,7 @@ async function renderBookTab() {
     });
 
     if (isAdmin()) {
-        document.getElementById('btn-book-print').onclick = openClanBookExportModal;
+        document.getElementById('btn-book-print').onclick = printRenderedGenealogyBook;
     }
 
     const updateInfo = () => {
@@ -8092,20 +8092,20 @@ function downloadMemberPDF() {
     printWindow.document.close();
 }
 
-async function openClanBookExportModal() {
-    const previousModal = document.getElementById('clan-book-export-modal');
+async function openGenealogyPdfOptionsModal() {
+    const previousModal = document.getElementById('genealogy-pdf-options-modal');
     if (previousModal) previousModal.remove();
 
     try {
         const helper = await import(new URL('/js/pdf-clan-book-options.mjs', window.location.origin).href);
         const defaults = helper.normalizeClanBookOptions();
         const modal = document.createElement('div');
-        modal.id = 'clan-book-export-modal';
+        modal.id = 'genealogy-pdf-options-modal';
         modal.className = 'clan-book-export-backdrop';
         modal.innerHTML = `
-            <section class="clan-book-export-dialog" role="dialog" aria-modal="true" aria-labelledby="clan-book-export-title">
+            <section class="clan-book-export-dialog" role="dialog" aria-modal="true" aria-labelledby="genealogy-pdf-options-title">
                 <header class="clan-book-export-header">
-                    <div><h2 id="clan-book-export-title">Tùy chọn xuất sổ gia phả</h2><p>Chọn nội dung và cách trình bày cho bản PDF.</p></div>
+                    <div><h2 id="genealogy-pdf-options-title">Tùy chọn PDF gia phả</h2><p>PDF nhiều phần được tạo từ hồ sơ gia phả; bản Sổ gia phả bên tab riêng sẽ giữ nguyên các trang đang hiển thị.</p></div>
                     <button type="button" class="clan-book-export-close" data-close aria-label="Đóng">×</button>
                 </header>
                 <form id="clan-book-export-form">
@@ -8161,19 +8161,121 @@ async function openClanBookExportModal() {
                 if (control) options[key] = control.type === 'checkbox' ? control.checked : control.value;
             });
             modal.remove();
-            downloadClanBookPDF(options);
+            downloadConfiguredGenealogyPDF(options);
         });
         document.body.appendChild(modal);
         form.elements.namedItem('familyName').focus();
     } catch (error) {
-        console.error('Không thể mở tùy chọn xuất sổ gia phả:', error);
-        alert(`Không thể mở tùy chọn xuất sổ gia phả: ${error.message}`);
+        console.error('Không thể mở tùy chọn PDF gia phả:', error);
+        alert(`Không thể mở tùy chọn PDF gia phả: ${error.message}`);
     }
 }
 
-async function downloadClanBookPDF(options = {}) {
+function printRenderedGenealogyBook() {
     if (!isAdmin()) return;
-    const downloadButton = document.getElementById('btn-book-print');
+    const book = document.getElementById('book-tab');
+    const pages = Array.from(book?.querySelectorAll('.page-content') || []);
+    if (!pages.length) {
+        alert('Chưa có trang Sổ gia phả để in. Hãy mở lại tab Sổ gia phả rồi thử lại.');
+        return;
+    }
+
+    const pageWidth = Math.max(1, Math.round(pages[0].offsetWidth || 450));
+    const pageHeight = Math.max(1, Math.round(pages[0].offsetHeight || 650));
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+        alert('Trình duyệt đã chặn cửa sổ in. Hãy cho phép cửa sổ bật lên để lưu sổ gia phả thành PDF.');
+        return;
+    }
+
+    const pageMarkup = pages.map((page, index) => {
+        const clone = page.cloneNode(true);
+        clone.querySelectorAll('.book-member-edit, .icon-next, button').forEach(element => element.remove());
+        [clone, ...clone.querySelectorAll('*')].forEach(element => {
+            Array.from(element.attributes).forEach(attribute => {
+                if (attribute.name.toLowerCase().startsWith('on')) element.removeAttribute(attribute.name);
+            });
+        });
+        const pageClasses = Array.from(page.closest('.page')?.classList || [])
+            .filter(className => ['page', '-left', '-right'].includes(className))
+            .join(' ');
+        return `<div class="book-pdf-sheet ${pageClasses}" data-page="${index + 1}">${clone.outerHTML}</div>`;
+    }).join('');
+
+    let printStarted = false;
+    const printReady = async () => {
+        if (printStarted) return;
+        printStarted = true;
+        try {
+            if (printWindow.document.fonts?.ready) await printWindow.document.fonts.ready;
+            pages.forEach((page, index) => {
+                const clone = printWindow.document.querySelector(
+                    `.book-pdf-sheet[data-page="${index + 1}"] .notebook-page`
+                );
+                if (clone) clone.scrollTop = page.scrollTop;
+            });
+            printWindow.addEventListener('afterprint', () => printWindow.close(), { once: true });
+            printWindow.focus();
+            printWindow.print();
+        } catch (error) {
+            console.error('Không thể chuẩn bị các trang Sổ gia phả để in:', error);
+            alert(`Không thể chuẩn bị PDF Sổ gia phả: ${error.message}`);
+            printWindow.close();
+        }
+    };
+
+    printWindow.addEventListener('load', printReady, { once: true });
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html>
+        <html lang="vi">
+        <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Sổ gia phả</title>
+            <link rel="stylesheet" href="${window.location.origin}/style.css">
+            <style>
+                @page { size: ${pageWidth}px ${pageHeight}px; margin: 0; }
+                html, body { width: ${pageWidth}px; margin: 0; padding: 0; }
+                body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                #book-tab { width: ${pageWidth}px; margin: 0; padding: 0; background: transparent; }
+                .book-pdf-sheet {
+                    position: relative;
+                    width: ${pageWidth}px;
+                    height: ${pageHeight}px;
+                    margin: 0;
+                    overflow: hidden;
+                    page-break-after: always;
+                    break-after: page;
+                    background: #f4ecd8;
+                }
+                .book-pdf-sheet:last-child { page-break-after: auto; break-after: auto; }
+                .book-pdf-sheet > .page-content {
+                    width: ${pageWidth}px !important;
+                    height: ${pageHeight}px !important;
+                    box-sizing: border-box;
+                }
+                .book-pdf-sheet .notebook-page { overflow: hidden !important; }
+                .book-member-edit, .icon-next { display: none !important; }
+            </style>
+        </head>
+        <body><main id="book-tab">${pageMarkup}</main></body>
+        </html>`);
+    printWindow.document.close();
+        const stylesheet = printWindow.document.querySelector('link[rel="stylesheet"]');
+        if (stylesheet) {
+            stylesheet.addEventListener('load', printReady, { once: true });
+            stylesheet.addEventListener('error', () => {
+                printStarted = true;
+                alert('Không tải được kiểu trình bày trang Sổ gia phả để in.');
+                printWindow.close();
+            }, { once: true });
+        } else {
+            printReady();
+        }
+}
+
+async function downloadConfiguredGenealogyPDF(options = {}) {
+    const downloadButton = document.getElementById('btn-download-tree');
     const originalButtonHtml = downloadButton?.innerHTML;
     if (downloadButton) {
         downloadButton.disabled = true;
@@ -8182,7 +8284,7 @@ async function downloadClanBookPDF(options = {}) {
 
     try {
         const bundleUrl = new URL(
-            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261205-clan-book-pdf-v4',
+            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261201-genealogy-pdf-v5',
             window.location.origin
         );
         const exporter = await import(bundleUrl.href);
@@ -8190,53 +8292,18 @@ async function downloadClanBookPDF(options = {}) {
         const downloadUrl = URL.createObjectURL(pdfBlob);
         const link = document.createElement('a');
         link.href = downloadUrl;
-        link.download = `SoGiaPha_LeCong_${new Date().toISOString().slice(0, 10)}.pdf`;
+        link.download = `GiaPha_PDF_${new Date().toISOString().slice(0, 10)}.pdf`;
         document.body.appendChild(link);
         link.click();
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60_000);
     } catch (error) {
-        console.error('Không thể xuất sổ gia phả thành PDF:', error);
-        alert(`Không thể xuất sổ gia phả PDF: ${error.message}`);
+        console.error('Không thể xuất PDF gia phả:', error);
+        alert(`Không thể xuất PDF gia phả: ${error.message}`);
     } finally {
         if (downloadButton?.isConnected) {
             downloadButton.disabled = false;
             if (originalButtonHtml !== undefined) downloadButton.innerHTML = originalButtonHtml;
-        }
-    }
-}
-
-async function downloadTreePdfV2() {
-    const downloadButton = document.getElementById('btn-download-tree');
-    const originalButtonText = downloadButton?.innerHTML;
-    if (downloadButton) {
-        downloadButton.disabled = true;
-        downloadButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span class="btn-text">Đang tạo PDF...</span>';
-    }
-
-    try {
-        const bundleUrl = new URL(
-            'js/tree-pdf-export-v2.bundle.js?v=20261201-tree-pdf-v2',
-            document.baseURI
-        );
-        const exporter = await import(bundleUrl.href);
-        const pdfBlob = await exporter.createTreePdfV2Blob(allMembers);
-        const filename = `CayGiaPha_V2_${new Date().toISOString().slice(0, 10)}.pdf`;
-        const downloadUrl = URL.createObjectURL(pdfBlob);
-        const link = document.createElement('a');
-        link.href = downloadUrl;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60_000);
-    } catch (error) {
-        console.error('Không thể xuất cây gia phả PDF V2:', error);
-        alert(`Không thể xuất PDF V2: ${error.message}`);
-    } finally {
-        if (downloadButton?.isConnected) {
-            downloadButton.disabled = false;
-            if (originalButtonText !== undefined) downloadButton.innerHTML = originalButtonText;
         }
     }
 }
