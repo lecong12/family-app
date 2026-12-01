@@ -8102,7 +8102,7 @@ async function downloadTreePDF() {
 
     try {
         const bundleUrl = new URL(
-            'js/tree-pdf-export.bundle.js?v=20261201-react-pdf-v3',
+            'js/tree-pdf-export.esm-v3.bundle.js?v=20261201-react-pdf-v4',
             document.baseURI
         );
         const exporter = await import(bundleUrl.href);
