@@ -1230,7 +1230,7 @@ function renderContributionRequests(items) {
                         <div class="contribution-card-label" style="font-size:12px; text-transform:uppercase; letter-spacing:0.08em; color:#9a5b1d; font-weight:700; margin-bottom:6px;">${requestLabel}</div>
                         <h3 class="contribution-card-title" style="margin:0; font-size:20px; color:#111827;">${escapeManagedUserText(item.title || 'Đề nghị cập nhật')}</h3>
                     </div>
-                    <span style="display:inline-block; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; background:${statusMeta.bg}; color:${statusMeta.color};">${statusMeta.label}</span>
+                    <span class="contribution-status-badge" style="display:inline-block; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; background:${statusMeta.bg}; color:${statusMeta.color};">${statusMeta.label}</span>
                 </div>
                 <div class="contribution-card-meta" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin: 12px 0; font-size:13px; color:#4b5563;">
                     <div><strong>Người đóng góp:</strong> ${escapeManagedUserText(item.contributor_name || item.created_by_name || 'Không rõ')}</div>
@@ -2667,11 +2667,11 @@ function openViewMemberModal(memberId) {
         </div>
 
         ${member.biography ? `
-        <div style="margin-top: 15px; background: #f0fdf4; padding: 12px; border-radius: 8px; font-size: 13px; color: #166534; white-space: pre-wrap;">
+        <div class="member-biography" style="margin-top: 15px; background: #f0fdf4; padding: 12px; border-radius: 8px; font-size: 13px; color: #166534; white-space: pre-wrap;">
             <strong><i class="fas fa-book-open"></i> Hồ sơ cuộc đời:</strong><br>${escapeManagedUserText(member.biography)}
         </div>` : ''}
         ${member.note ? `
-        <div style="margin-top: 15px; background: #fff7ed; padding: 10px; border-radius: 8px; font-size: 13px; color: #9a3412;">
+        <div class="member-note" style="margin-top: 15px; background: #fff7ed; padding: 10px; border-radius: 8px; font-size: 13px; color: #9a3412;">
             <strong><i class="fas fa-sticky-note"></i> Ghi chú:</strong> ${member.note}
         </div>` : ''}
     `;

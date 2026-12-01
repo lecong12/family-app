@@ -2320,6 +2320,136 @@ body.dark-mode #dashboard-tab .dashboard-stat-grid .stat-card:hover {
     box-shadow: 0 16px 30px rgba(0, 0, 0, 0.42) !important;
 }
 
+body.dark-mode .app-footer {
+    border-color: var(--app-border);
+    background: var(--app-surface);
+    color: var(--app-muted);
+}
+
+body.dark-mode .app-main .table {
+    --tblr-table-bg: var(--app-surface);
+    --tblr-table-color: var(--app-text);
+    --tblr-table-border-color: var(--app-border);
+    color: var(--app-text);
+}
+
+body.dark-mode .app-main .table > :not(caption) > * > * {
+    border-color: var(--app-border);
+    background-color: var(--app-surface);
+    color: var(--app-text);
+}
+
+body.dark-mode .app-main .table-striped > tbody > tr:nth-of-type(odd) > * {
+    background-color: var(--app-surface-muted);
+}
+
+body.dark-mode .app-main .table > thead {
+    border-color: var(--app-border);
+    background-color: var(--app-surface-muted);
+}
+
+body.dark-mode .app-main .text-secondary,
+body.dark-mode .app-main .text-muted {
+    color: var(--app-muted) !important;
+}
+
+body.dark-mode #tree-canvas > .tree-controls {
+    background: rgba(25, 36, 54, 0.94) !important;
+    border: 1px solid var(--app-border);
+}
+
+body.dark-mode #tree-canvas > .tree-controls > button {
+    background: var(--app-surface) !important;
+    border-color: var(--app-border) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #tree-canvas > .tree-controls > button:hover {
+    background: var(--app-surface-muted) !important;
+}
+
+body.dark-mode #view-member-body {
+    color: var(--app-text);
+}
+
+body.dark-mode #view-member-body h3,
+body.dark-mode #view-member-body strong {
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #view-member-body [style*="color:#6b7280"],
+body.dark-mode #view-member-body [style*="color: #6b7280"],
+body.dark-mode #view-member-body [style*="color: #1f2937"] {
+    color: var(--app-muted) !important;
+}
+
+body.dark-mode #view-member-body .member-biography,
+body.dark-mode #view-member-body .member-note {
+    border: 1px solid var(--app-border);
+    background: var(--app-surface-muted) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode .contribution-status-badge {
+    background: var(--app-surface-muted) !important;
+}
+
+body.dark-mode .app-main [style*="background:#fff;"],
+body.dark-mode .app-main [style*="background: #fff;"],
+body.dark-mode .app-main [style*="background:#ffffff;"],
+body.dark-mode .app-main [style*="background: #ffffff;"],
+body.dark-mode .app-main [style*="background:white;"],
+body.dark-mode .app-main [style*="background: white;"],
+body.dark-mode .app-main [style*="background-color:#fff;"],
+body.dark-mode .app-main [style*="background-color: #fff;"],
+body.dark-mode .app-main [style*="background-color:white;"],
+body.dark-mode .app-main [style*="background-color: white;"],
+body.dark-mode .modal-content [style*="background:#fff;"],
+body.dark-mode .modal-content [style*="background: #fff;"],
+body.dark-mode .modal-content [style*="background:#ffffff;"],
+body.dark-mode .modal-content [style*="background: #ffffff;"],
+body.dark-mode .modal-content [style*="background:white;"],
+body.dark-mode .modal-content [style*="background: white;"],
+body.dark-mode .modal-content [style*="background-color:#fff;"],
+body.dark-mode .modal-content [style*="background-color: #fff;"],
+body.dark-mode .modal-content [style*="background-color:white;"],
+body.dark-mode .modal-content [style*="background-color: white;"] {
+    background-color: var(--app-surface) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode .app-main [style*="background:#f9fafb"],
+body.dark-mode .app-main [style*="background: #f9fafb"],
+body.dark-mode .app-main [style*="background:#f8fafc"],
+body.dark-mode .app-main [style*="background: #f8fafc"],
+body.dark-mode .app-main [style*="background:#f3f4f6"],
+body.dark-mode .app-main [style*="background: #f3f4f6"],
+body.dark-mode .modal-content [style*="background:#f9fafb"],
+body.dark-mode .modal-content [style*="background: #f9fafb"],
+body.dark-mode .modal-content [style*="background:#f8fafc"],
+body.dark-mode .modal-content [style*="background: #f8fafc"],
+body.dark-mode .modal-content [style*="background:#f3f4f6"],
+body.dark-mode .modal-content [style*="background: #f3f4f6"] {
+    background-color: var(--app-surface-muted) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode .app-main [style*="background-color: #f9fafb"],
+body.dark-mode .app-main [style*="background-color:#f9fafb"],
+body.dark-mode .app-main [style*="background-color: #f8fafc"],
+body.dark-mode .app-main [style*="background-color:#f8fafc"],
+body.dark-mode .app-main [style*="background-color: #f3f4f6"],
+body.dark-mode .app-main [style*="background-color:#f3f4f6"],
+body.dark-mode .modal-content [style*="background-color: #f9fafb"],
+body.dark-mode .modal-content [style*="background-color:#f9fafb"],
+body.dark-mode .modal-content [style*="background-color: #f8fafc"],
+body.dark-mode .modal-content [style*="background-color:#f8fafc"],
+body.dark-mode .modal-content [style*="background-color: #f3f4f6"],
+body.dark-mode .modal-content [style*="background-color:#f3f4f6"] {
+    background-color: var(--app-surface-muted) !important;
+    color: var(--app-text) !important;
+}
+
 #dashboard-tab .dashboard-heading {
     position: relative;
     padding-bottom: 13px;
