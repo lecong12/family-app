@@ -634,27 +634,100 @@ function FolderTreePage({ page, options }) {
                 Danh sách thành viên theo nhánh; các trang tiếp theo nối tiếp thứ tự cây.
             </Text>
             <View style={{ marginTop: 4 }}>
-                {page.rows.map(({ person, spouses, depth }, index) => {
-                    const spouseNames = spouses.map(spouse => spouse.full_name).join(', ');
-                    const generation = generationOf(person);
-                    return (
-                        <Text
-                            key={`${person.id}-${index}`}
-                            wrap={false}
+                {page.groups.map((group, groupIndex) => (
+                    <View key={`${group.label}-${groupIndex}`}>
+                        <View
                             style={{
-                                fontFamily: fontFamilyOf(options),
-                                fontSize: 8.5,
-                                lineHeight: 12,
-                                marginBottom: 1,
-                                marginLeft: Math.min(depth * 14, 140)
+                                flexDirection: 'row',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                backgroundColor: COLORS.primary,
+                                borderRadius: 4,
+                                paddingVertical: 6,
+                                paddingHorizontal: 9,
+                                marginTop: groupIndex > 0 ? 5 : 0,
+                                marginBottom: 7
                             }}
                         >
-                            {generation === null ? '' : `Đời ${generation} · `}
-                            {person.full_name || 'Chưa rõ tên'}
-                            {spouseNames ? ` · Vợ/chồng: ${spouseNames}` : ''}
-                        </Text>
-                    );
-                })}
+                            <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: 'bold' }}>
+                                {formatRegisterGenerationHeading(group.label, group.continuation)}
+                            </Text>
+                            <Text style={{ color: '#FFFFFF', fontSize: 8 }}>
+                                {group.totalCount} người
+                            </Text>
+                        </View>
+                        {group.families.map((family, familyIndex) => (
+                            <View key={`${family.label}-${familyIndex}`}>
+                                <View
+                                    style={{
+                                        flexDirection: 'row',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        backgroundColor: '#EFE3C6',
+                                        borderRadius: 4,
+                                        paddingVertical: 5,
+                                        paddingHorizontal: 9,
+                                        marginBottom: 6
+                                    }}
+                                >
+                                    <Text style={{ flex: 1, color: COLORS.muted, fontSize: 8.5 }}>
+                                        {family.label}
+                                    </Text>
+                                    <Text style={{ marginLeft: 8, color: COLORS.primary, fontSize: 8 }}>
+                                        {family.totalCount} người con
+                                    </Text>
+                                </View>
+                                {family.rows.map(({ person, spouses, depth, siblingOrder }, index) => (
+                                    <View
+                                        key={`${person.id}-${index}`}
+                                        wrap={false}
+                                        style={{
+                                            flexDirection: 'row',
+                                            alignItems: 'flex-start',
+                                            marginLeft: Math.min(depth * 10, 40),
+                                            marginBottom: 5,
+                                            paddingVertical: 5,
+                                            paddingHorizontal: 7,
+                                            backgroundColor: '#FCF8EC',
+                                            borderWidth: 0.5,
+                                            borderColor: COLORS.divider,
+                                            borderRadius: 4
+                                        }}
+                                    >
+                                        <View
+                                            style={{
+                                                width: 18,
+                                                height: 18,
+                                                borderRadius: 9,
+                                                marginRight: 7,
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                backgroundColor: COLORS.accent
+                                            }}
+                                        >
+                                            <Text style={{ color: '#FFFFFF', fontSize: 8, fontWeight: 'bold' }}>
+                                                {siblingOrder}
+                                            </Text>
+                                        </View>
+                                        <View style={{ flex: 1 }}>
+                                            <Text style={{ fontSize: 9.5, fontWeight: 'bold', color: COLORS.ink }}>
+                                                {person.full_name || 'Chưa rõ tên'}
+                                            </Text>
+                                            {spouses.map(spouse => (
+                                                <Text
+                                                    key={String(spouse.id)}
+                                                    style={{ marginTop: 2, fontSize: 8, color: COLORS.muted }}
+                                                >
+                                                    Vợ/chồng: {spouse.full_name || 'Chưa rõ tên'}
+                                                </Text>
+                                            ))}
+                                        </View>
+                                    </View>
+                                ))}
+                            </View>
+                        ))}
+                    </View>
+                ))}
             </View>
         </Page>
     );

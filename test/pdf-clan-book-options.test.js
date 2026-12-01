@@ -120,7 +120,24 @@ test('splits a long folder outline into short A4-sized row groups by default', a
     const family = createPdfFamilyDataFromMembers(members);
     const pages = planPdfFolderTreePages(family, family.roots);
 
-    assert.equal(pages.length, 3);
-    assert.ok(pages.every(page => page.rows.length <= 28));
+    assert.equal(pages.length, 8);
+    assert.ok(pages.every(page => page.rows.length <= 8));
     assert.equal(pages.flatMap(page => page.rows).length, members.length);
+});
+
+test('shows generation totals, parent child counts, and sibling order in folder pages', async () => {
+    const { createPdfFamilyDataFromMembers } = await import('../public/js/pdf-family-data.mjs');
+    const { planPdfFolderTreePages } = await import('../public/js/pdf-folder-tree.mjs');
+    const family = createPdfFamilyDataFromMembers([
+        { id: 'father', full_name: 'Cha', generation: 1, order: 1, gender: 'Nam' },
+        { id: 'mother', full_name: 'Mẹ', generation: 1, order: 2, gender: 'Nữ' },
+        { id: 'first', full_name: 'Con cả', generation: 2, order: 1, gender: 'Nam', fid: 'father', mid: 'mother' },
+        { id: 'second', full_name: 'Con thứ', generation: 2, order: 2, gender: 'Nữ', fid: 'father', mid: 'mother' }
+    ]);
+    const pages = planPdfFolderTreePages(family, family.roots, 8);
+    const generation = pages.flatMap(page => page.groups).find(group => group.label === 'Đời 2');
+
+    assert.equal(generation.totalCount, 2);
+    assert.equal(generation.families[0].totalCount, 2);
+    assert.deepEqual(generation.families[0].rows.map(row => row.siblingOrder), [1, 2]);
 });
