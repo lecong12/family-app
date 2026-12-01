@@ -8107,7 +8107,8 @@ async function downloadTreePDF() {
     }
 
     try {
-        if (typeof window.planTreePdfPages !== 'function') {
+        const layout = window.treePdfLayout;
+        if (!layout) {
             throw new Error('Không tải được bộ dàn trang PDF cây gia phả.');
         }
         if (!window.jspdf?.jsPDF) {
@@ -8119,223 +8120,63 @@ async function downloadTreePDF() {
         const contentG = Array.from(svgElement.children)
             .find(element => element.tagName.toLowerCase() === 'g' && !element.classList.contains('generation-axis'));
         if (!contentG) throw new Error('Không tìm thấy nội dung cây gia phả.');
+        const hierarchyRoots = Array.from(contentG.children)
+            .filter(element => element.classList.contains('node'))
+            .map(element => element.__data__)
+            .filter(node => node?.parent?.data?.id === 'super-root');
+        if (!hierarchyRoots.length) throw new Error('Không tìm thấy gốc cây gia phả để dàn trang.');
 
-        const sourceSvg = svgElement.cloneNode(false);
-        sourceSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-
-        const mmPerPixel = 25.4 / 96;
-        const pageWidthMm = 594;
-        const pageHeightMm = 420;
-        const pageWidth = pageWidthMm / mmPerPixel;
-        const pageHeight = pageHeightMm / mmPerPixel;
-        const chartArea = {
-            x: 42,
-            y: 108,
-            width: pageWidth - 84,
-            height: pageHeight - 160
-        };
-        const chartPadding = 32;
-        const minimumScale = 0.55;
-        const maximumScale = 1.5;
-        const rasterScale = 1.5;
-        const svgNamespace = 'http://www.w3.org/2000/svg';
-        const directChildren = Array.from(contentG.children);
-        const nodeElements = directChildren.filter(element => element.classList.contains('node'));
-        const nodeRecords = nodeElements.map(element => ({
-            element,
-            hierarchy: element.__data__,
-            id: String(element.__data__?.data?.id ?? '')
-        })).filter(record => record.id);
-        if (!nodeRecords.length) throw new Error('Cây gia phả chưa có nội dung để xuất.');
-
-        const nodeByMemberId = new Map();
-        const recordById = new Map();
-        nodeRecords.forEach(record => {
-            recordById.set(record.id, record);
-            (record.hierarchy.data.members || []).forEach(member => {
-                nodeByMemberId.set(String(member.id), record.id);
-            });
-        });
-        const linkRecords = directChildren
-            .filter(element => element.classList.contains('link'))
-            .map(element => ({
-                element,
-                parentId: String(element.__data__?.parentId ?? ''),
-                childId: nodeByMemberId.get(String(element.__data__?.child?.id ?? ''))
-            }));
-        const rootRecords = nodeRecords.filter(record =>
-            record.hierarchy.parent?.data?.id === 'super-root'
-        );
-        if (!rootRecords.length) throw new Error('Không tìm thấy gốc cây gia phả để dàn trang.');
-
-        function createPageSvg(nodeIds) {
-            const includedIds = nodeIds instanceof Set ? nodeIds : new Set(nodeIds);
-            const pageSvg = sourceSvg.cloneNode(false);
-            const pageContent = document.createElementNS(svgNamespace, 'g');
-            linkRecords.forEach(link => {
-                if (includedIds.has(link.parentId) && link.childId && includedIds.has(link.childId)) {
-                    pageContent.appendChild(link.element.cloneNode(true));
-                }
-            });
-            includedIds.forEach(id => {
-                const record = recordById.get(String(id));
-                if (record) pageContent.appendChild(record.element.cloneNode(true));
-            });
-            pageSvg.appendChild(pageContent);
-
-            pageSvg.querySelectorAll('.tree-member-box.male .m-rect').forEach(rect => {
-                rect.setAttribute('fill', '#eaf2ff');
-                rect.setAttribute('fill-opacity', '1');
-            });
-            pageSvg.querySelectorAll('.tree-member-box.female .m-rect').forEach(rect => {
-                rect.setAttribute('fill', '#fce8f1');
-                rect.setAttribute('fill-opacity', '1');
-            });
-            return { pageSvg, pageContent };
-        }
-
-        const boundsCache = new Map();
-        function measurePage(nodeIds) {
-            const cacheKey = [...nodeIds].sort().join('|');
-            if (boundsCache.has(cacheKey)) return boundsCache.get(cacheKey);
-
-            const { pageContent } = createPageSvg(nodeIds);
-            const measuringSvg = document.createElementNS(svgNamespace, 'svg');
-            measuringSvg.setAttribute('width', '1');
-            measuringSvg.setAttribute('height', '1');
-            measuringSvg.style.cssText = 'position:fixed;left:-10000px;top:0;width:1px;height:1px;overflow:visible;visibility:hidden;pointer-events:none;';
-            measuringSvg.appendChild(pageContent);
-            document.body.appendChild(measuringSvg);
-            let bounds;
-            try {
-                bounds = pageContent.getBBox();
-            } finally {
-                measuringSvg.remove();
-            }
-            if (!bounds.width || !bounds.height) throw new Error('Không thể đo kích thước sơ đồ để dàn trang PDF.');
-
-            const contentWidth = bounds.width + chartPadding * 2;
-            const contentHeight = bounds.height + chartPadding * 2;
-            const scale = Math.min(
-                maximumScale,
-                chartArea.width / contentWidth,
-                chartArea.height / contentHeight
-            );
-            const measured = { bounds, contentWidth, contentHeight, scale };
-            boundsCache.set(cacheKey, measured);
-            return measured;
-        }
-
-        const hierarchyRoots = rootRecords.map(record => record.hierarchy);
-        const pages = window.planTreePdfPages(
+        const pages = layout.planTreePdfPages(
             hierarchyRoots,
-            nodeIds => measurePage(nodeIds).scale,
-            { maxDepth: 6, leafBudget: 24, minScale: minimumScale }
+            nodeIds => layout.measureTreePdfPage(hierarchyRoots, nodeIds).scale,
+            { maxDepth: 6, leafBudget: 24, minScale: 0.55 }
         );
         if (!pages.length) throw new Error('Không có trang nào được tạo cho cây gia phả.');
 
         const pdf = new JsPdf({
             unit: 'mm',
-            format: 'a2',
+            format: 'a4',
             orientation: 'landscape',
             compress: true
         });
         const canvas = document.createElement('canvas');
         const context = canvas.getContext('2d');
         if (!context) throw new Error('Trình duyệt không hỗ trợ kết xuất PDF.');
-        const serializer = new XMLSerializer();
-        const pageWidthPixels = Math.ceil(pageWidth * rasterScale);
-        const pageHeightPixels = Math.ceil(pageHeight * rasterScale);
+        const pageWidthMm = 297;
+        const pageHeightMm = 210;
+        const rasterScale = 3;
+        const pageWidthPixels = 842 * rasterScale;
+        const pageHeightPixels = 595 * rasterScale;
 
         for (let index = 0; index < pages.length; index++) {
             const page = pages[index];
-            const measured = measurePage(page.nodeIds);
-            const { pageSvg } = createPageSvg(page.nodeIds);
-            const viewX = measured.bounds.x - chartPadding;
-            const viewY = measured.bounds.y - chartPadding;
-            pageSvg.setAttribute('width', `${Math.ceil(measured.contentWidth * rasterScale)}px`);
-            pageSvg.setAttribute('height', `${Math.ceil(measured.contentHeight * rasterScale)}px`);
-            pageSvg.setAttribute(
-                'viewBox',
-                `${viewX} ${viewY} ${measured.contentWidth} ${measured.contentHeight}`
+            if (downloadButton) {
+                downloadButton.innerHTML = `<i class="fas fa-spinner fa-spin"></i> <span class="btn-text">Đang tạo PDF ${index + 1}/${pages.length}...</span>`;
+            }
+            const pageSvg = layout.renderTreePdfPageSvg(
+                hierarchyRoots,
+                page,
+                index + 1,
+                pages.length,
+                rasterScale
             );
-
             const svgUrl = URL.createObjectURL(new Blob(
-                [serializer.serializeToString(pageSvg)],
+                [pageSvg],
                 { type: 'image/svg+xml;charset=utf-8' }
             ));
             const image = new Image();
             try {
                 await new Promise((resolve, reject) => {
                     image.onload = resolve;
-                    image.onerror = () => reject(new Error('Không thể kết xuất hình cây gia phả.'));
+                    image.onerror = () => reject(new Error(`Không thể kết xuất trang PDF ${index + 1}.`));
                     image.src = svgUrl;
                 });
 
                 canvas.width = pageWidthPixels;
                 canvas.height = pageHeightPixels;
-                context.setTransform(rasterScale, 0, 0, rasterScale, 0, 0);
-                context.fillStyle = '#fffaf0';
-                context.fillRect(0, 0, pageWidth, pageHeight);
+                context.drawImage(image, 0, 0, pageWidthPixels, pageHeightPixels);
 
-                context.strokeStyle = '#8c1714';
-                context.lineWidth = 6;
-                context.strokeRect(12, 12, pageWidth - 24, pageHeight - 24);
-                context.strokeStyle = '#bd913a';
-                context.lineWidth = 1.5;
-                context.strokeRect(24, 24, pageWidth - 48, pageHeight - 48);
-
-                context.textAlign = 'center';
-                context.textBaseline = 'middle';
-                context.fillStyle = '#641216';
-                context.font = 'bold 24px Georgia, "Times New Roman", serif';
-                context.fillText('SƠ ĐỒ CÂY GIA PHẢ', pageWidth / 2, 45);
-                context.fillStyle = '#442b1b';
-                context.font = 'bold 18px Georgia, "Times New Roman", serif';
-                context.fillText(page.title, pageWidth / 2, 78, pageWidth - 120);
-
-                context.fillStyle = '#fffdf8';
-                context.fillRect(chartArea.x, chartArea.y, chartArea.width, chartArea.height);
-                context.strokeStyle = 'rgba(139, 98, 36, 0.55)';
-                context.lineWidth = 1;
-                context.strokeRect(chartArea.x, chartArea.y, chartArea.width, chartArea.height);
-
-                const drawWidth = measured.contentWidth * measured.scale;
-                const drawHeight = measured.contentHeight * measured.scale;
-                const drawX = chartArea.x + (chartArea.width - drawWidth) / 2;
-                const drawY = chartArea.y + (chartArea.height - drawHeight) / 2;
-                context.drawImage(image, drawX, drawY, drawWidth, drawHeight);
-
-                const memberIds = new Set();
-                page.nodeIds.forEach(nodeId => {
-                    const record = recordById.get(nodeId);
-                    (record?.hierarchy.data.members || []).forEach(member => memberIds.add(String(member.id)));
-                });
-                const footerY = pageHeight - 46;
-                context.textAlign = 'left';
-                context.font = '14px Georgia, "Times New Roman", serif';
-                context.fillStyle = '#1d4ed8';
-                context.fillRect(54, footerY - 5, 15, 8);
-                context.fillStyle = '#442b1b';
-                context.fillText('Nam', 74, footerY);
-                context.fillStyle = '#be185d';
-                context.fillRect(124, footerY - 5, 15, 8);
-                context.fillStyle = '#442b1b';
-                context.fillText('Nữ', 144, footerY);
-                context.strokeStyle = '#e74c3c';
-                context.lineWidth = 2;
-                context.beginPath();
-                context.moveTo(184, footerY);
-                context.lineTo(204, footerY);
-                context.stroke();
-                context.fillStyle = '#442b1b';
-                context.fillText('Vợ/chồng', 210, footerY);
-                context.textAlign = 'center';
-                context.fillText(`${memberIds.size} thành viên`, pageWidth / 2, footerY);
-                context.textAlign = 'right';
-                context.fillText(`Trang ${index + 1} / ${pages.length}`, pageWidth - 54, footerY);
-
-                if (index > 0) pdf.addPage('a2', 'landscape');
+                if (index > 0) pdf.addPage('a4', 'landscape');
                 pdf.addImage(canvas, 'PNG', 0, 0, pageWidthMm, pageHeightMm);
             } finally {
                 URL.revokeObjectURL(svgUrl);
