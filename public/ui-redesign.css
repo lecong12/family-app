@@ -2427,6 +2427,300 @@ body.dark-mode #tree-canvas .tree-vertical-scrollbar-thumb {
     background: #64748b !important;
 }
 
+body.dark-mode #book-tab {
+    background: var(--app-bg) !important;
+    color: var(--app-text);
+}
+
+body.dark-mode #book-tab .book-stage,
+body.dark-mode #book-tab .stf__wrapper,
+body.dark-mode #book-tab .stf__block {
+    background: transparent !important;
+}
+
+body.dark-mode #book-tab > p {
+    color: var(--app-muted) !important;
+}
+
+body.dark-mode .relationship-finder {
+    border-color: var(--app-border) !important;
+    background: var(--app-surface) !important;
+    box-shadow: var(--app-shadow) !important;
+}
+
+body.dark-mode .relationship-finder-heading h2 {
+    color: var(--app-accent) !important;
+}
+
+body.dark-mode .relationship-finder-heading p,
+body.dark-mode .relationship-finder-controls label {
+    color: var(--app-muted) !important;
+}
+
+body.dark-mode .relationship-finder-controls input {
+    border-color: var(--app-border) !important;
+    background: var(--app-surface-muted) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #relationship-swap-members {
+    border-color: var(--app-border) !important;
+    background: var(--app-surface-muted) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode .relationship-state {
+    border-color: #66502d !important;
+    background: #29251f !important;
+    color: #f1c16b !important;
+}
+
+body.dark-mode .relationship-state.error {
+    border-color: #71343b !important;
+    background: #321f27 !important;
+    color: #fca5a5 !important;
+}
+
+body.dark-mode .relationship-connection,
+body.dark-mode .relationship-branches > section,
+body.dark-mode .relationship-node {
+    border-color: var(--app-border) !important;
+    background: var(--app-surface) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode .relationship-summary,
+body.dark-mode .relationship-branches h3 {
+    color: var(--app-text) !important;
+}
+
+body.dark-mode .relationship-common-ancestor,
+body.dark-mode .relationship-node.selected {
+    border-color: #806334 !important;
+    background: #30291f !important;
+    color: #f1c16b !important;
+}
+
+body.dark-mode .relationship-common-ancestor span,
+body.dark-mode .relationship-common-ancestor small,
+body.dark-mode .relationship-node small,
+body.dark-mode .relationship-path-self {
+    color: var(--app-muted) !important;
+}
+
+body.dark-mode .lineage-content,
+body.dark-mode .branch-content {
+    background: var(--app-bg) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode .lineage-sidebar,
+body.dark-mode .branch-sidebar {
+    border-color: var(--app-border) !important;
+}
+
+body.dark-mode .gen-btn:not(.active) {
+    border-color: var(--app-border) !important;
+    background: var(--app-surface) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode .gen-btn:not(.active):hover {
+    border-color: var(--app-accent) !important;
+    background: var(--app-surface-muted) !important;
+    color: var(--app-accent) !important;
+}
+
+body.dark-mode .gen-btn:not(.active) .gen-badge {
+    background: var(--app-surface-muted) !important;
+    color: var(--app-muted) !important;
+}
+
+body.dark-mode .member-card-red,
+body.dark-mode .member-card-blue {
+    border-color: var(--app-border) !important;
+    background: var(--app-surface) !important;
+    box-shadow: var(--app-shadow) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode .member-card-red {
+    border-left-color: #f87171 !important;
+}
+
+body.dark-mode .member-card-blue {
+    border-left-color: #60a5fa !important;
+}
+
+body.dark-mode .parent-info,
+body.dark-mode .meta-info {
+    color: var(--app-muted) !important;
+}
+
+body.dark-mode .member-name-red {
+    color: #fca5a5 !important;
+}
+
+body.dark-mode .member-name-blue {
+    color: #93c5fd !important;
+}
+
+body.dark-mode .avatar-circle-small {
+    border-color: var(--app-border);
+}
+
+body.dark-mode .expand-toggle {
+    color: var(--app-muted) !important;
+}
+
+body.dark-mode .card-details {
+    border-color: var(--app-border) !important;
+    background: var(--app-surface-muted) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode .sub-name {
+    color: var(--app-text) !important;
+}
+
+body.dark-mode .label-gold {
+    background: #3a3020 !important;
+    color: #f1c16b !important;
+}
+
+body.dark-mode #posts-tab .post-card {
+    border-color: var(--app-border) !important;
+    background: var(--app-surface) !important;
+    box-shadow: var(--app-shadow) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #posts-tab .post-card.pinned {
+    border-color: #806334 !important;
+}
+
+body.dark-mode #posts-tab .post-thumb {
+    background: #202d40 !important;
+}
+
+body.dark-mode #posts-tab .post-thumb-placeholder {
+    color: var(--app-muted) !important;
+}
+
+body.dark-mode #posts-tab .post-card .post-title {
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #posts-tab .post-card .post-excerpt,
+body.dark-mode #posts-tab .post-card .post-meta {
+    color: var(--app-muted) !important;
+}
+
+body.dark-mode #posts-tab .post-card .cat-announcement {
+    background: #3a252d !important;
+    color: #ffb4bc !important;
+}
+
+body.dark-mode #posts-tab .post-card .cat-event {
+    background: #3a3020 !important;
+    color: #fcd34d !important;
+}
+
+body.dark-mode #posts-tab .post-card .cat-news {
+    background: #1b2b3a !important;
+    color: #9ad8ff !important;
+}
+
+body.dark-mode #posts-tab .post-card .cat-guide {
+    background: #17352b !important;
+    color: #86efac !important;
+}
+
+body.dark-mode #posts-tab .post-card .btn-edit {
+    background: #1b2b3a !important;
+    color: #9ad8ff !important;
+}
+
+body.dark-mode #posts-tab .post-card .btn-delete {
+    background: #3a252d !important;
+    color: #ffb4bc !important;
+}
+
+body.dark-mode #posts-tab .post-card .btn-edit:hover,
+body.dark-mode #posts-tab .post-card .btn-delete:hover {
+    filter: brightness(1.2);
+}
+
+body.dark-mode #settings-content-wrapper .settings-section-title {
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #settings-content-wrapper .settings-card,
+body.dark-mode #settings-content-wrapper .managed-users-card {
+    border-color: var(--app-border);
+    background: var(--app-surface) !important;
+    color: var(--app-text) !important;
+    box-shadow: var(--app-shadow);
+}
+
+body.dark-mode #settings-content-wrapper .settings-card:hover {
+    background: var(--app-surface-muted) !important;
+}
+
+body.dark-mode #settings-content-wrapper .settings-card h3,
+body.dark-mode #settings-content-wrapper .managed-users-card-header h3 {
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #settings-content-wrapper .settings-card p,
+body.dark-mode #settings-content-wrapper .managed-users-card-header p {
+    color: var(--app-muted) !important;
+}
+
+body.dark-mode #settings-content-wrapper .guide-details {
+    border-color: var(--app-border) !important;
+    background: var(--app-surface) !important;
+    color: var(--app-text) !important;
+    box-shadow: var(--app-shadow);
+}
+
+body.dark-mode #settings-content-wrapper .guide-summary {
+    border-bottom-color: var(--app-border) !important;
+    background: var(--app-surface-muted) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #settings-content-wrapper .guide-summary:hover {
+    background: #27364a !important;
+}
+
+body.dark-mode #settings-content-wrapper .guide-summary h3 {
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #settings-content-wrapper .guide-summary::after {
+    color: var(--app-muted);
+}
+
+body.dark-mode #settings-content-wrapper .guide-details[open] > .guide-summary {
+    border-bottom-color: var(--app-border) !important;
+}
+
+body.dark-mode #settings-content-wrapper .guide-body {
+    border-top-color: var(--app-border) !important;
+    background: var(--app-surface) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #settings-content-wrapper .guide-body strong {
+    color: var(--app-text);
+}
+
+body.dark-mode #settings-content-wrapper .guide-body code {
+    background: var(--app-surface-muted);
+    color: #f1c16b;
+}
+
 body.dark-mode #view-member-body {
     color: var(--app-text);
 }
