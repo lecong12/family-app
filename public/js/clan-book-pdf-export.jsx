@@ -210,16 +210,15 @@ function VineBorder({ width, height, options }) {
                     strokeWidth={0.7}
                 />
                 <Path
-                    d={`M32 96 C42 96 48 90 48 80 M32 96 C40 102 46 106 54 106
-                    M${width - 32} 96 C${width - 42} 96 ${width - 48} 90 ${width - 48} 80
-                    M${width - 32} 96 C${width - 40} 102 ${width - 46} 106 ${width - 54} 106
-                    M32 ${height - 96} C42 ${height - 96} 48 ${height - 90} 48 ${height - 80}
-                    M32 ${height - 96} C40 ${height - 102} 46 ${height - 106} 54 ${height - 106}
-                    M${width - 32} ${height - 96} C${width - 42} ${height - 96} ${width - 48} ${height - 90} ${width - 48} ${height - 80}
-                    M${width - 32} ${height - 96} C${width - 40} ${height - 102} ${width - 46} ${height - 106} ${width - 54} ${height - 106}`}
+                    d={`M32 96 C32 68 68 32 96 32
+                    M${width - 96} 32 C${width - 68} 32 ${width - 32} 68 ${width - 32} 96
+                    M32 ${height - 96} C32 ${height - 68} 68 ${height - 32} 96 ${height - 32}
+                    M${width - 96} ${height - 32} C${width - 68} ${height - 32} ${width - 32} ${height - 68} ${width - 32} ${height - 96}`}
                     fill="none"
                     stroke={COLORS.accent}
-                    strokeWidth={1}
+                    strokeWidth={1.2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                 />
                 <Circle cx={48} cy={48} r={2.2} fill={COLORS.primary} />
                 <Circle cx={width - 48} cy={48} r={2.2} fill={COLORS.primary} />
@@ -309,77 +308,74 @@ function TreeDiagramPage({
     const marriageGap = 6;
     const siblingGap = 12;
     const rowGap = 26;
-    const columnPitch = cardWidth + 42;
+    const rowPitch = cardHeight + rowGap;
     const cards = [];
     const childLinks = [];
     const marriageLinks = [];
-    const measureSubtree = person => {
+    let cursor = 0;
+
+    function place(person, depth) {
         const spouses = spousesToShow(person.id);
-        const children = kidsOf(person.id).map(measureSubtree);
-        const coupleHeight = cardHeight + spouses.length * (cardHeight + marriageGap);
-        const childrenHeight = children.reduce((height, child) => height + child.height, 0) +
-            Math.max(0, children.length - 1) * siblingGap;
-        return {
-            person,
-            spouses,
-            children,
-            coupleHeight,
-            height: Math.max(coupleHeight, childrenHeight)
-        };
-    };
-    const addCouple = (person, depth, top, spouses, coupleHeight) => {
-        const x = depth * columnPitch;
+        const groupWidth = (1 + spouses.length) * cardWidth + spouses.length * marriageGap;
+        const children = kidsOf(person.id);
+        const startCardIndex = cards.length;
+        const childCards = [];
+        let groupLeft;
+
+        if (!children.length) {
+            groupLeft = cursor;
+            cursor += groupWidth + siblingGap;
+        } else {
+            const childStart = cursor;
+            children.forEach(child => childCards.push(place(child, depth + 1)));
+            const childrenWidth = cursor - siblingGap - childStart;
+            const childrenCenter = (
+                childCards[0].coupleCenterX +
+                childCards[childCards.length - 1].coupleCenterX
+            ) / 2;
+            if (groupWidth > childrenWidth) {
+                const shift = (groupWidth - childrenWidth) / 2;
+                for (let index = startCardIndex; index < cards.length; index++) {
+                    cards[index].cx += shift;
+                    cards[index].coupleCenterX += shift;
+                }
+                groupLeft = childStart;
+                cursor = childStart + groupWidth + siblingGap;
+            } else {
+                groupLeft = childrenCenter - groupWidth / 2;
+            }
+        }
+
+        const y = depth * rowPitch;
         const primary = {
             person,
-            cx: x + cardWidth / 2,
-            y: top,
-            centerY: top + cardHeight / 2,
-            spouse: false
+            cx: groupLeft + cardWidth / 2,
+            y,
+            spouse: false,
+            coupleCenterX: groupLeft + groupWidth / 2,
+            hasSpouse: spouses.length > 0
         };
         cards.push(primary);
-        spouses.forEach((spouse, index) => {
-            const spouseTop = top + cardHeight + marriageGap + index * (cardHeight + marriageGap);
+        let spouseX = groupLeft + cardWidth + marriageGap;
+        spouses.forEach(spouse => {
             const card = {
                 person: spouse,
-                cx: primary.cx,
-                y: spouseTop,
-                centerY: spouseTop + cardHeight / 2,
-                spouse: true
+                cx: spouseX + cardWidth / 2,
+                y,
+                spouse: true,
+                coupleCenterX: spouseX + cardWidth / 2,
+                hasSpouse: false
             };
             cards.push(card);
             marriageLinks.push({ first: primary, second: card });
             shownAsSpouse.add(idOf(spouse));
+            spouseX += cardWidth + marriageGap;
         });
+        childCards.forEach(child => childLinks.push({ parent: primary, child }));
         return primary;
-    };
-    const placeSubtree = (layout, depth, top) => {
-        const coupleTop = top + (layout.height - layout.coupleHeight) / 2;
-        const primary = addCouple(
-            layout.person,
-            depth,
-            coupleTop,
-            layout.spouses,
-            layout.coupleHeight
-        );
-        if (layout.children.length) {
-            const childrenHeight = layout.children.reduce((height, child) => height + child.height, 0) +
-                (layout.children.length - 1) * siblingGap;
-            let childTop = top + (layout.height - childrenHeight) / 2;
-            layout.children.forEach(childLayout => {
-                const child = placeSubtree(childLayout, depth + 1, childTop);
-                childLinks.push({ parent: primary, child });
-                childTop += childLayout.height + siblingGap;
-            });
-        }
-        return primary;
-    };
+    }
 
-    const connectedLayouts = connectedRoots.map(measureSubtree);
-    let connectedTop = 0;
-    connectedLayouts.forEach(layout => {
-        placeSubtree(layout, 0, connectedTop);
-        connectedTop += layout.height + siblingGap;
-    });
+    connectedRoots.forEach(person => place(person, 0));
     const singleRoots = page.roots.filter(person =>
         kidsOf(person.id).length === 0 &&
         !lineagePrimaries.has(idOf(person)) &&
@@ -388,22 +384,47 @@ function TreeDiagramPage({
     if (singleRoots.length) {
         const treeBottom = cards.reduce((max, card) => Math.max(max, card.y + cardHeight), 0);
         const gridTop = connectedRoots.length ? treeBottom + rowGap * 1.4 : 0;
-        const knownGenerations = singleRoots
-            .map(person => Number(person.generation))
-            .filter(Number.isFinite);
-        const firstGeneration = knownGenerations.length ? Math.min(...knownGenerations) : null;
-        const nextTopByDepth = new Map();
+        const layoutWidth = options.paperSize === 'A3' ? 1191 - SIDE_PAD * 2 : SVG_WIDTH;
+        const layoutHeight = options.paperSize === 'A3' ? 580 : SVG_HEIGHT;
+        const columns = Math.max(1, Math.ceil(Math.sqrt(singleRoots.length * (layoutWidth / layoutHeight))));
+        let x = 0;
+        let y = gridTop;
+        let column = 0;
         singleRoots.forEach(person => {
             if (shownAsSpouse.has(idOf(person))) return;
             const spouses = spousesToShow(person.id);
-            const generation = Number(person.generation);
-            const depth = firstGeneration === null || !Number.isFinite(generation)
-                ? 0
-                : Math.max(0, generation - firstGeneration);
-            const top = nextTopByDepth.has(depth) ? nextTopByDepth.get(depth) : gridTop;
-            const coupleHeight = cardHeight + spouses.length * (cardHeight + marriageGap);
-            addCouple(person, depth, top, spouses, coupleHeight);
-            nextTopByDepth.set(depth, top + coupleHeight + siblingGap);
+            const groupWidth = (1 + spouses.length) * cardWidth + spouses.length * marriageGap;
+            const primary = {
+                person,
+                cx: x + cardWidth / 2,
+                y,
+                spouse: false,
+                coupleCenterX: x + groupWidth / 2,
+                hasSpouse: spouses.length > 0
+            };
+            cards.push(primary);
+            let spouseX = x + cardWidth + marriageGap;
+            spouses.forEach(spouse => {
+                const card = {
+                    person: spouse,
+                    cx: spouseX + cardWidth / 2,
+                    y,
+                    spouse: true,
+                    coupleCenterX: spouseX + cardWidth / 2,
+                    hasSpouse: false
+                };
+                cards.push(card);
+                marriageLinks.push({ first: primary, second: card });
+                shownAsSpouse.add(idOf(spouse));
+                spouseX += cardWidth + marriageGap;
+            });
+            x += groupWidth + siblingGap;
+            column++;
+            if (column >= columns) {
+                column = 0;
+                x = 0;
+                y += cardHeight + rowGap * 0.7;
+            }
         });
     }
 
@@ -412,6 +433,7 @@ function TreeDiagramPage({
     if (minX < 0) {
         cards.forEach(card => {
             card.cx -= minX;
+            card.coupleCenterX -= minX;
         });
     }
     const contentWidth = Math.max(
@@ -445,13 +467,14 @@ function TreeDiagramPage({
         : treePageHeight;
 
     const childPaths = childLinks.map((link, index) => {
-        const parentX = link.parent.cx + cardWidth / 2;
-        const childX = link.child.cx - cardWidth / 2;
-        const middleX = (parentX + childX) / 2;
+        const parentY = link.parent.hasSpouse
+            ? link.parent.y + cardHeight / 2
+            : link.parent.y + cardHeight;
+        const middleY = (link.parent.y + cardHeight + link.child.y) / 2;
         return (
             <Path
                 key={`child-${index}`}
-                d={`M ${parentX} ${link.parent.centerY} H ${middleX} V ${link.child.centerY} H ${childX}`}
+                d={`M ${link.parent.coupleCenterX} ${parentY} V ${middleY} H ${link.child.cx} V ${link.child.y}`}
                 stroke={COLORS.accent}
                 strokeWidth={0.9}
                 fill="none"
@@ -461,7 +484,7 @@ function TreeDiagramPage({
     const marriagePaths = marriageLinks.map((link, index) => (
         <Path
             key={`marriage-${index}`}
-            d={`M ${link.first.cx} ${link.first.y + cardHeight} V ${link.second.y}`}
+            d={`M ${link.first.cx + cardWidth / 2} ${link.first.y + cardHeight / 2} H ${link.second.cx - cardWidth / 2}`}
             stroke={COLORS.primary}
             strokeWidth={0.9}
             fill="none"
@@ -555,7 +578,7 @@ function TreeDiagramPage({
             <View style={pageStyles.underline} />
             <Text style={pageStyles.intro}>
                 {page.subtitle ||
-                    'Mỗi ô là một thành viên; ô nhạt viền đứt là dâu/rể kết hôn vào họ. Người thuộc đời trước ở bên trái, các đời sau dần sang phải; con cái được xếp theo thứ tự Order.'}
+                    'Mỗi ô là một thành viên; ô nhạt viền đứt là dâu/rể kết hôn vào họ. Tên đọc từ trên xuống. Thuỷ tổ ở đầu, các đời xuôi xuống dưới; con cái được xếp theo thứ tự Order.'}
             </Text>
             <View style={{ alignItems: 'center' }}>
                 <Svg
