@@ -90529,9 +90529,438 @@ async function createTreePdfBlobFromData(family) {
 async function createCurrentTreePdfBlob() {
   return createTreePdfBlobFromData(createFamilyData(getVisibleRoots()));
 }
+function hasMemberId(value) {
+  return value !== void 0 && value !== null && String(value).trim() !== "";
+}
+function generationOf(member) {
+  if (member.generation === void 0 || member.generation === null || member.generation === "") {
+    return null;
+  }
+  const generation = Number(member.generation);
+  return Number.isFinite(generation) ? generation : null;
+}
+function compareBookMembers(first2, second) {
+  const firstGeneration = generationOf(first2);
+  const secondGeneration = generationOf(second);
+  const generationOrder = (firstGeneration ?? Number.MAX_SAFE_INTEGER) - (secondGeneration ?? Number.MAX_SAFE_INTEGER);
+  if (generationOrder) return generationOrder;
+  const orderDifference = (Number(first2.order) || Number.MAX_SAFE_INTEGER) - (Number(second.order) || Number.MAX_SAFE_INTEGER);
+  return orderDifference || String(first2.full_name || "").localeCompare(String(second.full_name || ""), "vi");
+}
+function createFamilyDataFromMembers(sourceMembers) {
+  if (!Array.isArray(sourceMembers) || !sourceMembers.length) {
+    throw new Error("Kh\xF4ng c\xF3 d\u1EEF li\u1EC7u th\xE0nh vi\xEAn \u0111\u1EC3 t\u1EA1o s\u1ED5 gia ph\u1EA3.");
+  }
+  const memberById = /* @__PURE__ */ new Map();
+  sourceMembers.forEach((member) => {
+    if (member && hasMemberId(member.id)) {
+      memberById.set(String(member.id), { ...member });
+    }
+  });
+  const members = Array.from(memberById.values());
+  if (!members.length) throw new Error("Kh\xF4ng t\xECm th\u1EA5y th\xE0nh vi\xEAn h\u1EE3p l\u1EC7 \u0111\u1EC3 t\u1EA1o s\u1ED5 gia ph\u1EA3.");
+  const spouseIdsByMember = /* @__PURE__ */ new Map();
+  const addSpouse = (firstId, secondId) => {
+    if (!hasMemberId(firstId) || !hasMemberId(secondId)) return;
+    const first2 = String(firstId);
+    const second = String(secondId);
+    if (first2 === second || !memberById.has(first2) || !memberById.has(second)) return;
+    if (!spouseIdsByMember.has(first2)) spouseIdsByMember.set(first2, /* @__PURE__ */ new Set());
+    if (!spouseIdsByMember.has(second)) spouseIdsByMember.set(second, /* @__PURE__ */ new Set());
+    spouseIdsByMember.get(first2).add(second);
+    spouseIdsByMember.get(second).add(first2);
+  };
+  members.forEach((member) => {
+    addSpouse(member.id, member.pid);
+    addSpouse(member.fid, member.mid);
+  });
+  const memberToNode = /* @__PURE__ */ new Map();
+  const processed = /* @__PURE__ */ new Set();
+  const nodes = [];
+  members.forEach((member) => {
+    const memberId = String(member.id);
+    if (processed.has(memberId)) return;
+    let head = member;
+    if (member.gender === "N\u1EEF") {
+      const husbandId = Array.from(spouseIdsByMember.get(memberId) || []).find((id) => memberById.get(id)?.gender === "Nam");
+      if (husbandId) head = memberById.get(husbandId);
+    }
+    if (processed.has(String(head.id))) return;
+    const familyMembers = [head, ...Array.from(spouseIdsByMember.get(String(head.id)) || []).map((id) => memberById.get(id)).filter(Boolean)];
+    const node = { members: familyMembers, data: head, lineageMember: head, children: [] };
+    familyMembers.forEach((familyMember) => {
+      const familyId = String(familyMember.id);
+      processed.add(familyId);
+      memberToNode.set(familyId, node);
+    });
+    nodes.push(node);
+  });
+  const parentByNode = /* @__PURE__ */ new Map();
+  nodes.forEach((node) => {
+    const candidates = [node.data, ...node.members.filter((member) => member !== node.data)];
+    const representative = candidates.find(
+      (member) => hasMemberId(member.fid) && memberToNode.has(String(member.fid)) || hasMemberId(member.mid) && memberToNode.has(String(member.mid))
+    ) || candidates.find((member) => hasMemberId(member.fid) || hasMemberId(member.mid)) || node.data;
+    node.lineageMember = representative;
+    const parentNode = memberToNode.get(String(representative.fid)) || memberToNode.get(String(representative.mid));
+    if (!parentNode || parentNode === node) return;
+    let ancestor = parentNode;
+    const visited = /* @__PURE__ */ new Set();
+    while (ancestor && !visited.has(ancestor)) {
+      if (ancestor === node) return;
+      visited.add(ancestor);
+      ancestor = parentByNode.get(ancestor);
+    }
+    parentByNode.set(node, parentNode);
+    parentNode.children.push(node);
+  });
+  const roots = nodes.filter((node) => !parentByNode.has(node));
+  const sortNodes = (familyNodes) => {
+    familyNodes.sort(
+      (first2, second) => compareBookMembers(first2.lineageMember, second.lineageMember)
+    );
+    familyNodes.forEach((node) => sortNodes(node.children));
+  };
+  sortNodes(roots);
+  roots.forEach((root) => {
+    const stack = [{ node: root, generation: 1 }];
+    const visited = /* @__PURE__ */ new Set();
+    while (stack.length) {
+      const { node, generation } = stack.pop();
+      if (visited.has(node)) continue;
+      visited.add(node);
+      const currentGeneration = generationOf(node.lineageMember);
+      if (currentGeneration === null) node.lineageMember.generation = generation;
+      node.children.forEach((child) => {
+        stack.push({ node: child, generation: Number(node.lineageMember.generation) + 1 });
+      });
+    }
+  });
+  const childrenByParent = /* @__PURE__ */ new Map();
+  nodes.forEach((node) => {
+    const parentNode = parentByNode.get(node);
+    const child = node.lineageMember;
+    if (!parentNode || !hasMemberId(child.id)) return;
+    const parent = parentNode.lineageMember;
+    const key = String(parent.id);
+    if (!childrenByParent.has(key)) childrenByParent.set(key, []);
+    childrenByParent.get(key).push(String(child.id));
+  });
+  const spousesByPerson = /* @__PURE__ */ new Map();
+  spouseIdsByMember.forEach((spouseIds, memberId) => {
+    spousesByPerson.set(memberId, Array.from(spouseIds));
+  });
+  return {
+    roots: roots.map((node) => node.lineageMember).filter((person) => generationOf(person) !== null),
+    childrenByParent,
+    personById: memberById,
+    spousesByPerson,
+    members
+  };
+}
+function chunkMembers(members, size) {
+  const chunks = [];
+  for (let index2 = 0; index2 < members.length; index2 += size) {
+    chunks.push(members.slice(index2, index2 + size));
+  }
+  return chunks;
+}
+function formatMemberDates(member) {
+  const birth = String(member.birth_date || "").trim();
+  const death = member.is_live === true || member.is_living === true ? "" : String(member.death_date || "").trim();
+  if (birth && death) return `${birth} - ${death}`;
+  if (birth) return `Sinh ${birth}`;
+  if (death) return `M\u1EA5t ${death}`;
+  return "Ch\u01B0a r\xF5";
+}
+function familyNamesFor(ids, personById) {
+  return (ids || []).map((id) => personById.get(String(id))?.full_name).filter(Boolean).join(", ") || "Ch\u01B0a c\u1EADp nh\u1EADt";
+}
+function BookCoverPage({ memberCount, generationCount, branchCount }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    Page,
+    {
+      size: "A4",
+      style: {
+        fontFamily: "TreeSerif",
+        backgroundColor: "#3E2723",
+        color: "#F3E8D0",
+        padding: 48
+      },
+      children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+        View,
+        {
+          style: {
+            flex: 1,
+            borderWidth: 3,
+            borderColor: "#D7CCC8",
+            padding: 42,
+            alignItems: "center",
+            justifyContent: "center"
+          },
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { style: { fontSize: 15, letterSpacing: 4, color: "#D7CCC8" }, children: "PH\u1EA2 H\u1EC6 T\u1ED8C L\xCA C\xD4NG" }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(View, { style: { width: 70, height: 2, backgroundColor: COLORS.accent, marginVertical: 28 } }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { style: { fontSize: 32, textAlign: "center", lineHeight: 1.4, fontWeight: "bold" }, children: [
+              "GIA PH\u1EA2",
+              "\n",
+              "H\u1ECC L\xCA C\xD4NG"
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { style: { fontSize: 12, textAlign: "center", lineHeight: 1.8, marginTop: 24 }, children: [
+              "Th\xF4n Linh An, x\xE3 Nam C\u1EEDa Vi\u1EC7t",
+              "\n",
+              "t\u1EC9nh Qu\u1EA3ng Tr\u1ECB"
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(View, { style: { marginTop: 44, alignItems: "center", lineHeight: 1.7 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { children: [
+                memberCount,
+                " th\xE0nh vi\xEAn \xB7 ",
+                generationCount,
+                " th\u1EBF h\u1EC7 \xB7 ",
+                branchCount,
+                " chi/ph\xE1i"
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { style: { marginTop: 5 }, children: [
+                "Bi\xEAn so\u1EA1n n\u0103m ",
+                (/* @__PURE__ */ new Date()).getFullYear()
+              ] })
+            ] })
+          ]
+        }
+      )
+    }
+  );
+}
+function BookContentsPage({ treePageCount, registerPageCount, profilePageCount, memberCount }) {
+  const sections = [
+    ["S\u01A1 \u0111\u1ED3 c\xE2y gia ph\u1EA3", 3, treePageCount],
+    ["Danh l\u1EE5c th\xE0nh vi\xEAn", 3 + treePageCount, registerPageCount],
+    ["H\u1ED3 s\u01A1 cu\u1ED9c \u0111\u1EDDi", 3 + treePageCount + registerPageCount, profilePageCount]
+  ].filter(([, , count]) => count > 0);
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Page, { size: "A4", style: { ...pageStyles.page, paddingTop: 52, paddingBottom: 54 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(VineBorder, { width: 595, height: 842 }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PageNumber, {}),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { style: { ...pageStyles.heading, fontSize: 23 }, children: "M\u1EE4C L\u1EE4C S\u1ED4 GIA PH\u1EA2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(View, { style: pageStyles.underline }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { style: { color: COLORS.muted, marginBottom: 24 }, children: [
+      "G\u1ED3m ",
+      memberCount,
+      " th\xE0nh vi\xEAn, \u0111\u01B0\u1EE3c s\u1EAFp x\u1EBFp theo \u0111\u1EDDi v\xE0 th\u1EE9 t\u1EF1 gia \u0111\xECnh."
+    ] }),
+    sections.map(([title, page, count]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+      View,
+      {
+        style: {
+          flexDirection: "row",
+          borderBottomWidth: 0.7,
+          borderBottomColor: COLORS.divider,
+          paddingVertical: 12
+        },
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { style: { flex: 1, fontSize: 12 }, children: title }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { style: { width: 120, textAlign: "right", fontSize: 10, color: COLORS.muted }, children: [
+            count,
+            " trang \xB7 t\u1EEB trang ",
+            page
+          ] })
+        ]
+      },
+      title
+    )),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(View, { style: { marginTop: 26, padding: 14, backgroundColor: "#F1E6D0" }, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { style: { fontSize: 10, lineHeight: 1.5, color: COLORS.muted }, children: "Danh l\u1EE5c ch\u1EC9 hi\u1EC3n th\u1ECB th\xF4ng tin gia ph\u1EA3 \u0111\u01B0\u1EE3c l\u01B0u trong h\u1ED3 s\u01A1 th\xE0nh vi\xEAn. Th\xF4ng tin li\xEAn h\u1EC7 c\xE1 nh\xE2n kh\xF4ng \u0111\u01B0\u1EE3c \u0111\u01B0a v\xE0o b\u1EA3n PDF." }) })
+  ] });
+}
+function MemberRegisterPage({ generationLabel, chunkIndex, chunkCount, members, startIndex, personById, spousesByPerson }) {
+  const columns = [
+    { label: "TH\xC0NH VI\xCAN", width: "31%" },
+    { label: "GI\u1EDAI", width: "8%" },
+    { label: "CHI/PH\xC1I", width: "15%" },
+    { label: "SINH / M\u1EA4T", width: "18%" },
+    { label: "CHA / M\u1EB8", width: "28%" }
+  ];
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+    Page,
+    {
+      size: "A4",
+      style: { ...pageStyles.page, paddingTop: 48, paddingBottom: 54, paddingHorizontal: 42 },
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(VineBorder, { width: 595, height: 842 }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PageNumber, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { style: { ...pageStyles.heading, fontSize: 19 }, children: "DANH L\u1EE4C TH\xC0NH VI\xCAN" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(View, { style: pageStyles.underline }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { style: { ...pageStyles.intro, marginBottom: 12 }, children: [
+          generationLabel,
+          chunkCount > 1 ? ` \xB7 ph\u1EA7n ${chunkIndex + 1}/${chunkCount}` : ""
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(View, { style: { flexDirection: "row", backgroundColor: "#E8D9BC", paddingVertical: 6 }, children: columns.map((column) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { style: { width: column.width, fontSize: 7, fontWeight: "bold" }, children: column.label }, column.label)) }),
+        members.map((member, index2) => {
+          const spouseIds = spousesByPerson.get(String(member.id)) || [];
+          const spouseNames = familyNamesFor(spouseIds, personById);
+          const parentNames = [
+            personById.get(String(member.fid))?.full_name,
+            personById.get(String(member.mid))?.full_name
+          ].filter(Boolean).join(" / ") || "Ch\u01B0a c\u1EADp nh\u1EADt";
+          return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+            View,
+            {
+              wrap: false,
+              style: {
+                flexDirection: "row",
+                borderBottomWidth: 0.5,
+                borderBottomColor: COLORS.divider,
+                paddingVertical: 5,
+                minHeight: 31
+              },
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(View, { style: { width: columns[0].width, paddingRight: 4 }, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { style: { fontSize: 7.5, fontWeight: "bold" }, children: [
+                    startIndex + index2 + 1,
+                    ". ",
+                    member.full_name || "Ch\u01B0a r\xF5 t\xEAn"
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { style: { fontSize: 6.5, color: COLORS.muted }, children: [
+                    "V\u1EE3/ch\u1ED3ng: ",
+                    spouseNames
+                  ] })
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { style: { width: columns[1].width, fontSize: 7 }, children: member.gender || "\u2014" }),
+                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { style: { width: columns[2].width, fontSize: 7 }, children: member.branch || "\u2014" }),
+                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { style: { width: columns[3].width, fontSize: 7 }, children: formatMemberDates(member) }),
+                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { style: { width: columns[4].width, fontSize: 7 }, children: parentNames })
+              ]
+            },
+            String(member.id)
+          );
+        })
+      ]
+    }
+  );
+}
+function MemberProfilePage({ member, personById, spousesByPerson }) {
+  const spouseIds = spousesByPerson.get(String(member.id)) || [];
+  const parentNames = [
+    personById.get(String(member.fid))?.full_name,
+    personById.get(String(member.mid))?.full_name
+  ].filter(Boolean).join(" / ") || "Ch\u01B0a c\u1EADp nh\u1EADt";
+  const details = [
+    ["\u0110\u1EDDi", member.generation ? `\u0110\u1EDDi ${member.generation}` : "Ch\u01B0a c\u1EADp nh\u1EADt"],
+    ["Chi/ph\xE1i", member.branch || "Ch\u01B0a c\u1EADp nh\u1EADt"],
+    ["Ng\xE0y sinh / m\u1EA5t", formatMemberDates(member)],
+    ["Cha / m\u1EB9", parentNames],
+    ["V\u1EE3 / ch\u1ED3ng", familyNamesFor(spouseIds, personById)],
+    ["Ngh\u1EC1 nghi\u1EC7p", member.job || "Ch\u01B0a c\u1EADp nh\u1EADt"]
+  ];
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Page, { size: "A4", style: { ...pageStyles.page, paddingTop: 52, paddingBottom: 54 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(VineBorder, { width: 595, height: 842 }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PageNumber, {}),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { style: { ...pageStyles.heading, fontSize: 22 }, children: member.full_name || "H\u1ED3 s\u01A1 th\xE0nh vi\xEAn" }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(View, { style: pageStyles.underline }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(View, { style: { marginBottom: 20 }, children: details.map(([label, value]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(View, { style: { flexDirection: "row", marginBottom: 7 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { style: { width: 115, fontSize: 9, color: COLORS.muted }, children: label }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { style: { flex: 1, fontSize: 9 }, children: value })
+    ] }, label)) }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { style: { fontSize: 11, color: COLORS.primary, fontWeight: "bold", marginBottom: 7 }, children: "H\u1ED2 S\u01A0 CU\u1ED8C \u0110\u1EDCI" }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { style: { fontSize: 10, lineHeight: 1.65 }, children: member.biography || member.note || member.job || "Ch\u01B0a c\xF3 n\u1ED9i dung ti\u1EC3u s\u1EED." })
+  ] });
+}
+function ClanBookDocument({ family, treePages, registerGroups, profiles, generationCount, branchCount }) {
+  const registerPageCount = registerGroups.reduce((count, group) => count + group.chunks.length, 0);
+  const profilePageCount = profiles.length;
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Document, { title: "S\u1ED5 gia ph\u1EA3 h\u1ECD L\xEA C\xF4ng", author: "Family Tree", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      BookCoverPage,
+      {
+        memberCount: family.members.length,
+        generationCount,
+        branchCount
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      BookContentsPage,
+      {
+        treePageCount: treePages.length,
+        registerPageCount,
+        profilePageCount,
+        memberCount: family.members.length
+      }
+    ),
+    treePages.map((page) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      TreeDiagramPage,
+      {
+        page,
+        personById: family.personById,
+        childrenByParent: family.childrenByParent,
+        spousesByPerson: family.spousesByPerson
+      },
+      `tree-${page.sequence}`
+    )),
+    registerGroups.flatMap((group, groupIndex) => group.chunks.map((members, chunkIndex) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      MemberRegisterPage,
+      {
+        generationLabel: group.label,
+        chunkIndex,
+        chunkCount: group.chunks.length,
+        members,
+        startIndex: group.startIndex + chunkIndex * 12,
+        personById: family.personById,
+        spousesByPerson: family.spousesByPerson
+      },
+      `register-${groupIndex}-${chunkIndex}`
+    ))),
+    profiles.map((member) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      MemberProfilePage,
+      {
+        member,
+        personById: family.personById,
+        spousesByPerson: family.spousesByPerson
+      },
+      `profile-${member.id}`
+    ))
+  ] });
+}
+async function createClanBookPdfBlob(sourceMembers) {
+  const family = createFamilyDataFromMembers(sourceMembers);
+  const treePages = (0, import_tree_pdf_pages.planTreePdfPages)({
+    ...family,
+    generationOffset: 0,
+    budget: 24
+  });
+  const sortedMembers = family.members.slice().sort(compareBookMembers);
+  const groupsByGeneration = /* @__PURE__ */ new Map();
+  sortedMembers.forEach((member, index2) => {
+    const generation = generationOf(member);
+    const key = generation === null ? "Ch\u01B0a r\xF5 \u0111\u1EDDi" : `\u0110\u1EDDi ${generation}`;
+    if (!groupsByGeneration.has(key)) {
+      groupsByGeneration.set(key, { label: key, members: [], startIndex: index2 });
+    }
+    groupsByGeneration.get(key).members.push(member);
+  });
+  const registerGroups = Array.from(groupsByGeneration.values()).map((group) => ({
+    ...group,
+    chunks: chunkMembers(group.members, 12)
+  }));
+  const profiles = sortedMembers.filter(
+    (member) => String(member.biography || member.note || "").trim() || String(member.job || "").trim()
+  );
+  const generations = new Set(sortedMembers.map(generationOf).filter((generation) => generation !== null));
+  const branches = new Set(sortedMembers.map((member) => String(member.branch || "").trim()).filter(Boolean));
+  return pdf(
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      ClanBookDocument,
+      {
+        family,
+        treePages,
+        registerGroups,
+        profiles,
+        generationCount: generations.size,
+        branchCount: branches.size
+      }
+    )
+  ).toBlob();
+}
 export {
-  createCurrentTreePdfBlob,
-  createTreePdfBlobFromData
+  createClanBookPdfBlob,
+  createCurrentTreePdfBlob
 };
 /*! Bundled license information:
 

@@ -22,6 +22,8 @@ async function buildPdfExporter(entryFile, outputFile) {
 async function buildPdfExporters() {
     await buildPdfExporter('tree-pdf-export.entry.jsx', 'tree-pdf-export.esm-v5.bundle.js');
     await buildPdfExporter('clan-book-pdf-export.entry.jsx', 'clan-book-pdf-export.esm-v1.bundle.js');
+    await buildPdfExporter('pdf-export-legacy.entry.jsx', 'tree-pdf-export.esm-v4.bundle.js');
+    await buildPdfExporter('pdf-export-legacy.entry.jsx', 'tree-pdf-export.esm-v3.bundle.js');
     fs.mkdirSync(pdfDataDirectory, { recursive: true });
     fs.copyFileSync(
         path.join(pdfKitDirectory, 'data', 'sRGB_IEC61966_2_1.icc'),

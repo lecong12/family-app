@@ -90960,8 +90960,7 @@ async function createClanBookPdfBlob(sourceMembers) {
 }
 export {
   createClanBookPdfBlob,
-  createCurrentTreePdfBlob,
-  createTreePdfBlobFromData
+  createCurrentTreePdfBlob
 };
 /*! Bundled license information:
 
