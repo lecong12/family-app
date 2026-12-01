@@ -701,7 +701,7 @@ function drawTree(sourceData, options = {}) {
 
     // 5. VẼ BOX
     const nodeGroup = g.selectAll(".node").data(rootD3.descendants().filter(d => d.data.id !== 'super-root'))
-        .enter().append("g").attr("transform", d => {
+        .enter().append("g").attr("class", "node").attr("transform", d => {
             const position = nodePosition(d);
             return `translate(${position.x},${position.y})`;
         });
