@@ -14,6 +14,14 @@ export function comparePdfMembers(first, second) {
     const generationOrder = (generationOf(first) ?? Number.MAX_SAFE_INTEGER) -
         (generationOf(second) ?? Number.MAX_SAFE_INTEGER);
     if (generationOrder) return generationOrder;
+    const firstBranch = first.branch === 'Gốc' || !first.branch || String(first.branch) === '0'
+        ? '0'
+        : String(first.branch);
+    const secondBranch = second.branch === 'Gốc' || !second.branch || String(second.branch) === '0'
+        ? '0'
+        : String(second.branch);
+    const branchOrder = firstBranch.localeCompare(secondBranch, undefined, { numeric: true });
+    if (branchOrder) return branchOrder;
     const firstOrder = Number.parseInt(first.order, 10);
     const secondOrder = Number.parseInt(second.order, 10);
     const validFirstOrder = Number.isFinite(firstOrder) && firstOrder > 0 ? firstOrder : null;

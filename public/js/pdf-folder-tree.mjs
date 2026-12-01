@@ -81,6 +81,7 @@ export function planPdfFolderTreePages(family, roots, maxRowsPerPage = 8) {
     };
 
     roots.slice().sort(comparePdfMembers).forEach(root => visit(root, 0));
+    rows.sort((first, second) => comparePdfMembers(first.person, second.person));
     const pageSize = Math.max(1, Math.floor(Number(maxRowsPerPage) || 8));
     const pages = [];
     for (let start = 0; start < rows.length; start += pageSize) {

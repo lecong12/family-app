@@ -141,3 +141,22 @@ test('shows generation totals, parent child counts, and sibling order in folder 
     assert.equal(generation.families[0].totalCount, 2);
     assert.deepEqual(generation.families[0].rows.map(row => row.siblingOrder), [1, 2]);
 });
+
+test('lists folder rows by ascending generation and branch number', async () => {
+    const { createPdfFamilyDataFromMembers } = await import('../public/js/pdf-family-data.mjs');
+    const { planPdfFolderTreePages } = await import('../public/js/pdf-folder-tree.mjs');
+    const family = createPdfFamilyDataFromMembers([
+        { id: 'branch-10', full_name: 'Phái mười', generation: 2, branch: '10', order: 1 },
+        { id: 'generation-1', full_name: 'Đời một', generation: 1, branch: '2', order: 1 },
+        { id: 'branch-2', full_name: 'Phái hai', generation: 2, branch: '2', order: 1 },
+        { id: 'branch-1', full_name: 'Phái một', generation: 2, branch: '1', order: 1 }
+    ]);
+    const pages = planPdfFolderTreePages(family, family.roots, 8);
+
+    assert.deepEqual(pages.flatMap(page => page.rows.map(row => row.person.id)), [
+        'generation-1',
+        'branch-1',
+        'branch-2',
+        'branch-10'
+    ]);
+});

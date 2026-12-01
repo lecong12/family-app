@@ -63,3 +63,22 @@ test('orders siblings and cousin branches by recorded order before unordered mem
     ]);
     assert.deepEqual(family.childrenByParent.get('younger-uncle'), ['first-cousin']);
 });
+
+test('orders generations first, then numeric branch order, then sibling order', async () => {
+    const { comparePdfMembers } = await import('../public/js/pdf-family-data.mjs');
+    const members = [
+        { id: 'later-generation', generation: 2, branch: '1', order: 1 },
+        { id: 'branch-10', generation: 1, branch: '10', order: 1 },
+        { id: 'branch-2', generation: 1, branch: '2', order: 1 },
+        { id: 'branch-1-later-child', generation: 1, branch: '1', order: 2 },
+        { id: 'branch-1-first-child', generation: 1, branch: '1', order: 1 }
+    ];
+
+    assert.deepEqual(members.sort(comparePdfMembers).map(member => member.id), [
+        'branch-1-first-child',
+        'branch-1-later-child',
+        'branch-2',
+        'branch-10',
+        'later-generation'
+    ]);
+});

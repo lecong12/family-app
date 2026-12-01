@@ -77966,11 +77966,13 @@ function q0(A) {
 function ggA(A, B) {
   const g = (q0(A) ?? Number.MAX_SAFE_INTEGER) - (q0(B) ?? Number.MAX_SAFE_INTEGER);
   if (g) return g;
-  const e = Number.parseInt(A.order, 10), Q = Number.parseInt(B.order, 10), E = Number.isFinite(e) && e > 0 ? e : null, C = Number.isFinite(Q) && Q > 0 ? Q : null;
-  if (E !== null || C !== null) {
-    if (E === null) return 1;
-    if (C === null) return -1;
-    if (E !== C) return E - C;
+  const e = A.branch === "Gốc" || !A.branch || String(A.branch) === "0" ? "0" : String(A.branch), Q = B.branch === "Gốc" || !B.branch || String(B.branch) === "0" ? "0" : String(B.branch), E = e.localeCompare(Q, void 0, { numeric: !0 });
+  if (E) return E;
+  const C = Number.parseInt(A.order, 10), w = Number.parseInt(B.order, 10), D = Number.isFinite(C) && C > 0 ? C : null, a = Number.isFinite(w) && w > 0 ? w : null;
+  if (D !== null || a !== null) {
+    if (D === null) return 1;
+    if (a === null) return -1;
+    if (D !== a) return D - a;
   }
   return String(A.full_name || "").localeCompare(String(B.full_name || ""), "vi");
 }
