@@ -107,3 +107,20 @@ test('plans a folder outline in bounded pages without losing disconnected roots'
     assert.deepEqual(pages[1].rows.map(row => row.depth), [0]);
     assert.deepEqual(Array.from(family.connectedRootIds), ['root']);
 });
+
+test('splits a long folder outline into short A4-sized row groups by default', async () => {
+    const { createPdfFamilyDataFromMembers } = await import('../public/js/pdf-family-data.mjs');
+    const { planPdfFolderTreePages } = await import('../public/js/pdf-folder-tree.mjs');
+    const members = Array.from({ length: 60 }, (_, index) => ({
+        id: `member-${index + 1}`,
+        full_name: `Thành viên ${index + 1}`,
+        generation: 1,
+        order: index + 1
+    }));
+    const family = createPdfFamilyDataFromMembers(members);
+    const pages = planPdfFolderTreePages(family, family.roots);
+
+    assert.equal(pages.length, 3);
+    assert.ok(pages.every(page => page.rows.length <= 28));
+    assert.equal(pages.flatMap(page => page.rows).length, members.length);
+});

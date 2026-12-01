@@ -27,6 +27,7 @@ import {
 } from './pdf-clan-book-options.mjs';
 import {
     formatRegisterGenerationHeading,
+    formatRegisterChildren,
     planMemberRegisterPages
 } from './pdf-member-register.mjs';
 import { planPdfFolderTreePages } from './pdf-folder-tree.mjs';
@@ -41,6 +42,8 @@ const COLORS = {
 };
 const PAGE_WIDTH = 842;
 const PAGE_HEIGHT = 595;
+const PORTRAIT_PAGE_WIDTH = 595;
+const PORTRAIT_PAGE_HEIGHT = 842;
 const SVG_WIDTH = PAGE_WIDTH - 56 * 2;
 const SVG_HEIGHT = 352;
 const SIDE_PAD = 56;
@@ -176,8 +179,8 @@ function WatermarkBackground({ width, height, watermark }) {
 }
 
 function VineBorder({ width, height, options }) {
-    width = width || (options?.paperSize === 'A3' ? 842 : 595);
-    height = height || (options?.paperSize === 'A3' ? 1191 : 842);
+    width = width || PORTRAIT_PAGE_WIDTH;
+    height = height || PORTRAIT_PAGE_HEIGHT;
     return (
         <View
             fixed
@@ -617,27 +620,13 @@ function TreeDiagramPage({
 }
 
 function FolderTreePage({ page, options }) {
-    const maxDepth = page.rows.reduce((max, row) => Math.max(max, row.depth), 0);
-    const longestLine = page.rows.reduce((max, row) => {
-        const spouseNames = row.spouses.map(spouse => spouse.full_name).join(', ');
-        return Math.max(max, String(row.person.full_name || '').length + spouseNames.length);
-    }, 0);
-    const pageWidth = Math.min(
-        MAX_PDF_SIDE,
-        Math.max(595, SIDE_PAD * 2 + maxDepth * 14 + longestLine * 4.8)
-    );
-    const pageHeight = Math.min(
-        MAX_PDF_SIDE,
-        TOP_PAD + BOTTOM_PAD + 500 + page.rows.length * 20
-    );
-
     return (
         <Page
             key={`folder-tree-${page.sequence}`}
-            size={[pageWidth, pageHeight]}
+            size="A4"
             style={bookPageStyle(options)}
         >
-            <VineBorder width={pageWidth} height={pageHeight} options={options} />
+            <VineBorder width={PORTRAIT_PAGE_WIDTH} height={PORTRAIT_PAGE_HEIGHT} options={options} />
             <PageNumber options={options} />
             <Text style={pageStyles.heading}>CÂY THƯ MỤC GIA PHẢ</Text>
             <View style={pageStyles.underline} />
@@ -657,7 +646,7 @@ function FolderTreePage({ page, options }) {
                                 fontSize: 8.5,
                                 lineHeight: 12,
                                 marginBottom: 1,
-                                marginLeft: depth * 14
+                                marginLeft: Math.min(depth * 14, 140)
                             }}
                         >
                             {generation === null ? '' : `Đời ${generation} · `}
@@ -712,7 +701,7 @@ function familyNamesFor(ids, personById) {
 function BookCoverPage({ memberCount, generationCount, branchCount, options }) {
     return (
         <Page
-            size={options.paperSize}
+            size="A4"
             style={{
                 fontFamily: fontFamilyOf(options),
                 backgroundColor: '#3E2723',
@@ -749,7 +738,7 @@ function BookCoverPage({ memberCount, generationCount, branchCount, options }) {
 
 function BookContentsPage({ sections, memberCount, options }) {
     return (
-        <Page size={options.paperSize} style={bookPageStyle(options, { paddingTop: 52, paddingBottom: 54 })}>
+        <Page size="A4" style={bookPageStyle(options, { paddingTop: 52, paddingBottom: 54 })}>
             <VineBorder options={options} />
             <PageNumber options={options} />
             <Text style={{ ...pageStyles.heading, fontSize: 23 }}>MỤC LỤC SỔ GIA PHẢ</Text>
@@ -802,7 +791,7 @@ function chunkText(text, maxLength = 1800) {
 function BookIntroductionPage({ section, options, memberCount, generationCount }) {
     const textPage = section;
     return (
-        <Page size={options.paperSize} style={bookPageStyle(options)}>
+        <Page size="A4" style={bookPageStyle(options)}>
             <VineBorder options={options} />
             <PageNumber options={options} />
             <Text style={pageStyles.heading}>{textPage.heading}</Text>
@@ -831,7 +820,7 @@ function BookStatisticsPage({ family, generationCount, branchCount, options }) {
         ['Có ngày mất trong hồ sơ', deceased]
     ];
     return (
-        <Page size={options.paperSize} style={bookPageStyle(options)}>
+        <Page size="A4" style={bookPageStyle(options)}>
             <VineBorder options={options} />
             <PageNumber options={options} />
             <Text style={pageStyles.heading}>THỐNG KÊ GIA PHẢ</Text>
@@ -847,10 +836,10 @@ function BookStatisticsPage({ family, generationCount, branchCount, options }) {
     );
 }
 
-function MemberRegisterPage({ groups, personById, spousesByPerson, options }) {
+function MemberRegisterPage({ groups, personById, spousesByPerson, childrenByMember, options }) {
     return (
         <Page
-            size={options.paperSize}
+            size="A4"
             style={bookPageStyle(options, { paddingTop: 48, paddingBottom: 54, paddingHorizontal: 42 })}
         >
             <VineBorder options={options} />
@@ -908,6 +897,8 @@ function MemberRegisterPage({ groups, personById, spousesByPerson, options }) {
                                 const spouses = spouseIds
                                     .map(id => personById.get(String(id)))
                                     .filter(Boolean);
+                                const children = childrenByMember.get(String(member.id)) || [];
+                                const childrenLabel = formatRegisterChildren(children);
                                 const spouseLabel = ['Nam', 'M'].includes(member.gender)
                                     ? 'Vợ'
                                     : ['Nữ', 'F'].includes(member.gender)
@@ -962,6 +953,12 @@ function MemberRegisterPage({ groups, personById, spousesByPerson, options }) {
                                                     {formatMemberDates(member)}
                                                 </Text>
                                             </View>
+                                            {childrenLabel && (
+                                                <Text style={{ color: COLORS.muted, fontSize: 8.5, lineHeight: 1.25, marginTop: 3 }}>
+                                                    <Text style={{ color: COLORS.ink, fontWeight: 'bold' }}>Con: </Text>
+                                                    {childrenLabel}
+                                                </Text>
+                                            )}
                                             {spouses.map(spouse => (
                                                 <View
                                                     key={String(spouse.id)}
@@ -1010,7 +1007,7 @@ function MemberProfilePage({ profile, personById, spousesByPerson, options }) {
         ['Nghề nghiệp', member.job || 'Chưa cập nhật']
     ];
     return (
-        <Page size={options.paperSize} style={bookPageStyle(options, { paddingTop: 52, paddingBottom: 54 })}>
+        <Page size="A4" style={bookPageStyle(options, { paddingTop: 52, paddingBottom: 54 })}>
             <VineBorder options={options} />
             <PageNumber options={options} />
             <Text style={{ ...pageStyles.heading, fontSize: 22 }}>
@@ -1044,7 +1041,7 @@ function MemberProfilePage({ profile, personById, spousesByPerson, options }) {
 function SpousesPage({ pairs, pageIndex, pageCount, options }) {
     const pagePairs = pairs.slice(pageIndex * 18, (pageIndex + 1) * 18);
     return (
-        <Page size={options.paperSize} style={bookPageStyle(options)}>
+        <Page size="A4" style={bookPageStyle(options)}>
             <VineBorder options={options} />
             <PageNumber options={options} />
             <Text style={pageStyles.heading}>DÂU VÀ RỂ</Text>
@@ -1065,7 +1062,7 @@ function SpousesPage({ pairs, pageIndex, pageCount, options }) {
 function AppendixPage({ members, pageIndex, pageCount, options }) {
     const pageMembers = members.slice(pageIndex * 18, (pageIndex + 1) * 18);
     return (
-        <Page size={options.paperSize} style={bookPageStyle(options)}>
+        <Page size="A4" style={bookPageStyle(options)}>
             <VineBorder options={options} />
             <PageNumber options={options} />
             <Text style={pageStyles.heading}>PHỤ LỤC NGƯỜI ĐÃ KHUẤT</Text>
@@ -1097,6 +1094,7 @@ function ClanBookDocument({
     options
 }) {
     const registerPageCount = registerPages.length;
+    const childrenByMember = createRegisterChildrenByParent(family.members);
     const spousePageCount = Math.ceil(spousePairs.length / 18);
     const appendixPageCount = Math.ceil(deceasedMembers.length / 18);
     const pageCounts = {
@@ -1152,6 +1150,7 @@ function ClanBookDocument({
                     groups={page.groups}
                     personById={family.personById}
                     spousesByPerson={family.spousesByPerson}
+                    childrenByMember={childrenByMember}
                     options={options}
                 />
             ))}
@@ -1203,6 +1202,18 @@ function getSpousePairs(family) {
         });
     });
     return pairs.sort((a, b) => comparePdfMembers(a[0], b[0]));
+}
+
+function createRegisterChildrenByParent(members) {
+    const childrenByParent = new Map();
+    members.forEach(child => {
+        const parentId = String(child.fid || child.mid || '').trim();
+        if (!parentId) return;
+        if (!childrenByParent.has(parentId)) childrenByParent.set(parentId, []);
+        childrenByParent.get(parentId).push(child);
+    });
+    childrenByParent.forEach(children => children.sort(comparePdfMembers));
+    return childrenByParent;
 }
 
 export async function createClanBookPdfBlob(sourceMembers, inputOptions = {}) {

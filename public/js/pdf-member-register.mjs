@@ -9,8 +9,17 @@ export function formatRegisterGenerationHeading(label, continuation = false) {
     return continuation ? `${heading} (TIẾP)` : heading;
 }
 
-export function planMemberRegisterPages(groups, maxEntriesPerPage = 4) {
-    const pageCapacity = Math.max(1, Math.floor(Number(maxEntriesPerPage) || 4));
+export function formatRegisterChildren(children) {
+    return children.map((child, index) => {
+        const order = Number.parseInt(child.order, 10);
+        const childOrder = Number.isFinite(order) && order > 0 ? order : index + 1;
+        const orderLabel = childOrder === 1 ? 'trưởng' : `thứ ${childOrder}`;
+        return `${orderLabel} ${child.full_name || 'Chưa rõ tên'}`;
+    }).join('; ');
+}
+
+export function planMemberRegisterPages(groups, maxEntriesPerPage = 2) {
+    const pageCapacity = Math.max(1, Math.floor(Number(maxEntriesPerPage) || 2));
     const pages = [];
     let pageGroups = [];
     let pageEntryCount = 0;

@@ -45,3 +45,26 @@ test('formats generation headings as Roman numerals and marks continued groups',
     assert.equal(formatRegisterGenerationHeading('Đời 4', true), 'ĐỜI THỨ IV (TIẾP)');
     assert.equal(formatRegisterGenerationHeading('Chưa rõ đời'), 'CHƯA RÕ ĐỜI');
 });
+
+test('formats each member child list with its recorded order', async () => {
+    const { formatRegisterChildren } = await import('../public/js/pdf-member-register.mjs');
+
+    assert.equal(formatRegisterChildren([
+        { full_name: 'Con cả', order: 1 },
+        { full_name: 'Con thứ hai', order: 2 },
+        { full_name: 'Chưa rõ thứ tự' }
+    ]), 'trưởng Con cả; thứ 2 Con thứ hai; thứ 3 Chưa rõ thứ tự');
+});
+
+test('limits vertical register pages to two members by default', async () => {
+    const { planMemberRegisterPages } = await import('../public/js/pdf-member-register.mjs');
+    const pages = planMemberRegisterPages([{
+        label: 'Đời 3',
+        totalCount: 5,
+        families: [{ label: 'Con của A và B', members: ['a', 'b', 'c', 'd', 'e'] }]
+    }]);
+
+    assert.deepEqual(pages.map(page => page.groups.flatMap(group =>
+        group.families.flatMap(family => family.members)
+    )), [['a', 'b'], ['c', 'd'], ['e']]);
+});

@@ -1,6 +1,6 @@
 import { comparePdfMembers } from './pdf-family-data.mjs';
 
-export function planPdfFolderTreePages(family, roots, maxRowsPerPage = 600) {
+export function planPdfFolderTreePages(family, roots, maxRowsPerPage = 28) {
     if (!Array.isArray(roots) || !roots.length) return [];
 
     const rows = [];
@@ -35,7 +35,7 @@ export function planPdfFolderTreePages(family, roots, maxRowsPerPage = 600) {
     };
 
     roots.slice().sort(comparePdfMembers).forEach(root => visit(root, 0));
-    const pageSize = Math.max(1, Math.floor(Number(maxRowsPerPage) || 900));
+    const pageSize = Math.max(1, Math.floor(Number(maxRowsPerPage) || 28));
     const pages = [];
     for (let start = 0; start < rows.length; start += pageSize) {
         pages.push({

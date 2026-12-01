@@ -8125,7 +8125,7 @@ async function openGenealogyPdfOptionsModal() {
                         <label><input type="checkbox" name="showPageNumbers"> Số trang</label>
                     </fieldset>
                     <div class="clan-book-export-fields">
-                        <label>Khổ giấy<select name="paperSize"><option value="A4">A4</option><option value="A3">A3</option></select></label>
+                        <label>Khổ sơ đồ cây<select name="paperSize"><option value="A4">A4</option><option value="A3">A3</option></select></label>
                         <label>Sơ đồ cây<select name="treeLayout"><option value="single">Một trang lớn chứa cả cây (mặc định)</option><option value="paged">Tách nhiều trang A4 theo đời</option></select></label>
                         <label data-tree-density>Mật độ sơ đồ<select name="treeDensity"><option value="readable">Thoáng, dễ đọc</option><option value="balanced">Cân bằng</option><option value="compact">Gọn, ít trang</option></select></label>
                         <label>Font chữ<select name="font"><option value="serif">Noto Serif</option><option value="sans">Be Vietnam Pro</option></select></label>
@@ -8294,7 +8294,7 @@ async function downloadConfiguredGenealogyPDF(options = {}) {
 
     try {
         const bundleUrl = new URL(
-            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261201-genealogy-pdf-v6',
+            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261201-genealogy-pdf-v7-a4-register',
             window.location.origin
         );
         const exporter = await import(bundleUrl.href);
