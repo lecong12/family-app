@@ -5632,13 +5632,8 @@ input[type="radio"][value="0"]:checked + .option-deceased {
         grid-row: 2;
     }
 
-    #members-tab .members-header > #btn-print-template {
-        grid-column: 3;
-        grid-row: 2;
-    }
-
     #members-tab .members-header > #btn-export-member-pdf {
-        grid-column: 4;
+        grid-column: 3;
         grid-row: 2;
     }
 
