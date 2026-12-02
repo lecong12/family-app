@@ -103,7 +103,9 @@ const COLORS = {
     paleGold: '#ead8a8',
     paper: '#fffaf0',
     male: '#e8f1ff',
+    maleName: '#006da8',
     female: '#ffebee',
+    femaleName: '#b42318',
     wife: '#f5d6dd',
     neutral: '#f1ede4'
 };
@@ -123,6 +125,13 @@ function cardFill(card) {
     if (person.gender === 'Nam' || person.gender === 'M') return COLORS.male;
     if (person.gender === 'Nữ' || person.gender === 'F') return COLORS.female;
     return COLORS.neutral;
+}
+
+function memberNameColor(card) {
+    const gender = card.member.gender;
+    if (gender === 'Nam' || gender === 'M') return COLORS.maleName;
+    if (gender === 'Nữ' || gender === 'F') return COLORS.femaleName;
+    return COLORS.ink;
 }
 
 function memberCard(card, config, index) {
@@ -186,7 +195,7 @@ function memberCard(card, config, index) {
                         fontFamily: 'TraditionalGenealogySerif',
                         fontSize: nameFontSize,
                         fontWeight: 700,
-                        fill: COLORS.ink,
+                        fill: memberNameColor(card),
                         textAnchor: 'middle'
                     }}
                 >
@@ -201,7 +210,7 @@ function memberCard(card, config, index) {
                         fontFamily: 'TraditionalGenealogySerif',
                         fontSize: 3.2,
                         fontWeight: 700,
-                        fill: COLORS.ink,
+                        fill: memberNameColor(card),
                         textAnchor: 'middle'
                     }}
                 >

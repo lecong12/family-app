@@ -5179,7 +5179,7 @@ function renderSettingsTab() {
                     <div class="guide-body">
                         <p>Dùng tab <strong>In ấn</strong> để mở tùy chọn xuất phả đồ truyền thống.</p>
                         <ul>
-                            <li>Chọn poster liên tục hoặc ghép nhiều tờ A0; tùy chỉnh năm sinh/mất, đời, viền, nền hoa văn và họa tiết.</li>
+                            <li>Chọn phạm vi in tất cả, theo phái hoặc theo đời; chọn kiểu poster và tùy chỉnh nội dung hiển thị, viền, nền, họa tiết.</li>
                             <li>Chọn <strong>Kiểm tra bố cục</strong>, xem các cảnh báo rồi chọn <strong>Xuất PDF</strong>.</li>
                             <li>Kiểm tra tỷ lệ và khổ trang trong trình xem PDF trước khi in.</li>
                         </ul>
@@ -7383,9 +7383,25 @@ function renderFamilyPrintTab() {
                 <i class="fas fa-scroll" style="margin-right:8px;"></i>Phả đồ truyền thống
             </h2>
             <p style="margin:0 0 18px; color:#4b5563; line-height:1.6;">
-                Bố trí toàn bộ thành viên theo thế hệ; xuất thành một poster liên tục hoặc ghép từ nhiều tờ A0 ngang.
+                Chọn phạm vi tất cả thành viên, theo phái hoặc theo đời; xuất thành một poster liên tục hoặc ghép từ nhiều tờ A0 ngang.
             </p>
             <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:16px;">
+                <label style="display:grid; gap:6px; color:#374151; font-weight:600;">
+                    Phạm vi thành viên
+                    <select id="traditional-genealogy-scope" class="form-control">
+                        <option value="all">In tất cả</option>
+                        <option value="branch">In theo phái</option>
+                        <option value="generation">In theo đời</option>
+                    </select>
+                </label>
+                <label id="traditional-genealogy-branch-control" hidden style="display:grid; gap:6px; color:#374151; font-weight:600;">
+                    Chọn phái
+                    <select id="traditional-genealogy-branch" class="form-control"></select>
+                </label>
+                <label id="traditional-genealogy-generation-control" hidden style="display:grid; gap:6px; color:#374151; font-weight:600;">
+                    Chọn đời
+                    <select id="traditional-genealogy-generation" class="form-control"></select>
+                </label>
                 <label style="display:grid; gap:6px; color:#374151; font-weight:600;">
                     Kiểu xuất
                     <select id="traditional-genealogy-mode" class="form-control">
@@ -7429,7 +7445,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261202-color-contrast-print',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261202-gender-name-colors',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);
@@ -7452,6 +7468,11 @@ function initializeTraditionalGenealogyControls() {
             is_live: member?.is_live ?? null
         }))
     );
+    const scopeSelect = document.getElementById('traditional-genealogy-scope');
+    const branchSelect = document.getElementById('traditional-genealogy-branch');
+    const generationSelect = document.getElementById('traditional-genealogy-generation');
+    const branchControl = document.getElementById('traditional-genealogy-branch-control');
+    const generationControl = document.getElementById('traditional-genealogy-generation-control');
     const mode = document.getElementById('traditional-genealogy-mode');
     const years = document.getElementById('traditional-genealogy-years');
     const generations = document.getElementById('traditional-genealogy-generations');
@@ -7463,12 +7484,68 @@ function initializeTraditionalGenealogyControls() {
     const exportButton = document.getElementById('btn-export-traditional-genealogy');
     const summary = document.getElementById('traditional-genealogy-summary');
     const warningList = document.getElementById('traditional-genealogy-warnings');
-    const optionControls = [mode, years, generations, frame, background, dragon, hoanhPhi];
-    if (!mode || !prepareButton || !exportButton || !summary || !warningList) return;
+    const optionControls = [
+        scopeSelect, branchSelect, generationSelect,
+        mode, years, generations, frame, background, dragon, hoanhPhi
+    ];
+    if (!scopeSelect || !branchSelect || !generationSelect || !mode
+        || !prepareButton || !exportButton || !summary || !warningList) return;
 
     let prepared = null;
+    const normalizeBranch = value => {
+        const branch = String(value ?? '').trim();
+        return !branch || branch === '0' || branch.toLowerCase() === 'gốc' ? '0' : branch;
+    };
+    const populateScopeOptions = () => {
+        const previousBranch = branchSelect.value;
+        const previousGeneration = generationSelect.value;
+        const branches = [...new Set((Array.isArray(allMembers) ? allMembers : [])
+            .map(member => normalizeBranch(member?.branch))
+            .filter(branch => branch !== '0'))]
+            .sort((first, second) => first.localeCompare(second, 'vi', { numeric: true }));
+        const availableGenerations = [...new Set((Array.isArray(allMembers) ? allMembers : [])
+            .map(member => Number(member?.generation))
+            .filter(generation => Number.isInteger(generation) && generation > 0))]
+            .sort((first, second) => first - second);
+
+        branchSelect.replaceChildren(new Option('Chọn phái', ''));
+        branches.forEach(branch => {
+            const label = /^\d+$/.test(branch) ? getBranchDisplayName(branch) : branch;
+            branchSelect.add(new Option(label, branch));
+        });
+        branchSelect.value = branches.includes(previousBranch) ? previousBranch : (branches[0] || '');
+
+        generationSelect.replaceChildren(new Option('Chọn đời', ''));
+        availableGenerations.forEach(generation => {
+            generationSelect.add(new Option(`Đời thứ ${generation}`, String(generation)));
+        });
+        generationSelect.value = availableGenerations.some(generation =>
+            String(generation) === previousGeneration
+        ) ? previousGeneration : String(availableGenerations[0] || '');
+
+        const branchOption = scopeSelect.querySelector('option[value="branch"]');
+        const generationOption = scopeSelect.querySelector('option[value="generation"]');
+        if (branchOption) branchOption.disabled = branches.length === 0;
+        if (generationOption) generationOption.disabled = availableGenerations.length === 0;
+    };
+    const updateScopeControls = () => {
+        if (branchControl) branchControl.hidden = scopeSelect.value !== 'branch';
+        if (generationControl) generationControl.hidden = scopeSelect.value !== 'generation';
+    };
+    populateScopeOptions();
     try {
         const saved = JSON.parse(localStorage.getItem(preferenceKey) || '{}');
+        if (saved.scope === 'all'
+            || (saved.scope === 'branch' && !scopeSelect.querySelector('option[value="branch"]')?.disabled)
+            || (saved.scope === 'generation' && !scopeSelect.querySelector('option[value="generation"]')?.disabled)) {
+            scopeSelect.value = saved.scope;
+        }
+        if (Array.from(branchSelect.options).some(option => option.value === saved.branch)) {
+            branchSelect.value = saved.branch;
+        }
+        if (Array.from(generationSelect.options).some(option => option.value === String(saved.generation))) {
+            generationSelect.value = String(saved.generation);
+        }
         if (saved.mode === 'continuous' || saved.mode === 'tiles') mode.value = saved.mode;
         if (typeof saved.years === 'boolean') years.checked = saved.years;
         if (typeof saved.generations === 'boolean') generations.checked = saved.generations;
@@ -7479,8 +7556,12 @@ function initializeTraditionalGenealogyControls() {
     } catch (error) {
         console.warn('Không thể đọc tùy chọn phả đồ đã lưu:', error);
     }
+    updateScopeControls();
 
     const readOptions = () => ({
+        scope: scopeSelect.value,
+        branch: branchSelect.value,
+        generation: generationSelect.value,
         mode: mode.value,
         years: years.checked,
         generations: generations.checked,
@@ -7504,6 +7585,7 @@ function initializeTraditionalGenealogyControls() {
         saveOptions(readOptions());
     };
 
+    scopeSelect.addEventListener('change', updateScopeControls);
     optionControls.forEach(control => {
         control.addEventListener('change', invalidatePreview);
     });
@@ -7519,11 +7601,13 @@ function initializeTraditionalGenealogyControls() {
                 throw new Error('Chưa có dữ liệu thành viên để tạo phả đồ.');
             }
             const engineUrl = new URL(
-                '/js/traditional-genealogy-v2/index.mjs?v=20261202-founder-axis',
+                '/js/traditional-genealogy-v2/index.mjs?v=20261202-print-scope-filter',
                 window.location.origin
             );
             const engine = await import(engineUrl.href);
-            const document = engine.buildTraditionalGenealogyDocument(allMembers, {
+            const exportMembers = engine.filterMembersForTraditionalScope(allMembers, options);
+            if (!exportMembers.length) throw new Error('Không có thành viên trong phạm vi đã chọn.');
+            const document = engine.buildTraditionalGenealogyDocument(exportMembers, {
                 display: {
                     birthYear: options.years,
                     deathYear: options.years,
@@ -7546,17 +7630,22 @@ function initializeTraditionalGenealogyControls() {
                 document,
                 plan,
                 options,
-                members: allMembers,
+                members: exportMembers,
                 membersSignature: getMemberExportSignature(allMembers)
             };
             const { layout } = document;
+            const scopeDescription = options.scope === 'branch'
+                ? `Phái ${branchSelect.selectedOptions[0]?.textContent || options.branch} (kèm tổ tiên)`
+                : options.scope === 'generation'
+                    ? `Đời thứ ${options.generation} (kèm vợ/chồng)`
+                    : 'Tất cả thành viên';
             const planDescription = !plan
                 ? 'không thể tạo kế hoạch xuất do dữ liệu chưa hợp lệ'
                 : plan.mode === 'tiles'
                     ? `${plan.grid.pageCount} tờ A0 ngang (${plan.grid.columns} cột × ${plan.grid.rows} hàng)`
                     : `poster ${Math.round(plan.page.widthMm)} × ${Math.round(plan.page.heightMm)} mm${plan.page.scale < 1 ? ` (thu tỷ lệ còn ${Math.round(plan.page.scale * 100)}%)` : ''}`;
             summary.textContent = integrity.allSourceMembersHaveCards
-                ? `${integrity.cardCount} ô thành viên • ${layout.stats.generationCount} thế hệ • ${planDescription}`
+                ? `${integrity.cardCount} ô thành viên • ${scopeDescription} • ${layout.stats.generationCount} thế hệ • ${planDescription}`
                 : `Không thể xuất an toàn: ${integrity.cardCount}/${integrity.sourceMemberCount} bản ghi có ô. Hãy xử lý ID thiếu/trùng hoặc bản ghi không hợp lệ.`;
             document.layout.warnings.slice(0, 30).forEach(warning => {
                 const item = window.document.createElement('li');

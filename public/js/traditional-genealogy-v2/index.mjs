@@ -36,6 +36,7 @@ export function buildTraditionalGenealogyDocument(allMembers, overrides = {}) {
 }
 
 export { createA0TilePlan, createContinuousPosterPlan };
+export { filterMembersForTraditionalScope } from './scope-filter.mjs';
 export { resolveConfig } from './config.mjs';
 export { buildFamilyGraph } from './graph-engine.mjs';
 export { calculateLayout } from './layout-engine.mjs';
