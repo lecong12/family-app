@@ -3,9 +3,22 @@ const router = express.Router();
 const Member = require('../models/Member');
 const MemberSequence = require('../models/MemberSequence');
 const ArchiveItem = require('../models/ArchiveItem');
+const ClanBookContent = require('../models/ClanBookContent');
+const DeploymentVersion = require('../models/DeploymentVersion');
+const {
+    emptyClanBookContent,
+    normalizeClanBookContent
+} = require('../utils/clan-book-content');
+const {
+    formatDeploymentVersion,
+    getLatestProductionDeployment,
+    getVercelDeployments,
+    countSuccessfulDeploymentsSince
+} = require('../utils/vercel-deployment-version');
 const {
     getMemberSheetName,
     findMemberSheetRows,
+    orderMembersBySheetRows,
     classifyMembersBySheetIds
 } = require('../utils/member-sheets');
 const { syncArchiveItemsToSheet, ARCHIVE_SHEET_NAME } = require('../utils/archive-sheets');
@@ -17,6 +30,10 @@ const axios = require('axios');
 const { exportToGEDCOM } = require('../utils/api');
 const { normalizeImagePath } = require('../utils/image-path');
 const { extractMemberImagePublicId } = require('../utils/cloudinary-member-image');
+const {
+    describeMemberImageChange,
+    shortenMemberImageUrlsInDescription
+} = require('../utils/member-activity');
 const { validateGenealogy } = require('../utils/genealogy-validation');
 const { toGenealogyDiagnosticsCsv } = require('../utils/genealogy-report');
 const { hasMemberIdentity, validateReplacementMembers } = require('../utils/import-safety');
@@ -147,7 +164,7 @@ const formatMemberDetails = async member => {
             return [`${label}: ${isLive ? 'Còn sống' : 'Đã mất'}`];
         }
         if (field === 'image') {
-            return value ? [`${label}: ${value}`] : [];
+            return value ? [`${label}: đã có ảnh`] : [];
         }
         if (['fid', 'mid', 'pid'].includes(field)) {
             if (value == null || String(value).trim() === '') return [];
@@ -213,7 +230,6 @@ const logMemberChanges = async (req, before, after) => {
             if (value == null || String(value).trim() === '') return 'chưa có';
             return relationNames.get(String(value)) || String(value);
         }
-        if (field === 'image') return value || 'chưa có ảnh';
         const normalized = normalize(field, value);
         return normalized === '' ? 'chưa có' : normalized;
     };
@@ -221,6 +237,9 @@ const logMemberChanges = async (req, before, after) => {
     const changes = changedFields.map(([field, label]) => {
         const oldValue = before[field];
         const newValue = after[field];
+        if (field === 'image') {
+            return describeMemberImageChange(oldValue, newValue);
+        }
         if (field === 'full_name') {
             return `đổi họ tên thành ${displayValue(field, newValue)}`;
         }
@@ -244,6 +263,63 @@ const adminOnly = (req, res, next) => {
         res.status(403).json({ success: false, message: 'Bạn không có quyền thực hiện hành động này.' });
     }
 };
+
+router.get('/clan-book-content', auth, async (req, res) => {
+    try {
+        const savedContent = await ClanBookContent.findById('main')
+            .populate('updated_by', 'username')
+            .lean();
+        const content = emptyClanBookContent();
+        Object.keys(content).forEach(field => {
+            content[field] = savedContent?.[field] || '';
+        });
+        content.updated_at = savedContent?.updated_at || null;
+        content.updated_by = savedContent?.updated_by?.username || '';
+        res.json({
+            success: true,
+            content
+        });
+    } catch (error) {
+        console.error('Lỗi tải nội dung sổ gia phả:', error);
+        res.status(500).json({ success: false, message: 'Không thể tải nội dung sổ gia phả.' });
+    }
+});
+
+router.put('/clan-book-content', auth, adminOnly, async (req, res) => {
+    let content;
+    try {
+        content = normalizeClanBookContent(req.body);
+    } catch (error) {
+        return res.status(400).json({ success: false, message: error.message });
+    }
+
+    try {
+        const savedContent = await ClanBookContent.findByIdAndUpdate(
+            'main',
+            {
+                $set: {
+                    ...content,
+                    updated_at: new Date(),
+                    updated_by: req.user.id
+                }
+            },
+            { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+        ).lean();
+        await logToDB(req, 'update', 'cập nhật nội dung sổ gia phả');
+        res.json({
+            success: true,
+            message: 'Đã lưu nội dung sổ gia phả.',
+            content: {
+                ...content,
+                updated_at: savedContent.updated_at,
+                updated_by: req.user.username
+            }
+        });
+    } catch (error) {
+        console.error('Lỗi lưu nội dung sổ gia phả:', error);
+        res.status(500).json({ success: false, message: 'Không thể lưu nội dung sổ gia phả.' });
+    }
+});
 
 const authorizeMemberEdit = async (req, res, next) => {
     try {
@@ -345,7 +421,11 @@ router.get('/activities', auth, async (req, res) => {
             ? { before: lastLog.created_at, beforeId: lastLog._id }
             : null;
 
-        res.json({ success: true, logs, hasMore, nextCursor });
+        const displayLogs = logs.map(log => ({
+            ...log,
+            description: shortenMemberImageUrlsInDescription(log.description)
+        }));
+        res.json({ success: true, logs: displayLogs, hasMore, nextCursor });
     } catch (error) {
         console.error('Lỗi tải hoạt động:', error);
         res.status(500).json({ success: false, message: 'Không thể tải lịch sử hoạt động.' });
@@ -359,6 +439,69 @@ router.delete('/activities', auth, adminOnly, async (req, res) => {
     } catch (error) {
         console.error('Lỗi xóa hoạt động:', error);
         res.status(500).json({ success: false, message: 'Không thể xóa lịch sử hoạt động.' });
+    }
+});
+
+router.get('/version', auth, async (req, res) => {
+    const isNonProductionDeployment = process.env.VERCEL_ENV
+        && process.env.VERCEL_ENV !== 'production';
+    const isLocalDevelopment = process.env.NODE_ENV !== 'production'
+        && !process.env.VERCEL_ACCESS_TOKEN;
+    if (isNonProductionDeployment || isLocalDevelopment) {
+        return res.json({ success: true, version: formatDeploymentVersion(0) });
+    }
+
+    try {
+        const accessToken = process.env.VERCEL_ACCESS_TOKEN;
+        const projectId = process.env.VERCEL_PROJECT_ID;
+        const teamId = process.env.VERCEL_TEAM_ID;
+        let baseline = await DeploymentVersion.findById('site').lean();
+
+        if (!baseline) {
+            const deployments = await getVercelDeployments({
+                accessToken,
+                projectId,
+                teamId,
+                maxPages: 1
+            });
+            const productionDeployment = getLatestProductionDeployment(deployments);
+
+            try {
+                baseline = await DeploymentVersion.findOneAndUpdate(
+                    { _id: 'site' },
+                    {
+                        $setOnInsert: {
+                            baselineDeployId: productionDeployment.uid,
+                            baselineCreatedAt: new Date(productionDeployment.created)
+                        }
+                    },
+                    { upsert: true, new: true, setDefaultsOnInsert: true }
+                ).lean();
+            } catch (error) {
+                if (error.code !== 11000) throw error;
+                baseline = await DeploymentVersion.findById('site').lean();
+                if (!baseline) throw error;
+            }
+        }
+
+        const deployments = await getVercelDeployments({
+            accessToken,
+            projectId,
+            teamId,
+            since: baseline.baselineCreatedAt.getTime()
+        });
+        const patch = countSuccessfulDeploymentsSince(deployments, {
+            id: baseline.baselineDeployId,
+            createdAt: baseline.baselineCreatedAt
+        });
+
+        res.json({ success: true, version: formatDeploymentVersion(patch) });
+    } catch (error) {
+        console.error('Lỗi xác định phiên bản từ lịch sử deploy Vercel:', error);
+        res.status(503).json({
+            success: false,
+            message: 'Không thể xác định phiên bản deploy. Vui lòng kiểm tra cấu hình Vercel API.'
+        });
     }
 });
 
@@ -1162,8 +1305,8 @@ const exportToGoogleSheets = async (req, res) => {
                 message: `Đã dừng đồng bộ an toàn: ${error.message} Không có sheet nào bị thay đổi.`
             });
         }
-        const dataMembers = groups.Data;
-        const dDataMembers = groups.dData;
+        const dataMembers = orderMembersBySheetRows(groups.Data, getRows(existingDataIds));
+        const dDataMembers = orderMembersBySheetRows(groups.dData, getRows(existingDDataIds));
 
         const rowsData = dataMembers.map(m => mapMemberToRow(m, 'Data'));
         const rowsdData = dDataMembers.map(m => mapMemberToRow(m, 'dData'));

@@ -701,7 +701,7 @@ function drawTree(sourceData, options = {}) {
 
     // 5. VẼ BOX
     const nodeGroup = g.selectAll(".node").data(rootD3.descendants().filter(d => d.data.id !== 'super-root'))
-        .enter().append("g").attr("transform", d => {
+        .enter().append("g").attr("class", "node").attr("transform", d => {
             const position = nodePosition(d);
             return `translate(${position.x},${position.y})`;
         });
@@ -718,7 +718,8 @@ function drawTree(sourceData, options = {}) {
                 ? (index - (members.length - 1) / 2) * (memberNodeHeight() + CONFIG.spouseGap)
                 : 0;
             const memberX = currentLayout === 'vertical' ? -memberWidth / 2 : cX;
-            const box = group.append("g").attr("class", "tree-member-box")
+            const box = group.append("g")
+                .attr("class", `tree-member-box ${m.gender === 'Nam' ? 'male' : 'female'}`)
                 .attr("transform", `translate(${memberX},${memberY})`)
                 .style("cursor", "pointer")
                 .attr("title", "Nhấp đúp để chỉnh sửa")
@@ -1088,12 +1089,7 @@ function renderGenerationAxis() {
     const jumpToGeneration = (event, row) => {
         event.preventDefault();
         event.stopPropagation();
-        const canvasHeight = d3.select("#tree-canvas").node().clientHeight;
-        const transform = d3.zoomTransform(svg.node());
-        const translateY = canvasHeight / 2 - row.y * transform.k;
-        svg.call(zoom.transform, d3.zoomIdentity
-            .translate(transform.x, translateY)
-            .scale(transform.k));
+        centerGenerationInView(row.generation);
     };
 
     const labels = generationAxis.selectAll(".generation-axis-label")
@@ -1130,6 +1126,47 @@ function renderGenerationAxis() {
 
     updateGenerationAxis(d3.zoomTransform(svg.node()));
 }
+
+function centerGenerationInView(generation, duration = 0) {
+    const targetGeneration = Number(generation);
+    if (!svg || !globalRootD3 || !Number.isFinite(targetGeneration)) return;
+
+    const canvas = d3.select("#tree-canvas").node();
+    const transform = d3.zoomTransform(svg.node());
+    let nextTransform;
+
+    if (currentLayout === 'horizontal') {
+        const row = generationAxisRows.find(item => item.generation === targetGeneration);
+        if (!row) return;
+
+        const translateY = canvas.clientHeight / 2 - row.y * transform.k;
+        nextTransform = d3.zoomIdentity
+            .translate(transform.x, translateY)
+            .scale(transform.k);
+    } else {
+        const generationPositions = globalRootD3.descendants()
+            .filter(node => node.data.id !== 'super-root' &&
+                Number(node.data.lineageMember?.generation ?? node.data.members?.[0]?.generation) === targetGeneration)
+            .map(node => nodePosition(node).x);
+        if (!generationPositions.length) return;
+
+        const generationX = generationPositions.reduce((sum, position) => sum + position, 0) /
+            generationPositions.length;
+        const translateX = canvas.clientWidth / 2 - generationX * transform.k;
+        nextTransform = d3.zoomIdentity
+            .translate(translateX, transform.y)
+            .scale(transform.k);
+    }
+
+    svg.interrupt();
+    if (duration > 0) {
+        svg.transition().duration(duration).call(zoom.transform, nextTransform);
+    } else {
+        svg.call(zoom.transform, nextTransform);
+    }
+}
+
+window.focusTreeGeneration = generation => centerGenerationInView(generation, 500);
 
 function getHorizontalScrollRange(scale) {
     const canvas = d3.select("#tree-canvas").node();

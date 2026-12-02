@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="../style.css?v=20261123-mobile-highlight">
     <link rel="stylesheet" href="../tree.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/family-chart@0.9.0/dist/styles/family-chart.css">
-    <link rel="stylesheet" href="../ui-redesign.css?v=20261124-compact-footer">
+    <link rel="stylesheet" href="../ui-redesign.css?v=20261202-clan-book-content-v1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     <script>
@@ -42,20 +42,16 @@
                 </button>
             </div>
             <nav class="tabs-container app-sidebar-nav" id="mainTabs" aria-label="Điều hướng chính">
-                <div class="sidebar-nav-label">Không gian làm việc</div>
                 <button type="button" class="tab-btn active" data-target="#dashboard-tab"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Tổng quan</span></button>
                 <button type="button" class="tab-btn" data-target="#tree-tab"><i class="bi bi-diagram-3" aria-hidden="true"></i><span>Cây gia phả</span></button>
                 <button type="button" class="tab-btn" data-target="#members-tab"><i class="bi bi-people" aria-hidden="true"></i><span>Thành viên</span></button>
+                <button type="button" class="tab-btn" data-target="#member-data-table-tab"><i class="bi bi-table" aria-hidden="true"></i><span>Bảng dữ liệu</span></button>
                 <button type="button" class="tab-btn" data-target="#posts-tab"><i class="bi bi-megaphone" aria-hidden="true"></i><span>Bản tin</span></button>
                 <button type="button" class="tab-btn" data-target="#archive-tab"><i class="bi bi-archive" aria-hidden="true"></i><span>Tư liệu</span></button>
                 <button type="button" class="tab-btn" data-target="#contributions-tab"><i class="bi bi-inbox" aria-hidden="true"></i><span>Đóng góp</span></button>
                 <button type="button" class="tab-btn" data-target="#family-print-tab"><i class="bi bi-printer" aria-hidden="true"></i><span>In ấn</span></button>
                 <button type="button" class="tab-btn" data-target="#settings-tab"><i class="bi bi-gear" aria-hidden="true"></i><span>Cài đặt</span></button>
             </nav>
-            <div class="app-sidebar-footer">
-                <span class="sidebar-status-dot" aria-hidden="true"></span>
-                <span>Không gian gia tộc</span>
-            </div>
         </aside>
         <div class="app-main">
             <header class="header app-topbar">
@@ -86,7 +82,7 @@
             <main class="main-content">
         <div id="dashboard-tab" class="tab-content active">
             <div id="stats-content-wrapper">
-                <h2 style="text-align: center; margin-bottom: 20px; color: #ef4444; text-transform: uppercase;">Tổng quan Gia phả</h2>
+                <h2 style="text-align: center; margin-bottom: 20px; color: var(--app-accent); text-transform: uppercase;">Tổng quan Gia phả</h2>
                 <div class="stats-grid">
                     <div class="stat-card"><div class="stat-info"><h3>Tổng Thành Viên</h3><div class="stat-number">—</div></div></div>
                     <div class="stat-card"><div class="stat-info"><h3>Nam</h3><div class="stat-number">—</div></div></div>
@@ -97,16 +93,7 @@
         </div>
 
         <div id="tree-tab" class="tab-content">
-            <div class="tree-view-toolbar">
-                <div class="tree-view-switch" role="group" aria-label="Chọn kiểu hiển thị cây gia phả">
-                    <button type="button" class="tree-view-button active" data-tree-view="classic" aria-pressed="true">
-                        <i class="bi bi-diagram-3" aria-hidden="true"></i><span>Cây hiện tại</span>
-                    </button>
-                    <button type="button" class="tree-view-button" data-tree-view="family-chart" aria-pressed="false">
-                        <i class="bi bi-diagram-2" aria-hidden="true"></i><span>Phả đồ mới</span>
-                    </button>
-                </div>
-                <div class="tree-controls" style="margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+            <div class="tree-controls">
                 <div class="search-box" style="position: relative;">
                     <input type="text" id="tree-search-input" placeholder="Tìm người trong Họ">
                     <div id="tree-search-results" class="search-results-dropdown"></div>
@@ -115,7 +102,6 @@
                     <i class="fas fa-image" aria-hidden="true"></i>
                     <span>Ẩn ảnh</span>
                 </button>
-                </div>
             </div>
             <div class="tree-section">
                 <div id="tree-canvas"></div>
@@ -135,6 +121,55 @@
                 <button class="btn-add" onclick="openAddModal()">+ Thêm Thành viên</button>
             </div>
             <div class="members-grid" id="membersGrid"></div>
+        </div>
+
+        <div id="member-data-table-tab" class="tab-content">
+            <section class="tree-section member-data-table-section" aria-labelledby="member-data-table-title">
+                <div class="member-data-table-header">
+                    <h2 id="member-data-table-title">Bảng dữ liệu thành viên</h2>
+                    <div class="member-data-table-controls">
+                        <div class="member-data-table-search">
+                            <input class="form-control" type="search" id="member-data-table-search"
+                                aria-label="Tìm tên, mã ID hoặc số điện thoại"
+                                placeholder="Tên, mã ID, số điện thoại..." autocomplete="off">
+                        </div>
+                        <button type="button" class="btn-add member-data-table-add" id="member-data-table-add"
+                            onclick="openAddModal()" hidden>
+                            <i class="fas fa-plus" aria-hidden="true"></i> Thêm thành viên
+                        </button>
+                    </div>
+                </div>
+                <div class="member-data-table-count text-secondary" id="member-data-table-count" aria-live="polite"></div>
+                <div class="table-responsive member-data-table-scroll">
+                    <table class="table table-vcenter table-striped mb-0" id="member-data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Mã ID</th>
+                                <th scope="col">Họ tên</th>
+                                <th scope="col">Giới tính</th>
+                                <th scope="col">Mã cha</th>
+                                <th scope="col">Mã mẹ</th>
+                                <th scope="col">Mã vợ/chồng</th>
+                                <th scope="col">Ngày sinh</th>
+                                <th scope="col">Ngày mất</th>
+                                <th scope="col">Tình trạng</th>
+                                <th scope="col">Đời</th>
+                                <th scope="col">Thứ tự</th>
+                                <th scope="col">Chi/phái</th>
+                                <th scope="col">Điện thoại</th>
+                                <th scope="col">Địa chỉ</th>
+                                <th scope="col">Nghề nghiệp</th>
+                                <th scope="col">Tiểu sử</th>
+                                <th scope="col">Ghi chú</th>
+                                <th scope="col">Nguồn sheet</th>
+                                <th scope="col">Ảnh đại diện</th>
+                                <th scope="col" id="member-data-table-actions-heading" hidden>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="member-data-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
         </div>
 
         <div id="family-print-tab" class="tab-content">
@@ -242,7 +277,7 @@
             </main>
             <footer class="app-footer">
                 <span>Gia Phả Họ Lê Công</span>
-                <span>Lưu giữ kết nối giữa các thế hệ</span>
+                <span>Phiên bản <strong id="app-version">Đang tải...</strong></span>
                 <span class="app-footer-visits">
                     <i class="fas fa-chart-line" aria-hidden="true"></i>
                     Số lượt truy cập: <strong id="site-visit-count">...</strong>
@@ -445,7 +480,7 @@
         </div>
     </div>
 
-    <button id="btn-back-to-top" onclick="scrollToTop()" title="Lên đầu trang"><i class="fas fa-chevron-up"></i></button>
+    <button id="btn-back-to-top" class="btn-back-to-top" onclick="scrollToTop()" title="Lên đầu trang"><i class="fas fa-chevron-up"></i></button>
 
     <section id="genealogy-assistant" class="genealogy-assistant" aria-label="Trợ lý tra cứu gia phả">
         <button type="button" id="genealogy-assistant-toggle" class="genealogy-assistant-toggle"
@@ -480,11 +515,11 @@
         </div>
     </section>
 
-    <script defer src="js/renderer.js?v=20261122-tree-photo-speed"></script>
+    <script defer src="js/renderer.js?v=20261201-tree-pdf-groups"></script>
     <script defer src="js/member-image-batch.js"></script>
     <script defer src="js/member-card-order.js?v=20261106-spouse-order"></script>
     <script defer src="js/vietnamese-lunar-calendar.js"></script>
-    <script defer src="js/main.js?v=20261124-compact-footer"></script>
+    <script defer src="js/main.js?v=20261202-clan-book-content-v1"></script>
     <script defer src="js/family-chart-view.js?v=20261124-sidebar-swipe"></script>
 </body>
 </html>

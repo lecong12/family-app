@@ -49,7 +49,22 @@ app.use('/api', (req, res, next) => {
 });
 
 const publicPath = path.resolve(__dirname, 'public');
-app.use(express.static(publicPath));
+const setNoStoreHeaders = res => {
+    res.set({
+        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0',
+        'Surrogate-Control': 'no-store'
+    });
+};
+
+app.use(express.static(publicPath, {
+    setHeaders: (res, filePath) => {
+        if (path.extname(filePath).toLowerCase() === '.html') {
+            setNoStoreHeaders(res);
+        }
+    }
+}));
 
 app.get('/health', (req, res) => {
     const dbState = mongoose.connection.readyState;
@@ -123,6 +138,7 @@ app.use((err, req, res, next) => {
 });
 
 app.get('*', (req, res) => {
+    setNoStoreHeaders(res);
     res.sendFile(path.join(publicPath, 'index.html'));
 });
 

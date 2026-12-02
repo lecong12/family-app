@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+<<<<<<< HEAD
     createMemberImagePublicId,
     extractMemberImagePublicId
 } = require('../utils/cloudinary-member-image');
@@ -20,6 +21,16 @@ test('creates a compact public ID with member details and a short unique suffix'
     assert.match(firstId, /^lecongbinh_g9_p4_[a-f0-9]{12}$/);
     assert.equal(firstId.length, 29);
     assert.notEqual(firstId, secondId);
+=======
+    createMemberImageFileName,
+    extractMemberImagePublicId
+} = require('../utils/cloudinary-member-image');
+
+test('creates a short member image name with a collision-resistant suffix', () => {
+    const fileName = createMemberImageFileName('Lê Công Hạnh', 3, 0);
+
+    assert.match(fileName, /^leconghanh_g3_p0_[A-Za-z0-9_-]{5}$/);
+>>>>>>> f370e1330a87c12becffdf8ff60efce8cb7b188f
 });
 
 test('extracts a member image public ID with a version and transformation', () => {

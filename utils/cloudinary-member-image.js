@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 
+<<<<<<< HEAD
 function slugifyImageNamePart(value, fallback, maxLength) {
     const slug = String(value ?? '')
         .normalize('NFD')
@@ -17,6 +18,26 @@ function createMemberImagePublicId({ fullName, generation, branch } = {}) {
     const branchId = slugifyImageNamePart(branch, '0', 8);
     const uniqueId = crypto.randomBytes(6).toString('hex');
     return `${name}_g${generationId}_p${branchId}_${uniqueId}`;
+=======
+function createMemberImageFileName(fullName, generation, branch) {
+    const slugify = value => {
+        if (!value) return 'unknown';
+        const normalized = String(value)
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd')
+            .replace(/Đ/g, 'D');
+        return normalized.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
+    };
+
+    const suffix = crypto.randomBytes(4)
+        .toString('base64')
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .slice(0, 5);
+
+    return `${slugify(fullName)}_g${generation}_p${branch}_${suffix}`;
+>>>>>>> f370e1330a87c12becffdf8ff60efce8cb7b188f
 }
 
 function extractMemberImagePublicId(imageUrl, cloudName) {
@@ -54,4 +75,11 @@ function extractMemberImagePublicId(imageUrl, cloudName) {
     return publicId === 'family-app/members' ? null : publicId;
 }
 
+<<<<<<< HEAD
 module.exports = { createMemberImagePublicId, extractMemberImagePublicId };
+=======
+module.exports = {
+    createMemberImageFileName,
+    extractMemberImagePublicId
+};
+>>>>>>> f370e1330a87c12becffdf8ff60efce8cb7b188f

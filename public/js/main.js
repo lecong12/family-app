@@ -7,6 +7,7 @@ let chartLoadScheduled = false;
 let siteVisitCount = null;
 let siteVisitIncrementPromise = null;
 let siteVisitCountLoading = false;
+let appVersionLoadPromise = null;
 let currentDisplayedMembers = []; // Biến lưu danh sách đang hiển thị để xuất PDF
 let chartInstances = {};
 const scriptPromises = new Map();
@@ -220,33 +221,6 @@ function updateHeaderThemeButtonUI(isDark) {
     headerBtn.setAttribute('aria-pressed', String(isDark));
 }
 
-function updateDarkModeCardUI(isDark) {
-    const card = document.querySelector('.dark-mode-card');
-    if (!card) return;
-    const icon = card.querySelector('#dark-mode-icon');
-    const title = card.querySelector('.theme-switch-title');
-    const desc = card.querySelector('.theme-switch-desc');
-    const badge = card.querySelector('.theme-switch-badge');
-
-    card.setAttribute('aria-pressed', String(isDark));
-    card.title = isDark ? 'Chuyển sang Giao diện Sáng' : 'Chuyển sang Giao diện Tối';
-    if (icon) {
-        icon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
-        icon.style.color = isDark ? '#f59e0b' : '#6366f1';
-    }
-    if (title) {
-        title.textContent = isDark ? 'Giao diện Tối (Đang bật)' : 'Giao diện Sáng (Đang bật)';
-    }
-    if (desc) {
-        desc.textContent = isDark ? 'Đang bật chế độ Tối. Nhấp để chuyển sang Sáng.' : 'Đang bật chế độ Sáng. Nhấp để chuyển sang Tối.';
-    }
-    if (badge) {
-        badge.className = `theme-switch-badge ${isDark ? 'dark' : 'light'}`;
-        badge.textContent = isDark ? '🌙 Dark Mode' : '☀️ Light Mode';
-    }
-}
-window.updateDarkModeCardUI = updateDarkModeCardUI;
-
 function applyTheme(theme) {
     const isDark = theme === 'dark';
     if (isDark) {
@@ -261,7 +235,6 @@ function applyTheme(theme) {
     } catch (e) {}
 
     updateHeaderThemeButtonUI(isDark);
-    updateDarkModeCardUI(isDark);
 }
 window.applyTheme = applyTheme;
 
@@ -535,6 +508,27 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    if (isAdmin() && tabsContainer && mainContent
+        && !document.querySelector('.tab-btn[data-target="#clan-book-content-tab"]')) {
+        const contentButton = document.createElement('button');
+        contentButton.className = 'tab-btn';
+        contentButton.dataset.target = '#clan-book-content-tab';
+        contentButton.innerHTML = '<i class="bi bi-journal-text" aria-hidden="true"></i><span>Nội dung sổ gia phả</span>';
+        const bookButton = tabsContainer.querySelector('[data-target="#book-tab"]');
+        if (bookButton) bookButton.after(contentButton);
+        else tabsContainer.appendChild(contentButton);
+
+        const contentTab = document.createElement('div');
+        contentTab.id = 'clan-book-content-tab';
+        contentTab.className = 'tab-content';
+        mainContent.appendChild(contentTab);
+    }
+
+    const memberDataTableButton = tabsContainer?.querySelector('[data-target="#member-data-table-tab"]');
+    if (membersBtn && memberDataTableButton) {
+        membersBtn.after(memberDataTableButton);
+    }
+
     if (tabsContainer && !tabsContainer.classList.contains('app-sidebar-nav')
         && !tabsContainer.previousElementSibling?.classList.contains('tabs-container-spacer')) {
         const spacer = document.createElement('div');
@@ -736,6 +730,9 @@ function initTabs() {
                 case '#members-tab':
                     renderMembersTab();
                     break;
+                case '#member-data-table-tab':
+                    renderMemberDataTable();
+                    break;
                 case '#family-print-tab':
                     renderFamilyPrintTab();
                     break;
@@ -757,6 +754,9 @@ function initTabs() {
                 case '#branches-tab':
                     renderBranchesTab();
                     break;
+                case '#clan-book-content-tab':
+                    renderClanBookContentTab();
+                    break;
             }
         });
     });
@@ -775,6 +775,7 @@ function renderData(members) {
         case 'dashboard-tab': renderDashboardTab(); break;
         case 'tree-tab': renderTreeTab(); break;
         case 'members-tab': renderMembersTab(); break;
+        case 'member-data-table-tab': renderMemberDataTable(); break;
         case 'family-print-tab': renderFamilyPrintTab(); break;
         case 'posts-tab': renderPostsTab(); break;
         case 'archive-tab': renderArchiveTab(); break;
@@ -782,7 +783,171 @@ function renderData(members) {
         case 'book-tab': renderBookTab(); break;
         case 'genealogy-tab': renderGenealogyTab(); break;
         case 'branches-tab': renderBranchesTab(); break;
+        case 'clan-book-content-tab': renderClanBookContentTab(); break;
     }
+}
+
+function renderMemberDataTable() {
+    const tableBody = document.getElementById('member-data-table-body');
+    if (!tableBody) return;
+
+    const adminCanManageMembers = isAdmin();
+    const inputBranch = getInputBranch();
+    const canManageAnyMembers = adminCanManageMembers || Boolean(inputBranch);
+    const canManageMember = member => adminCanManageMembers
+        || Boolean(inputBranch && String(member.branch || '') === String(inputBranch));
+    const addButton = document.getElementById('member-data-table-add');
+    const actionsHeading = document.getElementById('member-data-table-actions-heading');
+    if (addButton) addButton.hidden = !canManageAnyMembers;
+    if (actionsHeading) actionsHeading.hidden = !canManageAnyMembers;
+
+    const searchInput = document.getElementById('member-data-table-search');
+    if (searchInput && searchInput.dataset.tableSearchBound !== 'true') {
+        searchInput.dataset.tableSearchBound = 'true';
+        searchInput.addEventListener('input', renderMemberDataTable);
+    }
+
+    const columns = [
+        { key: 'id', label: 'Mã ID' },
+        { key: 'full_name', label: 'Họ tên' },
+        { key: 'gender', label: 'Giới tính' },
+        { key: 'fid', label: 'Mã cha' },
+        { key: 'mid', label: 'Mã mẹ' },
+        { key: 'pid', label: 'Mã vợ/chồng' },
+        { key: 'birth_date', label: 'Ngày sinh' },
+        { key: 'death_date', label: 'Ngày mất' },
+        { key: 'is_live', label: 'Tình trạng' },
+        { key: 'generation', label: 'Đời' },
+        { key: 'order', label: 'Thứ tự' },
+        { key: 'branch', label: 'Chi/phái' },
+        { key: 'phone', label: 'Điện thoại' },
+        { key: 'address', label: 'Địa chỉ' },
+        { key: 'job', label: 'Nghề nghiệp' },
+        { key: 'biography', label: 'Tiểu sử' },
+        { key: 'note', label: 'Ghi chú' },
+        { key: 'sheet_source', label: 'Nguồn sheet' },
+        { key: 'image', label: 'Ảnh đại diện' }
+    ];
+    const members = Array.isArray(allMembers) ? allMembers : [];
+    const query = String(searchInput?.value || '').trim().toLocaleLowerCase('vi');
+    const filteredMembers = query
+        ? members.filter(member => columns.some(({ key }) => {
+            const value = key === 'is_live'
+                ? (isMemberDeceased(member) ? 'Đã mất' : 'Còn sống')
+                : member[key];
+            return String(value ?? '').toLocaleLowerCase('vi').includes(query);
+        }))
+        : members;
+
+    const count = document.getElementById('member-data-table-count');
+    if (count) {
+        count.textContent = query
+            ? `Hiển thị ${filteredMembers.length.toLocaleString('vi-VN')} / ${members.length.toLocaleString('vi-VN')} thành viên`
+            : `Tổng cộng ${members.length.toLocaleString('vi-VN')} thành viên`;
+    }
+
+    const fragment = document.createDocumentFragment();
+    if (!filteredMembers.length) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = columns.length + Number(canManageAnyMembers);
+        cell.className = 'text-center text-secondary py-4';
+        cell.textContent = members.length
+            ? 'Không tìm thấy thành viên phù hợp.'
+            : 'Chưa có dữ liệu thành viên.';
+        row.appendChild(cell);
+        fragment.appendChild(row);
+    } else {
+        for (const member of filteredMembers) {
+            const row = document.createElement('tr');
+            if (canManageMember(member)) {
+                row.classList.add('member-data-table-editable-row');
+                row.title = 'Nhấp đúp để chỉnh sửa thông tin thành viên';
+                row.addEventListener('dblclick', event => {
+                    if (event.target instanceof Element && event.target.closest('a, button, input, select, textarea')) {
+                        return;
+                    }
+                    window.openEditModal(member.id, event);
+                });
+            }
+
+            for (const { key } of columns) {
+                const cell = document.createElement('td');
+                const rawValue = member[key];
+                const normalizedValue = String(rawValue ?? '').trim();
+                const value = key === 'is_live'
+                    ? (isMemberDeceased(member) ? 'Đã mất' : 'Còn sống')
+                    : normalizedValue || '–';
+
+                if (key !== 'is_live' && !normalizedValue) {
+                    cell.classList.add('member-data-table-empty-value');
+                }
+
+                if (key === 'image' && value !== '–') {
+                    try {
+                        const imageUrl = new URL(value, window.location.origin);
+                        if (imageUrl.protocol === 'http:' || imageUrl.protocol === 'https:') {
+                            const link = document.createElement('a');
+                            link.className = 'member-data-table-image-link';
+                            link.href = imageUrl.href;
+                            link.target = '_blank';
+                            link.rel = 'noopener noreferrer';
+                            link.textContent = 'Mở ảnh';
+                            link.title = value;
+                            link.setAttribute('aria-label', `Mở ảnh đại diện của ${member.full_name || member.id}`);
+                            cell.appendChild(link);
+                        } else {
+                            cell.textContent = value;
+                        }
+                    } catch (error) {
+                        cell.textContent = value;
+                    }
+                } else {
+                    cell.textContent = value;
+                    if (value !== '–') cell.title = value;
+                }
+
+                row.appendChild(cell);
+            }
+            if (canManageAnyMembers) {
+                const actionCell = document.createElement('td');
+                if (canManageMember(member)) {
+                    const actions = document.createElement('div');
+                    actions.className = 'member-data-table-actions';
+
+                    const editButton = document.createElement('button');
+                    editButton.type = 'button';
+                    editButton.className = 'member-data-table-action member-data-table-action-edit';
+                    editButton.textContent = 'Sửa';
+                    editButton.setAttribute('aria-label', `Sửa thông tin ${member.full_name || member.id}`);
+                    editButton.addEventListener('click', event => {
+                        event.stopPropagation();
+                        window.openEditModal(member.id, event);
+                    });
+                    actions.appendChild(editButton);
+
+                    const deleteButton = document.createElement('button');
+                    deleteButton.type = 'button';
+                    deleteButton.className = 'member-data-table-action member-data-table-action-delete';
+                    deleteButton.textContent = 'Xóa';
+                    deleteButton.setAttribute('aria-label', `Xóa thành viên ${member.full_name || member.id}`);
+                    deleteButton.addEventListener('click', event => {
+                        event.stopPropagation();
+                        deleteMember(member.id);
+                    });
+                    actions.appendChild(deleteButton);
+                    actionCell.appendChild(actions);
+                } else {
+                    actionCell.classList.add('member-data-table-empty-value');
+                    actionCell.textContent = '–';
+                }
+                row.appendChild(actionCell);
+            }
+            fragment.appendChild(row);
+        }
+    }
+
+    tableBody.replaceChildren(fragment);
 }
 
 async function refreshBookTab() {
@@ -873,6 +1038,9 @@ function renderTreeTab() {
 
     if (typeof drawTree === 'function') {
         drawTree(dataToDraw);
+        if (selectedGen > 0 && typeof window.focusTreeGeneration === 'function') {
+            window.focusTreeGeneration(selectedGen);
+        }
     }
 
     const controls = treeContainer.querySelector(':scope > .tree-controls');
@@ -899,8 +1067,8 @@ function renderTreeTab() {
         downloadBtn.className = 'btn-control';
         downloadBtn.setAttribute('aria-label', 'Xuất cây gia phả thành PDF');
         downloadBtn.innerHTML = '<i class="fas fa-file-pdf"></i> <span class="btn-text">Xuất PDF</span>';
-        downloadBtn.title = 'Xuất cây gia phả thành nhiều trang A2 ngang, có phần chồng lấn để dễ ghép';
-        downloadBtn.onclick = downloadTreePDF;
+        downloadBtn.title = 'Tùy chọn và xuất PDF gia phả';
+        downloadBtn.onclick = openGenealogyPdfOptionsModal;
         controls.appendChild(downloadBtn);
     }
 
@@ -1082,7 +1250,7 @@ function renderContributionRequests(items) {
                         <div class="contribution-card-label" style="font-size:12px; text-transform:uppercase; letter-spacing:0.08em; color:#9a5b1d; font-weight:700; margin-bottom:6px;">${requestLabel}</div>
                         <h3 class="contribution-card-title" style="margin:0; font-size:20px; color:#111827;">${escapeManagedUserText(item.title || 'Đề nghị cập nhật')}</h3>
                     </div>
-                    <span style="display:inline-block; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; background:${statusMeta.bg}; color:${statusMeta.color};">${statusMeta.label}</span>
+                    <span class="contribution-status-badge" style="display:inline-block; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; background:${statusMeta.bg}; color:${statusMeta.color};">${statusMeta.label}</span>
                 </div>
                 <div class="contribution-card-meta" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin: 12px 0; font-size:13px; color:#4b5563;">
                     <div><strong>Người đóng góp:</strong> ${escapeManagedUserText(item.contributor_name || item.created_by_name || 'Không rõ')}</div>
@@ -2137,9 +2305,13 @@ function openAddModal() {
     document.getElementById('add-member-modal').style.display = 'flex';
 }
 
-// Mở modal Sửa chỉ từ thao tác nhấp đúp của người dùng.
+// Mở modal Sửa từ thao tác đúp hoặc nút Sửa của bảng dữ liệu.
 window.openEditModal = function(memberId, event) {
-    if (event?.type !== 'dblclick' || !event.isTrusted) return;
+    const isTableEditClick = event?.type === 'click'
+        && event.isTrusted
+        && event.target instanceof Element
+        && event.target.closest('.member-data-table-action-edit');
+    if (!event?.isTrusted || (event.type !== 'dblclick' && !isTableEditClick)) return;
 
     const branchCode = getInputBranch();
     const isBranch = !!branchCode;
@@ -2515,11 +2687,11 @@ function openViewMemberModal(memberId) {
         </div>
 
         ${member.biography ? `
-        <div style="margin-top: 15px; background: #f0fdf4; padding: 12px; border-radius: 8px; font-size: 13px; color: #166534; white-space: pre-wrap;">
+        <div class="member-biography" style="margin-top: 15px; background: #f0fdf4; padding: 12px; border-radius: 8px; font-size: 13px; color: #166534; white-space: pre-wrap;">
             <strong><i class="fas fa-book-open"></i> Hồ sơ cuộc đời:</strong><br>${escapeManagedUserText(member.biography)}
         </div>` : ''}
         ${member.note ? `
-        <div style="margin-top: 15px; background: #fff7ed; padding: 10px; border-radius: 8px; font-size: 13px; color: #9a3412;">
+        <div class="member-note" style="margin-top: 15px; background: #fff7ed; padding: 10px; border-radius: 8px; font-size: 13px; color: #9a3412;">
             <strong><i class="fas fa-sticky-note"></i> Ghi chú:</strong> ${member.note}
         </div>` : ''}
     `;
@@ -3381,6 +3553,7 @@ async function saveMember() {
         window.setTimeout(async () => {
             try {
                 renderData(allMembers);
+                renderMemberDataTable();
                 if (savedFromBook) await refreshBookTab();
             } catch (err) {
                 console.error('Đã lưu thành viên nhưng không thể làm mới giao diện:', err);
@@ -3402,12 +3575,12 @@ async function saveMember() {
     }
 }
 
-// Hàm xóa thành viên (được gọi từ nút Xóa trong modal)
-async function deleteMember() {
+// Xóa thành viên từ modal hoặc trực tiếp từ bảng dữ liệu.
+async function deleteMember(memberId = currentEditingId) {
     if (memberMutationInFlight) return;
     const branchCode = getInputBranch();
     const isBranch = !!branchCode;
-    const memberIdForDelete = currentEditingId;
+    const memberIdForDelete = memberId ?? currentEditingId;
 
     // Bảo vệ: Chỉ Admin hoặc Trưởng phái mới được xóa
     if (!isAdmin() && !isBranch) {
@@ -3454,6 +3627,7 @@ async function deleteMember() {
         allMembers = allMembers.filter(m => String(m.id) !== String(memberIdForDelete));
         localStorage.setItem('familyData', JSON.stringify(allMembers));
         renderData(allMembers);
+        renderMemberDataTable();
 
         alert(`✅ ${data.message}`);
         closeModal();
@@ -4604,6 +4778,126 @@ async function deleteManagedUser(userId) {
     }
 }
 
+async function requestClanBookContent(method = 'GET', content) {
+    const response = await fetch(`${API_URL}/api/clan-book-content`, {
+        method,
+        cache: 'no-store',
+        headers: {
+            Authorization: `Bearer ${localStorage.getItem('token')}`,
+            ...(method === 'PUT' ? { 'Content-Type': 'application/json' } : {})
+        },
+        ...(method === 'PUT' ? { body: JSON.stringify(content) } : {})
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+        throw new Error(data.message || `Không thể tải nội dung sổ gia phả (HTTP ${response.status}).`);
+    }
+    return data;
+}
+
+function renderClanBookContentTab() {
+    if (!isAdmin()) return;
+    const tab = document.getElementById('clan-book-content-tab');
+    if (!tab || tab.querySelector('#clan-book-content-form')) return;
+
+    tab.innerHTML = `
+        <section class="tree-section clan-book-content-section" aria-labelledby="clan-book-content-title">
+            <header class="clan-book-content-header">
+                <div>
+                    <h2 id="clan-book-content-title">Nội dung sổ gia phả</h2>
+                    <p>Thông tin được lưu cố định trong cơ sở dữ liệu và tự động dùng khi xuất PDF.</p>
+                </div>
+                <span id="clan-book-content-updated" role="status" aria-live="polite">Đang tải nội dung...</span>
+            </header>
+            <form id="clan-book-content-form">
+                <div class="clan-book-content-grid">
+                    <label class="clan-book-content-field clan-book-content-field-wide">
+                        Lời nói đầu
+                        <textarea name="preface" data-clan-book-field maxlength="6000" rows="5"></textarea>
+                    </label>
+                    <label class="clan-book-content-field clan-book-content-field-wide">
+                        Phả ký / Lịch sử dòng họ
+                        <textarea name="history" data-clan-book-field maxlength="12000" rows="7"></textarea>
+                    </label>
+                    <label class="clan-book-content-field clan-book-content-field-wide">
+                        Ngoại phả
+                        <textarea name="ngoai_pha" data-clan-book-field maxlength="12000" rows="5"></textarea>
+                    </label>
+                    <label class="clan-book-content-field clan-book-content-field-wide">
+                        Phụ khảo
+                        <textarea name="phu_khao" data-clan-book-field maxlength="12000" rows="5"></textarea>
+                    </label>
+                    <label class="clan-book-content-field">Nguyên quán
+                        <input name="origin_place" data-clan-book-field maxlength="200">
+                    </label>
+                    <label class="clan-book-content-field">Nhà thờ họ
+                        <input name="ancestral_hall" data-clan-book-field maxlength="200">
+                    </label>
+                    <label class="clan-book-content-field">Ngày giỗ tổ
+                        <input name="ancestor_anniversary" data-clan-book-field maxlength="100">
+                    </label>
+                    <label class="clan-book-content-field">Trưởng họ
+                        <input name="chief_name" data-clan-book-field maxlength="160">
+                    </label>
+                    <label class="clan-book-content-field">Ban biên soạn
+                        <input name="compilers" data-clan-book-field maxlength="500">
+                    </label>
+                    <label class="clan-book-content-field">Năm biên soạn
+                        <input name="compiled_year" data-clan-book-field maxlength="12">
+                    </label>
+                </div>
+                <div class="clan-book-content-actions">
+                    <button class="btn-add" type="submit">Lưu nội dung</button>
+                    <span id="clan-book-content-save-status" role="status" aria-live="polite"></span>
+                </div>
+            </form>
+        </section>`;
+
+    const form = tab.querySelector('#clan-book-content-form');
+    const updatedStatus = tab.querySelector('#clan-book-content-updated');
+    const saveStatus = tab.querySelector('#clan-book-content-save-status');
+    const fields = Array.from(form.querySelectorAll('[data-clan-book-field]'));
+    const fillForm = content => {
+        fields.forEach(field => {
+            field.value = typeof content[field.name] === 'string' ? content[field.name] : '';
+        });
+        updatedStatus.textContent = content.updated_at
+            ? `Cập nhật lần cuối: ${new Date(content.updated_at).toLocaleString('vi-VN')}${content.updated_by ? ` bởi ${content.updated_by}` : ''}`
+            : 'Chưa có nội dung được lưu.';
+    };
+
+    requestClanBookContent()
+        .then(data => fillForm(data.content))
+        .catch(error => {
+            console.error('Không thể tải nội dung sổ gia phả:', error);
+            updatedStatus.textContent = error.message;
+            updatedStatus.classList.add('is-error');
+        });
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const submitButton = form.querySelector('[type="submit"]');
+        submitButton.disabled = true;
+        saveStatus.textContent = 'Đang lưu...';
+        saveStatus.classList.remove('is-error');
+
+        try {
+            const content = Object.fromEntries(fields.map(field => [field.name, field.value]));
+            const data = await requestClanBookContent('PUT', content);
+            fillForm(data.content);
+            saveStatus.textContent = data.message || 'Đã lưu nội dung.';
+            showToast(data.message || 'Đã lưu nội dung sổ gia phả.');
+        } catch (error) {
+            console.error('Không thể lưu nội dung sổ gia phả:', error);
+            saveStatus.textContent = error.message;
+            saveStatus.classList.add('is-error');
+            showToast(error.message, 'error');
+        } finally {
+            submitButton.disabled = false;
+        }
+    });
+}
+
 function renderSettingsTab() {
     const wrapper = document.getElementById('settings-content-wrapper');
     if (!wrapper) return;
@@ -4611,21 +4905,7 @@ function renderSettingsTab() {
     // Xóa class grid mặc định của wrapper để có thể bố trí tự do (Grid + Hướng dẫn)
     wrapper.classList.remove('settings-grid');
     
-    const isDarkMode = isDarkModeActive();
-
     wrapper.innerHTML = `
-        <section class="settings-section theme-settings-section" aria-labelledby="theme-settings-title">
-            <h3 id="theme-settings-title" class="settings-section-title">Giao diện</h3>
-            <div class="settings-row">
-                <button type="button" class="settings-card settings-card-toggle dark-mode-card" onclick="toggleDarkMode()" aria-pressed="${isDarkMode}" title="Chuyển sang Giao diện ${isDarkMode ? 'Sáng' : 'Tối'}">
-                    <span class="theme-switch-badge ${isDarkMode ? 'dark' : 'light'}">${isDarkMode ? '🌙 Dark Mode' : '☀️ Light Mode'}</span>
-                    <i id="dark-mode-icon" class="${isDarkMode ? 'fas fa-sun' : 'fas fa-moon'}" style="color: ${isDarkMode ? '#f59e0b' : '#6366f1'};" aria-hidden="true"></i>
-                    <span id="dark-mode-title" class="theme-switch-title">${isDarkMode ? 'Giao diện Tối (Đang bật)' : 'Giao diện Sáng (Đang bật)'}</span>
-                    <span id="dark-mode-desc" class="theme-switch-desc">${isDarkMode ? 'Đang bật chế độ Tối. Nhấn để chuyển sang Sáng.' : 'Đang bật chế độ Sáng. Nhấn để chuyển sang Tối.'}</span>
-                </button>
-            </div>
-        </section>
-
         <!-- PHẦN TRÊN: CÔNG CỤ & THÔNG TIN (NGANG - 4 CỘT) -->
         <div class="settings-section">
             <h3 class="settings-section-title">Công cụ & Thông tin</h3>
@@ -5267,7 +5547,7 @@ async function renderBookTab() {
     // Nút in ấn cho Admin
     let adminControls = '';
     if (isAdmin()) {
-        adminControls = `<button class="btn-control" id="btn-book-print" style="width:32px; height:32px; padding:0; min-width:32px; flex:0 0 auto; color: #c0392b;" title="In Sổ (PDF)"><i class="fas fa-file-pdf"></i></button>`;
+        adminControls = `<button class="btn-control" id="btn-book-print" type="button" title="In hoặc lưu PDF đúng các trang sổ đang hiển thị" aria-label="In hoặc lưu PDF các trang sổ gia phả"><i class="fas fa-file-pdf"></i> In / PDF</button>`;
     }
     const canEditBook = allMembers.some(member =>
         typeof window.canEditTreeMember === 'function' && window.canEditTreeMember(member.id)
@@ -5471,7 +5751,7 @@ async function renderBookTab() {
     });
 
     if (isAdmin()) {
-        document.getElementById('btn-book-print').onclick = printGenealogyBook;
+        document.getElementById('btn-book-print').onclick = printRenderedGenealogyBook;
     }
 
     const updateInfo = () => {
@@ -6112,7 +6392,6 @@ function renderDashboardTab() {
     wrapper.innerHTML = `
         <section class="dashboard-heading">
             <div>
-                <span class="dashboard-eyebrow">BẢNG ĐIỀU KHIỂN</span>
                 <h2>Tổng quan gia phả</h2>
                 <p>Theo dõi thành viên, thế hệ và hoạt động của dòng họ.</p>
             </div>
@@ -6232,6 +6511,7 @@ function renderDashboardTab() {
         if (renderVersion !== dashboardRenderVersion) return;
         loadRecentActivities();
         loadVisitCount();
+        loadAppVersion();
     });
 
     if (!window.Chart && !chartLoadScheduled) {
@@ -6388,9 +6668,9 @@ function renderDashboardTab() {
             let html = '<div style="display: flex; flex-wrap: wrap; gap: 8px;">';
             genLabels.forEach(label => {
                 const count = genCounts[label];
-                html += `<div onclick="showGenerationMembers('${label}')" style="background: #fff7ed; border: 1px solid #ffedd5; padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; flex: 1 0 auto; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05); cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease;" onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 10px rgba(249,115,22,0.15)';" onmouseout="this.style.transform=''; this.style.boxShadow='0 1px 2px rgba(0,0,0,0.05)';">
-                            <span style="color: #9a3412; font-weight: 600; white-space: nowrap;">Đời thứ ${label}</span>
-                            <span style="background: #f97316; color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold;">${count}</span>
+                html += `<div class="dashboard-distribution-item dashboard-generation-item" onclick="showGenerationMembers('${label}')" style="background: #fff7ed; border: 1px solid #ffedd5; padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; flex: 1 0 auto; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05); cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease;" onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 10px rgba(249,115,22,0.15)';" onmouseout="this.style.transform=''; this.style.boxShadow='0 1px 2px rgba(0,0,0,0.05)';">
+                            <span class="dashboard-distribution-label" style="color: #9a3412; font-weight: 600; white-space: nowrap;">Đời thứ ${label}</span>
+                            <span class="dashboard-distribution-count" style="background: #f97316; color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold;">${count}</span>
                          </div>`;
             });
             html += '</div>';
@@ -6400,11 +6680,11 @@ function renderDashboardTab() {
 
     // Biểu đồ Thành phần
     const chartCompEl = document.getElementById('chartComp');
-    if (typeof Chart !== 'undefined' && chartCompEl) chartInstances.comp = new Chart(chartCompEl, { type: 'doughnut', data: { labels: ['Huyết thống', 'Dâu/Rể'], datasets: [{ data: [coreMembers, spouses], backgroundColor: ['#ef4444', '#3b82f6'] }] }, options: chartOptions });
+    if (typeof Chart !== 'undefined' && chartCompEl) chartInstances.comp = new Chart(chartCompEl, { type: 'doughnut', data: { labels: ['Huyết thống', 'Dâu/Rể'], datasets: [{ data: [coreMembers, spouses], backgroundColor: ['#ff1f1f', '#1683ff'] }] }, options: chartOptions });
 
     // Biểu đồ Tình trạng sinh tử
     const chartStatusEl = document.getElementById('chartStatus');
-    if (typeof Chart !== 'undefined' && chartStatusEl) chartInstances.status = new Chart(chartStatusEl, { type: 'doughnut', data: { labels: ['Còn sống', 'Đã mất'], datasets: [{ data: [aliveCount, deceasedCount], backgroundColor: ['#10b981', '#9ca3af'] }] }, options: chartOptions });
+    if (typeof Chart !== 'undefined' && chartStatusEl) chartInstances.status = new Chart(chartStatusEl, { type: 'doughnut', data: { labels: ['Còn sống', 'Đã mất'], datasets: [{ data: [aliveCount, deceasedCount], backgroundColor: ['#10b981', '#9ca3af'] }] }, options: { ...chartOptions, plugins: { ...chartOptions.plugins, legend: { ...chartOptions.plugins.legend, reverse: true } } } });
 
     // Hiển thị danh sách Phân bổ theo Phái
     const branchListContainer = document.getElementById('branch-list-container');
@@ -6426,9 +6706,9 @@ function renderDashboardTab() {
                 // Lấy tên hiển thị, nếu không nằm trong 1-4 thì hiển thị nguyên gốc
                 const displayName = branchMap[label] || (label === 'Gốc' ? 'Gốc' : `Phái ${label}`);
                 
-                html += `<div onclick="showBranchMembers('${label}')" style="background: #e0f2fe; border: 1px solid #bae6fd; padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; flex: 1 0 auto; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05); cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease;" onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 10px rgba(2,132,199,0.12)';" onmouseout="this.style.transform=''; this.style.boxShadow='0 1px 2px rgba(0,0,0,0.05)';">
-                            <span style="color: #0369a1; font-weight: 600; white-space: nowrap;">${displayName}</span>
-                            <span style="background: #0284c7; color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold;">${count}</span>
+                html += `<div class="dashboard-distribution-item dashboard-branch-item" onclick="showBranchMembers('${label}')" style="background: #e0f2fe; border: 1px solid #bae6fd; padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; flex: 1 0 auto; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05); cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease;" onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 10px rgba(2,132,199,0.12)';" onmouseout="this.style.transform=''; this.style.boxShadow='0 1px 2px rgba(0,0,0,0.05)';">
+                            <span class="dashboard-distribution-label" style="color: #0369a1; font-weight: 600; white-space: nowrap;">${displayName}</span>
+                            <span class="dashboard-distribution-count" style="background: #0284c7; color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold;">${count}</span>
                          </div>`;
             });
             html += '</div>';
@@ -6746,6 +7026,30 @@ async function loadVisitCount() {
     } finally {
         siteVisitCountLoading = false;
     }
+}
+
+function loadAppVersion() {
+    const el = document.getElementById('app-version');
+    if (!el || appVersionLoadPromise) return appVersionLoadPromise;
+
+    appVersionLoadPromise = (async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const response = await fetch(`${API_URL}/api/version`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success || typeof data.version !== 'string') {
+                throw new Error(data.message || `HTTP ${response.status}`);
+            }
+            el.textContent = data.version;
+        } catch (error) {
+            console.error('Lỗi tải phiên bản ứng dụng:', error);
+            el.textContent = 'Không khả dụng';
+        }
+    })();
+
+    return appVersionLoadPromise;
 }
 
 function renderSiteVisitCount() {
@@ -7928,150 +8232,243 @@ function downloadMemberPDF() {
     printWindow.document.close();
 }
 
-async function downloadTreePDF() {
-    const svgElement = document.querySelector('#tree-canvas svg');
-    if (!svgElement) {
-        alert("Không tìm thấy cây gia phả để tải.");
+async function openGenealogyPdfOptionsModal() {
+    const previousModal = document.getElementById('genealogy-pdf-options-modal');
+    if (previousModal) previousModal.remove();
+
+    try {
+        const helper = await import(new URL('/js/pdf-clan-book-options.mjs', window.location.origin).href);
+        const savedContentResponse = await requestClanBookContent();
+        const savedContent = savedContentResponse.content;
+        const defaults = helper.normalizeClanBookOptions({
+            preface: savedContent.preface,
+            history: savedContent.history,
+            ngoai_pha: savedContent.ngoai_pha,
+            phu_khao: savedContent.phu_khao,
+            location: savedContent.origin_place,
+            compiledYear: savedContent.compiled_year,
+            ancestralHall: savedContent.ancestral_hall,
+            ancestorAnniversary: savedContent.ancestor_anniversary,
+            chiefName: savedContent.chief_name,
+            compilers: savedContent.compilers
+        });
+        const modal = document.createElement('div');
+        modal.id = 'genealogy-pdf-options-modal';
+        modal.className = 'clan-book-export-backdrop';
+        modal.innerHTML = `
+            <section class="clan-book-export-dialog" role="dialog" aria-modal="true" aria-labelledby="genealogy-pdf-options-title">
+                <header class="clan-book-export-header">
+                    <div><h2 id="genealogy-pdf-options-title">Tùy chọn PDF gia phả</h2><p>Nội dung sổ gia phả được tự động lấy từ dữ liệu đã lưu; chỉnh sửa tại mục Nội dung sổ gia phả.</p></div>
+                    <button type="button" class="clan-book-export-close" data-close aria-label="Đóng">×</button>
+                </header>
+                <form id="clan-book-export-form">
+                    <fieldset class="clan-book-export-options">
+                        <legend>Nội dung xuất</legend>
+                        <label><input type="checkbox" name="includeCover"> Bìa</label>
+                        <label><input type="checkbox" name="includeContents"> Mục lục</label>
+                        <label><input type="checkbox" name="includeIntroduction"> Lời nói đầu, phả ký, ngoại phả, phụ khảo</label>
+                        <label><input type="checkbox" name="includeStatistics"> Thống kê</label>
+                        <label><input type="checkbox" name="includeTree"> Sơ đồ phả hệ</label>
+                        <label><input type="checkbox" name="includeFolderTree"> Cây thư mục</label>
+                        <label><input type="checkbox" name="includeRegister"> Phả hệ theo đời</label>
+                        <label><input type="checkbox" name="includeSpouses"> Dâu và rể</label>
+                        <label><input type="checkbox" name="includeProfiles"> Hồ sơ thành viên</label>
+                        <label><input type="checkbox" name="includeAppendix"> Phụ lục người đã khuất</label>
+                        <label><input type="checkbox" name="includeImages"> Ảnh trong hồ sơ</label>
+                        <label><input type="checkbox" name="showPageNumbers"> Số trang</label>
+                    </fieldset>
+                    <div class="clan-book-export-fields">
+                        <label>Khổ sơ đồ cây<select name="paperSize"><option value="A4">A4</option><option value="A3">A3</option></select></label>
+                        <label>Sơ đồ cây<select name="treeLayout"><option value="single">Một trang lớn chứa cả cây (mặc định)</option><option value="paged">Tách nhiều trang A4 theo đời</option></select></label>
+                        <label data-tree-density>Mật độ sơ đồ<select name="treeDensity"><option value="readable">Thoáng, dễ đọc</option><option value="balanced">Cân bằng</option><option value="compact">Gọn, ít trang</option></select></label>
+                        <label>Font chữ<select name="font"><option value="serif">Noto Serif</option><option value="sans">Be Vietnam Pro</option></select></label>
+                        <label>Hình nền mờ<select name="watermark"><option value="phoenix">Phượng</option><option value="dragon">Rồng</option><option value="none">Không dùng hình nền</option></select></label>
+                        <label class="clan-book-export-wide"><input type="checkbox" name="treeUnlinked"> Kèm thành viên chưa gắn vào cây</label>
+                        <label>Tên dòng họ<input name="familyName" maxlength="100"></label>
+                        <label>Nguyên quán<input name="location" maxlength="200" readonly></label>
+                        <label>Năm biên soạn<input name="compiledYear" maxlength="12" readonly></label>
+                        <label class="clan-book-export-wide">Lời nói đầu<textarea name="preface" maxlength="6000" rows="3" readonly></textarea></label>
+                        <label class="clan-book-export-wide">Phả ký / Lịch sử dòng họ<textarea name="history" maxlength="12000" rows="4" readonly></textarea></label>
+                        <label class="clan-book-export-wide">Ngoại phả<textarea name="ngoai_pha" maxlength="12000" rows="3" readonly></textarea></label>
+                        <label class="clan-book-export-wide">Phụ khảo<textarea name="phu_khao" maxlength="12000" rows="3" readonly></textarea></label>
+                    </div>
+                    <footer class="clan-book-export-footer">
+                        <span>Thông tin liên hệ cá nhân không được đưa vào PDF.</span>
+                        <div><button type="button" class="btn-control" data-close>Hủy</button><button type="submit" class="btn-control clan-book-export-submit"><i class="fas fa-file-pdf"></i> Tạo PDF</button></div>
+                    </footer>
+                </form>
+            </section>`;
+
+        const form = modal.querySelector('#clan-book-export-form');
+        const treeDensityField = form.querySelector('[data-tree-density]');
+        const updateTreeDensityVisibility = () => {
+            treeDensityField.hidden = form.elements.namedItem('treeLayout').value !== 'paged';
+        };
+        Object.entries(defaults).forEach(([key, value]) => {
+            const control = form.elements.namedItem(key);
+            if (!control) return;
+            if (control.type === 'checkbox') control.checked = value;
+            else control.value = value;
+        });
+        form.elements.namedItem('treeLayout').addEventListener('change', updateTreeDensityVisibility);
+        updateTreeDensityVisibility();
+        modal.querySelectorAll('[data-close]').forEach(button => {
+            button.addEventListener('click', () => modal.remove());
+        });
+        modal.addEventListener('click', event => {
+            if (event.target === modal) modal.remove();
+        });
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            const options = {};
+            Object.keys(defaults).forEach(key => {
+                const control = form.elements.namedItem(key);
+                if (control) options[key] = control.type === 'checkbox' ? control.checked : control.value;
+            });
+            modal.remove();
+            downloadConfiguredGenealogyPDF(options);
+        });
+        document.body.appendChild(modal);
+        form.elements.namedItem('familyName').focus();
+    } catch (error) {
+        console.error('Không thể mở tùy chọn PDF gia phả:', error);
+        alert(`Không thể mở tùy chọn PDF gia phả: ${error.message}`);
+    }
+}
+
+function printRenderedGenealogyBook() {
+    if (!isAdmin()) return;
+    const book = document.getElementById('book-tab');
+    const pages = Array.from(book?.querySelectorAll('.page-content') || []);
+    if (!pages.length) {
+        alert('Chưa có trang Sổ gia phả để in. Hãy mở lại tab Sổ gia phả rồi thử lại.');
         return;
     }
 
+    const pageWidth = Math.max(1, Math.round(pages[0].offsetWidth || 450));
+    const pageHeight = Math.max(1, Math.round(pages[0].offsetHeight || 650));
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+        alert('Trình duyệt đã chặn cửa sổ in. Hãy cho phép cửa sổ bật lên để lưu sổ gia phả thành PDF.');
+        return;
+    }
+
+    const pageMarkup = pages.map((page, index) => {
+        const clone = page.cloneNode(true);
+        clone.querySelectorAll('.book-member-edit, .icon-next, button').forEach(element => element.remove());
+        [clone, ...clone.querySelectorAll('*')].forEach(element => {
+            Array.from(element.attributes).forEach(attribute => {
+                if (attribute.name.toLowerCase().startsWith('on')) element.removeAttribute(attribute.name);
+            });
+        });
+        const pageClasses = Array.from(page.closest('.page')?.classList || [])
+            .filter(className => ['page', '-left', '-right'].includes(className))
+            .join(' ');
+        return `<div class="book-pdf-sheet ${pageClasses}" data-page="${index + 1}">${clone.outerHTML}</div>`;
+    }).join('');
+
+    let printStarted = false;
+    const printReady = async () => {
+        if (printStarted) return;
+        printStarted = true;
+        try {
+            if (printWindow.document.fonts?.ready) await printWindow.document.fonts.ready;
+            pages.forEach((page, index) => {
+                const clone = printWindow.document.querySelector(
+                    `.book-pdf-sheet[data-page="${index + 1}"] .notebook-page`
+                );
+                if (clone) clone.scrollTop = page.scrollTop;
+            });
+            printWindow.addEventListener('afterprint', () => printWindow.close(), { once: true });
+            printWindow.focus();
+            printWindow.print();
+        } catch (error) {
+            console.error('Không thể chuẩn bị các trang Sổ gia phả để in:', error);
+            alert(`Không thể chuẩn bị PDF Sổ gia phả: ${error.message}`);
+            printWindow.close();
+        }
+    };
+
+    printWindow.addEventListener('load', printReady, { once: true });
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html>
+        <html lang="vi">
+        <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Sổ gia phả</title>
+            <link rel="stylesheet" href="${window.location.origin}/style.css">
+            <style>
+                @page { size: ${pageWidth}px ${pageHeight}px; margin: 0; }
+                html, body { width: ${pageWidth}px; margin: 0; padding: 0; }
+                body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                #book-tab { width: ${pageWidth}px; margin: 0; padding: 0; background: transparent; }
+                .book-pdf-sheet {
+                    position: relative;
+                    width: ${pageWidth}px;
+                    height: ${pageHeight}px;
+                    margin: 0;
+                    overflow: hidden;
+                    page-break-after: always;
+                    break-after: page;
+                    background: #f4ecd8;
+                }
+                .book-pdf-sheet:last-child { page-break-after: auto; break-after: auto; }
+                .book-pdf-sheet > .page-content {
+                    width: ${pageWidth}px !important;
+                    height: ${pageHeight}px !important;
+                    box-sizing: border-box;
+                }
+                .book-pdf-sheet .notebook-page { overflow: hidden !important; }
+                .book-member-edit, .icon-next { display: none !important; }
+            </style>
+        </head>
+        <body><main id="book-tab">${pageMarkup}</main></body>
+        </html>`);
+    printWindow.document.close();
+        const stylesheet = printWindow.document.querySelector('link[rel="stylesheet"]');
+        if (stylesheet) {
+            stylesheet.addEventListener('load', printReady, { once: true });
+            stylesheet.addEventListener('error', () => {
+                printStarted = true;
+                alert('Không tải được kiểu trình bày trang Sổ gia phả để in.');
+                printWindow.close();
+            }, { once: true });
+        } else {
+            printReady();
+        }
+}
+
+async function downloadConfiguredGenealogyPDF(options = {}) {
     const downloadButton = document.getElementById('btn-download-tree');
-    const originalButtonText = downloadButton?.innerHTML;
+    const originalButtonHtml = downloadButton?.innerHTML;
     if (downloadButton) {
         downloadButton.disabled = true;
-        downloadButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span class="btn-text">Đang tạo PDF...</span>';
+        downloadButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
     }
 
     try {
-        if (!window.jspdf?.jsPDF) {
-            await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
-        }
-        const JsPdf = window.jspdf?.jsPDF;
-        if (typeof JsPdf !== 'function') throw new Error('Không thể tải thư viện tạo PDF.');
-
-        const contentG = Array.from(svgElement.children)
-            .find(element => element.tagName.toLowerCase() === 'g' && !element.classList.contains('generation-axis'));
-        if (!contentG) throw new Error('Không tìm thấy nội dung cây gia phả.');
-
-        const sourceSvg = svgElement.cloneNode(true);
-        const sourceContent = Array.from(sourceSvg.children)
-            .find(element => element.tagName.toLowerCase() === 'g' && !element.classList.contains('generation-axis'));
-        if (!sourceContent) throw new Error('Không tìm thấy nội dung cây gia phả để xuất.');
-        sourceContent.removeAttribute('transform');
-        sourceSvg.querySelector('.generation-axis')?.remove();
-        sourceSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-
-        const contentTransform = contentG.getAttribute('transform');
-        let bounds;
-        try {
-            contentG.removeAttribute('transform');
-            bounds = contentG.getBBox();
-        } finally {
-            if (contentTransform === null) contentG.removeAttribute('transform');
-            else contentG.setAttribute('transform', contentTransform);
-        }
-        if (!bounds.width || !bounds.height) throw new Error('Cây gia phả chưa có nội dung để xuất.');
-
-        const padding = 50;
-        const minX = bounds.x - padding;
-        const minY = bounds.y - padding;
-        const contentWidth = bounds.width + padding * 2;
-        const contentHeight = bounds.height + padding * 2;
-        const marginMm = 8;
-        const mmPerPixel = 25.4 / 96;
-        const tileBleed = 2;
-        const pageWidthMm = 594;
-        const pageHeightMm = 420;
-        const tileWidthLimit = Math.floor((pageWidthMm - marginMm * 2) / mmPerPixel) - tileBleed * 2;
-        const tileHeightLimit = Math.floor((pageHeightMm - marginMm * 2) / mmPerPixel) - tileBleed * 2;
-        const tileOverlap = Math.ceil(20 / mmPerPixel);
-        const tileStepX = tileWidthLimit - tileOverlap;
-        const tileStepY = tileHeightLimit - tileOverlap;
-        const pdf = new JsPdf({
-            unit: 'mm',
-            format: 'a2',
-            orientation: 'landscape',
-            compress: true
-        });
-        const rasterScale = 1.5;
-        const tileSizeX = tileWidthLimit;
-        const tileSizeY = tileHeightLimit;
-        const canvas = document.createElement('canvas');
-        const context = canvas.getContext('2d');
-        if (!context) throw new Error('Trình duyệt không hỗ trợ kết xuất PDF.');
-        const image = new Image();
-        const serializer = new XMLSerializer();
-        let pageStarted = false;
-        for (let tileY = 0; tileY < contentHeight; tileY += tileStepY) {
-            for (let tileX = 0; tileX < contentWidth; tileX += tileStepX) {
-                if (pageStarted) pdf.addPage('a2', 'landscape');
-                pageStarted = true;
-                const tileWidth = Math.min(tileSizeX, contentWidth - tileX);
-                const tileHeight = Math.min(tileSizeY, contentHeight - tileY);
-                const bleedLeft = tileX > 0 ? tileBleed : 0;
-                const bleedTop = tileY > 0 ? tileBleed : 0;
-                const bleedRight = tileX + tileWidth < contentWidth ? tileBleed : 0;
-                const bleedBottom = tileY + tileHeight < contentHeight ? tileBleed : 0;
-                const viewX = minX + tileX - bleedLeft;
-                const viewY = minY + tileY - bleedTop;
-                const viewWidth = tileWidth + bleedLeft + bleedRight;
-                const viewHeight = tileHeight + bleedTop + bleedBottom;
-                const rasterWidth = Math.ceil(viewWidth * rasterScale);
-                const rasterHeight = Math.ceil(viewHeight * rasterScale);
-                const pageSvg = sourceSvg.cloneNode(true);
-                pageSvg.setAttribute('width', `${rasterWidth}px`);
-                pageSvg.setAttribute('height', `${rasterHeight}px`);
-                pageSvg.setAttribute('viewBox', `${viewX} ${viewY} ${viewWidth} ${viewHeight}`);
-
-                const svgUrl = URL.createObjectURL(new Blob(
-                    [serializer.serializeToString(pageSvg)],
-                    { type: 'image/svg+xml;charset=utf-8' }
-                ));
-                try {
-                    await new Promise((resolve, reject) => {
-                        image.onload = resolve;
-                        image.onerror = () => reject(new Error('Không thể kết xuất hình cây gia phả.'));
-                        image.src = svgUrl;
-                    });
-                    canvas.width = rasterWidth;
-                    canvas.height = rasterHeight;
-                    context.fillStyle = '#fff';
-                    context.fillRect(0, 0, rasterWidth, rasterHeight);
-                    context.drawImage(image, 0, 0, rasterWidth, rasterHeight);
-                    pdf.addImage(
-                        canvas,
-                        'PNG',
-                        marginMm - bleedLeft * mmPerPixel,
-                        marginMm - bleedTop * mmPerPixel,
-                        viewWidth * mmPerPixel,
-                        viewHeight * mmPerPixel
-                    );
-                } finally {
-                    URL.revokeObjectURL(svgUrl);
-                    image.onload = null;
-                    image.onerror = null;
-                    image.removeAttribute('src');
-                }
-            }
-        }
-
-        const filename = `CayGiaPha_${new Date().toISOString().slice(0, 10)}.pdf`;
-        const pdfBlob = pdf.output('blob');
+        const bundleUrl = new URL(
+            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261202-clan-book-content-v1',
+            window.location.origin
+        );
+        const exporter = await import(bundleUrl.href);
+        const pdfBlob = await exporter.createClanBookPdfBlob(allMembers, options);
         const downloadUrl = URL.createObjectURL(pdfBlob);
         const link = document.createElement('a');
         link.href = downloadUrl;
-        link.download = filename;
+        link.download = `GiaPha_PDF_${new Date().toISOString().slice(0, 10)}.pdf`;
         document.body.appendChild(link);
         link.click();
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60_000);
     } catch (error) {
-        console.error('Không thể xuất cây gia phả thành PDF:', error);
-        alert(`Không thể xuất PDF: ${error.message}`);
+        console.error('Không thể xuất PDF gia phả:', error);
+        alert(`Không thể xuất PDF gia phả: ${error.message}`);
     } finally {
         if (downloadButton?.isConnected) {
             downloadButton.disabled = false;
-            downloadButton.innerHTML = originalButtonText;
+            if (originalButtonHtml !== undefined) downloadButton.innerHTML = originalButtonHtml;
         }
     }
 }

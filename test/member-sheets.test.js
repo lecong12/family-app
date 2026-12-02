@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {
     getMemberSheetName,
     findMemberSheetRows,
+    orderMembersBySheetRows,
     classifyMembersBySheetIds
 } = require('../utils/member-sheets');
 
@@ -24,6 +25,18 @@ test('matches sheet IDs exactly, including string IDs and leading zeroes', () =>
     assert.deepEqual(findMemberSheetRows(rows, '001'), [3]);
     assert.deepEqual(findMemberSheetRows(rows, '1'), [4]);
     assert.deepEqual(findMemberSheetRows(rows, ''), []);
+});
+
+test('preserves existing sheet row order and appends members not yet on that sheet', () => {
+    const members = [{ id: '4' }, { id: '10' }, { id: '2' }, { id: '3' }];
+
+    const ordered = orderMembersBySheetRows(
+        members,
+        [['2'], ['removed-member'], ['4']]
+    );
+
+    assert.deepEqual(ordered.map(member => member.id), ['2', '4', '3', '10']);
+    assert.deepEqual(members.map(member => member.id), ['4', '10', '2', '3']);
 });
 
 test('classifies website members from IDs in the restored sheets regardless of ID range', () => {
@@ -90,6 +103,17 @@ test('recovers the original sheet for untagged members by matching full name', (
         [['5001', 'Member from dData']]
     );
     assert.deepEqual(groups.dData.map(member => member.id), ['781']);
+});
+
+test('prefers an exact sheet ID over a same-name match in the other sheet', () => {
+    const groups = classifyMembersBySheetIds(
+        [{ id: '5001', full_name: 'Same name' }],
+        [['12', 'Same name']],
+        [['5001', 'Previous name']]
+    );
+
+    assert.deepEqual(groups.Data, []);
+    assert.deepEqual(groups.dData.map(member => member.id), ['5001']);
 });
 
 test('stops safely when an untagged ID collides with a different sheet member', () => {

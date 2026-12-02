@@ -1,4 +1,5 @@
-# Quản lý gia phả họ Lê Công xx
+# Quản lý gia phả họ Lê Công - Yhoon Linh An
+
 
 Ứng dụng hỗ trợ quản lý thành viên, quan hệ gia đình, tin tức và sự kiện của dòng họ.
 
@@ -16,6 +17,14 @@
 - **Trợ lý tra cứu gia phả:** Hỏi bằng tiếng Việt về số thành viên, thế hệ, hồ sơ thiếu ngày sinh, con cái và quan hệ đã được ghi nhận.
 - **Hồ sơ cuộc đời:** Lưu tiểu sử, quá trình công tác, đóng góp và kỷ niệm của từng thành viên; nội dung được hiển thị trong hồ sơ thành viên và đồng bộ cùng dữ liệu.
 - **Kho tư liệu lịch sử:** Lưu và phân loại gia phả cổ, sắc phong, văn bản, ảnh và video theo thời kỳ, đời, chi phái và thành viên liên quan.
+
+### Xuất PDF gia phả
+
+Trong tab **Sổ gia phả**, Admin/Owner chọn **In / PDF** để in hoặc lưu các trang đang hiển thị thành PDF; nội dung được lấy trực tiếp từ từng trang của sách lật, giữ nguyên bìa, trang lót, nền giấy, kiểu chữ và số trang. Chọn **Save as PDF / Lưu dưới dạng PDF** trong hộp thoại in của trình duyệt.
+
+Các tùy chọn xuất PDF nhiều phần nằm tại nút **Xuất PDF** trong tab **Cây gia phả**. Sơ đồ cây mặc định được dàn trên một trang lớn khổ tự tính; có thể chuyển sang nhiều trang A4 theo đời, thêm thành viên chưa nối vào cây, thêm cây thư mục và chọn hình nền mờ Phượng/Rồng. Sơ đồ trình bày đời trước ở phía trên, đời sau xuống dưới; thứ tự anh chị em và các nhánh con bác/con chú lấy theo trường `Order`. Các phần khác gồm bìa, mục lục, phả ký, thống kê, phả hệ phân nhóm theo đời, dâu/rể, hồ sơ, ảnh, phụ lục; có thể chọn khổ giấy, mật độ sơ đồ và font tiếng Việt. Chức năng này tách biệt với bản PDF sao chép trang Sổ gia phả. PDF không chứa địa chỉ hoặc số điện thoại cá nhân.
+
+Admin/Owner quản lý nội dung cố định tại **Nội dung sổ gia phả**. Lời nói đầu, phả ký/lịch sử dòng họ, ngoại phả, phụ khảo và thông tin dòng họ được lưu trong MongoDB; nội dung được tự động lấy khi xuất PDF. Người dùng đã đăng nhập có thể đọc nội dung qua `GET /api/clan-book-content`, nhưng chỉ Admin/Owner được cập nhật bằng `PUT /api/clan-book-content`.
 
 ## Phân quyền và tài khoản.
 
@@ -77,6 +86,15 @@ Vercel Cron gọi endpoint đồng bộ mỗi ngày lúc 15:00 giờ Việt Nam 
 Trước khi triển khai, hãy thêm biến môi trường `CRON_SECRET` vào cấu hình Production trên Vercel. Secret này dùng để bảo vệ endpoint cron; không đưa giá trị vào mã nguồn.
 
 Kết quả mỗi lần chạy được ghi trong mục **Hoạt động gần đây** và Vercel Function Logs. Tác vụ chạy tự động không hiển thị thông báo bật lên trên trình duyệt.
+
+### Hiển thị phiên bản deploy trên Vercel
+
+Footer bắt đầu ở `V 1.1.0`; mỗi deployment Production thành công tiếp theo tăng phiên bản một đơn vị, chuyển `V 1.1.9` thành `V 1.2.0`. Ứng dụng ghi nhận deployment Production hiện tại làm mốc trong MongoDB vào lần đầu tải trang sau khi bật tính năng. Tải lại trang, deployment Preview hoặc deployment thất bại không làm tăng phiên bản.
+
+1. Tạo Vercel Access Token giới hạn trong project này tại [Account Tokens](https://vercel.com/account/tokens); sao chép token khi Vercel hiển thị.
+2. Trong Vercel, mở **Project → Settings → Environment Variables** và thêm `VERCEL_ACCESS_TOKEN` với token làm giá trị. Chỉ bật cho **Production**.
+3. Trong **Project → Settings → Environment Variables**, bật **Enable access to System Environment Variables** để ứng dụng nhận `VERCEL_PROJECT_ID`. `VERCEL_ENV` cũng được Vercel cung cấp để phân biệt Production với Preview.
+4. Lưu cấu hình và triển khai lại Production. Không đưa token vào mã nguồn, Git hoặc trình duyệt.
 
 ### Nạp dữ liệu từ Google Sheets
 

@@ -1,16 +1,19 @@
 {
   "name": "family-tree-pro",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "server.js",
   "engines": {
     "node": ">=18.0.0"
   },
   "scripts": {
-    "build": "echo 'No build step required'",
+    "build": "npm run build:pdf-exporters",
+    "build:pdf-exporters": "node scripts/build-pdf-exporters.mjs",
+    "vercel-build": "npm run build",
     "start": "node server.js",
     "test": "node --test"
   },
   "dependencies": {
+    "@react-pdf/renderer": "^4.3.1",
     "@vercel/functions": "^2.2.13",
     "axios": "^1.13.2",
     "bcryptjs": "^2.4.3",
@@ -26,6 +29,12 @@
     "multer": "^1.4.5-lts.1",
     "multer-storage-cloudinary": "^4.0.0",
     "parse-gedcom": "1.0.5",
+    "react": "^19.1.1",
     "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.10",
+    "vite": "^5.4.11",
+    "vite-plugin-node-polyfills": "^0.28.0"
   }
 }

@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gia Phả Họ Lê Công</title>
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.7.5/dist/css/tabler.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="../style.css?v=20261123-mobile-highlight">
+    <link rel="stylesheet" href="../tree.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/family-chart@0.9.0/dist/styles/family-chart.css">
+    <link rel="stylesheet" href="../ui-redesign.css?v=20261201-book-page-pdf-v9">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+    <script>
+        try {
+            if (localStorage.getItem('theme') === 'dark') {
+                document.documentElement.classList.add('dark-mode');
+            }
+        } catch (e) {}
+    </script>
+    
+</head>
+<body class="dashboard-page">
+    <script>
+        if (document.documentElement.classList.contains('dark-mode')) {
+            document.body.classList.add('dark-mode');
+        }
+    </script>
+    <div class="app-shell" id="appShell">
+        <aside class="app-sidebar" id="appSidebar">
+            <div class="app-brand">
+                <span class="app-brand-icon"><i class="bi bi-diagram-3" aria-hidden="true"></i></span>
+                <span class="app-brand-copy">
+                    <strong>Gia Phả</strong>
+                    <small>Họ Lê Công</small>
+                </span>
+                <button type="button" class="app-sidebar-close" id="sidebarClose"
+                    aria-label="Đóng menu điều hướng" title="Đóng menu">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+            <nav class="tabs-container app-sidebar-nav" id="mainTabs" aria-label="Điều hướng chính">
+                <button type="button" class="tab-btn active" data-target="#dashboard-tab"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Tổng quan</span></button>
+                <button type="button" class="tab-btn" data-target="#tree-tab"><i class="bi bi-diagram-3" aria-hidden="true"></i><span>Cây gia phả</span></button>
+                <button type="button" class="tab-btn" data-target="#members-tab"><i class="bi bi-people" aria-hidden="true"></i><span>Thành viên</span></button>
+                <button type="button" class="tab-btn" data-target="#member-data-table-tab"><i class="bi bi-table" aria-hidden="true"></i><span>Bảng dữ liệu</span></button>
+                <button type="button" class="tab-btn" data-target="#posts-tab"><i class="bi bi-megaphone" aria-hidden="true"></i><span>Bản tin</span></button>
+                <button type="button" class="tab-btn" data-target="#archive-tab"><i class="bi bi-archive" aria-hidden="true"></i><span>Tư liệu</span></button>
+                <button type="button" class="tab-btn" data-target="#contributions-tab"><i class="bi bi-inbox" aria-hidden="true"></i><span>Đóng góp</span></button>
+                <button type="button" class="tab-btn" data-target="#family-print-tab"><i class="bi bi-printer" aria-hidden="true"></i><span>In ấn</span></button>
+                <button type="button" class="tab-btn" data-target="#settings-tab"><i class="bi bi-gear" aria-hidden="true"></i><span>Cài đặt</span></button>
+            </nav>
+        </aside>
+        <div class="app-main">
+            <header class="header app-topbar">
+                <div class="header-container">
+                    <div class="header-left">
+                        <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Mở menu điều hướng" aria-controls="appSidebar" aria-expanded="false">
+                            <i class="bi bi-list" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="home-back-btn" id="homeBackButton" aria-label="Quay về Dashboard" title="Quay về Dashboard" hidden>
+                            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                        </button>
+                        <div class="logo"><i class="bi bi-diagram-3" aria-hidden="true"></i></div>
+                        <div class="header-info">
+                            <h1>Gia Phả Họ Lê Công</h1>
+                            <p class="user-role" id="userRole">Quản trị viên</p>
+                        </div>
+                    </div>
+                    <div class="header-right">
+                        <button type="button" class="theme-toggle-btn" id="headerThemeToggle" onclick="toggleDarkMode()" title="Chuyển đổi Giao diện Tối / Sáng" aria-label="Chuyển đổi Giao diện Tối / Sáng" aria-pressed="false">
+                            <i class="fas fa-moon" aria-hidden="true"></i>
+                        </button>
+                        <span class="user-name" id="userName">Admin</span>
+                        <button class="btn-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i><span>Đăng Xuất</span></button>
+                    </div>
+                </div>
+            </header>
+
+            <main class="main-content">
+        <div id="dashboard-tab" class="tab-content active">
+            <div id="stats-content-wrapper">
+                <h2 style="text-align: center; margin-bottom: 20px; color: var(--app-accent); text-transform: uppercase;">Tổng quan Gia phả</h2>
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="stat-info"><h3>Tổng Thành Viên</h3><div class="stat-number">—</div></div></div>
+                    <div class="stat-card"><div class="stat-info"><h3>Nam</h3><div class="stat-number">—</div></div></div>
+                    <div class="stat-card"><div class="stat-info"><h3>Nữ</h3><div class="stat-number">—</div></div></div>
+                    <div class="stat-card"><div class="stat-info"><h3>Số Thế Hệ</h3><div class="stat-number">—</div></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tree-tab" class="tab-content">
+            <div class="tree-controls">
+                <div class="search-box" style="position: relative;">
+                    <input type="text" id="tree-search-input" placeholder="Tìm người trong Họ">
+                    <div id="tree-search-results" class="search-results-dropdown"></div>
+                </div>
+                <button type="button" class="tree-photo-toggle active" id="tree-photos-toggle" aria-pressed="true">
+                    <i class="fas fa-image" aria-hidden="true"></i>
+                    <span>Ẩn ảnh</span>
+                </button>
+            </div>
+            <div class="tree-section">
+                <div id="tree-canvas"></div>
+                <div id="family-chart-canvas" class="f3" hidden aria-label="Phả đồ gia đình"></div>
+            </div>
+        </div>
+
+        <div id="members-tab" class="tab-content">
+            <div class="members-header">
+                <div class="search-bar">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="member-search-input" placeholder="Tìm kiếm thành viên...">
+                </div>
+                <button type="button" class="btn-control" id="btn-batch-member-photos" onclick="openMemberImageBatch()">
+                    <i class="fas fa-images"></i><span class="btn-text"> Ảnh hàng loạt</span>
+                </button>
+                <button class="btn-add" onclick="openAddModal()">+ Thêm Thành viên</button>
+            </div>
+            <div class="members-grid" id="membersGrid"></div>
+        </div>
+
+        <div id="member-data-table-tab" class="tab-content">
+            <section class="tree-section member-data-table-section" aria-labelledby="member-data-table-title">
+                <div class="member-data-table-header">
+                    <h2 id="member-data-table-title">Bảng dữ liệu thành viên</h2>
+                    <div class="member-data-table-controls">
+                        <div class="member-data-table-search">
+                            <input class="form-control" type="search" id="member-data-table-search"
+                                aria-label="Tìm tên, mã ID hoặc số điện thoại"
+                                placeholder="Tên, mã ID, số điện thoại..." autocomplete="off">
+                        </div>
+                        <button type="button" class="btn-add member-data-table-add" id="member-data-table-add"
+                            onclick="openAddModal()" hidden>
+                            <i class="fas fa-plus" aria-hidden="true"></i> Thêm thành viên
+                        </button>
+                    </div>
+                </div>
+                <div class="member-data-table-count text-secondary" id="member-data-table-count" aria-live="polite"></div>
+                <div class="table-responsive member-data-table-scroll">
+                    <table class="table table-vcenter table-striped mb-0" id="member-data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Mã ID</th>
+                                <th scope="col">Họ tên</th>
+                                <th scope="col">Giới tính</th>
+                                <th scope="col">Mã cha</th>
+                                <th scope="col">Mã mẹ</th>
+                                <th scope="col">Mã vợ/chồng</th>
+                                <th scope="col">Ngày sinh</th>
+                                <th scope="col">Ngày mất</th>
+                                <th scope="col">Tình trạng</th>
+                                <th scope="col">Đời</th>
+                                <th scope="col">Thứ tự</th>
+                                <th scope="col">Chi/phái</th>
+                                <th scope="col">Điện thoại</th>
+                                <th scope="col">Địa chỉ</th>
+                                <th scope="col">Nghề nghiệp</th>
+                                <th scope="col">Tiểu sử</th>
+                                <th scope="col">Ghi chú</th>
+                                <th scope="col">Nguồn sheet</th>
+                                <th scope="col">Ảnh đại diện</th>
+                                <th scope="col" id="member-data-table-actions-heading" hidden>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="member-data-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div id="family-print-tab" class="tab-content">
+            <div id="family-print-module"></div>
+        </div>
+
+        <div id="posts-tab" class="tab-content">
+            <div class="tree-section">
+                <div class="members-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2 style="margin: 0; font-size: 20px; color: var(--primary-color);">📢 Bài Viết & Thông Báo</h2>
+                    <button class="btn-add" onclick="openCreatePostModal()">+ Viết bài mới</button>
+                </div>
+                <div id="posts-list-container" class="posts-grid">
+                    </div>
+            </div>
+        </div>
+
+        <div id="archive-tab" class="tab-content">
+            <section class="tree-section archive-section">
+                <header class="archive-header">
+                    <div>
+                        <h2><i class="fas fa-landmark" aria-hidden="true"></i> Kho tư liệu lịch sử dòng họ</h2>
+                        <p>Lưu giữ gia phả cổ, sắc phong, văn bản, ảnh và video qua các thế hệ.</p>
+                    </div>
+                    <button id="archive-create-button" class="btn-add" type="button" onclick="toggleArchiveForm()">
+                        <i class="fas fa-cloud-upload-alt" aria-hidden="true"></i> Thêm tư liệu
+                    </button>
+                </header>
+
+                <form id="archive-form" class="archive-form" hidden onsubmit="saveArchiveItem(event)">
+                    <h3 id="archive-form-title">Thêm tư liệu mới</h3>
+                    <div class="archive-form-grid">
+                        <label class="form-group">Tên tư liệu
+                            <input id="archive-title" name="title" type="text" maxlength="160" required>
+                        </label>
+                        <label class="form-group">Loại tư liệu
+                            <select id="archive-category" name="category">
+                                <option value="ancient_record">Gia phả, tư liệu cổ</option>
+                                <option value="decree">Sắc phong</option>
+                                <option value="photo">Ảnh</option>
+                                <option value="video">Video</option>
+                                <option value="document">Văn bản, tài liệu</option>
+                                <option value="other">Khác</option>
+                            </select>
+                        </label>
+                        <label class="form-group">Thời kỳ / năm
+                            <input id="archive-period" name="period" type="text" maxlength="120" placeholder="Ví dụ: Triều Nguyễn, khoảng năm 1920">
+                        </label>
+                        <label class="form-group">Đời
+                            <input id="archive-generation" name="generation" type="text" maxlength="80" placeholder="Ví dụ: Đời thứ 5">
+                        </label>
+                        <label class="form-group">Chi / phái
+                            <input id="archive-branch" name="branch" type="text" maxlength="80" placeholder="Ví dụ: Phái Nhất">
+                        </label>
+                        <label class="form-group">Thành viên liên quan
+                            <select id="archive-member" name="member_id">
+                                <option value="">Không gắn với thành viên cụ thể</option>
+                            </select>
+                        </label>
+                        <label class="form-group archive-description">Mô tả / nguồn tư liệu
+                            <textarea id="archive-description" name="description" rows="3" maxlength="3000" placeholder="Ghi nguồn, bối cảnh hoặc câu chuyện liên quan..."></textarea>
+                        </label>
+                        <label class="form-group archive-file">Tệp tư liệu
+                            <input id="archive-file" name="file" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.mp4,.mov,image/jpeg,image/png,image/webp,application/pdf,video/mp4,video/quicktime" required>
+                            <small id="archive-file-help">JPG, PNG, WEBP, PDF, MP4 hoặc MOV; tối đa 25 MB.</small>
+                        </label>
+                    </div>
+                    <div class="archive-form-actions">
+                        <button class="btn-cancel" type="button" onclick="cancelArchiveEdit()">Hủy</button>
+                        <button id="archive-save-button" class="btn-save" type="submit">Lưu tư liệu</button>
+                    </div>
+                </form>
+
+                <div class="archive-filters">
+                    <input id="archive-search" type="search" placeholder="Tìm tên, thời kỳ, chi phái, nhân vật...">
+                    <select id="archive-category-filter" aria-label="Lọc theo loại tư liệu">
+                        <option value="">Tất cả tư liệu</option>
+                        <option value="ancient_record">Gia phả, tư liệu cổ</option>
+                        <option value="decree">Sắc phong</option>
+                        <option value="photo">Ảnh</option>
+                        <option value="video">Video</option>
+                        <option value="document">Văn bản, tài liệu</option>
+                        <option value="other">Khác</option>
+                    </select>
+                </div>
+                <div id="archive-items" class="archive-grid" aria-live="polite"></div>
+            </section>
+        </div>
+
+        <div id="contributions-tab" class="tab-content">
+            <div class="tree-section" style="padding: 22px;">
+                <div class="members-header" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;">
+                    <h2 style="margin: 0; font-size: 20px; color: var(--primary-color);">🤝 Đóng góp gia phả</h2>
+                    <button class="btn-add" type="button" onclick="openContributionModal()">+ Gửi đề nghị</button>
+                </div>
+                <div id="contributions-list" class="posts-grid"></div>
+            </div>
+        </div>
+
+        <div id="settings-tab" class="tab-content">
+            <div id="settings-content-wrapper">
+                </div>
+        </div>
+    </div>
+            </main>
+            <footer class="app-footer">
+                <span>Gia Phả Họ Lê Công</span>
+                <span>Phiên bản <strong id="app-version">Đang tải...</strong></span>
+                <span class="app-footer-visits">
+                    <i class="fas fa-chart-line" aria-hidden="true"></i>
+                    Số lượt truy cập: <strong id="site-visit-count">...</strong>
+                </span>
+            </footer>
+        </div>
+    </div>
+
+    <div id="add-member-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">Thông tin thành viên</h2>
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+            <form id="member-form" onsubmit="event.preventDefault(); saveMember();">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="m-name">Họ và tên</label>
+                        <input type="text" id="m-name" required placeholder="VD: Lê Công A">
+                    </div>
+                    <div class="form-group">
+                        <label for="m-gender">Giới tính</label>
+                        <select id="m-gender">
+                            <option value="Nam">Nam</option>
+                            <option value="Nữ">Nữ</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="m-birth">Ngày sinh</label>
+                        <input type="text" id="m-birth" placeholder="DD/MM/YYYY hoặc YYYY">
+                    </div>
+                    <div class="form-group">
+                        <label for="m-death">Ngày mất âm lịch (nếu có)</label>
+                        <input type="text" id="m-death" placeholder="DD/MM/YYYY âm lịch hoặc chỉ năm">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="m-fid">Cha (nếu có)</label>
+                        <select id="m-fid"></select> </div>
+                    <div class="form-group">
+                        <label for="m-mid">Mẹ (nếu có)</label>
+                        <select id="m-mid"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="m-pid">Vợ / Chồng (nếu có)</label>
+                        <select id="m-pid"></select>
+                    </div>
+                </div>
+                
+                <div class="modal-footer" style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" id="btn-delete-member" class="btn-delete" onclick="deleteMember()" style="display: none; background: #ef4444; color: white;">Xóa</button>
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Hủy</button>
+                    <button type="submit" class="btn-save">Lưu dữ liệu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="post-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="post-modal-title">Viết bài mới</h2>
+                <span class="close" onclick="closePostModal()">&times;</span>
+            </div>
+            <div class="form-group">
+                <label for="post-title">Tiêu đề bài viết</label>
+                <input type="text" id="post-title" class="form-input" placeholder="Nhập tiêu đề...">
+            </div>
+            <div class="form-group">
+                <label for="post-category">Thể loại</label>
+                <select id="post-category" class="form-input">
+                    <option value="announcement">Thông báo</option>
+                    <option value="event">Sự kiện</option>
+                    <option value="news">Tin tức</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="post-content">Nội dung chi tiết</label>
+                <textarea id="post-content" rows="8" class="form-input" placeholder="Viết nội dung vào đây..."></textarea>
+            </div>
+            <div class="form-group" style="display: flex; align-items: center; gap: 8px;">
+                <input type="checkbox" id="post-pinned" style="width: 18px; height: 18px;">
+                <label for="post-pinned" style="margin: 0; cursor: pointer;">Ghim bài viết này lên đầu</label>
+            </div>
+            <div class="modal-footer" style="margin-top: 20px; text-align: right;">
+                <button class="btn-cancel" onclick="closePostModal()" style="margin-right: 10px;">Hủy</button>
+                <button class="btn-save" onclick="savePost()">Lưu bài viết</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="contribution-modal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 700px;">
+            <div class="modal-header">
+                <h2>Đề nghị cập nhật gia phả</h2>
+                <span class="close" onclick="closeContributionModal()">&times;</span>
+            </div>
+            <div class="form-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="contribution-title">Tiêu đề đề nghị</label>
+                    <input type="text" id="contribution-title" placeholder="VD: Bổ sung thông tin cho ông Lê Công A">
+                </div>
+                <div class="form-group">
+                    <label for="contribution-type">Loại đề nghị</label>
+                    <select id="contribution-type">
+                        <option value="edit">Chỉnh sửa thông tin</option>
+                        <option value="add">Bổ sung thành viên / thông tin</option>
+                        <option value="relationship">Bổ sung quan hệ gia đình</option>
+                        <option value="document">Gửi tư liệu / ảnh cũ</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="contribution-member-name">Thành viên liên quan</label>
+                    <input type="text" id="contribution-member-name" placeholder="Ví dụ: Lê Công A">
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="contribution-summary">Nội dung đề nghị</label>
+                    <textarea id="contribution-summary" rows="5" placeholder="Mô tả thông tin hiện tại và nội dung cần bổ sung / chỉnh sửa..."></textarea>
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="contribution-reason">Lý do / thông tin xác minh</label>
+                    <textarea id="contribution-reason" rows="3" placeholder="Nhập lý do, nguồn tham khảo hoặc thông tin cần kiểm tra..."></textarea>
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="contribution-evidence">Tài liệu / ảnh minh chứng (nếu có)</label>
+                    <textarea id="contribution-evidence" rows="3" placeholder="Chia sẻ link, mô tả tư liệu, ảnh cũ, giấy tờ hoặc nguồn thông tin..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer" style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" class="btn-cancel" onclick="closeContributionModal()">Hủy</button>
+                <button type="button" class="btn-save" onclick="submitContributionRequest()">Gửi đề nghị</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="import-modal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 500px;">
+            <h2>Nhập dữ liệu từ file CSV</h2>
+            <p>Dữ liệu trong file sẽ thêm mới hoặc cập nhật thành viên theo mã ID; thành viên không có trong file sẽ không bị xóa.</p>
+            <div class="import-container" style="padding: 20px; border: 2px dashed #ccc; text-align: center; border-radius: 8px;">
+                <input type="file" id="csv-file-input" accept=".csv" style="display: none;" onchange="updateFileName(this)">
+                <label for="csv-file-input" style="cursor: pointer; color: #3498db;">
+                    <i class="fas fa-file-upload" style="font-size: 40px; margin-bottom: 10px;"></i>
+                    <p id="file-name-display">Chọn tệp .csv từ máy tính</p>
+                </label>
+            </div>
+            <div id="import-status" style="margin-top: 15px; font-size: 14px;"></div>
+            <div class="modal-footer" style="margin-top: 20px; text-align: right;">
+                <button class="btn-cancel" onclick="document.getElementById('import-modal').style.display='none'">Đóng</button>
+                <button id="btn-upload-csv" class="btn-save" onclick="handleFileUpload()" disabled>Tải lên & Xử lý</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="member-image-batch-modal" class="modal" style="display: none;">
+        <div class="modal-content member-image-batch-dialog">
+            <div class="modal-header">
+                <h2>Tải ảnh thành viên hàng loạt</h2>
+                <button type="button" class="close-btn" onclick="closeMemberImageBatch()">&times;</button>
+            </div>
+            <div class="member-image-batch-help">
+                <span class="member-image-batch-step">1</span>
+                <div>
+                    <strong>Chọn ảnh để đối chiếu</strong>
+                    <p>Tên file phải trùng mã thành viên, ví dụ <code>8.jpg</code>. Thành viên đã có ảnh sẽ tự động được bỏ qua.</p>
+                </div>
+            </div>
+            <div class="member-image-batch-pickers">
+                <label class="member-image-folder-picker" for="member-image-folder-input">
+                    <i class="fas fa-folder-open"></i>
+                    <span><strong>Chọn thư mục</strong><small>Phù hợp trên máy tính</small></span>
+                    <input type="file" id="member-image-folder-input" webkitdirectory directory multiple onchange="previewMemberImageBatch(this.files)">
+                </label>
+                <label class="member-image-folder-picker member-image-files-picker" for="member-image-files-input">
+                    <i class="fas fa-images"></i>
+                    <span><strong>Chọn nhiều ảnh</strong><small>Dùng trên điện thoại hoặc máy tính</small></span>
+                    <input type="file" id="member-image-files-input" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple onchange="previewMemberImageBatch(this.files)">
+                </label>
+            </div>
+            <div id="member-image-batch-summary" class="member-image-batch-summary" aria-live="polite">
+                <div class="member-image-batch-empty">Chưa chọn ảnh. Chọn thư mục hoặc nhiều ảnh ở phía trên để bắt đầu.</div>
+            </div>
+            <div class="member-image-batch-list-heading">
+                <div>
+                    <span class="member-image-batch-step">2</span>
+                    <strong>Kiểm tra kết quả ghép mã</strong>
+                </div>
+                <div class="member-image-batch-legend">
+                    <span><i class="fas fa-check" aria-hidden="true"></i> Đã có ảnh trên website</span>
+                    <span><i class="fas fa-arrow-up" aria-hidden="true"></i> Chưa tải lên</span>
+                    <span>JPG / PNG / WEBP · tối đa 10 MB/ảnh</span>
+                </div>
+            </div>
+            <div id="member-image-batch-list" class="member-image-batch-list"></div>
+            <div id="member-image-batch-progress" class="member-image-batch-progress" aria-live="polite"></div>
+            <div class="modal-footer member-image-batch-actions">
+                <button type="button" class="btn-cancel" onclick="closeMemberImageBatch()">Đóng</button>
+                <button type="button" class="btn-save" id="btn-start-member-image-batch" onclick="startMemberImageBatch()" disabled>Tải ảnh sẵn sàng</button>
+            </div>
+        </div>
+    </div>
+
+    <button id="btn-back-to-top" class="btn-back-to-top" onclick="scrollToTop()" title="Lên đầu trang"><i class="fas fa-chevron-up"></i></button>
+
+    <section id="genealogy-assistant" class="genealogy-assistant" aria-label="Trợ lý tra cứu gia phả">
+        <button type="button" id="genealogy-assistant-toggle" class="genealogy-assistant-toggle"
+            aria-label="Mở trợ lý ChatGPT gia phả" title="Mở trợ lý ChatGPT gia phả"
+            aria-expanded="false" aria-controls="genealogy-assistant-panel">
+            <i class="fas fa-comments" aria-hidden="true"></i>
+            <span>ChatGPT gia phả</span>
+        </button>
+        <div id="genealogy-assistant-panel" class="genealogy-assistant-panel" hidden>
+            <div class="genealogy-assistant-header">
+                <div>
+                    <strong><i class="fas fa-sitemap" aria-hidden="true"></i> ChatGPT gia phả</strong>
+                    <small>Tra cứu theo dữ liệu gia phả; cần OPENAI_API_KEY để dùng ChatGPT</small>
+                </div>
+                <button type="button" id="genealogy-assistant-close" aria-label="Đóng trợ lý">&times;</button>
+            </div>
+            <div id="genealogy-assistant-messages" class="genealogy-assistant-messages" aria-live="polite">
+                <div class="genealogy-assistant-message assistant welcome">
+                    Xin chào! Tôi tra cứu dữ liệu gia phả trước; câu hỏi cần AI sẽ được chuyển tới ChatGPT nếu máy chủ đã cấu hình API.
+                </div>
+                <div class="genealogy-assistant-suggestions" aria-label="Câu hỏi gợi ý">
+                    <button type="button">Gia phả có bao nhiêu thành viên?</button>
+                    <button type="button">Lê Công A có những người con nào?</button>
+                </div>
+            </div>
+            <form id="genealogy-assistant-form" class="genealogy-assistant-form">
+                <label class="sr-only" for="genealogy-assistant-input">Nhập câu hỏi về gia phả</label>
+                <input id="genealogy-assistant-input" type="text" maxlength="500"
+                    placeholder="Hỏi về thành viên, đời, phái, gia đình..." autocomplete="off" required>
+                <button type="submit" aria-label="Gửi câu hỏi"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+            </form>
+        </div>
+    </section>
+
+    <script defer src="js/renderer.js?v=20261201-tree-pdf-groups"></script>
+    <script defer src="js/member-image-batch.js"></script>
+    <script defer src="js/member-card-order.js?v=20261106-spouse-order"></script>
+    <script defer src="js/vietnamese-lunar-calendar.js"></script>
+    <script defer src="js/main.js?v=20261201-book-page-pdf-v9"></script>
+    <script defer src="js/family-chart-view.js?v=20261124-sidebar-swipe"></script>
+</body>
+</html>
