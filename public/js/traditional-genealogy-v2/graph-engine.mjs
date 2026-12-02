@@ -121,10 +121,19 @@ export function buildFamilyGraph(sourceMembers) {
 
     for (let cursor = 0; cursor < queue.length; cursor++) {
         const parentId = queue[cursor];
+        const parentMember = byId.get(parentId);
+        const storedParentGeneration = parentMember
+            && Number.isInteger(parentMember.generation)
+            && parentMember.generation > 0
+            ? parentMember.generation
+            : 0;
+        const parentGeneration = storedParentGeneration
+            || inferredGeneration.get(parentId)
+            || 1;
         for (const childId of childrenByParent.get(parentId) || []) {
             inferredGeneration.set(
                 childId,
-                Math.max(inferredGeneration.get(childId) || 0, (inferredGeneration.get(parentId) || 1) + 1)
+                Math.max(inferredGeneration.get(childId) || 0, parentGeneration + 1)
             );
             const remaining = remainingParentCount.get(childId) - 1;
             remainingParentCount.set(childId, remaining);

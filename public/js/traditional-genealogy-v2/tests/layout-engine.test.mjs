@@ -286,6 +286,22 @@ test('preserves a stored root generation and treats known parents as spouses', (
     assert.equal(document.graph.warnings.some(warning => warning.code === 'INVALID_PARENT_SPOUSE_LINK'), false);
 });
 
+test('uses the stored parent generation for direct parent-child generation mismatch checks', () => {
+    const document = buildTraditionalGenealogyDocument([
+        { id: '19', full_name: 'Cha đời 4', generation: 4 },
+        { id: '21', full_name: 'Con đời 5', generation: 5, fid: '19' }
+    ]);
+
+    assert.equal(document.graph.generationById.get('19'), 4);
+    assert.equal(document.graph.generationById.get('21'), 5);
+    assert.equal(
+        document.layout.warnings.some(warning =>
+            warning.code === 'GENERATION_MISMATCH' && warning.memberId === '21'
+        ),
+        false
+    );
+});
+
 test('follows export PDF v2 family traversal, branch, sibling order, and spouse grouping', () => {
     const members = [
         { id: 'branch-two-child', full_name: 'Nhánh hai', gender: 'Nam', generation: 2, branch: '2', fid: 'branch-two-parent', order: 1 },
