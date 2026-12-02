@@ -77960,15 +77960,15 @@ function d1(A) {
   return g ? g[1] : /^\d{4}$/.test(B) ? B : "";
 }
 function KBA(A, B, g) {
-  const e = B.birthYear ? d1(A.birth_date) : "", Q = B.deathYear ? d1(A.death_date) : "", E = A.is_live === !0 || A.is_live === 1 || A.is_live === "1" || A.is_live === "true";
-  let C = "";
-  return e && Q ? C = `${e}–${Q}` : e && E ? C = `${e}–nay` : e ? C = e : Q && (C = `–${Q}`), {
+  const e = B.birthYear ? d1(A.birth_date) : "", Q = B.deathYear ? d1(A.death_date) : "", C = (String(A.full_name || "").trim() || "Chưa có họ tên").split(/\s+/), o = Number(g) > 0 && Number(g) <= 5 && C.length > 3 ? C.slice(-3).join(" ") : C.join(" "), D = A.is_live === !0 || A.is_live === 1 || A.is_live === "1" || A.is_live === "true";
+  let a = "";
+  return e && Q ? a = `${e}–${Q}` : e && D ? a = `${e}–nay` : e ? a = e : Q && (a = `–${Q}`), {
     id: A.id,
-    name: A.full_name,
+    name: o,
     generation: B.generation ? g : null,
     birthYear: e,
     deathYear: Q,
-    years: C
+    years: a
   };
 }
 const ef = Object.freeze({

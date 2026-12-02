@@ -7445,7 +7445,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261202-gender-name-colors',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261202-short-name-gen5',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);

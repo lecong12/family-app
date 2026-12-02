@@ -72,6 +72,11 @@ export function yearPart(value) {
 export function displayMember(member, display, generation) {
     const birthYear = display.birthYear ? yearPart(member.birth_date) : '';
     const deathYear = display.deathYear ? yearPart(member.death_date) : '';
+    const nameText = String(member.full_name || '').trim() || 'Chưa có họ tên';
+    const nameWords = nameText.split(/\s+/);
+    const name = Number(generation) > 0 && Number(generation) <= 5 && nameWords.length > 3
+        ? nameWords.slice(-3).join(' ')
+        : nameWords.join(' ');
     const isLiving = member.is_live === true
         || member.is_live === 1
         || member.is_live === '1'
@@ -84,7 +89,7 @@ export function displayMember(member, display, generation) {
 
     return {
         id: member.id,
-        name: member.full_name,
+        name,
         generation: display.generation ? generation : null,
         birthYear,
         deathYear,
