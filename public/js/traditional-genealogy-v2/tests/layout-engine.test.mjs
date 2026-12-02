@@ -37,6 +37,40 @@ test('reserves vertical space for the traditional header artwork', () => {
     assert.ok(firstCard.y >= artworkHeightMm + document.config.layout.marginMm);
 });
 
+test('centers all visible tree cards and branch labels on the header axis', () => {
+    const members = [{ id: 'root', full_name: 'Tổ', generation: 1 }];
+    for (let index = 0; index < 3; index++) {
+        const parentId = `child-${index}`;
+        members.push({
+            id: parentId,
+            full_name: `Con ${index + 1}`,
+            fid: 'root',
+            generation: 2,
+            branch: String(index + 1)
+        });
+        for (let childIndex = 0; childIndex <= index; childIndex++) {
+            members.push({
+                id: `${parentId}-child-${childIndex}`,
+                full_name: `Cháu ${index + 1}-${childIndex + 1}`,
+                fid: parentId,
+                generation: 3
+            });
+        }
+    }
+
+    const document = buildTraditionalGenealogyDocument(members);
+    const bounds = document.layout.cards.reduce((current, card) => ({
+        left: Math.min(current.left, card.x),
+        right: Math.max(current.right, card.x + card.width)
+    }), { left: Infinity, right: -Infinity });
+    document.layout.branchLabels.forEach(label => {
+        bounds.left = Math.min(bounds.left, label.x - label.width / 2);
+        bounds.right = Math.max(bounds.right, label.x + label.width / 2);
+    });
+
+    assert.ok(Math.abs((bounds.left + bounds.right) / 2 - document.layout.canvas.widthMm / 2) < 0.001);
+});
+
 test('creates exactly one card for every valid member, including thousand-member data', () => {
     const source = people(1000);
     const document = buildTraditionalGenealogyDocument(source);

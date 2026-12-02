@@ -431,6 +431,26 @@ export function calculateLayout(graph, inputConfig) {
         }
     }
 
+    let contentLeft = Infinity;
+    let contentRight = -Infinity;
+    cards.forEach(card => {
+        contentLeft = Math.min(contentLeft, card.x);
+        contentRight = Math.max(contentRight, card.x + card.width);
+    });
+    branchLabels.forEach(label => {
+        contentLeft = Math.min(contentLeft, label.x - label.width / 2);
+        contentRight = Math.max(contentRight, label.x + label.width / 2);
+    });
+    if (Number.isFinite(contentLeft)) {
+        const horizontalOffset = canvasWidthMm / 2 - (contentLeft + contentRight) / 2;
+        cards.forEach(card => {
+            card.x += horizontalOffset;
+        });
+        branchLabels.forEach(label => {
+            label.x += horizontalOffset;
+        });
+    }
+
     cards.sort((first, second) =>
         first.y - second.y || first.x - second.x ||
         String(first.id).localeCompare(String(second.id), undefined, { numeric: true })
