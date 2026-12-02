@@ -343,21 +343,17 @@ function initD3() {
 }
 
 function createControls() {
-    const controls = d3.select("#tree-canvas").append("div")
-        .attr("class", "tree-controls")
-        .style("position", "absolute").style("top", "0px").style("left", "10px")
-        .style("display", "flex").style("gap", "10px").style("z-index", "10")
-        .style("background", "rgba(255,255,255,0.8)").style("padding", "10px").style("border-radius", "8px");
+    const controls = d3.select("#tree-tab > .tree-controls");
 
-    const btnStyle = "padding: 6px 10px; cursor: pointer; border-radius: 4px; border: 1px solid #8b4513; background: #fff; font-size: 12px; font-weight: bold; transition: all 0.2s ease;";
+    const btnStyle = "height: 30px; min-height: 30px; padding: 0 7px; cursor: pointer; border-radius: 6px; border: 1px solid #8b4513; background: #fff; font-size: 11px; font-weight: bold; transition: all 0.2s ease; white-space: nowrap;";
 
     // Nút chuyển Layout
-    controls.append("button").attr("id", "btn-layout-horizontal").attr("style", btnStyle).text("Cây ngang").on("click", () => switchLayout('horizontal'));
-    controls.append("button").attr("id", "btn-layout-vertical").attr("style", btnStyle).text("Cây dọc").on("click", () => switchLayout('vertical'));
+    controls.append("button").attr("id", "btn-layout-horizontal").attr("class", "tree-layout-control").attr("style", btnStyle).text("Cây ngang").on("click", () => switchLayout('horizontal'));
+    controls.append("button").attr("id", "btn-layout-vertical").attr("class", "tree-layout-control").attr("style", btnStyle).text("Cây dọc").on("click", () => switchLayout('vertical'));
 
     controls.append("select")
         .attr("id", "tree-branch-filter")
-        .attr("class", "tree-select")
+        .attr("class", "tree-select tree-layout-control")
         .on("change", function() {
             currentTreeBranch = d3.select(this).property("value");
             const familyData = window.currentFamilyData || [];

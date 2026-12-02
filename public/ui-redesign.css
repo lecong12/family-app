@@ -2401,19 +2401,9 @@ body.dark-mode .app-main .text-muted {
     color: var(--app-muted) !important;
 }
 
-body.dark-mode #tree-canvas > .tree-controls {
+body.dark-mode #tree-tab > .tree-controls {
     background: rgba(25, 36, 54, 0.94) !important;
-    border: 1px solid var(--app-border);
-}
-
-body.dark-mode #tree-canvas > .tree-controls > button {
-    background: var(--app-surface) !important;
     border-color: var(--app-border) !important;
-    color: var(--app-text) !important;
-}
-
-body.dark-mode #tree-canvas > .tree-controls > button:hover {
-    background: var(--app-surface-muted) !important;
 }
 
 body.dark-mode #tree-canvas {
@@ -3161,6 +3151,21 @@ body.dark-mode .modal-content [style*="background-color:#f3f4f6"] {
 
 .clan-book-export-wide {
     grid-column: 1 / -1;
+}
+
+.clan-book-export-fields .clan-book-export-wide {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+
+.clan-book-export-fields .clan-book-export-wide input[type="checkbox"] {
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    min-height: 16px;
+    margin: 0;
+    padding: 0;
 }
 
 .clan-book-export-footer {

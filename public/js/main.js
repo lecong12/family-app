@@ -965,7 +965,7 @@ function renderTreeTab() {
     if (searchInput) searchInput.classList.add('search-input'); // Đảm bảo có class CSS chuẩn
     const generationSelect = document.getElementById('tree-gen-limit') || document.createElement('select');
     generationSelect.id = 'tree-gen-limit';
-    generationSelect.className = 'tree-select';
+    generationSelect.className = 'tree-select tree-layout-control';
     const previousGeneration = generationSelect.value;
     const maxGen = Math.max(...allMembers.map(member => parseInt(member.generation) || 0));
     generationSelect.replaceChildren(new Option('Tất cả', '0'));
@@ -1023,7 +1023,7 @@ function renderTreeTab() {
         }
     }
 
-    const controls = treeContainer.querySelector(':scope > .tree-controls');
+    const controls = document.querySelector('#tree-tab > .tree-controls');
     const branchSelect = controls?.querySelector('#tree-branch-filter');
     if (controls && branchSelect) {
         branchSelect.insertAdjacentElement('afterend', generationSelect);
@@ -1031,7 +1031,7 @@ function renderTreeTab() {
     if (controls && !document.getElementById('btn-reset-tree')) {
         const resetBtn = document.createElement('button');
         resetBtn.id = 'btn-reset-tree';
-        resetBtn.className = 'btn-control';
+        resetBtn.className = 'btn-control tree-layout-control';
         resetBtn.title = 'Đặt lại cây gia phả';
         resetBtn.setAttribute('aria-label', 'Đặt lại cây gia phả');
         resetBtn.innerHTML = '<i class="fas fa-sync-alt"></i> <span class="btn-text">Đặt lại</span>';
@@ -1044,7 +1044,7 @@ function renderTreeTab() {
     if (controls && !document.getElementById('btn-download-tree')) {
         const downloadBtn = document.createElement('button');
         downloadBtn.id = 'btn-download-tree';
-        downloadBtn.className = 'btn-control';
+        downloadBtn.className = 'btn-control tree-layout-control';
         downloadBtn.setAttribute('aria-label', 'Xuất cây gia phả thành PDF');
         downloadBtn.innerHTML = '<i class="fas fa-file-pdf"></i> <span class="btn-text">Xuất PDF</span>';
         downloadBtn.title = 'Tùy chọn và xuất PDF gia phả';
@@ -1052,7 +1052,11 @@ function renderTreeTab() {
         controls.appendChild(downloadBtn);
     }
 
-    document.querySelectorAll('#tree-canvas > .tree-controls select').forEach(select => {
+    const searchBox = controls?.querySelector('.search-box');
+    const photoToggle = controls?.querySelector('#tree-photos-toggle');
+    if (searchBox && photoToggle) controls.append(searchBox, photoToggle);
+
+    document.querySelectorAll('#tree-tab > .tree-controls select').forEach(select => {
         const isObsoleteGenerationSelect = Array.from(select.options)
             .some(option => option.textContent.trim() === '-- Chọn Đời --');
         if (isObsoleteGenerationSelect) select.remove();
