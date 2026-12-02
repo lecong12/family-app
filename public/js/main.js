@@ -7818,9 +7818,8 @@ async function openGenealogyPdfOptionsModal() {
         modal.id = 'genealogy-pdf-options-modal';
         modal.className = 'clan-book-export-backdrop';
         modal.innerHTML = `
-            <section class="clan-book-export-dialog" role="dialog" aria-modal="true" aria-labelledby="genealogy-pdf-options-title">
-                <header class="clan-book-export-header">
-                    <div><h2 id="genealogy-pdf-options-title">Tùy chọn PDF gia phả</h2><p>Thông tin cố định được lấy từ dữ liệu đã lưu; chỉnh sửa tại Cài đặt → Nội dung sổ gia phả.</p></div>
+            <section class="clan-book-export-dialog" role="dialog" aria-modal="true" aria-label="Tùy chọn xuất PDF gia phả">
+                <header class="clan-book-export-header clan-book-export-header-compact">
                     <button type="button" class="clan-book-export-close" data-close aria-label="Đóng">×</button>
                 </header>
                 <form id="clan-book-export-form">

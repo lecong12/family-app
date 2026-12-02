@@ -3078,6 +3078,11 @@ body.dark-mode .modal-content [style*="background-color:#f3f4f6"] {
     gap: 16px;
 }
 
+.clan-book-export-header-compact {
+    justify-content: flex-end;
+    margin-bottom: 4px;
+}
+
 .clan-book-export-header h2 {
     margin: 0 0 5px;
     font-size: 1.25rem;
@@ -3123,7 +3128,7 @@ body.dark-mode .modal-content [style*="background-color:#f3f4f6"] {
 
 .clan-book-export-fields {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
 }
 
@@ -3150,7 +3155,7 @@ body.dark-mode .modal-content [style*="background-color:#f3f4f6"] {
 }
 
 .clan-book-export-wide {
-    grid-column: 1 / -1;
+    grid-column: span 2;
 }
 
 .clan-book-export-fields .clan-book-export-wide {
@@ -3223,6 +3228,10 @@ body.dark-mode .modal-content [style*="background-color:#f3f4f6"] {
 
     .clan-book-export-fields {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .clan-book-export-fields .clan-book-export-wide {
+        grid-column: 1 / -1;
     }
 
     .clan-book-export-footer {
