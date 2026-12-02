@@ -119,13 +119,16 @@
         });
     }
 
+    const api = {
+        sortFamilyMembersByGender,
+        sortMembersByCardOrder,
+        sortCardIdsByVisualOrder
+    };
+
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = {
-            sortFamilyMembersByGender,
-            sortMembersByCardOrder,
-            sortCardIdsByVisualOrder
-        };
-    } else {
+        module.exports = api;
+    }
+    if (root) {
         root.sortFamilyMembersByGender = sortFamilyMembersByGender;
         root.sortMembersByCardOrder = sortMembersByCardOrder;
         root.sortCardIdsByVisualOrder = sortCardIdsByVisualOrder;

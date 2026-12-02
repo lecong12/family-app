@@ -5,6 +5,9 @@ import {
     createA0TilePlan,
     createContinuousPosterPlan
 } from '../index.mjs';
+import memberCardOrder from '../../member-card-order.js';
+
+const { sortMembersByCardOrder } = memberCardOrder;
 
 function people(count = 300) {
     const members = [{ id: '1', full_name: 'Lê Văn Tổ', generation: 1 }];
@@ -92,14 +95,14 @@ test('does not silently export duplicate or missing member IDs', () => {
     assert.throws(() => createA0TilePlan(document), /thiếu mã hoặc mã thành viên bị trùng/);
 });
 
-test('warns when recorded and relation-derived generations differ', () => {
+test('uses relation-derived generation and warns when the recorded generation differs', () => {
     const document = buildTraditionalGenealogyDocument([
         { id: 'parent', full_name: 'Cha', generation: 1 },
         { id: 'child', full_name: 'Con', generation: 5, fid: 'parent' }
     ]);
 
     assert.ok(document.layout.warnings.some(warning => warning.code === 'GENERATION_MISMATCH'));
-    assert.equal(document.layout.cards.find(card => card.id === 'child').generation, 5);
+    assert.equal(document.layout.cards.find(card => card.id === 'child').generation, 2);
 });
 
 test('preserves a stored root generation and treats known parents as spouses', () => {
@@ -113,4 +116,41 @@ test('preserves a stored root generation and treats known parents as spouses', (
     assert.equal(document.graph.generationById.get('child'), 5);
     assert.equal(document.layout.warnings.some(warning => warning.code === 'GENERATION_MISMATCH'), false);
     assert.equal(document.graph.warnings.some(warning => warning.code === 'INVALID_PARENT_SPOUSE_LINK'), false);
+});
+
+test('follows the tree tab ordering by generation, branch, ancestry order, and spouse position', () => {
+    const members = [
+        { id: 'branch-two-child', full_name: 'Nhánh hai', gender: 'Nam', generation: 2, branch: '2', fid: 'branch-two-parent', order: 1 },
+        { id: 'child-order-two', full_name: 'Con thứ hai', gender: 'Nam', generation: 2, branch: '1', fid: 'branch-one-parent', order: 2 },
+        { id: 'spouse', full_name: 'Vợ', gender: 'Nữ', generation: 2, branch: '1', pid: 'child-order-one', order: 1 },
+        { id: 'branch-two-parent', full_name: 'Cha nhánh hai', gender: 'Nam', generation: 1, branch: '2', order: 1 },
+        { id: 'branch-one-parent', full_name: 'Cha nhánh một', gender: 'Nam', generation: 1, branch: '1', order: 1 },
+        { id: 'child-order-one', full_name: 'Con thứ nhất', gender: 'Nam', generation: 2, branch: '1', fid: 'branch-one-parent', order: 1 }
+    ];
+    const document = buildTraditionalGenealogyDocument(members);
+    const expected = sortMembersByCardOrder(members, members);
+
+    document.graph.generations.forEach(generation => {
+        assert.deepEqual(
+            document.layout.cards
+                .filter(card => card.generation === generation)
+                .map(card => card.id),
+            expected
+                .filter(member => document.graph.generationById.get(String(member.id)) === generation)
+                .map(member => String(member.id))
+        );
+    });
+});
+
+test('keeps co-spouses together in the tree tab order using wife order', () => {
+    const document = buildTraditionalGenealogyDocument([
+        { id: 'wife-two', full_name: 'Vợ thứ hai', gender: 'Nữ', generation: 1, branch: '1', pid: 'husband', order: 2 },
+        { id: 'husband', full_name: 'Chồng', gender: 'Nam', generation: 1, branch: '1', order: 1 },
+        { id: 'wife-one', full_name: 'Vợ thứ nhất', gender: 'Nữ', generation: 1, branch: '1', pid: 'husband', order: 1 }
+    ]);
+
+    assert.deepEqual(
+        document.layout.cards.map(card => card.id),
+        ['wife-one', 'husband', 'wife-two']
+    );
 });

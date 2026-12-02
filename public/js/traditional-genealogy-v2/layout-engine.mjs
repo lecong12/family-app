@@ -40,40 +40,11 @@ function cardWidthDefault(config) {
     return config.layout.cardWidthMm;
 }
 
-function textCompare(first, second) {
-    return String(first ?? '').localeCompare(String(second ?? ''), 'vi', { numeric: true });
-}
-
-function orderCompare(first, second) {
-    const firstOrder = Number.isFinite(first.order) && first.order > 0
-        ? first.order
-        : Number.MAX_SAFE_INTEGER;
-    const secondOrder = Number.isFinite(second.order) && second.order > 0
-        ? second.order
-        : Number.MAX_SAFE_INTEGER;
-    return firstOrder - secondOrder;
-}
-
-function sortMembers(first, second, graph) {
-    const firstParents = (graph.parentIds.get(first.id) || []).slice().sort(textCompare).join('|');
-    const secondParents = (graph.parentIds.get(second.id) || []).slice().sort(textCompare).join('|');
-    const firstCluster = graph.spouseClusterById.get(first.id) || first.id;
-    const secondCluster = graph.spouseClusterById.get(second.id) || second.id;
-    return textCompare(firstParents, secondParents)
-        || textCompare(firstCluster, secondCluster)
-        || textCompare(first.branch, second.branch)
-        || orderCompare(first, second)
-        || textCompare(first.full_name, second.full_name)
-        || textCompare(first.id, second.id);
-}
-
 export function calculateLayout(graph, inputConfig) {
     const config = resolveConfig(inputConfig);
     const layoutConfig = config.layout;
     const rowData = graph.generations.map(generation => {
-        const members = (graph.orderedByGeneration.get(generation) || [])
-            .slice()
-            .sort((first, second) => sortMembers(first, second, graph));
+        const members = (graph.orderedByGeneration.get(generation) || []).slice();
         const sizes = new Map(members.map(member => [member.id, estimatedCardSize(member, config)]));
         const width = members.reduce((total, member) => total + sizes.get(member.id).widthMm, 0)
             + Math.max(0, members.length - 1) * layoutConfig.horizontalGapMm;

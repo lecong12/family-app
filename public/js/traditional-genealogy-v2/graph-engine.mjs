@@ -1,10 +1,13 @@
+import '../member-card-order.js';
 import { normalizeMembers } from './data-adapter.mjs';
+
+const { sortFamilyMembersByGender, sortMembersByCardOrder } = globalThis;
+if (typeof sortFamilyMembersByGender !== 'function' || typeof sortMembersByCardOrder !== 'function') {
+    throw new Error('Không tải được quy tắc sắp xếp thành viên của cây gia phả.');
+}
 
 const compareText = (first, second) =>
     String(first ?? '').localeCompare(String(second ?? ''), 'vi', { numeric: true });
-
-const compareOrder = (first, second) =>
-    (first.order ?? Number.MAX_SAFE_INTEGER) - (second.order ?? Number.MAX_SAFE_INTEGER);
 
 export function buildFamilyGraph(sourceMembers) {
     const normalized = normalizeMembers(sourceMembers);
@@ -150,9 +153,10 @@ export function buildFamilyGraph(sourceMembers) {
                 message: `Đời của thành viên ${member.id} không phải số nguyên dương.`
             });
         }
-        const generation = stored !== null && Number.isInteger(stored) && stored > 0
-            ? stored
-            : derived > 0 ? derived : 1;
+        const validStoredGeneration = Number.isInteger(stored) && stored > 0;
+        const generation = derived > 0
+            ? derived
+            : validStoredGeneration ? stored : 1;
         generationById.set(member.id, generation);
 
         if (stored === null && derived === 0) {
@@ -178,6 +182,14 @@ export function buildFamilyGraph(sourceMembers) {
     });
 
     const generations = [...new Set(generationById.values())].sort((a, b) => a - b);
+    const orderedMembers = sortMembersByCardOrder(
+        members.map(member => ({
+            ...member,
+            generation: generationById.get(member.id)
+        })),
+        members
+    );
+    const memberRank = new Map(orderedMembers.map((member, index) => [member.id, index]));
     const membersByGeneration = new Map(generations.map(generation => [generation, []]));
     members.forEach(member => membersByGeneration.get(generationById.get(member.id)).push(member));
     const spouseClusterById = new Map();
@@ -201,44 +213,23 @@ export function buildFamilyGraph(sourceMembers) {
                     }
                 }
             }
-            clusterMembers.sort((first, second) =>
-                compareOrder(first, second)
-                || compareText(first.full_name, second.full_name)
-                || compareText(first.id, second.id)
-            );
-            const clusterId = `g${generation}:${clusterMembers.map(person => person.id).sort(compareText).join('+')}`;
-            clusterMembers.forEach(person => spouseClusterById.set(person.id, clusterId));
-            clusters.push({ id: clusterId, generation, members: clusterMembers });
+            const familyMembers = sortFamilyMembersByGender(clusterMembers);
+            const clusterId = `g${generation}:${familyMembers.map(person => person.id).sort(compareText).join('+')}`;
+            familyMembers.forEach(person => spouseClusterById.set(person.id, clusterId));
+            clusters.push({ id: clusterId, generation, members: familyMembers });
         }
+        clusters.sort((first, second) => {
+            const firstRank = first.members.reduce(
+                (minimum, member) => Math.min(minimum, memberRank.get(member.id)),
+                Number.MAX_SAFE_INTEGER
+            );
+            const secondRank = second.members.reduce(
+                (minimum, member) => Math.min(minimum, memberRank.get(member.id)),
+                Number.MAX_SAFE_INTEGER
+            );
+            return firstRank - secondRank || compareText(first.id, second.id);
+        });
         clustersByGeneration.set(generation, clusters);
-    }
-
-    const clusterPosition = new Map();
-    for (const generation of generations) {
-        const clusters = clustersByGeneration.get(generation);
-        const positionScore = cluster => {
-            const parentClusters = new Set();
-            cluster.members.forEach(member => {
-                (parentIds.get(member.id) || []).forEach(parentId => {
-                    const clusterId = spouseClusterById.get(parentId);
-                    if (clusterId) parentClusters.add(clusterId);
-                });
-            });
-            const positions = [...parentClusters]
-                .map(clusterId => clusterPosition.get(clusterId))
-                .filter(Number.isFinite);
-            return positions.length
-                ? positions.reduce((total, position) => total + position, 0) / positions.length
-                : Number.MAX_SAFE_INTEGER;
-        };
-        clusters.sort((first, second) =>
-            positionScore(first) - positionScore(second)
-            || compareText(first.members[0]?.branch, second.members[0]?.branch)
-            || compareOrder(first.members[0], second.members[0])
-            || compareText(first.members[0]?.full_name, second.members[0]?.full_name)
-            || compareText(first.id, second.id)
-        );
-        clusters.forEach((cluster, index) => clusterPosition.set(cluster.id, index));
     }
 
     const orderedByGeneration = new Map(generations.map(generation => [
