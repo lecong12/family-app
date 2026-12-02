@@ -312,7 +312,7 @@ export function calculateLayout(graph, inputConfig) {
     roots.sort(compareFamilyNodes);
     const rootsWidth = roots.reduce((total, root) => total + root.width, 0)
         + Math.max(0, roots.length - 1) * rootGapMm;
-    const canvasWidthMm = Math.max(
+    let canvasWidthMm = Math.max(
         config.paper.widthMm,
         rootsWidth + layoutConfig.marginMm * 2
     );
@@ -442,7 +442,32 @@ export function calculateLayout(graph, inputConfig) {
         contentRight = Math.max(contentRight, label.x + label.width / 2);
     });
     if (Number.isFinite(contentLeft)) {
-        const horizontalOffset = canvasWidthMm / 2 - (contentLeft + contentRight) / 2;
+        const founderRoot = roots
+            .filter(root => root.members.length > 1)
+            .sort((first, second) =>
+                second.width - first.width || compareFamilyNodes(first, second)
+            )[0]
+            || roots.slice().sort((first, second) =>
+                second.width - first.width || compareFamilyNodes(first, second)
+            )[0];
+        const founderCards = founderRoot
+            ? founderRoot.members.map(member => positions.get(member.id)).filter(Boolean)
+            : [];
+        const founderLeft = founderCards.length
+            ? Math.min(...founderCards.map(card => card.x))
+            : (contentLeft + contentRight) / 2;
+        const founderRight = founderCards.length
+            ? Math.max(...founderCards.map(card => card.x + card.width))
+            : founderLeft;
+        const founderCenter = (founderLeft + founderRight) / 2;
+        const halfCanvasWidth = Math.max(
+            config.paper.widthMm / 2,
+            canvasWidthMm / 2,
+            founderCenter - contentLeft + layoutConfig.marginMm,
+            contentRight - founderCenter + layoutConfig.marginMm
+        );
+        const horizontalOffset = halfCanvasWidth - founderCenter;
+        canvasWidthMm = halfCanvasWidth * 2;
         cards.forEach(card => {
             card.x += horizontalOffset;
         });

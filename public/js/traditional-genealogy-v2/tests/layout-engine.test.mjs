@@ -71,6 +71,42 @@ test('centers all visible tree cards and branch labels on the header axis', () =
     assert.ok(Math.abs((bounds.left + bounds.right) / 2 - document.layout.canvas.widthMm / 2) < 0.001);
 });
 
+test('centers the widest founding couple and expands the poster to preserve margins', () => {
+    const members = [
+        { id: 'other-root', full_name: 'Tổ nhánh khác', gender: 'Nam', generation: 1, branch: '1', pid: 'other-root-wife' },
+        { id: 'other-root-wife', full_name: 'Bà nhánh khác', gender: 'Nữ', generation: 1, branch: '1', pid: 'other-root' },
+        { id: 'other-child', full_name: 'Con nhánh khác', generation: 2, branch: '1', fid: 'other-root', mid: 'other-root-wife' },
+        { id: 'founder', full_name: 'Thủy tổ', gender: 'Nam', generation: 1, branch: '0', pid: 'founder-wife' },
+        { id: 'founder-wife', full_name: 'Tổ mẫu', gender: 'Nữ', generation: 1, branch: '0', pid: 'founder' },
+        { id: 'founder-child-1', full_name: 'Con trưởng', generation: 2, branch: '1', fid: 'founder', mid: 'founder-wife', order: 1 },
+        { id: 'founder-child-2', full_name: 'Con thứ', generation: 2, branch: '2', fid: 'founder', mid: 'founder-wife', order: 2 },
+        { id: 'founder-child-3', full_name: 'Con út', generation: 2, branch: '3', fid: 'founder', mid: 'founder-wife', order: 3 },
+        { id: 'grandchild-1', full_name: 'Cháu trưởng', generation: 3, branch: '1', fid: 'founder-child-1' },
+        { id: 'grandchild-2', full_name: 'Cháu thứ', generation: 3, branch: '2', fid: 'founder-child-2' },
+        { id: 'grandchild-3', full_name: 'Cháu út', generation: 3, branch: '3', fid: 'founder-child-3' }
+    ];
+
+    const document = buildTraditionalGenealogyDocument(members);
+    const founderCards = ['founder', 'founder-wife']
+        .map(id => document.layout.positions.get(id));
+    const founderCenter = (
+        Math.min(...founderCards.map(card => card.x)) +
+        Math.max(...founderCards.map(card => card.x + card.width))
+    ) / 2;
+    const visibleBounds = document.layout.cards.reduce((bounds, card) => ({
+        left: Math.min(bounds.left, card.x),
+        right: Math.max(bounds.right, card.x + card.width)
+    }), { left: Infinity, right: -Infinity });
+    document.layout.branchLabels.forEach(label => {
+        visibleBounds.left = Math.min(visibleBounds.left, label.x - label.width / 2);
+        visibleBounds.right = Math.max(visibleBounds.right, label.x + label.width / 2);
+    });
+
+    assert.ok(Math.abs(founderCenter - document.layout.canvas.widthMm / 2) < 0.001);
+    assert.ok(visibleBounds.left >= document.config.layout.marginMm - 0.001);
+    assert.ok(visibleBounds.right <= document.layout.canvas.widthMm - document.config.layout.marginMm + 0.001);
+});
+
 test('creates exactly one card for every valid member, including thousand-member data', () => {
     const source = people(1000);
     const document = buildTraditionalGenealogyDocument(source);

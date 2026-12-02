@@ -1,6 +1,6 @@
 import { resolveConfig } from './config.mjs';
 import { buildFamilyGraph } from './graph-engine.mjs';
-import { calculateLayout } from './layout-engine.mjs?v=20261202-centered-genealogy';
+import { calculateLayout } from './layout-engine.mjs?v=20261202-founder-axis';
 import { createA0TilePlan, createContinuousPosterPlan } from './export-plans.mjs';
 
 export function buildTraditionalGenealogyDocument(allMembers, overrides = {}) {
