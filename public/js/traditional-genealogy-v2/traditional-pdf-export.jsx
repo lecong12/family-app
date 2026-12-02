@@ -106,6 +106,7 @@ const COLORS = {
     branchLabel: '#e00000',
     maleName: '#1e40af',
     femaleName: '#b42318',
+    purple: '#9333ea',
 };
 
 Font.register({ family: 'TraditionalGenealogySerif', src: vietnameseSerifFont });
@@ -116,6 +117,9 @@ function nameCharacters(name) {
 }
 
 function memberNameColor(card) {
+    if (card.isSpouse && (card.member.gender === 'Nữ' || card.member.gender === 'F')) {
+        return COLORS.purple;
+    }
     const gender = card.member.gender;
     if (gender === 'Nam' || gender === 'M') return COLORS.maleName;
     if (gender === 'Nữ' || gender === 'F') return COLORS.femaleName;
@@ -123,6 +127,9 @@ function memberNameColor(card) {
 }
 
 function memberGenerationColor(card) {
+    if (card.isSpouse && (card.member.gender === 'Nữ' || card.member.gender === 'F')) {
+        return COLORS.purple;
+    }
     const gender = card.member.gender;
     return gender === 'Nam' || gender === 'M'
         ? COLORS.maleName
@@ -130,10 +137,25 @@ function memberGenerationColor(card) {
 }
 
 function memberBorderColor(card) {
+    if (card.isSpouse && (card.member.gender === 'Nữ' || card.member.gender === 'F')) {
+        return COLORS.purple;
+    }
     const gender = card.member.gender;
     return gender === 'Nam' || gender === 'M'
         ? '#93c5fd'
         : COLORS.red;
+}
+
+function memberInnerBorderColor(card) {
+    return card.isSpouse && (card.member.gender === 'Nữ' || card.member.gender === 'F')
+        ? COLORS.purple
+        : COLORS.gold;
+}
+
+function memberYearsColor(card) {
+    return card.isSpouse && (card.member.gender === 'Nữ' || card.member.gender === 'F')
+        ? COLORS.purple
+        : COLORS.muted;
 }
 
 function memberCard(card, config, index) {
@@ -170,7 +192,7 @@ function memberCard(card, config, index) {
                 rx={1}
                 ry={1}
                 fill="none"
-                stroke={COLORS.gold}
+                stroke={memberInnerBorderColor(card)}
                 strokeWidth={0.18}
             />
             {generationLabel && (
@@ -226,7 +248,7 @@ function memberCard(card, config, index) {
                     style={{
                         fontFamily: 'TraditionalGenealogySerif',
                         fontSize: 2.7,
-                        fill: COLORS.muted,
+                        fill: memberYearsColor(card),
                         textAnchor: 'middle'
                     }}
                 >
@@ -519,9 +541,9 @@ function TraditionalArtwork({ document, view }) {
                 <React.Fragment key={`branch-${label.id}`}>
                     <Rect
                         x={label.x - label.width / 2}
-                        y={label.y - 4.5}
+                        y={label.y - 7}
                         width={label.width}
-                        height={8}
+                        height={14}
                         rx={2}
                         ry={2}
                         fill="#b91c1c"
@@ -530,10 +552,10 @@ function TraditionalArtwork({ document, view }) {
                     />
                     <Text
                         x={label.x}
-                        y={label.y + 1}
+                        y={label.y + 5}
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 5.4,
+                            fontSize: 15.4,
                             fontWeight: 800,
                             fill: "#fff200",
                             textAnchor: 'middle'
