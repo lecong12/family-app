@@ -21,6 +21,8 @@ const NAME_SIZE_INCREASE = 0.25;
 let dragonAssetDataUrlPromise = null;
 let headerArtworkDataUrlPromise = null;
 let phoenixAssetDataUrlPromise = null;
+let dragonWatermarkDataUrlPromise = null;
+let phoenixWatermarkDataUrlPromise = null;
 
 async function rasterizeSvgDataUrl(svgMarkup, width, height) {
     const image = document.createElement('img');
@@ -114,6 +116,45 @@ function loadPhoenixAssetDataUrl() {
         });
     }
     return phoenixAssetDataUrlPromise;
+}
+
+async function loadPngWatermarkDataUrl(path) {
+    if (typeof window === 'undefined') return null;
+    const response = await fetch(path, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Không tải được hình nền: ${response.status}`);
+    const blob = await response.blob();
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === 'string'
+            ? resolve(reader.result)
+            : reject(new Error('Không thể đọc hình nền.'));
+        reader.onerror = () => reject(reader.error || new Error('Không thể đọc hình nền.'));
+        reader.readAsDataURL(blob);
+    });
+}
+
+function loadDragonWatermarkDataUrl() {
+    if (!dragonWatermarkDataUrlPromise) {
+        dragonWatermarkDataUrlPromise = loadPngWatermarkDataUrl(
+            '/lib/print-assets/watermarks/dragon.png'
+        ).catch(error => {
+            dragonWatermarkDataUrlPromise = null;
+            throw error;
+        });
+    }
+    return dragonWatermarkDataUrlPromise;
+}
+
+function loadPhoenixWatermarkDataUrl() {
+    if (!phoenixWatermarkDataUrlPromise) {
+        phoenixWatermarkDataUrlPromise = loadPngWatermarkDataUrl(
+            '/lib/print-assets/watermarks/phoenix.png'
+        ).catch(error => {
+            phoenixWatermarkDataUrlPromise = null;
+            throw error;
+        });
+    }
+    return phoenixWatermarkDataUrlPromise;
 }
 const COLORS = {
     ink: '#18130f',
@@ -786,14 +827,14 @@ export async function createTraditionalGenealogyPdfBlob(document, plan) {
     }
 
     if (document.config.decoration.watermark === 'dragon') {
-        const watermarkPng = await loadHeaderArtworkDataUrl();
+        const watermarkPng = await loadDragonWatermarkDataUrl();
         if (!watermarkPng) throw new Error('Không thể nạp hình nền rồng chi tiết.');
         document.printAssets = {
             ...(document.printAssets || {}),
             watermarkPng
         };
     } else if (document.config.decoration.watermark === 'phoenix') {
-        const watermarkPng = await loadPhoenixAssetDataUrl();
+        const watermarkPng = await loadPhoenixWatermarkDataUrl();
         if (!watermarkPng) throw new Error('Không thể nạp hình nền phượng chi tiết.');
         document.printAssets = {
             ...(document.printAssets || {}),

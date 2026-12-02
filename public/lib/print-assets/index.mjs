@@ -21,6 +21,10 @@ export const PRINT_ASSET_LIBRARY = Object.freeze({
         dragon: {
             vector: '/lib/print-assets/dragon.svg',
             runtimeModule: '/lib/print-assets/dragon.mjs'
+        },
+        watermarks: {
+            dragon: '/lib/print-assets/watermarks/dragon.png',
+            phoenix: '/lib/print-assets/watermarks/phoenix.png'
         }
     }
 });

@@ -17,6 +17,10 @@
     },
     "phoenix": {
       "svg": "/lib/print-assets/phoenix.svg"
+    },
+    "watermarks": {
+      "dragon": "/lib/print-assets/watermarks/dragon.png",
+      "phoenix": "/lib/print-assets/watermarks/phoenix.png"
     }
   }
 }
