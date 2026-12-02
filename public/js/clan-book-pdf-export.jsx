@@ -1034,126 +1034,145 @@ function MemberRegisterPage({ groups, personById, spousesByPerson, childrenByMem
                                     {branch.totalCount} người
                                 </Text>
                             </View>
-                            {branch.families.map((family, familyIndex) => (
-                                <View key={`${family.label}-${familyIndex}`}>
-                                    <View
-                                        style={{
-                                            flexDirection: 'row',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between',
-                                            backgroundColor: '#EFE3C6',
-                                            borderRadius: 4,
-                                            paddingVertical: 5,
-                                            paddingHorizontal: 9,
-                                            marginBottom: 7
-                                        }}
-                                    >
-                                        <Text style={{ color: COLORS.muted, fontSize: 8.5, flex: 1 }}>
-                                            {family.label}{family.continuation ? ' (tiếp)' : ''}
-                                        </Text>
-                                        <Text style={{ color: COLORS.primary, fontSize: 8, marginLeft: 8 }}>
-                                            {family.totalCount} người con
-                                        </Text>
-                                    </View>
-                                    <View style={compactCards
-                                        ? { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }
-                                        : undefined}
-                                    >
-                                    {family.members.map((member, index) => {
-                                const spouseIds = spousesByPerson.get(String(member.id)) || [];
-                                const spouses = spouseIds
-                                    .map(id => personById.get(String(id)))
-                                    .filter(Boolean);
-                                const children = childrenByMember.get(String(member.id)) || [];
-                                const childrenLabel = formatRegisterChildren(children);
-                                const spouseLabel = ['Nam', 'M'].includes(member.gender)
-                                    ? 'Vợ'
-                                    : ['Nữ', 'F'].includes(member.gender)
-                                        ? 'Chồng'
-                                        : 'Vợ/chồng';
+                            {branch.families.map((family, familyIndex) => {
+                                const columnBreak = Math.ceil(family.members.length / 2);
+                                const renderMemberCard = (member, index) => {
+                                    const spouseIds = spousesByPerson.get(String(member.id)) || [];
+                                    const spouses = spouseIds
+                                        .map(id => personById.get(String(id)))
+                                        .filter(Boolean);
+                                    const children = childrenByMember.get(String(member.id)) || [];
+                                    const childrenLabel = formatRegisterChildren(children);
+                                    const spouseLabel = ['Nam', 'M'].includes(member.gender)
+                                        ? 'Vợ'
+                                        : ['Nữ', 'F'].includes(member.gender)
+                                            ? 'Chồng'
+                                            : 'Vợ/chồng';
+                                    return (
+                                        <View
+                                            key={String(member.id)}
+                                            wrap={false}
+                                            style={{
+                                                flexDirection: 'row',
+                                                alignItems: 'flex-start',
+                                                width: '100%',
+                                                paddingVertical: compactCards ? 4 : 7,
+                                                paddingHorizontal: compactCards ? 6 : 8,
+                                                marginBottom: compactCards ? 4 : 6,
+                                                backgroundColor: '#FCF8EC',
+                                                borderWidth: 0.5,
+                                                borderColor: COLORS.divider,
+                                                borderRadius: 5
+                                            }}
+                                        >
+                                            <View style={{
+                                                height: compactCards ? 18 : 20,
+                                                width: compactCards ? 18 : 20,
+                                                borderRadius: 10,
+                                                backgroundColor: COLORS.accent,
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                marginRight: 8,
+                                                marginTop: 1
+                                            }}>
+                                                <Text style={{ color: '#FFFFFF', fontSize: compactCards ? 8 : 9, fontWeight: 'bold' }}>
+                                                    {family.memberNumbers[index]}
+                                                </Text>
+                                            </View>
+                                            <View style={{ flex: 1 }}>
+                                                <View style={{ flexDirection: 'row', alignItems: 'baseline', marginBottom: 2 }}>
+                                                    <Text style={{ flex: 1, color: COLORS.ink, fontSize: compactCards ? 9.5 : 11.5, fontWeight: 'bold' }}>
+                                                        {member.full_name || 'Chưa rõ tên'}
+                                                    </Text>
+                                                    <Text style={{ color: COLORS.muted, fontSize: compactCards ? 7.5 : 8.5 }}>
+                                                        {member.gender || 'Chưa rõ giới tính'}
+                                                    </Text>
+                                                </View>
+                                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 2 }}>
+                                                    <Text style={{ color: COLORS.muted, fontSize: compactCards ? 7.5 : 8.5, marginRight: 12 }}>
+                                                        <Text style={{ color: COLORS.ink }}>Chi/phái: </Text>
+                                                        {member.branch || 'Chưa cập nhật'}
+                                                    </Text>
+                                                    <Text style={{ color: COLORS.muted, fontSize: compactCards ? 7.5 : 8.5 }}>
+                                                        <Text style={{ color: COLORS.ink }}>Sinh / mất: </Text>
+                                                        {formatMemberDates(member)}
+                                                    </Text>
+                                                </View>
+                                                {!compactCards && childrenLabel && (
+                                                    <Text style={{ color: COLORS.muted, fontSize: 8.5, lineHeight: 1.25, marginTop: 3 }}>
+                                                        <Text style={{ color: COLORS.ink, fontWeight: 'bold' }}>Con: </Text>
+                                                        {childrenLabel}
+                                                    </Text>
+                                                )}
+                                                {!compactCards && spouses.map(spouse => (
+                                                    <View
+                                                        key={String(spouse.id)}
+                                                        style={{
+                                                            marginTop: 4,
+                                                            flexDirection: 'row',
+                                                            backgroundColor: '#F4ECD6',
+                                                            borderRadius: 4,
+                                                            paddingVertical: 3,
+                                                            paddingHorizontal: 6
+                                                        }}
+                                                    >
+                                                        <Text style={{ width: 50, color: COLORS.primary, fontSize: 8.5, fontWeight: 'bold' }}>
+                                                            {spouseLabel}
+                                                        </Text>
+                                                        <Text style={{ flex: 1, color: COLORS.ink, fontSize: 9.5, fontWeight: 'bold' }}>
+                                                            {spouse.full_name || 'Chưa rõ tên'}
+                                                        </Text>
+                                                    </View>
+                                                ))}
+                                            </View>
+                                        </View>
+                                    );
+                                };
+                                const memberColumns = compactCards
+                                    ? [
+                                        family.members.slice(0, columnBreak),
+                                        family.members.slice(columnBreak)
+                                    ]
+                                    : [family.members];
                                 return (
-                                    <View
-                                        key={String(member.id)}
-                                        wrap={false}
-                                        style={{
-                                            flexDirection: 'row',
-                                            alignItems: 'flex-start',
-                                            width: compactCards ? '48.5%' : '100%',
-                                            paddingVertical: compactCards ? 4 : 7,
-                                            paddingHorizontal: compactCards ? 6 : 8,
-                                            marginBottom: compactCards ? 4 : 6,
-                                            backgroundColor: '#FCF8EC',
-                                            borderWidth: 0.5,
-                                            borderColor: COLORS.divider,
-                                            borderRadius: 5
-                                        }}
-                                    >
-                                        <View style={{
-                                            height: compactCards ? 18 : 20,
-                                            width: compactCards ? 18 : 20,
-                                            borderRadius: 10,
-                                            backgroundColor: COLORS.accent,
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            marginRight: 8,
-                                            marginTop: 1
-                                        }}>
-                                            <Text style={{ color: '#FFFFFF', fontSize: compactCards ? 8 : 9, fontWeight: 'bold' }}>
-                                                {family.memberNumbers[index]}
+                                    <View key={`${family.label}-${familyIndex}`}>
+                                        <View
+                                            style={{
+                                                flexDirection: 'row',
+                                                alignItems: 'center',
+                                                justifyContent: 'space-between',
+                                                backgroundColor: '#EFE3C6',
+                                                borderRadius: 4,
+                                                paddingVertical: 5,
+                                                paddingHorizontal: 9,
+                                                marginBottom: 7
+                                            }}
+                                        >
+                                            <Text style={{ color: COLORS.muted, fontSize: 8.5, flex: 1 }}>
+                                                {family.label}{family.continuation ? ' (tiếp)' : ''}
+                                            </Text>
+                                            <Text style={{ color: COLORS.primary, fontSize: 8, marginLeft: 8 }}>
+                                                {family.totalCount} người con
                                             </Text>
                                         </View>
-                                        <View style={{ flex: 1 }}>
-                                            <View style={{ flexDirection: 'row', alignItems: 'baseline', marginBottom: 2 }}>
-                                                <Text style={{ flex: 1, color: COLORS.ink, fontSize: compactCards ? 9.5 : 11.5, fontWeight: 'bold' }}>
-                                                    {member.full_name || 'Chưa rõ tên'}
-                                                </Text>
-                                                <Text style={{ color: COLORS.muted, fontSize: compactCards ? 7.5 : 8.5 }}>
-                                                    {member.gender || 'Chưa rõ giới tính'}
-                                                </Text>
-                                            </View>
-                                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 2 }}>
-                                                <Text style={{ color: COLORS.muted, fontSize: compactCards ? 7.5 : 8.5, marginRight: 12 }}>
-                                                    <Text style={{ color: COLORS.ink }}>Chi/phái: </Text>
-                                                    {member.branch || 'Chưa cập nhật'}
-                                                </Text>
-                                                <Text style={{ color: COLORS.muted, fontSize: compactCards ? 7.5 : 8.5 }}>
-                                                    <Text style={{ color: COLORS.ink }}>Sinh / mất: </Text>
-                                                    {formatMemberDates(member)}
-                                                </Text>
-                                            </View>
-                                            {!compactCards && childrenLabel && (
-                                                <Text style={{ color: COLORS.muted, fontSize: compactCards ? 7.5 : 8.5, lineHeight: 1.25, marginTop: 3 }}>
-                                                    <Text style={{ color: COLORS.ink, fontWeight: 'bold' }}>Con: </Text>
-                                                    {childrenLabel}
-                                                </Text>
-                                            )}
-                                            {!compactCards && spouses.map(spouse => (
+                                        <View style={compactCards
+                                            ? { flexDirection: 'row', justifyContent: 'space-between' }
+                                            : undefined}
+                                        >
+                                            {memberColumns.map((members, columnIndex) => (
                                                 <View
-                                                    key={String(spouse.id)}
-                                                    style={{
-                                                        marginTop: 4,
-                                                        flexDirection: 'row',
-                                                        backgroundColor: '#F4ECD6',
-                                                        borderRadius: 4,
-                                                        paddingVertical: 3,
-                                                        paddingHorizontal: 6
-                                                    }}
+                                                    key={columnIndex}
+                                                    style={compactCards ? { width: '48.5%' } : undefined}
                                                 >
-                                                    <Text style={{ width: 50, color: COLORS.primary, fontSize: compactCards ? 7.5 : 8.5, fontWeight: 'bold' }}>
-                                                        {spouseLabel}
-                                                    </Text>
-                                                    <Text style={{ flex: 1, color: COLORS.ink, fontSize: compactCards ? 8.5 : 9.5, fontWeight: 'bold' }}>
-                                                        {spouse.full_name || 'Chưa rõ tên'}
-                                                    </Text>
+                                                    {members.map((member, index) =>
+                                                        renderMemberCard(member, index + columnIndex * columnBreak)
+                                                    )}
                                                 </View>
                                             ))}
                                         </View>
                                     </View>
                                 );
-                                    })}
-                                </View>
-                                </View>
-                            ))}
+                            })}
                         </View>
                     ))}
                 </View>
