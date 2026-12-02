@@ -345,11 +345,9 @@ function initD3() {
 function createControls() {
     const controls = d3.select("#tree-tab > .tree-controls");
 
-    const btnStyle = "height: 30px; min-height: 30px; padding: 0 7px; cursor: pointer; border-radius: 6px; border: 1px solid #8b4513; background: #fff; font-size: 11px; font-weight: bold; transition: all 0.2s ease; white-space: nowrap;";
-
     // Nút chuyển Layout
-    controls.append("button").attr("id", "btn-layout-horizontal").attr("class", "tree-layout-control").attr("style", btnStyle).text("Cây ngang").on("click", () => switchLayout('horizontal'));
-    controls.append("button").attr("id", "btn-layout-vertical").attr("class", "tree-layout-control").attr("style", btnStyle).text("Cây dọc").on("click", () => switchLayout('vertical'));
+    controls.append("button").attr("id", "btn-layout-horizontal").attr("class", "tree-layout-control").text("Cây ngang").on("click", () => switchLayout('horizontal'));
+    controls.append("button").attr("id", "btn-layout-vertical").attr("class", "tree-layout-control").text("Cây dọc").on("click", () => switchLayout('vertical'));
 
     controls.append("select")
         .attr("id", "tree-branch-filter")
@@ -385,12 +383,10 @@ function createControls() {
 
 function updateLayoutButtons(activeType) {
     d3.select("#btn-layout-vertical")
-        .style("background-color", activeType === 'vertical' ? '#8b4513' : '#fff')
-        .style("color", activeType === 'vertical' ? '#fff' : '#000');
+        .classed("active", activeType === 'vertical');
 
     d3.select("#btn-layout-horizontal")
-        .style("background-color", activeType === 'horizontal' ? '#8b4513' : '#fff')
-        .style("color", activeType === 'horizontal' ? '#fff' : '#000');
+        .classed("active", activeType === 'horizontal');
 }
 
 function switchLayout(type) {

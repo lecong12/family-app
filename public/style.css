@@ -654,6 +654,12 @@ body {
 }
 
 #tree-tab > .tree-controls {
+    --tree-toolbar-control-bg: #ffffff;
+    --tree-toolbar-control-text: #1f2937;
+    --tree-toolbar-control-border: #cbd5e1;
+    --tree-toolbar-control-hover: #f3f4f6;
+    --tree-toolbar-active-bg: #8b4513;
+    --tree-toolbar-active-text: #ffffff;
     gap: 4px;
     flex-wrap: nowrap;
     width: fit-content;
@@ -662,6 +668,8 @@ body {
     padding: 3px 6px;
     overflow-x: auto;
     box-sizing: border-box;
+    background: #f9fafb;
+    border-color: #e5e7eb;
 }
 
 #tree-tab > .tree-controls .tree-photo-toggle {
@@ -673,10 +681,10 @@ body {
     height: 28px;
     min-height: 28px;
     padding: 0 9px;
-    border: 1px solid #7c3aed;
-    border-radius: 10px;
-    background: #f5f3ff;
-    color: #6d28d9;
+    border: 1px solid var(--tree-toolbar-control-border);
+    border-radius: 6px;
+    background: var(--tree-toolbar-control-bg);
+    color: var(--tree-toolbar-control-text);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -697,11 +705,40 @@ body {
     min-height: 28px !important;
     padding: 0 10px !important;
     font-size: 12px !important;
+    border: 1px solid var(--tree-toolbar-control-border) !important;
+    background-color: var(--tree-toolbar-control-bg) !important;
+    color: var(--tree-toolbar-control-text) !important;
 }
 
+#tree-tab > .tree-controls .tree-layout-control,
+#tree-tab > .tree-controls .tree-photo-toggle {
+    border: 1px solid var(--tree-toolbar-control-border) !important;
+    border-radius: 6px;
+    background-color: var(--tree-toolbar-control-bg) !important;
+    color: var(--tree-toolbar-control-text) !important;
+    font-weight: 600;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+#tree-tab > .tree-controls .tree-layout-control:hover:not(.active),
+#tree-tab > .tree-controls .tree-photo-toggle:hover:not(.active) {
+    background-color: var(--tree-toolbar-control-hover) !important;
+}
+
+#tree-tab > .tree-controls .tree-layout-control.active,
 #tree-tab > .tree-controls .tree-photo-toggle.active {
-    background: #6d28d9;
-    color: #fff;
+    border-color: var(--tree-toolbar-active-bg) !important;
+    background-color: var(--tree-toolbar-active-bg) !important;
+    color: var(--tree-toolbar-active-text) !important;
+}
+
+body.dark-mode #tree-tab > .tree-controls {
+    --tree-toolbar-control-bg: #111827;
+    --tree-toolbar-control-text: #e2e8f0;
+    --tree-toolbar-control-border: #374151;
+    --tree-toolbar-control-hover: #1f2937;
+    --tree-toolbar-active-bg: #8b4513;
+    --tree-toolbar-active-text: #ffffff;
 }
 
 @media (min-width: 1025px) {
@@ -800,6 +837,7 @@ body {
     margin: 0;
     padding: 0 7px !important;
     font-size: 11px;
+    cursor: pointer;
     line-height: 1;
     white-space: nowrap;
 }
