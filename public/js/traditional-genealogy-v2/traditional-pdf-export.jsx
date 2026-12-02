@@ -122,6 +122,20 @@ function memberNameColor(card) {
     return COLORS.ink;
 }
 
+function memberGenerationColor(card) {
+    const gender = card.member.gender;
+    return gender === 'Nam' || gender === 'M'
+        ? COLORS.maleName
+        : COLORS.red;
+}
+
+function memberBorderColor(card) {
+    const gender = card.member.gender;
+    return gender === 'Nam' || gender === 'M'
+        ? '#93c5fd'
+        : COLORS.red;
+}
+
 function memberCard(card, config, index) {
     const member = displayMember(card.member, config.display, card.generation);
     const generationLabel = member.generation === null ? '' : `ĐỜI ${member.generation}`;
@@ -145,8 +159,8 @@ function memberCard(card, config, index) {
                 rx={1.8}
                 ry={1.8}
                 fill={config.decoration.background ? COLORS.paper : '#ffffff'}
-                stroke={COLORS.red}
-                strokeWidth={0.65}
+                stroke={memberBorderColor(card)}
+                strokeWidth={0.55}
             />
             <Rect
                 x={card.x + 1.2}
@@ -157,7 +171,7 @@ function memberCard(card, config, index) {
                 ry={1}
                 fill="none"
                 stroke={COLORS.gold}
-                strokeWidth={0.25}
+                strokeWidth={0.18}
             />
             {generationLabel && (
                 <Text
@@ -167,7 +181,7 @@ function memberCard(card, config, index) {
                         fontFamily: 'TraditionalGenealogySerif',
                         fontSize: 2.5,
                         fontWeight: 700,
-                        fill: COLORS.red,
+                        fill: memberGenerationColor(card),
                         textAnchor: 'middle'
                     }}
                 >
