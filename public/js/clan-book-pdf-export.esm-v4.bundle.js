@@ -78610,8 +78610,10 @@ function aD({ width: A, height: B, options: g }) {
           }
         ),
         g?.pattern !== "none" && /* @__PURE__ */ bA.jsx(bA.Fragment, { children: [
-          [A * 0.06, B * 0.08],
-          [A * 0.8, B * 0.08]
+          [24, B * 0.28],
+          [A - 42, B * 0.28],
+          [24, B * 0.68],
+          [A - 42, B * 0.68]
         ].map(([e, t], r) => /* @__PURE__ */ bA.jsx(
           Xr,
           {
@@ -78620,8 +78622,8 @@ function aD({ width: A, height: B, options: g }) {
               position: "absolute",
               left: e,
               top: t,
-              width: A * 0.11,
-              height: A * 0.11,
+              width: 18,
+              height: 9,
               opacity: 0.1
             }
           },

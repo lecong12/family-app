@@ -197,8 +197,10 @@ function VineBorder({ width, height, options }) {
             {options?.pattern !== 'none' && (
                 <>
                     {[
-                        [width * 0.06, height * 0.08],
-                        [width * 0.80, height * 0.08]
+                        [24, height * 0.28],
+                        [width - 42, height * 0.28],
+                        [24, height * 0.68],
+                        [width - 42, height * 0.68]
                     ].map(([x, y], index) => (
                         <Image
                             key={`clan-pattern-${index}`}
@@ -207,8 +209,8 @@ function VineBorder({ width, height, options }) {
                                 position: 'absolute',
                                 left: x,
                                 top: y,
-                                width: width * 0.11,
-                                height: width * 0.11,
+                                width: 18,
+                                height: 9,
                                 opacity: 0.10
                             }}
                         />
