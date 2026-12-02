@@ -7995,7 +7995,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261202-founder-axis',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261202-monochrome-print',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);

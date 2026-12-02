@@ -96,16 +96,16 @@ function loadHeaderArtworkDataUrl() {
     return headerArtworkDataUrlPromise;
 }
 const COLORS = {
-    ink: '#3d2418',
-    muted: '#7a6553',
-    red: '#7a1518',
-    gold: '#a77b2d',
-    paleGold: '#e8d59e',
-    paper: '#fff8e6',
-    male: '#f1dfb8',
-    female: '#f2d3cb',
-    wife: '#e9a6ad',
-    neutral: '#eee8d8'
+    ink: '#000000',
+    muted: '#202020',
+    red: '#000000',
+    gold: '#303030',
+    paleGold: '#e0e0e0',
+    paper: '#ffffff',
+    male: '#ffffff',
+    female: '#e6e6e6',
+    wife: '#cfcfcf',
+    neutral: '#f5f5f5'
 };
 
 Font.register({ family: 'TraditionalGenealogySerif', src: vietnameseSerifFont });
@@ -316,7 +316,7 @@ function TraditionalArtwork({ document, view }) {
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
                             fontSize: 16 * headerScale,
-                            fill: '#f00000',
+                            fill: COLORS.ink,
                             textAnchor: 'middle'
                         }}
                     >
@@ -329,7 +329,7 @@ function TraditionalArtwork({ document, view }) {
                             fontFamily: 'TraditionalGenealogySerif',
                             fontSize: 30 * headerScale,
                             fontWeight: 700,
-                            fill: '#f00000',
+                            fill: COLORS.ink,
                             textAnchor: 'middle'
                         }}
                     >
@@ -379,7 +379,7 @@ function TraditionalArtwork({ document, view }) {
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
                             fontSize: 5.5,
-                            fill: '#f00000',
+                            fill: COLORS.ink,
                             textAnchor: 'middle'
                         }}
                     >
@@ -392,7 +392,7 @@ function TraditionalArtwork({ document, view }) {
                             fontFamily: 'TraditionalGenealogySerif',
                             fontSize: 8,
                             fontWeight: 700,
-                            fill: '#f00000',
+                            fill: COLORS.ink,
                             textAnchor: 'middle'
                         }}
                     >
@@ -458,7 +458,7 @@ function TraditionalArtwork({ document, view }) {
                         d={path}
                         stroke={COLORS.gold}
                         strokeWidth={0.45}
-                        opacity={0.55}
+                        opacity={0.9}
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         fill="none"
