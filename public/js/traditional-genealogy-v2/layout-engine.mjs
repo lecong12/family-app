@@ -2,42 +2,12 @@ import { branchLabelOf, comparePdfBranches } from '../pdf-family-data.mjs';
 import { resolveConfig } from './config.mjs';
 
 function estimatedCardSize(member, config) {
-    const { minCardWidthMm, maxCardWidthMm, cardHeightMm } = config.layout;
-    const nameLength = Array.from(member.full_name).length;
-    const longestWord = member.full_name.split(/\s+/)
-        .reduce((longest, word) => Math.max(longest, Array.from(word).length), 0);
+    const { cardWidthMm, cardHeightMm, minCardWidthMm, maxCardWidthMm } = config.layout;
     const widthMm = Math.max(
         minCardWidthMm,
-        Math.min(maxCardWidthMm, Math.max(
-            config.layout.cardWidthMm,
-            24 + longestWord * 1.1,
-            26 + nameLength * 0.34
-        ))
+        Math.min(maxCardWidthMm, cardWidthMm)
     );
-    const charsPerLine = Math.max(12, Math.floor(widthMm * 0.48));
-    let lineCount = 0;
-    let lineLength = 0;
-    member.full_name.split(/\s+/).forEach(word => {
-        let remainingLength = Array.from(word).length;
-        while (remainingLength > charsPerLine) {
-            if (lineLength > 0) {
-                lineCount++;
-                lineLength = 0;
-            }
-            lineCount++;
-            remainingLength -= charsPerLine;
-        }
-        const candidateLength = lineLength ? lineLength + 1 + remainingLength : remainingLength;
-        if (candidateLength > charsPerLine && lineLength > 0) {
-            lineCount++;
-            lineLength = remainingLength;
-        } else {
-            lineLength = candidateLength;
-        }
-    });
-    if (lineLength > 0) lineCount++;
-    lineCount = Math.max(1, lineCount);
-    const heightMm = Math.max(cardHeightMm, 9 + lineCount * 5 + 9);
+    const heightMm = cardHeightMm;
     return { widthMm, heightMm };
 }
 

@@ -30,33 +30,12 @@ const COLORS = {
 Font.register({ family: 'TraditionalGenealogySerif', src: vietnameseSerifFont });
 
 function nameLines(name, maxCharacters) {
-    const lines = [];
-    let line = '';
-    const words = String(name || 'Chưa có họ tên').trim().split(/\s+/).filter(Boolean);
-
-    words.forEach(word => {
-        let remaining = word;
-        while (Array.from(remaining).length > maxCharacters) {
-            if (line) {
-                lines.push(line);
-                line = '';
-            }
-            const characters = Array.from(remaining);
-            lines.push(characters.slice(0, maxCharacters).join(''));
-            remaining = characters.slice(maxCharacters).join('');
-        }
-
-        const candidate = line ? `${line} ${remaining}` : remaining;
-        if (Array.from(candidate).length > maxCharacters && line) {
-            lines.push(line);
-            line = remaining;
-        } else {
-            line = candidate;
-        }
-    });
-
-    if (line) lines.push(line);
-    return lines.length ? lines : ['Chưa có họ tên'];
+    const text = String(name || 'Chưa có họ tên').trim();
+    const characters = Array.from(text).filter(character => character !== ' ');
+    const limit = 28;
+    return characters.length <= limit
+        ? characters
+        : [...characters.slice(0, limit - 1), '…'];
 }
 
 function cardFill(person) {
@@ -83,12 +62,11 @@ function dragonPaths(centerX, centerY) {
 
 function memberCard(card, config, index) {
     const member = displayMember(card.member, config.display, card.generation);
-    const maxCharacters = Math.max(12, Math.floor(card.width * 0.48));
-    const lines = nameLines(member.name, maxCharacters);
+    const lines = nameLines(member.name);
     const generationLabel = member.generation === null ? '' : `ĐỜI ${member.generation}`;
-    const nameFontSize = lines.length > 3 ? 2.7 : lines.length > 2 ? 3 : 3.4;
-    const nameStartY = card.y + (generationLabel ? 10 : 7);
-    const nameLineHeight = 4;
+    const nameFontSize = lines.length <= 12 ? 9 : lines.length <= 18 ? 7.5 : lines.length <= 24 ? 6.5 : 4.8;
+    const nameStartY = card.y + (generationLabel ? 12 : 9);
+    const nameLineHeight = lines.length <= 12 ? 3.2 : lines.length <= 18 ? 2.6 : lines.length <= 24 ? 2.2 : 1.0;
     const yearsY = card.y + card.height - 3.8;
     const dividerY = card.y + 2;
 

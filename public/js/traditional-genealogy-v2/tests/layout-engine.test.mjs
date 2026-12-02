@@ -63,12 +63,14 @@ test('uses portrait member cards and reduces the total width of a wide generatio
     });
 
     assert.ok(portrait.layout.cards.every(card => card.height > card.width));
+    assert.ok(portrait.layout.cards.every(card => card.width === 24));
+    assert.ok(portrait.layout.cards.every(card => card.height === 48));
     assert.ok(portrait.layout.canvas.widthMm < previousShape.layout.canvas.widthMm * 0.8);
 });
 
 test('continuous poster expands to fit a wide generation and exposes PDF page limits', () => {
     const members = [{ id: 'root', full_name: 'Tổ', generation: 1 }];
-    for (let index = 0; index < 150; index++) {
+    for (let index = 0; index < 300; index++) {
         members.push({
             id: `child-${index}`,
             full_name: `Thành viên hậu duệ rất dài ${index}`,
