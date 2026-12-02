@@ -7421,6 +7421,27 @@ function renderFamilyPrintTab() {
             <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:18px;">
                 <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-frame" checked> Viền trang</label>
                 <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-background" checked> Nền hoa văn</label>
+                <label style="display:flex; align-items:center; gap:7px;">
+                    Nền trang
+                    <select id="traditional-genealogy-background-preset" class="form-control" style="width:auto;">
+                        <option value="son-thuy-light">Sơn thủy sáng</option>
+                        <option value="mai-light">Mai sáng</option>
+                        <option value="sen-light">Sen sáng</option>
+                        <option value="truc-light">Trúc sáng</option>
+                        <option value="tung-nui-light">Tùng núi sáng</option>
+                        <option value="nui-suong-light">Núi sương sáng</option>
+                    </select>
+                </label>
+                <label style="display:flex; align-items:center; gap:7px;">
+                    Font họ tên
+                    <select id="traditional-genealogy-name-font" class="form-control" style="width:auto;">
+                        <option value="serif">Noto Serif</option>
+                        <option value="charm">Charm</option>
+                        <option value="cormorant">Cormorant</option>
+                        <option value="dancing">Dancing Script</option>
+                        <option value="playfair">Playfair</option>
+                    </select>
+                </label>
                 <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-dragon" checked> Họa tiết rồng</label>
                 <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-hoanh-phi" checked> Hoành phi</label>
                 <label style="display:flex; align-items:center; gap:7px;">
@@ -7489,13 +7510,16 @@ function initializeTraditionalGenealogyControls() {
     const dragon = document.getElementById('traditional-genealogy-dragon');
     const hoanhPhi = document.getElementById('traditional-genealogy-hoanh-phi');
     const watermark = document.getElementById('traditional-genealogy-watermark');
+    const backgroundPreset = document.getElementById('traditional-genealogy-background-preset');
+    const nameFont = document.getElementById('traditional-genealogy-name-font');
     const prepareButton = document.getElementById('btn-prepare-traditional-genealogy');
     const exportButton = document.getElementById('btn-export-traditional-genealogy');
     const summary = document.getElementById('traditional-genealogy-summary');
     const warningList = document.getElementById('traditional-genealogy-warnings');
     const optionControls = [
         scopeSelect, branchSelect, generationSelect,
-        mode, years, generations, frame, background, dragon, hoanhPhi, watermark
+        mode, years, generations, frame, background, dragon, hoanhPhi, watermark,
+        backgroundPreset, nameFont
     ];
     if (!scopeSelect || !branchSelect || !generationSelect || !mode
         || !prepareButton || !exportButton || !summary || !warningList) return;
@@ -7563,6 +7587,12 @@ function initializeTraditionalGenealogyControls() {
         if (typeof saved.dragon === 'boolean') dragon.checked = saved.dragon;
         if (typeof saved.hoanhPhi === 'boolean') hoanhPhi.checked = saved.hoanhPhi;
         if (['phoenix', 'dragon', 'none'].includes(saved.watermark)) watermark.value = saved.watermark;
+        if (['son-thuy-light', 'mai-light', 'sen-light', 'truc-light', 'tung-nui-light', 'nui-suong-light'].includes(saved.backgroundPreset)) {
+            backgroundPreset.value = saved.backgroundPreset;
+        }
+        if (['serif', 'charm', 'cormorant', 'dancing', 'playfair'].includes(saved.nameFont)) {
+            nameFont.value = saved.nameFont;
+        }
     } catch (error) {
         console.warn('Không thể đọc tùy chọn phả đồ đã lưu:', error);
     }
@@ -7579,7 +7609,9 @@ function initializeTraditionalGenealogyControls() {
         background: background.checked,
         dragon: dragon.checked,
         hoanhPhi: hoanhPhi.checked,
-        watermark: watermark.value
+        watermark: watermark.value,
+        backgroundPreset: backgroundPreset.value,
+        nameFont: nameFont.value
     });
     const saveOptions = options => {
         try {
@@ -7634,7 +7666,9 @@ function initializeTraditionalGenealogyControls() {
                     background: options.background,
                     dragon: options.dragon,
                     hoanhPhi: options.hoanhPhi,
-                    watermark: options.watermark
+                    watermark: options.watermark,
+                    backgroundPreset: options.backgroundPreset,
+                    nameFont: options.nameFont
                 }
             });
             const integrity = document.integrity;

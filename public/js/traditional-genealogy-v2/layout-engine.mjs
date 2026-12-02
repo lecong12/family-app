@@ -1,5 +1,5 @@
 import { branchLabelOf, comparePdfBranches } from '../pdf-family-data.mjs';
-import { TRADITIONAL_HEADER_ARTWORK } from '../../lib/print-assets/index.mjs';
+import { TRADITIONAL_HEADER_ARTWORK } from './assets.mjs';
 import { resolveConfig } from './config.mjs';
 
 function estimatedCardSize(member, config, generation) {

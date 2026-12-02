@@ -1,0 +1,10 @@
+{
+  "backgrounds": "/backgrounds",
+  "textures": "/textures",
+  "fonts": "/fonts",
+  "avatars": "/avatars",
+  "icons": "/icons",
+  "mascot": "/mascot",
+  "postCovers": "/post-covers",
+  "watermarks": "/watermarks"
+}

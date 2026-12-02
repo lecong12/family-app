@@ -12,8 +12,12 @@ import {
     pdf
 } from '@react-pdf/renderer';
 import { displayMember } from './data-adapter.mjs';
-import { TRADITIONAL_HEADER_ARTWORK } from '../../lib/print-assets/index.mjs';
-import vietnameseSerifFont from '../../lib/print-assets/fonts/NotoSerif-Vietnamese.ttf';
+import { TRADITIONAL_HEADER_ARTWORK } from './assets.mjs';
+import vietnameseSerifFont from '../../fonts/NotoSerif-Vietnamese.ttf';
+import charmFont from '../../fonts/name-charm-400.ttf';
+import cormorantFont from '../../fonts/name-cormorant-600.ttf';
+import dancingFont from '../../fonts/name-dancing-600.ttf';
+import playfairFont from '../../fonts/name-playfair-600.ttf';
 
 const PT_PER_MM = 72 / 25.4;
 const mmToPt = value => value * PT_PER_MM;
@@ -48,7 +52,7 @@ async function rasterizeSvgDataUrl(svgMarkup, width, height) {
 
 async function loadSvgDragonArtworkDataUrl() {
     if (typeof window === 'undefined') return null;
-    const response = await fetch('/lib/print-assets/dragon.svg', { cache: 'no-store' });
+    const response = await fetch('/mascot/dragon-traditional.svg', { cache: 'no-store' });
     if (!response.ok) throw new Error(`Không tải được tài nguyên rồng: ${response.status}`);
     const svgText = await response.text();
     const parser = new DOMParser();
@@ -102,7 +106,7 @@ function loadHeaderArtworkDataUrl() {
 
 async function loadPhoenixArtworkDataUrl() {
     if (typeof window === 'undefined') return null;
-    const response = await fetch('/lib/print-assets/phoenix.svg', { cache: 'no-store' });
+    const response = await fetch('/mascot/phoenix.svg', { cache: 'no-store' });
     if (!response.ok) throw new Error(`Không tải được tài nguyên phượng: ${response.status}`);
     const svgText = await response.text();
     return rasterizeSvgDataUrl(svgText, 800, 500);
@@ -136,7 +140,7 @@ async function loadPngWatermarkDataUrl(path) {
 function loadDragonWatermarkDataUrl() {
     if (!dragonWatermarkDataUrlPromise) {
         dragonWatermarkDataUrlPromise = loadPngWatermarkDataUrl(
-            '/lib/print-assets/watermarks/dragon.png'
+            '/watermarks/dragon.png'
         ).catch(error => {
             dragonWatermarkDataUrlPromise = null;
             throw error;
@@ -148,13 +152,41 @@ function loadDragonWatermarkDataUrl() {
 function loadPhoenixWatermarkDataUrl() {
     if (!phoenixWatermarkDataUrlPromise) {
         phoenixWatermarkDataUrlPromise = loadPngWatermarkDataUrl(
-            '/lib/print-assets/watermarks/phoenix.png'
+            '/watermarks/phoenix.png'
         ).catch(error => {
             phoenixWatermarkDataUrlPromise = null;
             throw error;
         });
     }
     return phoenixWatermarkDataUrlPromise;
+}
+
+async function loadRasterWebpDataUrl(path) {
+    if (typeof window === 'undefined') return null;
+    const response = await fetch(path, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Không tải được nền trang: ${response.status}`);
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const image = new window.Image();
+    try {
+        await new Promise((resolve, reject) => {
+            image.onload = resolve;
+            image.onerror = () => reject(new Error('Không thể đọc nền trang ảnh.'));
+            image.src = objectUrl;
+        });
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth || 1200;
+        canvas.height = image.naturalHeight || 800;
+        const context = canvas.getContext('2d');
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/png');
+    } finally {
+        URL.revokeObjectURL(objectUrl);
+    }
+}
+
+function getImportedBackgroundPath(preset) {
+    return `/backgrounds/${preset}-lg.webp`;
 }
 const COLORS = {
     ink: '#18130f',
@@ -170,30 +202,14 @@ const COLORS = {
 };
 
 Font.register({ family: 'TraditionalGenealogySerif', src: vietnameseSerifFont });
+Font.register({ family: 'FamilyCharm', src: charmFont });
+Font.register({ family: 'FamilyCormorant', src: cormorantFont });
+Font.register({ family: 'FamilyDancing', src: dancingFont });
+Font.register({ family: 'FamilyPlayfair', src: playfairFont });
 
 function nameCharacters(name) {
     return Array.from(String(name || 'Chưa có họ tên').trim())
         .filter(character => character !== ' ');
-}
-
-function createWatermarkPaths(width, height, watermark) {
-    if (!watermark || watermark === 'none') return [];
-    const scale = Math.min(width, height) / 700;
-    const x = value => width / 2 + value * scale;
-    const y = value => height / 2 + value * scale;
-    if (watermark === 'phoenix') {
-        return [
-            `M ${x(0)} ${y(105)} C ${x(-42)} ${y(64)} ${x(-37)} ${y(9)} ${x(0)} ${y(-31)} C ${x(37)} ${y(9)} ${x(42)} ${y(64)} ${x(0)} ${y(105)}`,
-            `M ${x(-9)} ${y(23)} C ${x(-92)} ${y(-6)} ${x(-151)} ${y(-89)} ${x(-190)} ${y(-197)} C ${x(-103)} ${y(-168)} ${x(-42)} ${y(-96)} ${x(-5)} ${y(-35)}`,
-            `M ${x(9)} ${y(23)} C ${x(92)} ${y(-6)} ${x(151)} ${y(-89)} ${x(190)} ${y(-197)} C ${x(103)} ${y(-168)} ${x(42)} ${y(-96)} ${x(5)} ${y(-35)}`,
-            `M ${x(-8)} ${y(93)} C ${x(-42)} ${y(158)} ${x(-103)} ${y(191)} ${x(-157)} ${y(213)} M ${x(8)} ${y(93)} C ${x(42)} ${y(158)} ${x(103)} ${y(191)} ${x(157)} ${y(213)}`
-        ];
-    }
-    return [
-        `M ${x(-202)} ${y(12)} C ${x(-125)} ${y(-88)} ${x(-23)} ${y(-88)} ${x(29)} ${y(-23)} C ${x(78)} ${y(40)} ${x(27)} ${y(107)} ${x(-38)} ${y(78)} C ${x(-89)} ${y(55)} ${x(-51)} ${y(-6)} ${x(-6)} ${y(8)} C ${x(37)} ${y(23)} ${x(101)} ${y(85)} ${x(202)} ${y(6)}`,
-        `M ${x(100)} ${y(11)} C ${x(142)} ${y(-9)} ${x(164)} ${y(-38)} ${x(178)} ${y(-73)} L ${x(190)} ${y(-50)} L ${x(212)} ${y(-56)} C ${x(193)} ${y(-8)} ${x(163)} ${y(27)} ${x(119)} ${y(42)}`,
-        `M ${x(-184)} ${y(26)} C ${x(-162)} ${y(59)} ${x(-139)} ${y(79)} ${x(-105)} ${y(91)} M ${x(-162)} ${y(52)} L ${x(-181)} ${y(77)} M ${x(-137)} ${y(72)} L ${x(-151)} ${y(99)}`
-    ];
 }
 
 function memberNameColor(card) {
@@ -238,6 +254,15 @@ function memberYearsColor(card) {
     return card.isSpouse && (card.member.gender === 'Nữ' || card.member.gender === 'F')
         ? COLORS.pink
         : COLORS.muted;
+}
+
+function memberNameFont(config) {
+    return {
+        charm: 'FamilyCharm',
+        cormorant: 'FamilyCormorant',
+        dancing: 'FamilyDancing',
+        playfair: 'FamilyPlayfair'
+    }[config.decoration.nameFont] || 'TraditionalGenealogySerif';
 }
 
 function memberCard(card, config, index) {
@@ -298,7 +323,7 @@ function memberCard(card, config, index) {
                     y={nameCenterY}
                     transform={`rotate(270 ${nameCenterX} ${nameCenterY})`}
                     style={{
-                        fontFamily: 'TraditionalGenealogySerif',
+                        fontFamily: memberNameFont(config),
                         fontSize: nameFontSize,
                         fontWeight: 700,
                         fill: memberNameColor(card),
@@ -313,7 +338,7 @@ function memberCard(card, config, index) {
                     x={card.x + card.width / 2}
                     y={nameCenterY}
                     style={{
-                        fontFamily: 'TraditionalGenealogySerif',
+                        fontFamily: memberNameFont(config),
                         fontSize: 3.2 + NAME_SIZE_INCREASE,
                         fontWeight: 700,
                         fill: memberNameColor(card),
@@ -404,6 +429,17 @@ function TraditionalArtwork({ document, view }) {
                 height={canvas.heightMm}
                 fill={config.decoration.background ? COLORS.paper : '#ffffff'}
             />
+            {config.decoration.background && document.printAssets?.backgroundPng && (
+                <Image
+                    src={document.printAssets.backgroundPng}
+                    x={0}
+                    y={0}
+                    width={canvas.widthMm}
+                    height={canvas.heightMm}
+                    opacity={0.12}
+                    preserveAspectRatio="none"
+                />
+            )}
             {config.decoration.background && patternPaths.map((path, index) => (
                 <Path
                     key={`pattern-${index}`}
@@ -839,6 +875,17 @@ export async function createTraditionalGenealogyPdfBlob(document, plan) {
         document.printAssets = {
             ...(document.printAssets || {}),
             watermarkPng
+        };
+    }
+
+    if (document.config.decoration.background && document.config.decoration.backgroundPreset) {
+        const backgroundPng = await loadRasterWebpDataUrl(
+            getImportedBackgroundPath(document.config.decoration.backgroundPreset)
+        );
+        if (!backgroundPng) throw new Error('Không thể nạp nền trang ảnh.');
+        document.printAssets = {
+            ...(document.printAssets || {}),
+            backgroundPng
         };
     }
 

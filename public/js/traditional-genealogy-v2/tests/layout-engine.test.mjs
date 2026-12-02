@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TRADITIONAL_HEADER_ARTWORK } from '../../../lib/print-assets/index.mjs';
+import { TRADITIONAL_HEADER_ARTWORK } from '../assets.mjs';
 import {
     buildTraditionalGenealogyDocument,
     createA0TilePlan,
