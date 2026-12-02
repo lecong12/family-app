@@ -1,0 +1,63 @@
+# Nâng cấp Gia phả họ Lê Công – Apps Script V13
+
+## 1. Phạm vi nâng cấp
+
+Bản này nâng cấp trên chính cấu trúc dự án hiện có, giữ nguyên các trang giao diện `index.html`, `dashboard.html`, `tree.html`, `css.html` và `javascript.html`; đồng thời giữ các chức năng xem danh sách, thống kê, sơ đồ cây, đăng nhập, thêm/sửa/xóa thành viên và xuất GEDCOM/CSV/XML.
+
+### Các thay đổi chính
+
+1. **Đọc/ghi theo tên tiêu đề cột**, không còn phụ thuộc cột cố định. Đã đối chiếu với tệp dữ liệu hiện tại: `Data` có 21 cột và `dData` có 19 cột. Tiêu đề `death_date ` có khoảng trắng cuối được chuẩn hóa tự động.
+2. **Sửa lỗi cập nhật nhầm cột** trong `updateMember()`; các trường `branch`, `generation`, `pid` được ghi đúng sheet/cột theo header. `Data` không có cột `pid`, nên không còn ghi `pid` nhầm vào `timestamp`.
+3. **Bảo vệ thao tác ghi ở phía máy chủ**: thêm/sửa/xóa đều yêu cầu token phiên đăng nhập hợp lệ; không dựa riêng vào biến `isAdmin` phía trình duyệt.
+4. **Giới hạn dữ liệu nhạy cảm trên trang công khai**: người chưa đăng nhập không nhận `phone`, `address`, `biography`, `user`, `timestamp`; thành viên vẫn có thể xem thông tin phả hệ cơ bản.
+5. **Xóa an toàn hơn**: không cho xóa người đang được tham chiếu làm cha/mẹ/phối ngẫu; không cho sửa/xóa nếu ID bị trùng trong cùng sheet.
+6. **Kiểm toán toàn bộ**: tạo sheet `KIEM_TOAN`, phân loại `LỖI`, `CẢNH BÁO`, `CẦN XÁC MINH`, `THÔNG TIN`. Chỉ báo cáo, không tự sửa dữ liệu.
+7. **Duyệt sửa có sao lưu**: tạo sheet `DUYET_SUA`; chỉ áp dụng dòng `APPROVED`, kiểm tra giá trị hiện tại trước khi ghi và sao lưu `Data`, `dData` trước khi áp dụng.
+8. **Khóa chức năng đánh lại ID** vì có nguy cơ làm đứt liên kết; không tự động đổi ID.
+9. **Sửa xuất GEDCOM/CSV/XML**: lấy giới tính từ trường `gender`, không suy luận giới tính theo ngưỡng ID; CSV giữ bộ cột bản chuẩn cũ; xuất theo header thực tế.
+10. **Không ghi đè `check_pid` tự động**. Trường này đang chứa nội dung tên gọi/ghi chép lịch sử; việc đồng bộ mù có thể làm mất dữ liệu.
+
+## 2. Những file được thay đổi
+
+- `Code.js`: đọc dữ liệu, đăng nhập/phiên, thêm/sửa/xóa an toàn, ánh xạ header.
+- `Menutonghop.js`: menu V13, kiểm toán, duyệt sửa, xuất GEDCOM/CSV/XML.
+- `javascript.html`: gửi token khi thao tác ghi; xóa dữ liệu riêng tư khỏi bộ nhớ trình duyệt khi đăng xuất.
+- `xmlbalkan.js`: bỏ khai báo trùng `generateFullGiaPhaXML`; giữ hàm escape tương thích.
+
+Các file giao diện còn lại và `.clasp.json` được giữ lại.
+
+## 3. Cài đặt bằng clasp
+
+**Không push thẳng lên bản đang phục vụ trước khi thử trên bản sao.**
+
+1. Tạo bản sao Google Sheets đang dùng: `Tệp → Tạo bản sao`.
+2. Mở Apps Script của bản sao, lấy ID dự án từ URL dạng `https://script.google.com/.../projects/PROJECT_ID/edit`.
+3. Giải nén thư mục dự án V13 vào máy. Mở `.clasp.json` và thay `scriptId` bằng ID dự án của bản sao để thử nghiệm.
+4. Mở PowerShell tại thư mục có `.clasp.json`:
+
+```powershell
+npm install -g @google/clasp
+clasp login
+clasp status
+clasp push
+```
+
+5. Mở Apps Script của bản sao, kiểm tra danh sách file và chạy `kiemTraToanBoGiaPha_V13` lần đầu nếu cần cấp quyền. Mở lại Google Sheets, tải lại trang và chọn `🌳 Quản lý gia phả → 1. Kiểm toán toàn bộ dữ liệu`.
+6. Kiểm tra sheet `KIEM_TOAN`. Bản kiểm toán không ghi vào `Data` hoặc `dData`.
+7. Thử đăng nhập, thêm/sửa/xóa trên bản sao; kiểm tra cả tài khoản `SuperAdmin` và `Editor`. Thử xóa một người đang có con/phối ngẫu để xác nhận hệ thống chặn.
+8. Khi thử nghiệm đạt yêu cầu, cập nhật `scriptId` về dự án chính và `clasp push` vào dự án chính.
+9. Nếu đang dùng Web App deployment: Apps Script → **Deploy → Manage deployments → Edit** → chọn **New version** → Deploy. Kiểm tra lại URL Web App.
+
+## 4. Cấu hình truy cập hiện tại
+
+Manifest giữ nguyên `executeAs: USER_DEPLOYING` và `access: ANYONE_ANONYMOUS` để không làm thay đổi cách trang gia phả đang được công khai. Người chưa đăng nhập chỉ được đọc dữ liệu phả hệ cơ bản; mọi thao tác ghi phải có phiên hợp lệ.
+
+Nếu muốn trang chỉ dành cho người được cấp quyền, cần đổi cấu hình triển khai Web App sang nhóm người dùng phù hợp và kiểm thử lại trước khi áp dụng. Không tự ý đổi cấu hình này trong bản V13 vì có thể làm trang hiện tại không truy cập được.
+
+## 5. Lưu ý tài khoản
+
+Bản V13 tiếp tục chấp nhận mật khẩu dạng văn bản thuần trong sheet `Users` để không làm mất khả năng đăng nhập hiện tại. Có thể chuyển từng mật khẩu sang dạng `sha256:<hash>`; chạy hàm `hashPasswordSha256ForMigration` trong Apps Script với mật khẩu cần chuyển để lấy chuỗi hash, sau đó cập nhật ô `Users.password`. Không gửi mật khẩu cho người khác và không đưa mật khẩu vào mã nguồn.
+
+## 6. Giới hạn kiểm thử
+
+Mã nguồn đã được kiểm tra cú pháp JavaScript và đối chiếu tên cột với workbook được cung cấp. Các thao tác thực tế trên Google Apps Script (quyền Drive, tạo file xuất, Web App deployment, đăng nhập và ghi sheet) cần được chạy trên bản sao Google Sheets vì môi trường hiện tại không có quyền thực thi trực tiếp vào dự án Apps Script trực tuyến.
