@@ -257,6 +257,12 @@ function createFamilyConnectors(graph, positions, warnings) {
             (maximum, card) => Math.max(maximum, card.y + card.height),
             -Infinity
         );
+        const leftParent = parents.reduce(
+            (left, card) => card.x < left.x ? card : left
+        );
+        const rightParent = parents.reduce(
+            (right, card) => card.x + card.width > right.x + right.width ? card : right
+        );
         const childTop = children.reduce(
             (minimum, card) => Math.min(minimum, card.y),
             Infinity
@@ -271,23 +277,26 @@ function createFamilyConnectors(graph, positions, warnings) {
         }
 
         const gap = childTop - parentBottom;
-        const parentBusY = parentBottom + Math.min(8, gap / 3);
         const childBusY = childTop - Math.min(8, gap / 3);
+        const parentJoin = parents.length > 1
+            ? {
+                x: (leftParent.x + leftParent.width + rightParent.x) / 2,
+                y: leftParent.y + leftParent.height / 2
+            }
+            : {
+                x: leftParent.x + leftParent.width / 2,
+                y: leftParent.y + leftParent.height
+            };
         connectors.push({
             type: 'parent-family',
             parentIds: family.parentIds,
             childIds: family.childIds,
-            parentCenters: parents.map(card => ({
-                id: card.id,
-                x: card.x + card.width / 2,
-                y: card.y + card.height
-            })),
+            parentJoin,
             childCenters: children.map(card => ({
                 id: card.id,
                 x: card.x + card.width / 2,
                 y: card.y
             })),
-            parentBusY,
             childBusY
         });
     });

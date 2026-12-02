@@ -168,6 +168,8 @@ function memberCard(card, config, index) {
 function TraditionalArtwork({ document, view }) {
     const { layout, config } = document;
     const { canvas } = layout;
+    const outputWidthMm = view.outputWidthMm ?? view.width;
+    const outputHeightMm = view.outputHeightMm ?? view.height;
     const centerX = canvas.widthMm / 2;
     const titleY = 37;
     const plaqueWidth = Math.min(390, canvas.widthMm - config.layout.marginMm * 2);
@@ -186,8 +188,8 @@ function TraditionalArtwork({ document, view }) {
     return (
         <Svg
             fixed
-            width={mmToPt(view.width)}
-            height={mmToPt(view.height)}
+            width={mmToPt(outputWidthMm)}
+            height={mmToPt(outputHeightMm)}
             viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
             preserveAspectRatio="none"
         >
@@ -305,19 +307,11 @@ function TraditionalArtwork({ document, view }) {
                 {`${layout.stats.memberCount} thành viên • ${layout.stats.generationCount} thế hệ • Tổng phả`}
             </Text>
             {layout.connectors.map((connector, index) => {
-                const parentXs = connector.parentCenters.map(parent => parent.x);
                 const childXs = connector.childCenters.map(child => child.x);
-                const parentCenterX = parentXs.reduce((sum, x) => sum + x, 0) / parentXs.length;
                 const childLeft = childXs.reduce((minimum, x) => Math.min(minimum, x), Infinity);
                 const childRight = childXs.reduce((maximum, x) => Math.max(maximum, x), -Infinity);
                 const path = [
-                    ...connector.parentCenters.map(parent =>
-                        `M ${parent.x} ${parent.y} V ${connector.parentBusY}`
-                    ),
-                    ...(parentXs.length > 1
-                        ? [`M ${parentXs.reduce((minimum, x) => Math.min(minimum, x), Infinity)} ${connector.parentBusY} H ${parentXs.reduce((maximum, x) => Math.max(maximum, x), -Infinity)}`]
-                        : []),
-                    `M ${parentCenterX} ${connector.parentBusY} V ${connector.childBusY}`,
+                    `M ${connector.parentJoin.x} ${connector.parentJoin.y} V ${connector.childBusY}`,
                     ...(childXs.length > 1
                         ? [`M ${childLeft} ${connector.childBusY} H ${childRight}`]
                         : []),
@@ -480,7 +474,12 @@ function TraditionalPdfDocument({ document, plan }) {
         );
     }
 
-    const { widthMm, heightMm } = plan.page;
+    const {
+        widthMm,
+        heightMm,
+        contentWidthMm = widthMm,
+        contentHeightMm = heightMm
+    } = plan.page;
     return (
         <Document title="Phả đồ truyền thống - Tổng thể" author="Family App">
             <Page
@@ -492,7 +491,14 @@ function TraditionalPdfDocument({ document, plan }) {
             >
                 <TraditionalArtwork
                     document={document}
-                    view={{ x: 0, y: 0, width: widthMm, height: heightMm }}
+                    view={{
+                        x: 0,
+                        y: 0,
+                        width: contentWidthMm,
+                        height: contentHeightMm,
+                        outputWidthMm: widthMm,
+                        outputHeightMm: heightMm
+                    }}
                 />
             </Page>
         </Document>

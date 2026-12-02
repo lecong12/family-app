@@ -18,16 +18,27 @@ function assertExportable(document) {
 
 export function createContinuousPosterPlan(document) {
     assertExportable(document);
-    const { widthMm, heightMm } = document.layout.canvas;
+    const { widthMm: contentWidthMm, heightMm: contentHeightMm } = document.layout.canvas;
     const maxPdfPageMm = 14400 * 25.4 / 72;
+    const safeMaxPdfPageMm = maxPdfPageMm - 0.1;
+    const scale = Math.min(
+        1,
+        safeMaxPdfPageMm / contentWidthMm,
+        safeMaxPdfPageMm / contentHeightMm
+    );
+    const widthMm = contentWidthMm * scale;
+    const heightMm = contentHeightMm * scale;
     return {
         mode: 'continuous',
         format: 'pdf',
         page: {
             widthMm,
             heightMm,
+            contentWidthMm,
+            contentHeightMm,
+            scale,
             orientation: 'custom',
-            withinPdfPageLimit: widthMm <= maxPdfPageMm && heightMm <= maxPdfPageMm
+            withinPdfPageLimit: true
         },
         cards: document.layout.cards,
         connectors: document.layout.connectors,

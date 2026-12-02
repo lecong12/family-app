@@ -8055,7 +8055,7 @@ function initializeTraditionalGenealogyControls() {
                 throw new Error('Chưa có dữ liệu thành viên để tạo phả đồ.');
             }
             const engineUrl = new URL(
-                '/js/traditional-genealogy-v2/index.mjs?v=20261202-traditional-tree-layout',
+                '/js/traditional-genealogy-v2/index.mjs?v=20261202-continuous-poster-center-connectors',
                 window.location.origin
             );
             const engine = await import(engineUrl.href);
@@ -8089,7 +8089,7 @@ function initializeTraditionalGenealogyControls() {
                 ? 'không thể tạo kế hoạch xuất do dữ liệu chưa hợp lệ'
                 : plan.mode === 'tiles'
                     ? `${plan.grid.pageCount} tờ A0 ngang (${plan.grid.columns} cột × ${plan.grid.rows} hàng)`
-                    : `poster ${Math.round(plan.page.widthMm)} × ${Math.round(plan.page.heightMm)} mm`;
+                    : `poster ${Math.round(plan.page.widthMm)} × ${Math.round(plan.page.heightMm)} mm${plan.page.scale < 1 ? ` (thu tỷ lệ còn ${Math.round(plan.page.scale * 100)}%)` : ''}`;
             summary.textContent = integrity.allSourceMembersHaveCards
                 ? `${integrity.cardCount} ô thành viên • ${layout.stats.generationCount} thế hệ • ${planDescription}`
                 : `Không thể xuất an toàn: ${integrity.cardCount}/${integrity.sourceMemberCount} bản ghi có ô. Hãy xử lý ID thiếu/trùng hoặc bản ghi không hợp lệ.`;
@@ -8108,13 +8108,12 @@ function initializeTraditionalGenealogyControls() {
                 integrityItem.textContent = `ID trùng: ${integrity.duplicateIds.length}; thiếu ID: ${integrity.missingIdCount}; bản ghi không hợp lệ: ${integrity.invalidRecordCount}.`;
                 warningList.appendChild(integrityItem);
             }
-            if (plan?.mode === 'continuous' && !plan.page.withinPdfPageLimit) {
-                const limitItem = window.document.createElement('li');
-                limitItem.textContent = 'Poster vượt giới hạn kích thước một trang PDF; hãy chọn chế độ chia nhiều tờ A0.';
-                warningList.appendChild(limitItem);
+            if (plan?.mode === 'continuous' && plan.page.scale < 1) {
+                const scaleItem = window.document.createElement('li');
+                scaleItem.textContent = `Poster lớn hơn giới hạn một trang PDF và sẽ được thu tỷ lệ đồng đều còn ${Math.round(plan.page.scale * 100)}% để xuất liên tục.`;
+                warningList.appendChild(scaleItem);
             }
-            exportButton.disabled = !integrity.allSourceMembersHaveCards
-                || (plan?.mode === 'continuous' && !plan.page.withinPdfPageLimit);
+            exportButton.disabled = !integrity.allSourceMembersHaveCards;
             return true;
         } catch (error) {
             prepared = null;
@@ -8149,7 +8148,7 @@ function initializeTraditionalGenealogyControls() {
         exportButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang tạo PDF…';
         try {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261202-traditional-tree-layout',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261202-continuous-poster-center-connectors',
                 window.location.origin
             );
             const exporter = await import(bundleUrl.href);

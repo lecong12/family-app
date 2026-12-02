@@ -54,6 +54,9 @@ test('continuous poster expands to fit a wide generation and exposes PDF page li
     const plan = createContinuousPosterPlan(document);
 
     assert.ok(plan.page.widthMm > 1189);
+    assert.ok(plan.page.scale < 1);
+    assert.equal(plan.page.withinPdfPageLimit, true);
+    assert.ok(plan.page.widthMm <= 14400 * 25.4 / 72);
     assert.equal(plan.memberCount, members.length);
     assert.equal(plan.cards.length, members.length);
 });
@@ -193,6 +196,21 @@ test('lays out branch subtrees under their parents and creates visible family co
         [...connectedChildren].sort(),
         members.filter(member => member.fid || member.mid).map(member => member.id).sort()
     );
+});
+
+test('drops one parent connector from the midpoint of the parent link', () => {
+    const document = buildTraditionalGenealogyDocument([
+        { id: 'father', full_name: 'Cha', generation: 1, pid: 'mother' },
+        { id: 'mother', full_name: 'Mẹ', generation: 1, pid: 'father' },
+        { id: 'child', full_name: 'Con', generation: 2, fid: 'father', mid: 'mother' }
+    ]);
+    const connector = document.layout.connectors.find(item => item.childIds.includes('child'));
+    const spouse = document.layout.spouseConnectors[0];
+
+    assert.ok(connector);
+    assert.equal(connector.parentJoin.x, (spouse.x1 + spouse.x2) / 2);
+    assert.equal(connector.parentJoin.y, spouse.y1);
+    assert.equal(connector.childCenters.length, 1);
 });
 
 test('keeps co-spouses together in the tree tab order using wife order', () => {
