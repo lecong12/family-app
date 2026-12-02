@@ -292,11 +292,13 @@ export function buildFamilyGraph(sourceMembers) {
                 spouseSeen.add(key);
                 spouseLinks.push({ a: [memberId, spouseId].sort(compareText)[0], b: [memberId, spouseId].sort(compareText)[1] });
                 if (generationById.get(memberId) !== generationById.get(spouseId)) {
+                    const firstGeneration = generationById.get(memberId);
+                    const secondGeneration = generationById.get(spouseId);
                     warnings.push({
                         code: 'CROSS_GENERATION_SPOUSE',
                         memberId,
                         relatedId: spouseId,
-                        message: `Vợ/chồng ${memberId} và ${spouseId} được ghi ở khác đời.`
+                        message: `Vợ/chồng ${memberId} và ${spouseId} được suy ra ở đời ${firstGeneration} và đời ${secondGeneration}. Hãy kiểm tra quan hệ cha/mẹ và vợ/chồng (fid/mid/pid).`
                     });
                 }
             }
