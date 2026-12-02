@@ -7988,6 +7988,33 @@ function renderFamilyPrintTab() {
 
 function initializeTraditionalGenealogyControls() {
     const preferenceKey = 'traditionalGenealogyPdfOptions';
+    let traditionalExporterPromise = null;
+    const getTraditionalExporter = () => {
+        if (!traditionalExporterPromise) {
+            const bundleUrl = new URL(
+                '/js/traditional-genealogy-v2.bundle.js?v=20261202-portrait-genealogy-cards',
+                window.location.origin
+            );
+            traditionalExporterPromise = import(bundleUrl.href);
+        }
+        return traditionalExporterPromise;
+    };
+    const getMemberExportSignature = members => JSON.stringify(
+        (Array.isArray(members) ? members : []).map(member => ({
+            id: member?.id ?? null,
+            full_name: member?.full_name ?? '',
+            gender: member?.gender ?? '',
+            fid: member?.fid ?? null,
+            mid: member?.mid ?? null,
+            pid: member?.pid ?? null,
+            generation: member?.generation ?? null,
+            order: member?.order ?? null,
+            branch: member?.branch ?? '',
+            birth_date: member?.birth_date ?? '',
+            death_date: member?.death_date ?? '',
+            is_live: member?.is_live ?? null
+        }))
+    );
     const mode = document.getElementById('traditional-genealogy-mode');
     const years = document.getElementById('traditional-genealogy-years');
     const generations = document.getElementById('traditional-genealogy-generations');
@@ -8082,7 +8109,8 @@ function initializeTraditionalGenealogyControls() {
                 document,
                 plan,
                 options,
-                members: allMembers
+                members: allMembers,
+                membersSignature: getMemberExportSignature(allMembers)
             };
             const { layout } = document;
             const planDescription = !plan
@@ -8127,7 +8155,7 @@ function initializeTraditionalGenealogyControls() {
     };
     prepareButton.addEventListener('click', prepareLayout);
     exportButton.addEventListener('click', async () => {
-        if (!prepared || prepared.members !== allMembers) {
+        if (!prepared || prepared.membersSignature !== getMemberExportSignature(allMembers)) {
             const ready = await prepareLayout();
             if (!ready || !prepared?.plan || exportButton.disabled) return;
             const warnings = Array.from(warningList.children)
@@ -8147,19 +8175,16 @@ function initializeTraditionalGenealogyControls() {
         const originalLabel = exportButton.innerHTML;
         exportButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang tạo PDF…';
         try {
-            const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261202-portrait-genealogy-cards',
-                window.location.origin
-            );
-            const exporter = await import(bundleUrl.href);
-            if (prepared !== exportPrepared || exportPrepared.members !== allMembers) {
+            const exporter = await getTraditionalExporter();
+            if (prepared !== exportPrepared
+                || exportPrepared.membersSignature !== getMemberExportSignature(allMembers)) {
                 throw new Error('Dữ liệu đã thay đổi. Hãy kiểm tra lại bố cục trước khi xuất.');
             }
             const blob = await exporter.createTraditionalGenealogyPdfBlob(
                 exportPrepared.document,
                 exportPrepared.plan
             );
-            if (exportPrepared.members !== allMembers) {
+            if (exportPrepared.membersSignature !== getMemberExportSignature(allMembers)) {
                 throw new Error('Dữ liệu thành viên đã thay đổi trong lúc tạo PDF; vui lòng kiểm tra và xuất lại.');
             }
             const downloadUrl = URL.createObjectURL(blob);
@@ -8180,7 +8205,7 @@ function initializeTraditionalGenealogyControls() {
                 control.disabled = false;
             });
             exportButton.disabled = !prepared || prepared !== exportPrepared
-                || exportPrepared.members !== allMembers;
+                || exportPrepared.membersSignature !== getMemberExportSignature(allMembers);
             exportButton.innerHTML = originalLabel;
         }
     });

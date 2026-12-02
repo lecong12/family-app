@@ -1,0 +1,13 @@
+{
+  "name": "Gia phả print assets",
+  "version": 1,
+  "fonts": {
+    "vietnameseSerif": "/lib/print-assets/fonts/NotoSerif-Vietnamese.ttf"
+  },
+  "decorations": {
+    "dragon": {
+      "svg": "/lib/print-assets/dragon.svg",
+      "runtimeModule": "/lib/print-assets/dragon.mjs"
+    }
+  }
+}

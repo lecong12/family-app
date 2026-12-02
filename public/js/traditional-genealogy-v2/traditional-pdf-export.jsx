@@ -11,7 +11,8 @@ import {
     pdf
 } from '@react-pdf/renderer';
 import { displayMember } from './data-adapter.mjs';
-import vietnameseSerifFont from '../fonts/NotoSerif-Vietnamese.ttf';
+import { dragonPaths } from '../../lib/print-assets/index.mjs';
+import vietnameseSerifFont from '../../lib/print-assets/fonts/NotoSerif-Vietnamese.ttf';
 
 const PT_PER_MM = 72 / 25.4;
 const mmToPt = value => value * PT_PER_MM;
@@ -43,65 +44,6 @@ function cardFill(card) {
     if (person.gender === 'Nam' || person.gender === 'M') return COLORS.male;
     if (person.gender === 'Nữ' || person.gender === 'F') return COLORS.female;
     return COLORS.neutral;
-}
-
-function dragonPaths(centerX, centerY) {
-    const paths = [];
-    [-1, 1].forEach(side => {
-        const x = offset => centerX + side * offset;
-        const y = centerY;
-        paths.push(
-            `M ${x(115)} ${y + 20}
-             C ${x(145)} ${y - 8}, ${x(205)} ${y - 20}, ${x(250)} ${y + 2}
-             C ${x(290)} ${y + 22}, ${x(330)} ${y - 2}, ${x(370)} ${y - 18}
-             C ${x(405)} ${y - 32}, ${x(445)} ${y - 20}, ${x(470)} ${y - 5}`,
-            `M ${x(120)} ${y + 16}
-             C ${x(155)} ${y + 42}, ${x(205)} ${y + 38}, ${x(235)} ${y + 12}
-             C ${x(260)} ${y - 10}, ${x(250)} ${y - 32}, ${x(220)} ${y - 42}`,
-            `M ${x(220)} ${y - 42}
-             C ${x(205)} ${y - 52}, ${x(205)} ${y - 72}, ${x(220)} ${y - 82}
-             C ${x(238)} ${y - 92}, ${x(262)} ${y - 78}, ${x(268)} ${y - 58}`,
-            `M ${x(268)} ${y - 58}
-             C ${x(250)} ${y - 64}, ${x(238)} ${y - 54}, ${x(232)} ${y - 40}
-             C ${x(224)} ${y - 22}, ${x(232)} ${y - 8}, ${x(248)} ${y + 2}`,
-            `M ${x(232)} ${y - 40}
-             C ${x(210)} ${y - 38}, ${x(196)} ${y - 26}, ${x(188)} ${y - 12}`,
-            `M ${x(248)} ${y + 2}
-             C ${x(268)} ${y + 8}, ${x(286)} ${y + 4}, ${x(300)} ${y - 10}
-             L ${x(316)} ${y - 18}
-             L ${x(312)} ${y - 4}
-             L ${x(326)} ${y + 4}`,
-            `M ${x(188)} ${y - 12}
-             C ${x(170)} ${y - 8}, ${x(158)} ${y + 2}, ${x(150)} ${y + 16}`,
-            `M ${x(196)} ${y - 26}
-             C ${x(178)} ${y - 34}, ${x(164)} ${y - 28}, ${x(154)} ${y - 18}`,
-            `M ${x(210)} ${y - 38}
-             C ${x(198)} ${y - 52}, ${x(182)} ${y - 58}, ${x(164)} ${y - 54}`,
-            `M ${x(220)} ${y - 82}
-             C ${x(205)} ${y - 96}, ${x(188)} ${y - 100}, ${x(174)} ${y - 92}`,
-            `M ${x(238)} ${y - 78}
-             C ${x(238)} ${y - 96}, ${x(248)} ${y - 108}, ${x(262)} ${y - 112}`,
-            `M ${x(220)} ${y - 42}
-             C ${x(200)} ${y - 22}, ${x(176)} ${y - 14}, ${x(150)} ${y + 16}`,
-            `M ${x(168)} ${y - 4}
-             C ${x(155)} ${y - 18}, ${x(142)} ${y - 24}, ${x(126)} ${y - 20}`,
-            `M ${x(168)} ${y + 8}
-             C ${x(150)} ${y + 18}, ${x(132)} ${y + 16}, ${x(118)} ${y + 8}`,
-            `M ${x(202)} ${y - 48}
-             C ${x(188)} ${y - 68}, ${x(166)} ${y - 72}, ${x(148)} ${y - 62}`,
-            `M ${x(180)} ${y - 58}
-             C ${x(172)} ${y - 76}, ${x(158)} ${y - 84}, ${x(142)} ${y - 82}`,
-            `M ${x(250)} ${y + 2}
-             C ${x(270)} ${y - 22}, ${x(292)} ${y - 30}, ${x(316)} ${y - 18}`,
-            `M ${x(318)} ${y - 18}
-             C ${x(330)} ${y - 30}, ${x(344)} ${y - 32}, ${x(358)} ${y - 22}`,
-            `M ${x(358)} ${y - 22}
-             C ${x(370)} ${y - 34}, ${x(386)} ${y - 36}, ${x(402)} ${y - 28}`,
-            `M ${x(402)} ${y - 28}
-             C ${x(420)} ${y - 42}, ${x(440)} ${y - 42}, ${x(458)} ${y - 30}`
-        );
-    });
-    return paths;
 }
 
 function memberCard(card, config, index) {

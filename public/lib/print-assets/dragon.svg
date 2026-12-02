@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800mm" height="1200mm" viewBox="0 0 3600 2400">
+<title>Mẫu phông gia phả truyền thống</title>
+<defs>
+ <linearGradient id="paper" x2="1" y2="1"><stop stop-color="#fff9dc"/><stop offset="1" stop-color="#f2df9e"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff0a5"/><stop offset=".5" stop-color="#b9822e"/><stop offset="1" stop-color="#f7df8b"/></linearGradient>
+ <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#35170f"/><stop offset=".3" stop-color="#a86639"/><stop offset=".55" stop-color="#492216"/><stop offset="1" stop-color="#25100b"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#d33b2d"/><stop offset="1" stop-color="#851714"/></linearGradient>
+ <pattern id="cloud" width="260" height="190" patternUnits="userSpaceOnUse">
+  <g fill="none" stroke="#b78c43" stroke-width="5" opacity=".36" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M8 130c-13-24 2-52 31-54 4-31 38-46 62-24 17-28 58-22 66 9 31-1 51 25 37 51-8 15-23 22-44 22H39c-15 0-25-1-31-4Z"/>
+   <path d="M43 129c-2-20 16-34 34-28 7-23 34-29 49-10 16-14 43-6 46 15 18 5 25 22 15 36"/>
+   <path d="M92 126c0-13 12-22 24-17 6-15 25-18 35-5 13-8 29-1 30 13"/>
+   <path d="M190 34c20-12 43 1 41 23 20 7 21 32 4 43-12 8-25 4-32-6"/>
+   <path d="M14 28c18-14 40-5 43 15 17 5 20 24 8 35"/>
+  </g>
+  <g fill="none" stroke="#d4b66e" stroke-width="3" opacity=".42">
+   <path d="M0 165c35-20 62-19 91 0s57 20 88 0 55-20 81 0"/>
+   <path d="M0 177c35-20 62-19 91 0s57 20 88 0 55-20 81 0"/>
+  </g>
+ </pattern>
+ <pattern id="cloudfine" width="130" height="100" patternUnits="userSpaceOnUse">
+ <g fill="none" stroke="#c5a45d" stroke-width="2.8" opacity=".34">
+  <path d="M4 68c-7-17 7-31 23-27 7-20 29-24 41-8 12-12 32-5 34 11 17 4 20 22 7 31H24C14 75 7 73 4 68Z"/>
+  <path d="M25 70c1-11 11-17 20-12 5-12 19-14 27-4 9-6 20 0 20 10"/>
+ </g>
+</pattern>
+ <pattern id="geo" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M30 3 57 30 30 57 3 30Z M30 15 45 30 30 45 15 30Z" fill="none" stroke="#b88a3d" stroke-width="2" opacity=".25"/></pattern>
+ <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="8"/><feOffset dy="8"/><feComponentTransfer><feFuncA type="linear" slope=".25"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <g id="box"><rect x="-100" y="-37" width="200" height="74" rx="7" fill="url(#red)" stroke="#f3d47a" stroke-width="5"/><rect x="-91" y="-29" width="182" height="58" rx="4" fill="none" stroke="#e4b65b" stroke-width="2"/></g>
+ <g id="cloudorn" fill="none" stroke="#bd9146" stroke-width="8"><path d="M0 50c-25 0-35-20-21-38 10-13 29-12 39-1 9-28 44-29 55-4 26-8 43 16 31 36-7 11-18 15-34 15H0Z"/></g>
+
+<g id="dragon" fill="none" stroke="#9b6826" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M-15 5 C-90-35-150-5-158 48 C-164 93-117 112-83 84 C-55 61-69 26-99 30 C-126 33-131 65-110 77 C-93 88-76 72-85 59 M-15 5 C-55-42-33-91 14-95 C58-99 84-66 65-35 C51-12 20-18 22-42 C24-59 47-62 53-47 M-15 5 C45 30 70 76 45 112 C26 139-17 130-17 101 C-17 81 9 73 20 89" stroke-width="17"/>
+ <path d="M-14 4 C-72-20-105-3-118 25 M-14 4 C-47-55-17-80 12-78 M-14 4 C32 30 48 68 27 95" stroke="#e4bd66" stroke-width="5"/>
+ <path d="M-5 0 Q18-30 48-18 L73-35 68-8 99 3 72 18 55 42 36 24 12 28Z" fill="#c08a38" stroke-width="7"/>
+ <path d="M38-17 Q45-53 68-59 M52-14 Q76-42 92-42 M70 3 Q106-3 122 15 M63 17 Q100 31 112 52 M28-18 Q7-45-8-49" stroke-width="6"/>
+ <circle cx="57" cy="-3" r="4" fill="#4b2415" stroke="none"/>
+ <path d="M9-22l-13-23 29 11 4-31 19 25 23-19-3 32 M-42 25l-24 6 17 17-28 8 35 5 M20 88l-17 24-17-5 7-22 M-85 58l-24 16-13-8 15-18" stroke-width="7"/>
+ <path d="M-128 2q-30-30-49-12 M-137 18q-31-7-43 12" stroke-width="5"/>
+</g>
+</defs>
+<rect width="3600" height="2400" fill="#f4f0e4"/>
+<rect x="45" y="45" width="3510" height="2310" rx="22" fill="url(#wood)" stroke="#1d100b" stroke-width="16"/>
+<rect x="78" y="78" width="3444" height="2244" rx="12" fill="none" stroke="#d4a85b" stroke-width="13"/>
+<rect x="112" y="112" width="3376" height="2176" fill="#fffdf1" stroke="#3b1c12" stroke-width="14"/>
+<rect x="145" y="145" width="3310" height="2110" fill="url(#paper)" stroke="url(#gold)" stroke-width="25"/>
+<rect x="175" y="175" width="3250" height="2050" fill="url(#cloud)"/>
+<rect x="175" y="175" width="3250" height="2050" fill="url(#cloudfine)" opacity=".8"/>
+<rect x="175" y="175" width="3250" height="2050" fill="url(#geo)"/>
+<rect x="195" y="195" width="3210" height="2010" fill="none" stroke="#ad8137" stroke-width="5"/>
+<use href="#cloudorn" transform="translate(260 300) scale(4)"/><use href="#cloudorn" transform="translate(3340 300) scale(-4 4)"/>
+<use href="#cloudorn" transform="translate(280 1900) scale(2.4)"/><use href="#cloudorn" transform="translate(3320 1900) scale(-2.4 2.4)"/>
+<g transform="translate(245 235)"><rect width="145" height="115" rx="14" fill="#9c2020" stroke="#e6c16c" stroke-width="7"/><text x="72" y="48" text-anchor="middle" font-family="serif" font-size="30" fill="#fff0bf" font-weight="bold">GIA</text><text x="72" y="84" text-anchor="middle" font-family="serif" font-size="30" fill="#fff0bf" font-weight="bold">PHẢ</text></g>
+<!-- Hoành phi cuốn thư truyền thống -->
+<g transform="translate(1800 328)" filter="url(#shadow)">
+ <path d="M-610-30 Q-520-112-400-72 L-300-130 Q0-205 300-130 L400-72 Q520-112 610-30 L555 145 Q0 230-555 145Z" fill="url(#gold)" stroke="#71451d" stroke-width="16"/>
+ <path d="M-535-14 Q0-157 535-14 L495 112 Q0 180-495 112Z" fill="#741b22" stroke="#f1d27c" stroke-width="10"/>
+ <path d="M-580-35 Q-640-120-592-165 Q-550-190-520-148 L-482 90 Q-535 135-570 85Z M580-35 Q640-120 592-165 Q550-190 520-148 L482 90 Q535 135 570 85Z" fill="url(#gold)" stroke="#70431b" stroke-width="12"/>
+ <path d="M-480-3 Q0-130 480-3 M-450 91 Q0 157 450 91" fill="none" stroke="#e7c36b" stroke-width="5"/>
+ <text x="0" y="15" text-anchor="middle" font-family="serif" font-size="78" font-weight="bold" fill="#ffe7a1" letter-spacing="5">HỌ LÊ CÔNG</text>
+ <text x="0" y="82" text-anchor="middle" font-family="serif" font-size="31" fill="#f8e4b0">GIA PHẢ • UỐNG NƯỚC NHỚ NGUỒN</text>
+ <path d="M-160 132q160 42 320 0" fill="none" stroke="#986a28" stroke-width="8"/>
+</g>
+<!-- Hai rồng chầu hoành phi -->
+<g transform="translate(1120 355) scale(1.18 1.18)"><use href="#dragon"/></g>
+<g transform="translate(2480 355) scale(-1.18 1.18)"><use href="#dragon"/></g>
+
+<!-- Mảng vân mây lớn và mây chầu quanh hoành phi -->
+<g fill="none" stroke="#c29a4a" stroke-width="11" opacity=".48" stroke-linecap="round">
+ <path d="M260 520c-75-65-24-160 55-150 24-98 147-119 199-38 91-42 177 35 145 119-20 52-76 75-130 63 M320 515c-12-52 39-92 83-66 24-62 102-66 133-10 46-14 85 20 75 63"/>
+ <path d="M3340 520c75-65 24-160-55-150-24-98-147-119-199-38-91-42-177 35-145 119 20 52 76 75 130 63 M3280 515c12-52-39-92-83-66-24-62-102-66-133-10-46-14-85 20-75 63"/>
+ <path d="M1310 490q-120-95-230-18t-180 4 M2290 490q120-95 230-18t180 4"/>
+</g>
+<text x="1800" y="570" text-anchor="middle" font-family="serif" font-size="38" letter-spacing="8" fill="#876329">PHẢ HỆ CÁC THẾ HỆ CON CHÁU</text>
+<!-- Dải câu đối -->
+<g font-family="serif" font-size="34" fill="#7b351f" text-anchor="middle">
+ <rect x="220" y="745" width="145" height="790" rx="58" fill="#d4ad5b" stroke="#75451f" stroke-width="8"/>
+ <rect x="231" y="756" width="123" height="768" rx="49" fill="#f5e5b4" stroke="#fff0bd" stroke-width="5"/>
+ <rect x="241" y="766" width="103" height="748" rx="42" fill="none" stroke="#a8762d" stroke-width="3"/>
+ <path d="M250 790h85 M250 1490h85" stroke="#a8762d" stroke-width="4"/>
+ <path d="M250 790l12-12 12 12-12 12Z M323 790l12-12 12 12-12 12Z M250 1490l12-12 12 12-12 12Z M323 1490l12-12 12 12-12 12Z" fill="#a8762d"/>
+ <text x="292" y="840"><tspan x="292">UỐNG</tspan><tspan x="292" dy="58">NƯỚC</tspan><tspan x="292" dy="58">NHỚ</tspan><tspan x="292" dy="58">NGUỒN</tspan><tspan x="292" dy="58">TÔN</tspan><tspan x="292" dy="58">TỔ</tspan><tspan x="292" dy="58">TRỌNG</tspan><tspan x="292" dy="58">TÔNG</tspan></text>
+ <rect x="3235" y="745" width="145" height="790" rx="58" fill="#d4ad5b" stroke="#75451f" stroke-width="8"/>
+ <rect x="3246" y="756" width="123" height="768" rx="49" fill="#f5e5b4" stroke="#fff0bd" stroke-width="5"/>
+ <rect x="3256" y="766" width="103" height="748" rx="42" fill="none" stroke="#a8762d" stroke-width="3"/>
+ <path d="M3265 790h85 M3265 1490h85" stroke="#a8762d" stroke-width="4"/>
+ <path d="M3265 790l12-12 12 12-12 12Z M3338 790l12-12 12 12-12 12Z M3265 1490l12-12 12 12-12 12Z M3338 1490l12-12 12 12-12 12Z" fill="#a8762d"/>
+ <text x="3307" y="840"><tspan x="3307">TÍCH</tspan><tspan x="3307" dy="58">ĐỨC</tspan><tspan x="3307" dy="58">TU</tspan><tspan x="3307" dy="58">NHÂN</tspan><tspan x="3307" dy="58">PHÚC</tspan><tspan x="3307" dy="58">ẤM</tspan><tspan x="3307" dy="58">TRƯỜNG</tspan><tspan x="3307" dy="58">TỒN</tspan></text>
+</g>
+<!-- Họa tiết mây và đường diềm bổ sung cho hai câu đối -->
+<g fill="none" stroke="#a87931" stroke-width="4" opacity=".9">
+ <path d="M292 805V1475 M3307 805V1475" stroke-dasharray="7 12"/>
+ <path d="M250 870q42-36 84 0q-42 36-84 0Z M250 1440q42-36 84 0q-42 36-84 0Z"/>
+ <path d="M3265 870q42-36 84 0q-42 36-84 0Z M3265 1440q42-36 84 0q-42 36-84 0Z"/>
+</g>
+<g fill="#b1843a" opacity=".9">
+ <circle cx="292" cy="930" r="7"/><circle cx="292" cy="1080" r="7"/><circle cx="292" cy="1230" r="7"/><circle cx="292" cy="1380" r="7"/>
+ <circle cx="3307" cy="930" r="7"/><circle cx="3307" cy="1080" r="7"/><circle cx="3307" cy="1230" r="7"/><circle cx="3307" cy="1380" r="7"/>
+</g>
+<!-- Các đường nối gia hệ -->
+<g fill="none" stroke="#58432b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M1800 740V800 M1100 800H2500 M1100 800V850 M1800 800V850 M2500 800V850"/>
+ <path d="M1100 925V980 M600 980H1600 M600 980V1030 M1100 980V1030 M1600 980V1030"/>
+ <path d="M1800 925V980 M1800 980V1030 M2500 925V980 M2200 980H2800 M2200 980V1030 M2800 980V1030"/>
+ <path d="M600 1105V1155 M350 1155H850 M350 1155V1205 M600 1155V1205 M850 1155V1205"/>
+ <path d="M1100 1105V1155 M1000 1155H1400 M1000 1155V1205 M1200 1155V1205 M1400 1155V1205"/>
+ <path d="M1600 1105V1155 M1500 1155H1700 M1500 1155V1205 M1700 1155V1205"/>
+ <path d="M1800 1105V1205 M2200 1105V1155 M2050 1155H2350 M2050 1155V1205 M2200 1155V1205 M2350 1155V1205"/>
+ <path d="M2800 1105V1155 M2650 1155H2950 M2650 1155V1205 M2950 1155V1205"/>
+ <path d="M350 1280V1330 M250 1330H450 M250 1330V1380 M450 1330V1380 M600 1280V1330 M500 1330H700 M500 1330V1380 M700 1330V1380"/>
+ <path d="M850 1280V1330 M750 1330H950 M750 1330V1380 M950 1330V1380 M1000 1280V1380 M1200 1280V1330 M1100 1330H1300 M1100 1330V1380 M1300 1330V1380"/>
+ <path d="M1400 1280V1380 M1500 1280V1380 M1700 1280V1380 M1800 1280V1380 M2050 1280V1330 M1950 1330H2150 M1950 1330V1380 M2150 1330V1380"/>
+ <path d="M2200 1280V1380 M2350 1280V1380 M2650 1280V1330 M2550 1330H2750 M2550 1330V1380 M2750 1330V1380 M2950 1280V1380"/>
+</g>
+<!-- Các ô gia phả -->
+<g font-family="Arial,sans-serif" text-anchor="middle" fill="#fff0c5" font-weight="bold">
+ <g transform="translate(1800 703)"><use href="#box"/><text y="9" font-size="25">ĐỜI 1 • THỦY TỔ</text></g>
+ <g transform="translate(1100 887)"><use href="#box"/><text y="9" font-size="25">ÔNG A • ĐỜI 2</text></g>
+ <g transform="translate(1800 887)"><use href="#box"/><text y="9" font-size="25">ÔNG B • ĐỜI 2</text></g>
+ <g transform="translate(2500 887)"><use href="#box"/><text y="9" font-size="25">ÔNG C • ĐỜI 2</text></g>
+ <g transform="translate(600 1067)"><use href="#box"/><text y="9" font-size="25">ÔNG A1</text></g>
+ <g transform="translate(1100 1067)"><use href="#box"/><text y="9" font-size="25">ÔNG A2</text></g>
+ <g transform="translate(1600 1067)"><use href="#box"/><text y="9" font-size="25">ÔNG A3</text></g>
+ <g transform="translate(1800 1067)"><use href="#box"/><text y="9" font-size="25">ÔNG B1</text></g>
+ <g transform="translate(2200 1067)"><use href="#box"/><text y="9" font-size="25">ÔNG C1</text></g>
+ <g transform="translate(2800 1067)"><use href="#box"/><text y="9" font-size="25">ÔNG C2</text></g>
+ <g font-size="22">
+  <g transform="translate(350 1242)"><use href="#box"/><text y="8">ĐỜI 4 • A1</text></g><g transform="translate(600 1242)"><use href="#box"/><text y="8">ĐỜI 4 • A2</text></g><g transform="translate(850 1242)"><use href="#box"/><text y="8">ĐỜI 4 • A3</text></g>
+  <g transform="translate(1000 1242)"><use href="#box"/><text y="8">ĐỜI 4 • A4</text></g><g transform="translate(1200 1242)"><use href="#box"/><text y="8">ĐỜI 4 • A5</text></g><g transform="translate(1400 1242)"><use href="#box"/><text y="8">ĐỜI 4 • A6</text></g>
+  <g transform="translate(1500 1242)"><use href="#box"/><text y="8">ĐỜI 4 • B1</text></g><g transform="translate(1700 1242)"><use href="#box"/><text y="8">ĐỜI 4 • B2</text></g><g transform="translate(1800 1242)"><use href="#box"/><text y="8">ĐỜI 4 • B3</text></g>
+  <g transform="translate(2050 1242)"><use href="#box"/><text y="8">ĐỜI 4 • C1</text></g><g transform="translate(2200 1242)"><use href="#box"/><text y="8">ĐỜI 4 • C2</text></g><g transform="translate(2350 1242)"><use href="#box"/><text y="8">ĐỜI 4 • C3</text></g>
+  <g transform="translate(2650 1242)"><use href="#box"/><text y="8">ĐỜI 4 • C4</text></g><g transform="translate(2950 1242)"><use href="#box"/><text y="8">ĐỜI 4 • C5</text></g>
+ </g>
+ <g font-size="19">
+  <g transform="translate(250 1417)"><use href="#box"/><text y="7">HẬU DUỆ 01</text></g><g transform="translate(450 1417)"><use href="#box"/><text y="7">HẬU DUỆ 02</text></g>
+  <g transform="translate(500 1417)"><use href="#box"/><text y="7">HẬU DUỆ 03</text></g><g transform="translate(700 1417)"><use href="#box"/><text y="7">HẬU DUỆ 04</text></g>
+  <g transform="translate(750 1417)"><use href="#box"/><text y="7">HẬU DUỆ 05</text></g><g transform="translate(950 1417)"><use href="#box"/><text y="7">HẬU DUỆ 06</text></g>
+  <g transform="translate(1000 1417)"><use href="#box"/><text y="7">HẬU DUỆ 07</text></g><g transform="translate(1100 1417)"><use href="#box"/><text y="7">HẬU DUỆ 08</text></g>
+  <g transform="translate(1300 1417)"><use href="#box"/><text y="7">HẬU DUỆ 09</text></g><g transform="translate(1400 1417)"><use href="#box"/><text y="7">HẬU DUỆ 10</text></g>
+  <g transform="translate(1500 1417)"><use href="#box"/><text y="7">HẬU DUỆ 11</text></g><g transform="translate(1700 1417)"><use href="#box"/><text y="7">HẬU DUỆ 12</text></g>
+  <g transform="translate(1800 1417)"><use href="#box"/><text y="7">HẬU DUỆ 13</text></g><g transform="translate(1950 1417)"><use href="#box"/><text y="7">HẬU DUỆ 14</text></g>
+  <g transform="translate(2150 1417)"><use href="#box"/><text y="7">HẬU DUỆ 15</text></g><g transform="translate(2200 1417)"><use href="#box"/><text y="7">HẬU DUỆ 16</text></g>
+  <g transform="translate(2350 1417)"><use href="#box"/><text y="7">HẬU DUỆ 17</text></g><g transform="translate(2550 1417)"><use href="#box"/><text y="7">HẬU DUỆ 18</text></g>
+  <g transform="translate(2750 1417)"><use href="#box"/><text y="7">HẬU DUỆ 19</text></g><g transform="translate(2950 1417)"><use href="#box"/><text y="7">HẬU DUỆ 20</text></g>
+ </g>
+</g>
+<!-- Vùng riêng cho các thế hệ hậu duệ xếp thẻ đứng; che hàng ngang mẫu cũ và phần ghi chú chồng lấn -->
+<rect x="145" y="1385" width="3310" height="475" fill="#f7edc5" opacity=".97"/>
+<rect x="145" y="1385" width="3310" height="475" fill="url(#cloud)" opacity=".35"/>
+<path d="M180 1395H3420 M180 1848H3420" stroke="#b78b3c" stroke-width="4"/>
+<text x="1800" y="1425" text-anchor="middle" font-family="serif" font-size="25" fill="#805b27" letter-spacing="4">CÁC THẾ HỆ HẬU DUỆ • TÊN ĐƯỢC XẾP THEO CHIỀU DỌC</text>
+<!-- Chân trang trí của hai câu đối, giữ nguyên bố cục dọc hai bên -->
+<g fill="#f5e5b4" stroke="#a8762d" stroke-width="4">
+ <path d="M231 1385H354V1518Q292 1550 231 1518Z"/>
+ <path d="M3246 1385H3369V1518Q3307 1550 3246 1518Z"/>
+</g>
+<g fill="none" stroke="#a8762d" stroke-width="4">
+ <path d="M244 1400H341 M3259 1400H3356 M244 1504q48 28 97 0 M3259 1504q48 28 97 0"/>
+ <path d="M292 1415l-12 12 12 12 12-12Z M3307 1415l-12 12 12 12 12-12Z"/>
+</g>
+<!-- Các thế hệ hậu duệ: thẻ đứng, tên xếp dọc -->
+<g id="vertical-descendants" font-family="serif" text-anchor="middle">
+<g fill="url(#red)" stroke="#e8c36c" stroke-width="4">
+<rect x="412" y="1445" width="36" height="180" rx="4"/><rect x="417" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="466" y="1445" width="36" height="180" rx="4"/><rect x="471" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="520" y="1445" width="36" height="180" rx="4"/><rect x="525" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="574" y="1445" width="36" height="180" rx="4"/><rect x="579" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="628" y="1445" width="36" height="180" rx="4"/><rect x="633" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="682" y="1445" width="36" height="180" rx="4"/><rect x="687" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="736" y="1445" width="36" height="180" rx="4"/><rect x="741" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="790" y="1445" width="36" height="180" rx="4"/><rect x="795" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="844" y="1445" width="36" height="180" rx="4"/><rect x="849" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="898" y="1445" width="36" height="180" rx="4"/><rect x="903" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="952" y="1445" width="36" height="180" rx="4"/><rect x="957" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1006" y="1445" width="36" height="180" rx="4"/><rect x="1011" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1060" y="1445" width="36" height="180" rx="4"/><rect x="1065" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1114" y="1445" width="36" height="180" rx="4"/><rect x="1119" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1168" y="1445" width="36" height="180" rx="4"/><rect x="1173" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1222" y="1445" width="36" height="180" rx="4"/><rect x="1227" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1276" y="1445" width="36" height="180" rx="4"/><rect x="1281" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1330" y="1445" width="36" height="180" rx="4"/><rect x="1335" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1384" y="1445" width="36" height="180" rx="4"/><rect x="1389" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1438" y="1445" width="36" height="180" rx="4"/><rect x="1443" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1492" y="1445" width="36" height="180" rx="4"/><rect x="1497" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1546" y="1445" width="36" height="180" rx="4"/><rect x="1551" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1600" y="1445" width="36" height="180" rx="4"/><rect x="1605" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1654" y="1445" width="36" height="180" rx="4"/><rect x="1659" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1708" y="1445" width="36" height="180" rx="4"/><rect x="1713" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1762" y="1445" width="36" height="180" rx="4"/><rect x="1767" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1816" y="1445" width="36" height="180" rx="4"/><rect x="1821" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1870" y="1445" width="36" height="180" rx="4"/><rect x="1875" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1924" y="1445" width="36" height="180" rx="4"/><rect x="1929" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="1978" y="1445" width="36" height="180" rx="4"/><rect x="1983" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2032" y="1445" width="36" height="180" rx="4"/><rect x="2037" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2086" y="1445" width="36" height="180" rx="4"/><rect x="2091" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2140" y="1445" width="36" height="180" rx="4"/><rect x="2145" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2194" y="1445" width="36" height="180" rx="4"/><rect x="2199" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2248" y="1445" width="36" height="180" rx="4"/><rect x="2253" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2302" y="1445" width="36" height="180" rx="4"/><rect x="2307" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2356" y="1445" width="36" height="180" rx="4"/><rect x="2361" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2410" y="1445" width="36" height="180" rx="4"/><rect x="2415" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2464" y="1445" width="36" height="180" rx="4"/><rect x="2469" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2518" y="1445" width="36" height="180" rx="4"/><rect x="2523" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2572" y="1445" width="36" height="180" rx="4"/><rect x="2577" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2626" y="1445" width="36" height="180" rx="4"/><rect x="2631" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2680" y="1445" width="36" height="180" rx="4"/><rect x="2685" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2734" y="1445" width="36" height="180" rx="4"/><rect x="2739" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2788" y="1445" width="36" height="180" rx="4"/><rect x="2793" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2842" y="1445" width="36" height="180" rx="4"/><rect x="2847" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2896" y="1445" width="36" height="180" rx="4"/><rect x="2901" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="2950" y="1445" width="36" height="180" rx="4"/><rect x="2955" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="3004" y="1445" width="36" height="180" rx="4"/><rect x="3009" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="3058" y="1445" width="36" height="180" rx="4"/><rect x="3063" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+<rect x="3112" y="1445" width="36" height="180" rx="4"/><rect x="3117" y="1450" width="26" height="170" fill="none" stroke="#f0d58a" stroke-width="1.5"/>
+</g><g fill="#ffe9aa" font-size="15" font-weight="bold">
+<text x="430" y="1472"><tspan x="430">ĐỜI</tspan><tspan x="430" dy="23">7</tspan><tspan x="430" dy="29">HẬU</tspan><tspan x="430" dy="21">DUỆ</tspan><tspan x="430" dy="28">01</tspan></text>
+<text x="484" y="1472"><tspan x="484">ĐỜI</tspan><tspan x="484" dy="23">8</tspan><tspan x="484" dy="29">HẬU</tspan><tspan x="484" dy="21">DUỆ</tspan><tspan x="484" dy="28">02</tspan></text>
+<text x="538" y="1472"><tspan x="538">ĐỜI</tspan><tspan x="538" dy="23">9</tspan><tspan x="538" dy="29">HẬU</tspan><tspan x="538" dy="21">DUỆ</tspan><tspan x="538" dy="28">03</tspan></text>
+<text x="592" y="1472"><tspan x="592">ĐỜI</tspan><tspan x="592" dy="23">6</tspan><tspan x="592" dy="29">HẬU</tspan><tspan x="592" dy="21">DUỆ</tspan><tspan x="592" dy="28">04</tspan></text>
+<text x="646" y="1472"><tspan x="646">ĐỜI</tspan><tspan x="646" dy="23">7</tspan><tspan x="646" dy="29">HẬU</tspan><tspan x="646" dy="21">DUỆ</tspan><tspan x="646" dy="28">05</tspan></text>
+<text x="700" y="1472"><tspan x="700">ĐỜI</tspan><tspan x="700" dy="23">8</tspan><tspan x="700" dy="29">HẬU</tspan><tspan x="700" dy="21">DUỆ</tspan><tspan x="700" dy="28">06</tspan></text>
+<text x="754" y="1472"><tspan x="754">ĐỜI</tspan><tspan x="754" dy="23">9</tspan><tspan x="754" dy="29">HẬU</tspan><tspan x="754" dy="21">DUỆ</tspan><tspan x="754" dy="28">07</tspan></text>
+<text x="808" y="1472"><tspan x="808">ĐỜI</tspan><tspan x="808" dy="23">6</tspan><tspan x="808" dy="29">HẬU</tspan><tspan x="808" dy="21">DUỆ</tspan><tspan x="808" dy="28">08</tspan></text>
+<text x="862" y="1472"><tspan x="862">ĐỜI</tspan><tspan x="862" dy="23">7</tspan><tspan x="862" dy="29">HẬU</tspan><tspan x="862" dy="21">DUỆ</tspan><tspan x="862" dy="28">09</tspan></text>
+<text x="916" y="1472"><tspan x="916">ĐỜI</tspan><tspan x="916" dy="23">8</tspan><tspan x="916" dy="29">HẬU</tspan><tspan x="916" dy="21">DUỆ</tspan><tspan x="916" dy="28">10</tspan></text>
+<text x="970" y="1472"><tspan x="970">ĐỜI</tspan><tspan x="970" dy="23">9</tspan><tspan x="970" dy="29">HẬU</tspan><tspan x="970" dy="21">DUỆ</tspan><tspan x="970" dy="28">11</tspan></text>
+<text x="1024" y="1472"><tspan x="1024">ĐỜI</tspan><tspan x="1024" dy="23">6</tspan><tspan x="1024" dy="29">HẬU</tspan><tspan x="1024" dy="21">DUỆ</tspan><tspan x="1024" dy="28">12</tspan></text>
+<text x="1078" y="1472"><tspan x="1078">ĐỜI</tspan><tspan x="1078" dy="23">7</tspan><tspan x="1078" dy="29">HẬU</tspan><tspan x="1078" dy="21">DUỆ</tspan><tspan x="1078" dy="28">13</tspan></text>
+<text x="1132" y="1472"><tspan x="1132">ĐỜI</tspan><tspan x="1132" dy="23">8</tspan><tspan x="1132" dy="29">HẬU</tspan><tspan x="1132" dy="21">DUỆ</tspan><tspan x="1132" dy="28">14</tspan></text>
+<text x="1186" y="1472"><tspan x="1186">ĐỜI</tspan><tspan x="1186" dy="23">9</tspan><tspan x="1186" dy="29">HẬU</tspan><tspan x="1186" dy="21">DUỆ</tspan><tspan x="1186" dy="28">15</tspan></text>
+<text x="1240" y="1472"><tspan x="1240">ĐỜI</tspan><tspan x="1240" dy="23">6</tspan><tspan x="1240" dy="29">HẬU</tspan><tspan x="1240" dy="21">DUỆ</tspan><tspan x="1240" dy="28">16</tspan></text>
+<text x="1294" y="1472"><tspan x="1294">ĐỜI</tspan><tspan x="1294" dy="23">7</tspan><tspan x="1294" dy="29">HẬU</tspan><tspan x="1294" dy="21">DUỆ</tspan><tspan x="1294" dy="28">17</tspan></text>
+<text x="1348" y="1472"><tspan x="1348">ĐỜI</tspan><tspan x="1348" dy="23">8</tspan><tspan x="1348" dy="29">HẬU</tspan><tspan x="1348" dy="21">DUỆ</tspan><tspan x="1348" dy="28">18</tspan></text>
+<text x="1402" y="1472"><tspan x="1402">ĐỜI</tspan><tspan x="1402" dy="23">9</tspan><tspan x="1402" dy="29">HẬU</tspan><tspan x="1402" dy="21">DUỆ</tspan><tspan x="1402" dy="28">19</tspan></text>
+<text x="1456" y="1472"><tspan x="1456">ĐỜI</tspan><tspan x="1456" dy="23">6</tspan><tspan x="1456" dy="29">HẬU</tspan><tspan x="1456" dy="21">DUỆ</tspan><tspan x="1456" dy="28">20</tspan></text>
+<text x="1510" y="1472"><tspan x="1510">ĐỜI</tspan><tspan x="1510" dy="23">7</tspan><tspan x="1510" dy="29">HẬU</tspan><tspan x="1510" dy="21">DUỆ</tspan><tspan x="1510" dy="28">21</tspan></text>
+<text x="1564" y="1472"><tspan x="1564">ĐỜI</tspan><tspan x="1564" dy="23">8</tspan><tspan x="1564" dy="29">HẬU</tspan><tspan x="1564" dy="21">DUỆ</tspan><tspan x="1564" dy="28">22</tspan></text>
+<text x="1618" y="1472"><tspan x="1618">ĐỜI</tspan><tspan x="1618" dy="23">9</tspan><tspan x="1618" dy="29">HẬU</tspan><tspan x="1618" dy="21">DUỆ</tspan><tspan x="1618" dy="28">23</tspan></text>
+<text x="1672" y="1472"><tspan x="1672">ĐỜI</tspan><tspan x="1672" dy="23">6</tspan><tspan x="1672" dy="29">HẬU</tspan><tspan x="1672" dy="21">DUỆ</tspan><tspan x="1672" dy="28">24</tspan></text>
+<text x="1726" y="1472"><tspan x="1726">ĐỜI</tspan><tspan x="1726" dy="23">7</tspan><tspan x="1726" dy="29">HẬU</tspan><tspan x="1726" dy="21">DUỆ</tspan><tspan x="1726" dy="28">25</tspan></text>
+<text x="1780" y="1472"><tspan x="1780">ĐỜI</tspan><tspan x="1780" dy="23">8</tspan><tspan x="1780" dy="29">HẬU</tspan><tspan x="1780" dy="21">DUỆ</tspan><tspan x="1780" dy="28">26</tspan></text>
+<text x="1834" y="1472"><tspan x="1834">ĐỜI</tspan><tspan x="1834" dy="23">9</tspan><tspan x="1834" dy="29">HẬU</tspan><tspan x="1834" dy="21">DUỆ</tspan><tspan x="1834" dy="28">27</tspan></text>
+<text x="1888" y="1472"><tspan x="1888">ĐỜI</tspan><tspan x="1888" dy="23">6</tspan><tspan x="1888" dy="29">HẬU</tspan><tspan x="1888" dy="21">DUỆ</tspan><tspan x="1888" dy="28">28</tspan></text>
+<text x="1942" y="1472"><tspan x="1942">ĐỜI</tspan><tspan x="1942" dy="23">7</tspan><tspan x="1942" dy="29">HẬU</tspan><tspan x="1942" dy="21">DUỆ</tspan><tspan x="1942" dy="28">29</tspan></text>
+<text x="1996" y="1472"><tspan x="1996">ĐỜI</tspan><tspan x="1996" dy="23">8</tspan><tspan x="1996" dy="29">HẬU</tspan><tspan x="1996" dy="21">DUỆ</tspan><tspan x="1996" dy="28">30</tspan></text>
+<text x="2050" y="1472"><tspan x="2050">ĐỜI</tspan><tspan x="2050" dy="23">9</tspan><tspan x="2050" dy="29">HẬU</tspan><tspan x="2050" dy="21">DUỆ</tspan><tspan x="2050" dy="28">31</tspan></text>
+<text x="2104" y="1472"><tspan x="2104">ĐỜI</tspan><tspan x="2104" dy="23">6</tspan><tspan x="2104" dy="29">HẬU</tspan><tspan x="2104" dy="21">DUỆ</tspan><tspan x="2104" dy="28">32</tspan></text>
+<text x="2158" y="1472"><tspan x="2158">ĐỜI</tspan><tspan x="2158" dy="23">7</tspan><tspan x="2158" dy="29">HẬU</tspan><tspan x="2158" dy="21">DUỆ</tspan><tspan x="2158" dy="28">33</tspan></text>
+<text x="2212" y="1472"><tspan x="2212">ĐỜI</tspan><tspan x="2212" dy="23">8</tspan><tspan x="2212" dy="29">HẬU</tspan><tspan x="2212" dy="21">DUỆ</tspan><tspan x="2212" dy="28">34</tspan></text>
+<text x="2266" y="1472"><tspan x="2266">ĐỜI</tspan><tspan x="2266" dy="23">9</tspan><tspan x="2266" dy="29">HẬU</tspan><tspan x="2266" dy="21">DUỆ</tspan><tspan x="2266" dy="28">35</tspan></text>
+<text x="2320" y="1472"><tspan x="2320">ĐỜI</tspan><tspan x="2320" dy="23">6</tspan><tspan x="2320" dy="29">HẬU</tspan><tspan x="2320" dy="21">DUỆ</tspan><tspan x="2320" dy="28">36</tspan></text>
+<text x="2374" y="1472"><tspan x="2374">ĐỜI</tspan><tspan x="2374" dy="23">7</tspan><tspan x="2374" dy="29">HẬU</tspan><tspan x="2374" dy="21">DUỆ</tspan><tspan x="2374" dy="28">37</tspan></text>
+<text x="2428" y="1472"><tspan x="2428">ĐỜI</tspan><tspan x="2428" dy="23">8</tspan><tspan x="2428" dy="29">HẬU</tspan><tspan x="2428" dy="21">DUỆ</tspan><tspan x="2428" dy="28">38</tspan></text>
+<text x="2482" y="1472"><tspan x="2482">ĐỜI</tspan><tspan x="2482" dy="23">9</tspan><tspan x="2482" dy="29">HẬU</tspan><tspan x="2482" dy="21">DUỆ</tspan><tspan x="2482" dy="28">39</tspan></text>
+<text x="2536" y="1472"><tspan x="2536">ĐỜI</tspan><tspan x="2536" dy="23">6</tspan><tspan x="2536" dy="29">HẬU</tspan><tspan x="2536" dy="21">DUỆ</tspan><tspan x="2536" dy="28">40</tspan></text>
+<text x="2590" y="1472"><tspan x="2590">ĐỜI</tspan><tspan x="2590" dy="23">7</tspan><tspan x="2590" dy="29">HẬU</tspan><tspan x="2590" dy="21">DUỆ</tspan><tspan x="2590" dy="28">41</tspan></text>
+<text x="2644" y="1472"><tspan x="2644">ĐỜI</tspan><tspan x="2644" dy="23">8</tspan><tspan x="2644" dy="29">HẬU</tspan><tspan x="2644" dy="21">DUỆ</tspan><tspan x="2644" dy="28">42</tspan></text>
+<text x="2698" y="1472"><tspan x="2698">ĐỜI</tspan><tspan x="2698" dy="23">9</tspan><tspan x="2698" dy="29">HẬU</tspan><tspan x="2698" dy="21">DUỆ</tspan><tspan x="2698" dy="28">43</tspan></text>
+<text x="2752" y="1472"><tspan x="2752">ĐỜI</tspan><tspan x="2752" dy="23">6</tspan><tspan x="2752" dy="29">HẬU</tspan><tspan x="2752" dy="21">DUỆ</tspan><tspan x="2752" dy="28">44</tspan></text>
+<text x="2806" y="1472"><tspan x="2806">ĐỜI</tspan><tspan x="2806" dy="23">7</tspan><tspan x="2806" dy="29">HẬU</tspan><tspan x="2806" dy="21">DUỆ</tspan><tspan x="2806" dy="28">45</tspan></text>
+<text x="2860" y="1472"><tspan x="2860">ĐỜI</tspan><tspan x="2860" dy="23">8</tspan><tspan x="2860" dy="29">HẬU</tspan><tspan x="2860" dy="21">DUỆ</tspan><tspan x="2860" dy="28">46</tspan></text>
+<text x="2914" y="1472"><tspan x="2914">ĐỜI</tspan><tspan x="2914" dy="23">9</tspan><tspan x="2914" dy="29">HẬU</tspan><tspan x="2914" dy="21">DUỆ</tspan><tspan x="2914" dy="28">47</tspan></text>
+<text x="2968" y="1472"><tspan x="2968">ĐỜI</tspan><tspan x="2968" dy="23">6</tspan><tspan x="2968" dy="29">HẬU</tspan><tspan x="2968" dy="21">DUỆ</tspan><tspan x="2968" dy="28">48</tspan></text>
+<text x="3022" y="1472"><tspan x="3022">ĐỜI</tspan><tspan x="3022" dy="23">7</tspan><tspan x="3022" dy="29">HẬU</tspan><tspan x="3022" dy="21">DUỆ</tspan><tspan x="3022" dy="28">49</tspan></text>
+<text x="3076" y="1472"><tspan x="3076">ĐỜI</tspan><tspan x="3076" dy="23">8</tspan><tspan x="3076" dy="29">HẬU</tspan><tspan x="3076" dy="21">DUỆ</tspan><tspan x="3076" dy="28">50</tspan></text>
+<text x="3130" y="1472"><tspan x="3130">ĐỜI</tspan><tspan x="3130" dy="23">9</tspan><tspan x="3130" dy="29">HẬU</tspan><tspan x="3130" dy="21">DUỆ</tspan><tspan x="3130" dy="28">51</tspan></text>
+</g><g fill="url(#red)" stroke="#e8c36c" stroke-width="3">
+<rect x="412" y="1640" width="26" height="165" rx="3"/><rect x="416" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="451" y="1640" width="26" height="165" rx="3"/><rect x="455" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="490" y="1640" width="26" height="165" rx="3"/><rect x="494" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="529" y="1640" width="26" height="165" rx="3"/><rect x="533" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="568" y="1640" width="26" height="165" rx="3"/><rect x="572" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="607" y="1640" width="26" height="165" rx="3"/><rect x="611" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="646" y="1640" width="26" height="165" rx="3"/><rect x="650" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="685" y="1640" width="26" height="165" rx="3"/><rect x="689" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="724" y="1640" width="26" height="165" rx="3"/><rect x="728" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="763" y="1640" width="26" height="165" rx="3"/><rect x="767" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="802" y="1640" width="26" height="165" rx="3"/><rect x="806" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="841" y="1640" width="26" height="165" rx="3"/><rect x="845" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="880" y="1640" width="26" height="165" rx="3"/><rect x="884" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="919" y="1640" width="26" height="165" rx="3"/><rect x="923" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="958" y="1640" width="26" height="165" rx="3"/><rect x="962" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="997" y="1640" width="26" height="165" rx="3"/><rect x="1001" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1036" y="1640" width="26" height="165" rx="3"/><rect x="1040" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1075" y="1640" width="26" height="165" rx="3"/><rect x="1079" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1114" y="1640" width="26" height="165" rx="3"/><rect x="1118" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1153" y="1640" width="26" height="165" rx="3"/><rect x="1157" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1192" y="1640" width="26" height="165" rx="3"/><rect x="1196" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1231" y="1640" width="26" height="165" rx="3"/><rect x="1235" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1270" y="1640" width="26" height="165" rx="3"/><rect x="1274" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1309" y="1640" width="26" height="165" rx="3"/><rect x="1313" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1348" y="1640" width="26" height="165" rx="3"/><rect x="1352" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1387" y="1640" width="26" height="165" rx="3"/><rect x="1391" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1426" y="1640" width="26" height="165" rx="3"/><rect x="1430" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1465" y="1640" width="26" height="165" rx="3"/><rect x="1469" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1504" y="1640" width="26" height="165" rx="3"/><rect x="1508" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1543" y="1640" width="26" height="165" rx="3"/><rect x="1547" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1582" y="1640" width="26" height="165" rx="3"/><rect x="1586" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1621" y="1640" width="26" height="165" rx="3"/><rect x="1625" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1660" y="1640" width="26" height="165" rx="3"/><rect x="1664" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1699" y="1640" width="26" height="165" rx="3"/><rect x="1703" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1738" y="1640" width="26" height="165" rx="3"/><rect x="1742" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1777" y="1640" width="26" height="165" rx="3"/><rect x="1781" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1816" y="1640" width="26" height="165" rx="3"/><rect x="1820" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1855" y="1640" width="26" height="165" rx="3"/><rect x="1859" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1894" y="1640" width="26" height="165" rx="3"/><rect x="1898" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1933" y="1640" width="26" height="165" rx="3"/><rect x="1937" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="1972" y="1640" width="26" height="165" rx="3"/><rect x="1976" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2011" y="1640" width="26" height="165" rx="3"/><rect x="2015" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2050" y="1640" width="26" height="165" rx="3"/><rect x="2054" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2089" y="1640" width="26" height="165" rx="3"/><rect x="2093" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2128" y="1640" width="26" height="165" rx="3"/><rect x="2132" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2167" y="1640" width="26" height="165" rx="3"/><rect x="2171" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2206" y="1640" width="26" height="165" rx="3"/><rect x="2210" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2245" y="1640" width="26" height="165" rx="3"/><rect x="2249" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2284" y="1640" width="26" height="165" rx="3"/><rect x="2288" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2323" y="1640" width="26" height="165" rx="3"/><rect x="2327" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2362" y="1640" width="26" height="165" rx="3"/><rect x="2366" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2401" y="1640" width="26" height="165" rx="3"/><rect x="2405" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2440" y="1640" width="26" height="165" rx="3"/><rect x="2444" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2479" y="1640" width="26" height="165" rx="3"/><rect x="2483" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2518" y="1640" width="26" height="165" rx="3"/><rect x="2522" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2557" y="1640" width="26" height="165" rx="3"/><rect x="2561" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2596" y="1640" width="26" height="165" rx="3"/><rect x="2600" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2635" y="1640" width="26" height="165" rx="3"/><rect x="2639" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2674" y="1640" width="26" height="165" rx="3"/><rect x="2678" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2713" y="1640" width="26" height="165" rx="3"/><rect x="2717" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2752" y="1640" width="26" height="165" rx="3"/><rect x="2756" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2791" y="1640" width="26" height="165" rx="3"/><rect x="2795" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2830" y="1640" width="26" height="165" rx="3"/><rect x="2834" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2869" y="1640" width="26" height="165" rx="3"/><rect x="2873" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2908" y="1640" width="26" height="165" rx="3"/><rect x="2912" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2947" y="1640" width="26" height="165" rx="3"/><rect x="2951" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="2986" y="1640" width="26" height="165" rx="3"/><rect x="2990" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="3025" y="1640" width="26" height="165" rx="3"/><rect x="3029" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="3064" y="1640" width="26" height="165" rx="3"/><rect x="3068" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="3103" y="1640" width="26" height="165" rx="3"/><rect x="3107" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+<rect x="3142" y="1640" width="26" height="165" rx="3"/><rect x="3146" y="1644" width="18" height="157" fill="none" stroke="#f0d58a" stroke-width="1.2"/>
+</g><g fill="#ffe9aa" font-size="12" font-weight="bold">
+<text x="425" y="1668"><tspan x="425">Đ</tspan><tspan x="425" dy="18">ỜI</tspan><tspan x="425" dy="22">7</tspan><tspan x="425" dy="22">H</tspan><tspan x="425" dy="18">ẬU</tspan><tspan x="425" dy="22">01</tspan></text>
+<text x="464" y="1668"><tspan x="464">Đ</tspan><tspan x="464" dy="18">ỜI</tspan><tspan x="464" dy="22">7</tspan><tspan x="464" dy="22">H</tspan><tspan x="464" dy="18">ẬU</tspan><tspan x="464" dy="22">02</tspan></text>
+<text x="503" y="1668"><tspan x="503">Đ</tspan><tspan x="503" dy="18">ỜI</tspan><tspan x="503" dy="22">7</tspan><tspan x="503" dy="22">H</tspan><tspan x="503" dy="18">ẬU</tspan><tspan x="503" dy="22">03</tspan></text>
+<text x="542" y="1668"><tspan x="542">Đ</tspan><tspan x="542" dy="18">ỜI</tspan><tspan x="542" dy="22">7</tspan><tspan x="542" dy="22">H</tspan><tspan x="542" dy="18">ẬU</tspan><tspan x="542" dy="22">04</tspan></text>
+<text x="581" y="1668"><tspan x="581">Đ</tspan><tspan x="581" dy="18">ỜI</tspan><tspan x="581" dy="22">7</tspan><tspan x="581" dy="22">H</tspan><tspan x="581" dy="18">ẬU</tspan><tspan x="581" dy="22">05</tspan></text>
+<text x="620" y="1668"><tspan x="620">Đ</tspan><tspan x="620" dy="18">ỜI</tspan><tspan x="620" dy="22">7</tspan><tspan x="620" dy="22">H</tspan><tspan x="620" dy="18">ẬU</tspan><tspan x="620" dy="22">06</tspan></text>
+<text x="659" y="1668"><tspan x="659">Đ</tspan><tspan x="659" dy="18">ỜI</tspan><tspan x="659" dy="22">7</tspan><tspan x="659" dy="22">H</tspan><tspan x="659" dy="18">ẬU</tspan><tspan x="659" dy="22">07</tspan></text>
+<text x="698" y="1668"><tspan x="698">Đ</tspan><tspan x="698" dy="18">ỜI</tspan><tspan x="698" dy="22">7</tspan><tspan x="698" dy="22">H</tspan><tspan x="698" dy="18">ẬU</tspan><tspan x="698" dy="22">08</tspan></text>
+<text x="737" y="1668"><tspan x="737">Đ</tspan><tspan x="737" dy="18">ỜI</tspan><tspan x="737" dy="22">7</tspan><tspan x="737" dy="22">H</tspan><tspan x="737" dy="18">ẬU</tspan><tspan x="737" dy="22">09</tspan></text>
+<text x="776" y="1668"><tspan x="776">Đ</tspan><tspan x="776" dy="18">ỜI</tspan><tspan x="776" dy="22">7</tspan><tspan x="776" dy="22">H</tspan><tspan x="776" dy="18">ẬU</tspan><tspan x="776" dy="22">10</tspan></text>
+<text x="815" y="1668"><tspan x="815">Đ</tspan><tspan x="815" dy="18">ỜI</tspan><tspan x="815" dy="22">7</tspan><tspan x="815" dy="22">H</tspan><tspan x="815" dy="18">ẬU</tspan><tspan x="815" dy="22">11</tspan></text>
+<text x="854" y="1668"><tspan x="854">Đ</tspan><tspan x="854" dy="18">ỜI</tspan><tspan x="854" dy="22">7</tspan><tspan x="854" dy="22">H</tspan><tspan x="854" dy="18">ẬU</tspan><tspan x="854" dy="22">12</tspan></text>
+<text x="893" y="1668"><tspan x="893">Đ</tspan><tspan x="893" dy="18">ỜI</tspan><tspan x="893" dy="22">7</tspan><tspan x="893" dy="22">H</tspan><tspan x="893" dy="18">ẬU</tspan><tspan x="893" dy="22">13</tspan></text>
+<text x="932" y="1668"><tspan x="932">Đ</tspan><tspan x="932" dy="18">ỜI</tspan><tspan x="932" dy="22">7</tspan><tspan x="932" dy="22">H</tspan><tspan x="932" dy="18">ẬU</tspan><tspan x="932" dy="22">14</tspan></text>
+<text x="971" y="1668"><tspan x="971">Đ</tspan><tspan x="971" dy="18">ỜI</tspan><tspan x="971" dy="22">7</tspan><tspan x="971" dy="22">H</tspan><tspan x="971" dy="18">ẬU</tspan><tspan x="971" dy="22">15</tspan></text>
+<text x="1010" y="1668"><tspan x="1010">Đ</tspan><tspan x="1010" dy="18">ỜI</tspan><tspan x="1010" dy="22">7</tspan><tspan x="1010" dy="22">H</tspan><tspan x="1010" dy="18">ẬU</tspan><tspan x="1010" dy="22">16</tspan></text>
+<text x="1049" y="1668"><tspan x="1049">Đ</tspan><tspan x="1049" dy="18">ỜI</tspan><tspan x="1049" dy="22">7</tspan><tspan x="1049" dy="22">H</tspan><tspan x="1049" dy="18">ẬU</tspan><tspan x="1049" dy="22">17</tspan></text>
+<text x="1088" y="1668"><tspan x="1088">Đ</tspan><tspan x="1088" dy="18">ỜI</tspan><tspan x="1088" dy="22">7</tspan><tspan x="1088" dy="22">H</tspan><tspan x="1088" dy="18">ẬU</tspan><tspan x="1088" dy="22">18</tspan></text>
+<text x="1127" y="1668"><tspan x="1127">Đ</tspan><tspan x="1127" dy="18">ỜI</tspan><tspan x="1127" dy="22">7</tspan><tspan x="1127" dy="22">H</tspan><tspan x="1127" dy="18">ẬU</tspan><tspan x="1127" dy="22">19</tspan></text>
+<text x="1166" y="1668"><tspan x="1166">Đ</tspan><tspan x="1166" dy="18">ỜI</tspan><tspan x="1166" dy="22">7</tspan><tspan x="1166" dy="22">H</tspan><tspan x="1166" dy="18">ẬU</tspan><tspan x="1166" dy="22">20</tspan></text>
+<text x="1205" y="1668"><tspan x="1205">Đ</tspan><tspan x="1205" dy="18">ỜI</tspan><tspan x="1205" dy="22">7</tspan><tspan x="1205" dy="22">H</tspan><tspan x="1205" dy="18">ẬU</tspan><tspan x="1205" dy="22">21</tspan></text>
+<text x="1244" y="1668"><tspan x="1244">Đ</tspan><tspan x="1244" dy="18">ỜI</tspan><tspan x="1244" dy="22">7</tspan><tspan x="1244" dy="22">H</tspan><tspan x="1244" dy="18">ẬU</tspan><tspan x="1244" dy="22">22</tspan></text>
+<text x="1283" y="1668"><tspan x="1283">Đ</tspan><tspan x="1283" dy="18">ỜI</tspan><tspan x="1283" dy="22">7</tspan><tspan x="1283" dy="22">H</tspan><tspan x="1283" dy="18">ẬU</tspan><tspan x="1283" dy="22">23</tspan></text>
+<text x="1322" y="1668"><tspan x="1322">Đ</tspan><tspan x="1322" dy="18">ỜI</tspan><tspan x="1322" dy="22">7</tspan><tspan x="1322" dy="22">H</tspan><tspan x="1322" dy="18">ẬU</tspan><tspan x="1322" dy="22">24</tspan></text>
+<text x="1361" y="1668"><tspan x="1361">Đ</tspan><tspan x="1361" dy="18">ỜI</tspan><tspan x="1361" dy="22">7</tspan><tspan x="1361" dy="22">H</tspan><tspan x="1361" dy="18">ẬU</tspan><tspan x="1361" dy="22">25</tspan></text>
+<text x="1400" y="1668"><tspan x="1400">Đ</tspan><tspan x="1400" dy="18">ỜI</tspan><tspan x="1400" dy="22">7</tspan><tspan x="1400" dy="22">H</tspan><tspan x="1400" dy="18">ẬU</tspan><tspan x="1400" dy="22">26</tspan></text>
+<text x="1439" y="1668"><tspan x="1439">Đ</tspan><tspan x="1439" dy="18">ỜI</tspan><tspan x="1439" dy="22">7</tspan><tspan x="1439" dy="22">H</tspan><tspan x="1439" dy="18">ẬU</tspan><tspan x="1439" dy="22">27</tspan></text>
+<text x="1478" y="1668"><tspan x="1478">Đ</tspan><tspan x="1478" dy="18">ỜI</tspan><tspan x="1478" dy="22">7</tspan><tspan x="1478" dy="22">H</tspan><tspan x="1478" dy="18">ẬU</tspan><tspan x="1478" dy="22">28</tspan></text>
+<text x="1517" y="1668"><tspan x="1517">Đ</tspan><tspan x="1517" dy="18">ỜI</tspan><tspan x="1517" dy="22">7</tspan><tspan x="1517" dy="22">H</tspan><tspan x="1517" dy="18">ẬU</tspan><tspan x="1517" dy="22">29</tspan></text>
+<text x="1556" y="1668"><tspan x="1556">Đ</tspan><tspan x="1556" dy="18">ỜI</tspan><tspan x="1556" dy="22">7</tspan><tspan x="1556" dy="22">H</tspan><tspan x="1556" dy="18">ẬU</tspan><tspan x="1556" dy="22">30</tspan></text>
+<text x="1595" y="1668"><tspan x="1595">Đ</tspan><tspan x="1595" dy="18">ỜI</tspan><tspan x="1595" dy="22">7</tspan><tspan x="1595" dy="22">H</tspan><tspan x="1595" dy="18">ẬU</tspan><tspan x="1595" dy="22">31</tspan></text>
+<text x="1634" y="1668"><tspan x="1634">Đ</tspan><tspan x="1634" dy="18">ỜI</tspan><tspan x="1634" dy="22">7</tspan><tspan x="1634" dy="22">H</tspan><tspan x="1634" dy="18">ẬU</tspan><tspan x="1634" dy="22">32</tspan></text>
+<text x="1673" y="1668"><tspan x="1673">Đ</tspan><tspan x="1673" dy="18">ỜI</tspan><tspan x="1673" dy="22">7</tspan><tspan x="1673" dy="22">H</tspan><tspan x="1673" dy="18">ẬU</tspan><tspan x="1673" dy="22">33</tspan></text>
+<text x="1712" y="1668"><tspan x="1712">Đ</tspan><tspan x="1712" dy="18">ỜI</tspan><tspan x="1712" dy="22">7</tspan><tspan x="1712" dy="22">H</tspan><tspan x="1712" dy="18">ẬU</tspan><tspan x="1712" dy="22">34</tspan></text>
+<text x="1751" y="1668"><tspan x="1751">Đ</tspan><tspan x="1751" dy="18">ỜI</tspan><tspan x="1751" dy="22">7</tspan><tspan x="1751" dy="22">H</tspan><tspan x="1751" dy="18">ẬU</tspan><tspan x="1751" dy="22">35</tspan></text>
+<text x="1790" y="1668"><tspan x="1790">Đ</tspan><tspan x="1790" dy="18">ỜI</tspan><tspan x="1790" dy="22">7</tspan><tspan x="1790" dy="22">H</tspan><tspan x="1790" dy="18">ẬU</tspan><tspan x="1790" dy="22">36</tspan></text>
+<text x="1829" y="1668"><tspan x="1829">Đ</tspan><tspan x="1829" dy="18">ỜI</tspan><tspan x="1829" dy="22">7</tspan><tspan x="1829" dy="22">H</tspan><tspan x="1829" dy="18">ẬU</tspan><tspan x="1829" dy="22">37</tspan></text>
+<text x="1868" y="1668"><tspan x="1868">Đ</tspan><tspan x="1868" dy="18">ỜI</tspan><tspan x="1868" dy="22">7</tspan><tspan x="1868" dy="22">H</tspan><tspan x="1868" dy="18">ẬU</tspan><tspan x="1868" dy="22">38</tspan></text>
+<text x="1907" y="1668"><tspan x="1907">Đ</tspan><tspan x="1907" dy="18">ỜI</tspan><tspan x="1907" dy="22">7</tspan><tspan x="1907" dy="22">H</tspan><tspan x="1907" dy="18">ẬU</tspan><tspan x="1907" dy="22">39</tspan></text>
+<text x="1946" y="1668"><tspan x="1946">Đ</tspan><tspan x="1946" dy="18">ỜI</tspan><tspan x="1946" dy="22">7</tspan><tspan x="1946" dy="22">H</tspan><tspan x="1946" dy="18">ẬU</tspan><tspan x="1946" dy="22">40</tspan></text>
+<text x="1985" y="1668"><tspan x="1985">Đ</tspan><tspan x="1985" dy="18">ỜI</tspan><tspan x="1985" dy="22">7</tspan><tspan x="1985" dy="22">H</tspan><tspan x="1985" dy="18">ẬU</tspan><tspan x="1985" dy="22">41</tspan></text>
+<text x="2024" y="1668"><tspan x="2024">Đ</tspan><tspan x="2024" dy="18">ỜI</tspan><tspan x="2024" dy="22">7</tspan><tspan x="2024" dy="22">H</tspan><tspan x="2024" dy="18">ẬU</tspan><tspan x="2024" dy="22">42</tspan></text>
+<text x="2063" y="1668"><tspan x="2063">Đ</tspan><tspan x="2063" dy="18">ỜI</tspan><tspan x="2063" dy="22">7</tspan><tspan x="2063" dy="22">H</tspan><tspan x="2063" dy="18">ẬU</tspan><tspan x="2063" dy="22">43</tspan></text>
+<text x="2102" y="1668"><tspan x="2102">Đ</tspan><tspan x="2102" dy="18">ỜI</tspan><tspan x="2102" dy="22">7</tspan><tspan x="2102" dy="22">H</tspan><tspan x="2102" dy="18">ẬU</tspan><tspan x="2102" dy="22">44</tspan></text>
+<text x="2141" y="1668"><tspan x="2141">Đ</tspan><tspan x="2141" dy="18">ỜI</tspan><tspan x="2141" dy="22">7</tspan><tspan x="2141" dy="22">H</tspan><tspan x="2141" dy="18">ẬU</tspan><tspan x="2141" dy="22">45</tspan></text>
+<text x="2180" y="1668"><tspan x="2180">Đ</tspan><tspan x="2180" dy="18">ỜI</tspan><tspan x="2180" dy="22">7</tspan><tspan x="2180" dy="22">H</tspan><tspan x="2180" dy="18">ẬU</tspan><tspan x="2180" dy="22">46</tspan></text>
+<text x="2219" y="1668"><tspan x="2219">Đ</tspan><tspan x="2219" dy="18">ỜI</tspan><tspan x="2219" dy="22">7</tspan><tspan x="2219" dy="22">H</tspan><tspan x="2219" dy="18">ẬU</tspan><tspan x="2219" dy="22">47</tspan></text>
+<text x="2258" y="1668"><tspan x="2258">Đ</tspan><tspan x="2258" dy="18">ỜI</tspan><tspan x="2258" dy="22">7</tspan><tspan x="2258" dy="22">H</tspan><tspan x="2258" dy="18">ẬU</tspan><tspan x="2258" dy="22">48</tspan></text>
+<text x="2297" y="1668"><tspan x="2297">Đ</tspan><tspan x="2297" dy="18">ỜI</tspan><tspan x="2297" dy="22">7</tspan><tspan x="2297" dy="22">H</tspan><tspan x="2297" dy="18">ẬU</tspan><tspan x="2297" dy="22">49</tspan></text>
+<text x="2336" y="1668"><tspan x="2336">Đ</tspan><tspan x="2336" dy="18">ỜI</tspan><tspan x="2336" dy="22">7</tspan><tspan x="2336" dy="22">H</tspan><tspan x="2336" dy="18">ẬU</tspan><tspan x="2336" dy="22">50</tspan></text>
+<text x="2375" y="1668"><tspan x="2375">Đ</tspan><tspan x="2375" dy="18">ỜI</tspan><tspan x="2375" dy="22">7</tspan><tspan x="2375" dy="22">H</tspan><tspan x="2375" dy="18">ẬU</tspan><tspan x="2375" dy="22">51</tspan></text>
+<text x="2414" y="1668"><tspan x="2414">Đ</tspan><tspan x="2414" dy="18">ỜI</tspan><tspan x="2414" dy="22">7</tspan><tspan x="2414" dy="22">H</tspan><tspan x="2414" dy="18">ẬU</tspan><tspan x="2414" dy="22">52</tspan></text>
+<text x="2453" y="1668"><tspan x="2453">Đ</tspan><tspan x="2453" dy="18">ỜI</tspan><tspan x="2453" dy="22">7</tspan><tspan x="2453" dy="22">H</tspan><tspan x="2453" dy="18">ẬU</tspan><tspan x="2453" dy="22">53</tspan></text>
+<text x="2492" y="1668"><tspan x="2492">Đ</tspan><tspan x="2492" dy="18">ỜI</tspan><tspan x="2492" dy="22">7</tspan><tspan x="2492" dy="22">H</tspan><tspan x="2492" dy="18">ẬU</tspan><tspan x="2492" dy="22">54</tspan></text>
+<text x="2531" y="1668"><tspan x="2531">Đ</tspan><tspan x="2531" dy="18">ỜI</tspan><tspan x="2531" dy="22">7</tspan><tspan x="2531" dy="22">H</tspan><tspan x="2531" dy="18">ẬU</tspan><tspan x="2531" dy="22">55</tspan></text>
+<text x="2570" y="1668"><tspan x="2570">Đ</tspan><tspan x="2570" dy="18">ỜI</tspan><tspan x="2570" dy="22">7</tspan><tspan x="2570" dy="22">H</tspan><tspan x="2570" dy="18">ẬU</tspan><tspan x="2570" dy="22">56</tspan></text>
+<text x="2609" y="1668"><tspan x="2609">Đ</tspan><tspan x="2609" dy="18">ỜI</tspan><tspan x="2609" dy="22">7</tspan><tspan x="2609" dy="22">H</tspan><tspan x="2609" dy="18">ẬU</tspan><tspan x="2609" dy="22">57</tspan></text>
+<text x="2648" y="1668"><tspan x="2648">Đ</tspan><tspan x="2648" dy="18">ỜI</tspan><tspan x="2648" dy="22">7</tspan><tspan x="2648" dy="22">H</tspan><tspan x="2648" dy="18">ẬU</tspan><tspan x="2648" dy="22">58</tspan></text>
+<text x="2687" y="1668"><tspan x="2687">Đ</tspan><tspan x="2687" dy="18">ỜI</tspan><tspan x="2687" dy="22">7</tspan><tspan x="2687" dy="22">H</tspan><tspan x="2687" dy="18">ẬU</tspan><tspan x="2687" dy="22">59</tspan></text>
+<text x="2726" y="1668"><tspan x="2726">Đ</tspan><tspan x="2726" dy="18">ỜI</tspan><tspan x="2726" dy="22">7</tspan><tspan x="2726" dy="22">H</tspan><tspan x="2726" dy="18">ẬU</tspan><tspan x="2726" dy="22">60</tspan></text>
+<text x="2765" y="1668"><tspan x="2765">Đ</tspan><tspan x="2765" dy="18">ỜI</tspan><tspan x="2765" dy="22">7</tspan><tspan x="2765" dy="22">H</tspan><tspan x="2765" dy="18">ẬU</tspan><tspan x="2765" dy="22">61</tspan></text>
+<text x="2804" y="1668"><tspan x="2804">Đ</tspan><tspan x="2804" dy="18">ỜI</tspan><tspan x="2804" dy="22">7</tspan><tspan x="2804" dy="22">H</tspan><tspan x="2804" dy="18">ẬU</tspan><tspan x="2804" dy="22">62</tspan></text>
+<text x="2843" y="1668"><tspan x="2843">Đ</tspan><tspan x="2843" dy="18">ỜI</tspan><tspan x="2843" dy="22">7</tspan><tspan x="2843" dy="22">H</tspan><tspan x="2843" dy="18">ẬU</tspan><tspan x="2843" dy="22">63</tspan></text>
+<text x="2882" y="1668"><tspan x="2882">Đ</tspan><tspan x="2882" dy="18">ỜI</tspan><tspan x="2882" dy="22">7</tspan><tspan x="2882" dy="22">H</tspan><tspan x="2882" dy="18">ẬU</tspan><tspan x="2882" dy="22">64</tspan></text>
+<text x="2921" y="1668"><tspan x="2921">Đ</tspan><tspan x="2921" dy="18">ỜI</tspan><tspan x="2921" dy="22">7</tspan><tspan x="2921" dy="22">H</tspan><tspan x="2921" dy="18">ẬU</tspan><tspan x="2921" dy="22">65</tspan></text>
+<text x="2960" y="1668"><tspan x="2960">Đ</tspan><tspan x="2960" dy="18">ỜI</tspan><tspan x="2960" dy="22">7</tspan><tspan x="2960" dy="22">H</tspan><tspan x="2960" dy="18">ẬU</tspan><tspan x="2960" dy="22">66</tspan></text>
+<text x="2999" y="1668"><tspan x="2999">Đ</tspan><tspan x="2999" dy="18">ỜI</tspan><tspan x="2999" dy="22">7</tspan><tspan x="2999" dy="22">H</tspan><tspan x="2999" dy="18">ẬU</tspan><tspan x="2999" dy="22">67</tspan></text>
+<text x="3038" y="1668"><tspan x="3038">Đ</tspan><tspan x="3038" dy="18">ỜI</tspan><tspan x="3038" dy="22">7</tspan><tspan x="3038" dy="22">H</tspan><tspan x="3038" dy="18">ẬU</tspan><tspan x="3038" dy="22">68</tspan></text>
+<text x="3077" y="1668"><tspan x="3077">Đ</tspan><tspan x="3077" dy="18">ỜI</tspan><tspan x="3077" dy="22">7</tspan><tspan x="3077" dy="22">H</tspan><tspan x="3077" dy="18">ẬU</tspan><tspan x="3077" dy="22">69</tspan></text>
+<text x="3116" y="1668"><tspan x="3116">Đ</tspan><tspan x="3116" dy="18">ỜI</tspan><tspan x="3116" dy="22">7</tspan><tspan x="3116" dy="22">H</tspan><tspan x="3116" dy="18">ẬU</tspan><tspan x="3116" dy="22">70</tspan></text>
+<text x="3155" y="1668"><tspan x="3155">Đ</tspan><tspan x="3155" dy="18">ỜI</tspan><tspan x="3155" dy="22">7</tspan><tspan x="3155" dy="22">H</tspan><tspan x="3155" dy="18">ẬU</tspan><tspan x="3155" dy="22">71</tspan></text>
+</g></g>
+<!-- Chú thích mẫu -->
+<text x="1800" y="1905" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" fill="#76562b">Tên, năm sinh và quan hệ trong sơ đồ là dữ liệu giả lập; có thể thay thế bằng dữ liệu thực tế.</text>
+<text x="1800" y="1960" text-anchor="middle" font-family="serif" font-size="48" fill="#8c2020" font-weight="bold">CON CHÁU MUÔN ĐỜI GHI NHỚ CÔNG ĐỨC TỔ TIÊN</text>
+<path d="M650 2010H2950" stroke="#b58a39" stroke-width="5"/>
+<text x="1800" y="2075" text-anchor="middle" font-family="serif" font-size="30" fill="#78572a">GIA PHẢ • UỐNG NƯỚC NHỚ NGUỒN • [ĐỊA DANH] • [NĂM LẬP PHẢ]</text>
+<rect x="215" y="215" width="3170" height="1970" fill="none" stroke="#d4ae5e" stroke-width="3"/>
+</svg>
