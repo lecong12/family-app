@@ -7966,7 +7966,7 @@ function renderFamilyPrintTab() {
                 <button type="button" id="btn-prepare-traditional-genealogy" class="btn-control" style="color:#0f766e;">
                     <i class="fas fa-search"></i> Kiểm tra bố cục
                 </button>
-                <button type="button" id="btn-export-traditional-genealogy" class="btn-control" style="color:#b91c1c;" disabled>
+                <button type="button" id="btn-export-traditional-genealogy" class="btn-control" style="color:#b91c1c;">
                     <i class="fas fa-file-pdf"></i> Xuất PDF
                 </button>
             </div>
@@ -8039,7 +8039,7 @@ function initializeTraditionalGenealogyControls() {
     };
     const invalidatePreview = () => {
         prepared = null;
-        exportButton.disabled = true;
+        exportButton.disabled = false;
         summary.textContent = 'Tùy chọn đã thay đổi. Hãy kiểm tra lại bố cục trước khi xuất PDF.';
         warningList.replaceChildren();
         saveOptions(readOptions());
@@ -8048,7 +8048,7 @@ function initializeTraditionalGenealogyControls() {
     optionControls.forEach(control => {
         control.addEventListener('change', invalidatePreview);
     });
-    prepareButton.addEventListener('click', async () => {
+    const prepareLayout = async () => {
         const options = readOptions();
         saveOptions(options);
         prepareButton.disabled = true;
@@ -8120,19 +8120,30 @@ function initializeTraditionalGenealogyControls() {
             }
             exportButton.disabled = !integrity.allSourceMembersHaveCards
                 || (plan?.mode === 'continuous' && !plan.page.withinPdfPageLimit);
+            return true;
         } catch (error) {
             prepared = null;
+            exportButton.disabled = false;
             summary.textContent = `Không thể kiểm tra phả đồ: ${error.message}`;
             console.error('Không thể bố trí phả đồ truyền thống:', error);
+            return false;
         } finally {
             prepareButton.disabled = false;
         }
-    });
+    };
+    prepareButton.addEventListener('click', prepareLayout);
     exportButton.addEventListener('click', async () => {
         if (!prepared || prepared.members !== allMembers) {
-            invalidatePreview();
-            return;
+            const ready = await prepareLayout();
+            if (!ready || !prepared?.plan || exportButton.disabled) return;
+            const warnings = Array.from(warningList.children)
+                .map(item => item.textContent)
+                .filter(Boolean);
+            if (warnings.length && !window.confirm(
+                `Bố cục đã kiểm tra:\n${summary.textContent}\n\n${warnings.join('\n')}\n\nBạn có muốn tiếp tục xuất PDF không?`
+            )) return;
         }
+        if (!prepared?.plan || exportButton.disabled) return;
         const exportPrepared = prepared;
         exportButton.disabled = true;
         prepareButton.disabled = true;

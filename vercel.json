@@ -10,6 +10,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "public/js/traditional-genealogy-v2.bundle.js",
+      "use": "@vercel/static"
+    },
+    {
       "src": "server.js",
       "use": "@vercel/node"
     }
@@ -22,6 +26,10 @@
     {
       "src": "/js/clan-book-pdf-export.esm-v4.bundle.js",
       "dest": "/public/js/clan-book-pdf-export.esm-v4.bundle.js"
+    },
+    {
+      "src": "/js/traditional-genealogy-v2.bundle.js",
+      "dest": "/public/js/traditional-genealogy-v2.bundle.js"
     },
     {
       "src": "/(.*)",
