@@ -1717,7 +1717,7 @@ body.dark-mode.login-page .login-form .error:not([hidden]) {
 }
 
 .genealogy-assistant-toggle {
-    min-height: 40px;
+    min-height: 36px;
     gap: 8px;
     padding: 0 14px;
     border: 1px solid #fed7aa;

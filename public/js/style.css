@@ -917,7 +917,7 @@ body.member-edit-modal-open .genealogy-assistant {
         display: inline-flex;
         align-items: center;
         gap: 7px;
-        min-height: 40px;
+        min-height: 36px;
         padding: 0 12px;
         border: 0;
         border-radius: 999px;
