@@ -430,7 +430,7 @@ function TraditionalArtwork({ document, view }) {
                     y={branchTitleY}
                     style={{
                         fontFamily: 'TraditionalGenealogySerif',
-                        fontSize: 6,
+                        fontSize: 16,
                         fontWeight: 700,
                         fill: COLORS.branchLabel,
                         textAnchor: 'middle'

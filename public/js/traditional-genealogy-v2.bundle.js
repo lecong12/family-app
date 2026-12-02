@@ -78362,7 +78362,7 @@ function C2({ document: A, view: B }) {
             y: EA,
             style: {
               fontFamily: "TraditionalGenealogySerif",
-              fontSize: 6,
+              fontSize: 16,
               fontWeight: 700,
               fill: UE.branchLabel,
               textAnchor: "middle"
