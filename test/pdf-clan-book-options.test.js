@@ -25,6 +25,16 @@ test('normalizes supported layout settings and bounds custom text', async () => 
     assert.equal(options.includeContents, true);
     assert.equal(options.familyName, '');
     assert.equal(options.location, '');
+    assert.equal(options.compiledYear, '2026');
+});
+
+test('does not inject hard-coded family metadata when no saved values are provided', async () => {
+    const { normalizeClanBookOptions } = await import('../public/js/pdf-clan-book-options.mjs');
+    const options = normalizeClanBookOptions();
+
+    assert.equal(options.familyName, '');
+    assert.equal(options.location, '');
+    assert.equal(options.compiledYear, '');
 });
 
 test('normalizes tree layout, detached-member and watermark choices', async () => {

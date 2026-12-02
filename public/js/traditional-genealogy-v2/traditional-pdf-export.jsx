@@ -236,7 +236,11 @@ function TraditionalArtwork({ document, view }) {
     const titleY = 37;
     const plaqueWidth = Math.min(390, canvas.widthMm - config.layout.marginMm * 2);
     const plaqueX = centerX - plaqueWidth / 2;
-    const headerWidthMm = 480;
+    const headerWidthMm = Math.min(
+        480,
+        Math.max(1, canvas.widthMm - config.layout.marginMm * 2)
+    );
+    const headerX = (canvas.widthMm - headerWidthMm) / 2;
     const headerHeightMm = headerWidthMm * HEADER_CROP.height / HEADER_CROP.width;
     const headerScale = headerWidthMm / HEADER_CROP.width;
     const patternPaths = [];
@@ -301,7 +305,7 @@ function TraditionalArtwork({ document, view }) {
                 <>
                     <Image
                         src={document.printAssets.headerPng}
-                        x={centerX - headerWidthMm / 2}
+                        x={headerX}
                         y={0}
                         width={headerWidthMm}
                         height={headerHeightMm}

@@ -8504,7 +8504,7 @@ async function openGenealogyPdfOptionsModal() {
 
     try {
         const helper = await import(new URL(
-            '/js/pdf-clan-book-options.mjs?v=20261202-mongo-clan-metadata',
+            '/js/pdf-clan-book-options.mjs?v=20261202-clan-export-metadata',
             window.location.origin
         ).href);
         const savedContentResponse = await requestClanBookContent();
@@ -8554,9 +8554,9 @@ async function openGenealogyPdfOptionsModal() {
                         <label>Font chữ<select name="font"><option value="serif">Noto Serif</option><option value="sans">Be Vietnam Pro</option></select></label>
                         <label>Hình nền mờ<select name="watermark"><option value="phoenix">Phượng</option><option value="dragon">Rồng</option><option value="none">Không dùng hình nền</option></select></label>
                         <label class="clan-book-export-wide"><input type="checkbox" name="treeUnlinked"> Kèm thành viên chưa gắn vào cây</label>
-                        <label>Năm biên soạn<input name="compiledYear" maxlength="12" readonly></label>
                         <input type="hidden" name="familyName">
                         <input type="hidden" name="location">
+                        <input type="hidden" name="compiledYear">
                     </div>
                     <footer class="clan-book-export-footer">
                         <span>Thông tin liên hệ cá nhân không được đưa vào PDF.</span>

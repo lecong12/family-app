@@ -19,7 +19,7 @@ const DEFAULT_OPTIONS = {
     font: 'serif',
     familyName: '',
     location: '',
-    compiledYear: String(new Date().getFullYear()),
+    compiledYear: '',
     preface: '',
     history: '',
     ngoai_pha: '',
@@ -68,7 +68,7 @@ export function normalizeClanBookOptions(input = {}) {
     normalized.font = source.font === 'sans' ? 'sans' : 'serif';
     normalized.familyName = boundedText(source.familyName, '', 100, true);
     normalized.location = boundedText(source.location, '', 200, true);
-    normalized.compiledYear = boundedText(source.compiledYear, DEFAULT_OPTIONS.compiledYear, 12);
+    normalized.compiledYear = boundedText(source.compiledYear, '', 12, true);
     normalized.preface = boundedText(source.preface, '', 6000, true);
     normalized.history = boundedText(source.history, '', 12000, true);
     normalized.ngoai_pha = boundedText(source.ngoai_pha, '', 12000, true);

@@ -35,15 +35,11 @@ test('paginates generation and parent groups without losing sibling order', asyn
             family.startOrder,
             family.continuation
         ]))
-    ])), [
-        [
-            ['Đời 1', 2, false, [['Con của A và B', 2, ['a', 'b'], 0, false]]],
-            ['Đời 2', 3, false, [['Con của C và D', 3, ['c', 'd'], 0, false]]]
-        ],
-        [
-            ['Đời 2', 3, true, [['Con của C và D', 3, ['e'], 2, true]]]
-        ]
-    ]);
+    ])), [[
+        ['Đời 1', 2, false, [['Con của A và B', 2, ['a', 'b'], 0, false]]]
+    ], [
+        ['Đời 2', 3, false, [['Con của C và D', 3, ['c', 'd', 'e'], 0, false]]]
+    ]]);
 });
 
 test('formats generation headings as Roman numerals and marks continued groups', async () => {
@@ -64,58 +60,100 @@ test('formats each member child list with its recorded order', async () => {
     ]), 'trưởng Con cả; thứ 2 Con thứ hai; thứ 3 Chưa rõ thứ tự');
 });
 
-test('limits vertical register pages to two members by default', async () => {
+test('keeps eight siblings together on one register page by default', async () => {
     const { planMemberRegisterPages } = await import('../public/js/pdf-member-register.mjs');
     const pages = planMemberRegisterPages([{
         label: 'Đời 3',
-        totalCount: 5,
+        totalCount: 8,
         branches: [{
-            label: 'Phái 1',
-            totalCount: 5,
-            families: [{ label: 'Con của A và B', totalCount: 5, members: ['a', 'b', 'c', 'd', 'e'] }]
+            label: 'Phái 4',
+            totalCount: 8,
+            families: [{ label: 'Con của A và B', totalCount: 8, members: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] }]
         }]
     }]);
 
+    assert.equal(pages.length, 1);
     assert.deepEqual(pages.map(page => page.groups.flatMap(group =>
         group.branches.flatMap(branch => branch.families.flatMap(family => family.members))
-    )), [['a', 'b'], ['c', 'd'], ['e']]);
+    )), [['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']]);
 });
 
-test('paginates complete branches in order within each generation', async () => {
+test('marks a family continuing only when its child list exceeds page capacity', async () => {
+    const { planMemberRegisterPages } = await import('../public/js/pdf-member-register.mjs');
+    const pages = planMemberRegisterPages([{
+        label: 'Đời 6',
+        totalCount: 9,
+        branches: [{
+            label: 'Phái 1',
+            totalCount: 9,
+            families: [{
+                label: 'Con của A và B',
+                totalCount: 9,
+                members: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i']
+            }]
+        }]
+    }], 8);
+
+    assert.deepEqual(pages.map(page => page.groups[0].branches[0].families[0]), [
+        {
+            label: 'Con của A và B',
+            totalCount: 9,
+            members: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'],
+            memberNumbers: [1, 2, 3, 4, 5, 6, 7, 8],
+            startOrder: 0,
+            continuation: false
+        },
+        {
+            label: 'Con của A và B',
+            totalCount: 9,
+            members: ['i'],
+            memberNumbers: [9],
+            startOrder: 8,
+            continuation: true
+        }
+    ]);
+});
+
+test('keeps sixteen siblings together on one page by default', async () => {
+    const { planMemberRegisterPages } = await import('../public/js/pdf-member-register.mjs');
+    const members = Array.from({ length: 16 }, (_, index) => `child-${index + 1}`);
+    const pages = planMemberRegisterPages([{
+        label: 'Đời 6',
+        totalCount: members.length,
+        branches: [{
+            label: 'Phái 1',
+            totalCount: members.length,
+            families: [{
+                label: 'Con của A và B',
+                totalCount: members.length,
+                members
+            }]
+        }]
+    }]);
+
+    assert.equal(pages.length, 1);
+    assert.deepEqual(pages[0].groups[0].branches[0].families[0].members, members);
+});
+
+test('starts a new page instead of splitting a family that fits on one page', async () => {
     const { planMemberRegisterPages } = await import('../public/js/pdf-member-register.mjs');
     const pages = planMemberRegisterPages([{
         label: 'Đời 5',
-        totalCount: 4,
-        branches: [
-            {
-                label: 'Phái 1',
-                totalCount: 2,
-                families: [{
-                    label: 'Gia đình A',
-                    totalCount: 4,
-                    members: [{ id: 'a1', order: 1 }, { id: 'a2', order: 2 }]
-                }]
-            },
-            {
-                label: 'Phái 2',
-                totalCount: 2,
-                families: [{
-                    label: 'Gia đình B',
-                    totalCount: 4,
-                    members: [{ id: 'b1', order: 3 }, { id: 'b2', order: 4 }]
-                }]
-            }
-        ]
-    }]);
+        totalCount: 10,
+        branches: [{
+            label: 'Phái 1',
+            totalCount: 10,
+            families: [
+                { label: 'Gia đình A', totalCount: 5, members: ['a1', 'a2', 'a3', 'a4', 'a5'] },
+                { label: 'Gia đình B', totalCount: 5, members: ['b1', 'b2', 'b3', 'b4', 'b5'] }
+            ]
+        }]
+    }], 8);
 
     assert.deepEqual(pages.map(page => page.groups.flatMap(group =>
-        group.branches.map(branch => [
-            branch.label,
-            branch.families.flatMap(family => family.members.map(member => member.id)),
-            branch.families.flatMap(family => family.memberNumbers)
-        ])
+        group.branches.flatMap(branch => branch.families.map(family => family.members))
     )), [
-        [['Phái 1', ['a1', 'a2'], [1, 2]]],
-        [['Phái 2', ['b1', 'b2'], [3, 4]]]
+        [['a1', 'a2', 'a3', 'a4', 'a5']],
+        [['b1', 'b2', 'b3', 'b4', 'b5']]
     ]);
 });

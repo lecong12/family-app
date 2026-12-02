@@ -18,8 +18,8 @@ export function formatRegisterChildren(children) {
     }).join('; ');
 }
 
-export function planMemberRegisterPages(groups, maxEntriesPerPage = 2) {
-    const pageCapacity = Math.max(1, Math.floor(Number(maxEntriesPerPage) || 2));
+export function planMemberRegisterPages(groups, maxEntriesPerPage = 16) {
+    const pageCapacity = Math.max(1, Math.floor(Number(maxEntriesPerPage) || 16));
     const pages = [];
     let pageGroups = [];
     let pageEntryCount = 0;
@@ -42,6 +42,14 @@ export function planMemberRegisterPages(groups, maxEntriesPerPage = 2) {
                 let familyOffset = 0;
                 while (familyOffset < family.members.length) {
                     if (pageEntryCount === pageCapacity) finishPage();
+                    const remainingFamilyMembers = family.members.length - familyOffset;
+                    if (
+                        familyOffset === 0
+                        && pageEntryCount > 0
+                        && remainingFamilyMembers > pageCapacity - pageEntryCount
+                    ) {
+                        finishPage();
+                    }
                     if (!currentGeneration || currentGeneration.source !== generation) {
                         currentGeneration = {
                             source: generation,

@@ -970,6 +970,15 @@ function BookStatisticsPage({ family, generationCount, branchCount, options }) {
 }
 
 function MemberRegisterPage({ groups, personById, spousesByPerson, childrenByMember, options }) {
+    const pageMemberCount = groups.reduce((total, group) =>
+        total + group.branches.reduce((branchTotal, branch) =>
+            branchTotal + branch.families.reduce((familyTotal, family) =>
+                familyTotal + family.members.length, 0
+            ), 0
+        ), 0
+    );
+    const compactCards = pageMemberCount > 8;
+
     return (
         <Page
             size="A4"
@@ -1040,12 +1049,16 @@ function MemberRegisterPage({ groups, personById, spousesByPerson, childrenByMem
                                         }}
                                     >
                                         <Text style={{ color: COLORS.muted, fontSize: 8.5, flex: 1 }}>
-                                            {family.label}
+                                            {family.label}{family.continuation ? ' (tiếp)' : ''}
                                         </Text>
                                         <Text style={{ color: COLORS.primary, fontSize: 8, marginLeft: 8 }}>
                                             {family.totalCount} người con
                                         </Text>
                                     </View>
+                                    <View style={compactCards
+                                        ? { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }
+                                        : undefined}
+                                    >
                                     {family.members.map((member, index) => {
                                 const spouseIds = spousesByPerson.get(String(member.id)) || [];
                                 const spouses = spouseIds
@@ -1065,9 +1078,10 @@ function MemberRegisterPage({ groups, personById, spousesByPerson, childrenByMem
                                         style={{
                                             flexDirection: 'row',
                                             alignItems: 'flex-start',
-                                            paddingVertical: 7,
-                                            paddingHorizontal: 8,
-                                            marginBottom: 6,
+                                            width: compactCards ? '48.5%' : '100%',
+                                            paddingVertical: compactCards ? 4 : 7,
+                                            paddingHorizontal: compactCards ? 6 : 8,
+                                            marginBottom: compactCards ? 4 : 6,
                                             backgroundColor: '#FCF8EC',
                                             borderWidth: 0.5,
                                             borderColor: COLORS.divider,
@@ -1075,8 +1089,8 @@ function MemberRegisterPage({ groups, personById, spousesByPerson, childrenByMem
                                         }}
                                     >
                                         <View style={{
-                                            width: 20,
-                                            height: 20,
+                                            height: compactCards ? 18 : 20,
+                                            width: compactCards ? 18 : 20,
                                             borderRadius: 10,
                                             backgroundColor: COLORS.accent,
                                             alignItems: 'center',
@@ -1084,36 +1098,36 @@ function MemberRegisterPage({ groups, personById, spousesByPerson, childrenByMem
                                             marginRight: 8,
                                             marginTop: 1
                                         }}>
-                                            <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: 'bold' }}>
+                                            <Text style={{ color: '#FFFFFF', fontSize: compactCards ? 8 : 9, fontWeight: 'bold' }}>
                                                 {family.memberNumbers[index]}
                                             </Text>
                                         </View>
                                         <View style={{ flex: 1 }}>
                                             <View style={{ flexDirection: 'row', alignItems: 'baseline', marginBottom: 2 }}>
-                                                <Text style={{ flex: 1, color: COLORS.ink, fontSize: 11.5, fontWeight: 'bold' }}>
+                                                <Text style={{ flex: 1, color: COLORS.ink, fontSize: compactCards ? 9.5 : 11.5, fontWeight: 'bold' }}>
                                                     {member.full_name || 'Chưa rõ tên'}
                                                 </Text>
-                                                <Text style={{ color: COLORS.muted, fontSize: 8.5 }}>
+                                                <Text style={{ color: COLORS.muted, fontSize: compactCards ? 7.5 : 8.5 }}>
                                                     {member.gender || 'Chưa rõ giới tính'}
                                                 </Text>
                                             </View>
                                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 2 }}>
-                                                <Text style={{ color: COLORS.muted, fontSize: 8.5, marginRight: 12 }}>
+                                                <Text style={{ color: COLORS.muted, fontSize: compactCards ? 7.5 : 8.5, marginRight: 12 }}>
                                                     <Text style={{ color: COLORS.ink }}>Chi/phái: </Text>
                                                     {member.branch || 'Chưa cập nhật'}
                                                 </Text>
-                                                <Text style={{ color: COLORS.muted, fontSize: 8.5 }}>
+                                                <Text style={{ color: COLORS.muted, fontSize: compactCards ? 7.5 : 8.5 }}>
                                                     <Text style={{ color: COLORS.ink }}>Sinh / mất: </Text>
                                                     {formatMemberDates(member)}
                                                 </Text>
                                             </View>
-                                            {childrenLabel && (
-                                                <Text style={{ color: COLORS.muted, fontSize: 8.5, lineHeight: 1.25, marginTop: 3 }}>
+                                            {!compactCards && childrenLabel && (
+                                                <Text style={{ color: COLORS.muted, fontSize: compactCards ? 7.5 : 8.5, lineHeight: 1.25, marginTop: 3 }}>
                                                     <Text style={{ color: COLORS.ink, fontWeight: 'bold' }}>Con: </Text>
                                                     {childrenLabel}
                                                 </Text>
                                             )}
-                                            {spouses.map(spouse => (
+                                            {!compactCards && spouses.map(spouse => (
                                                 <View
                                                     key={String(spouse.id)}
                                                     style={{
@@ -1125,10 +1139,10 @@ function MemberRegisterPage({ groups, personById, spousesByPerson, childrenByMem
                                                         paddingHorizontal: 6
                                                     }}
                                                 >
-                                                    <Text style={{ width: 50, color: COLORS.primary, fontSize: 8.5, fontWeight: 'bold' }}>
+                                                    <Text style={{ width: 50, color: COLORS.primary, fontSize: compactCards ? 7.5 : 8.5, fontWeight: 'bold' }}>
                                                         {spouseLabel}
                                                     </Text>
-                                                    <Text style={{ flex: 1, color: COLORS.ink, fontSize: 9.5, fontWeight: 'bold' }}>
+                                                    <Text style={{ flex: 1, color: COLORS.ink, fontSize: compactCards ? 8.5 : 9.5, fontWeight: 'bold' }}>
                                                         {spouse.full_name || 'Chưa rõ tên'}
                                                     </Text>
                                                 </View>
@@ -1137,6 +1151,7 @@ function MemberRegisterPage({ groups, personById, spousesByPerson, childrenByMem
                                     </View>
                                 );
                                     })}
+                                </View>
                                 </View>
                             ))}
                         </View>
