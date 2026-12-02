@@ -10,8 +10,8 @@ function estimatedCardSize(member, config) {
         minCardWidthMm,
         Math.min(maxCardWidthMm, Math.max(
             config.layout.cardWidthMm,
-            34 + longestWord * 1.4,
-            34 + nameLength * 0.55
+            24 + longestWord * 1.1,
+            26 + nameLength * 0.34
         ))
     );
     const charsPerLine = Math.max(12, Math.floor(widthMm * 0.48));

@@ -7,13 +7,13 @@ export const DEFAULT_CONFIG = Object.freeze({
         marginMm: 24,
         headerMm: 112,
         footerMm: 24,
-        cardWidthMm: 48,
-        cardHeightMm: 27,
+        cardWidthMm: 34,
+        cardHeightMm: 48,
         horizontalGapMm: 8,
-        verticalGapMm: 38,
+        verticalGapMm: 24,
         spouseGapMm: 3,
-        minCardWidthMm: 34,
-        maxCardWidthMm: 64,
+        minCardWidthMm: 30,
+        maxCardWidthMm: 44,
         tileOverlapMm: 12,
         tileSafeMarginMm: 22
     }

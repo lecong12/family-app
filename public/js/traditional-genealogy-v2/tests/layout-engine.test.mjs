@@ -39,6 +39,33 @@ test('creates exactly one card for every valid member, including thousand-member
     });
 });
 
+test('uses portrait member cards and reduces the total width of a wide generation', () => {
+    const members = [{ id: 'root', full_name: 'Tổ', generation: 1 }];
+    for (let index = 0; index < 80; index++) {
+        members.push({
+            id: `child-${index}`,
+            full_name: `Thành viên ${index}`,
+            fid: 'root',
+            generation: 2,
+            order: index + 1
+        });
+    }
+
+    const portrait = buildTraditionalGenealogyDocument(members);
+    const previousShape = buildTraditionalGenealogyDocument(members, {
+        layout: {
+            cardWidthMm: 48,
+            cardHeightMm: 27,
+            verticalGapMm: 38,
+            minCardWidthMm: 34,
+            maxCardWidthMm: 64
+        }
+    });
+
+    assert.ok(portrait.layout.cards.every(card => card.height > card.width));
+    assert.ok(portrait.layout.canvas.widthMm < previousShape.layout.canvas.widthMm * 0.8);
+});
+
 test('continuous poster expands to fit a wide generation and exposes PDF page limits', () => {
     const members = [{ id: 'root', full_name: 'Tổ', generation: 1 }];
     for (let index = 0; index < 150; index++) {

@@ -8055,7 +8055,7 @@ function initializeTraditionalGenealogyControls() {
                 throw new Error('Chưa có dữ liệu thành viên để tạo phả đồ.');
             }
             const engineUrl = new URL(
-                '/js/traditional-genealogy-v2/index.mjs?v=20261202-continuous-poster-center-connectors',
+                '/js/traditional-genealogy-v2/index.mjs?v=20261202-portrait-genealogy-cards',
                 window.location.origin
             );
             const engine = await import(engineUrl.href);
@@ -8148,7 +8148,7 @@ function initializeTraditionalGenealogyControls() {
         exportButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang tạo PDF…';
         try {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261202-continuous-poster-center-connectors',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261202-portrait-genealogy-cards',
                 window.location.origin
             );
             const exporter = await import(bundleUrl.href);
