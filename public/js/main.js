@@ -7442,6 +7442,15 @@ function renderFamilyPrintTab() {
                         <option value="playfair">Playfair</option>
                     </select>
                 </label>
+                <label style="display:flex; align-items:center; gap:7px;">
+                    Họa tiết trang
+                    <select id="traditional-genealogy-pattern" class="form-control" style="width:auto;">
+                        <option value="clouds">Mây truyền thống</option>
+                        <option value="temple">Đền miếu</option>
+                        <option value="stars">Sao cổ</option>
+                        <option value="none">Không dùng</option>
+                    </select>
+                </label>
                 <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-dragon" checked> Họa tiết rồng</label>
                 <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-hoanh-phi" checked> Hoành phi</label>
                 <label style="display:flex; align-items:center; gap:7px;">
@@ -7474,7 +7483,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261202-real-png-watermarks',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261203-local-textures',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);
@@ -7512,6 +7521,7 @@ function initializeTraditionalGenealogyControls() {
     const watermark = document.getElementById('traditional-genealogy-watermark');
     const backgroundPreset = document.getElementById('traditional-genealogy-background-preset');
     const nameFont = document.getElementById('traditional-genealogy-name-font');
+    const pattern = document.getElementById('traditional-genealogy-pattern');
     const prepareButton = document.getElementById('btn-prepare-traditional-genealogy');
     const exportButton = document.getElementById('btn-export-traditional-genealogy');
     const summary = document.getElementById('traditional-genealogy-summary');
@@ -7519,7 +7529,7 @@ function initializeTraditionalGenealogyControls() {
     const optionControls = [
         scopeSelect, branchSelect, generationSelect,
         mode, years, generations, frame, background, dragon, hoanhPhi, watermark,
-        backgroundPreset, nameFont
+        backgroundPreset, nameFont, pattern
     ];
     if (!scopeSelect || !branchSelect || !generationSelect || !mode
         || !prepareButton || !exportButton || !summary || !warningList) return;
@@ -7593,6 +7603,9 @@ function initializeTraditionalGenealogyControls() {
         if (['serif', 'charm', 'cormorant', 'dancing', 'playfair'].includes(saved.nameFont)) {
             nameFont.value = saved.nameFont;
         }
+        if (['clouds', 'temple', 'stars', 'none'].includes(saved.pattern)) {
+            pattern.value = saved.pattern;
+        }
     } catch (error) {
         console.warn('Không thể đọc tùy chọn phả đồ đã lưu:', error);
     }
@@ -7611,7 +7624,8 @@ function initializeTraditionalGenealogyControls() {
         hoanhPhi: hoanhPhi.checked,
         watermark: watermark.value,
         backgroundPreset: backgroundPreset.value,
-        nameFont: nameFont.value
+        nameFont: nameFont.value,
+        pattern: pattern.value
     });
     const saveOptions = options => {
         try {
@@ -7644,7 +7658,7 @@ function initializeTraditionalGenealogyControls() {
                 throw new Error('Chưa có dữ liệu thành viên để tạo phả đồ.');
             }
             const engineUrl = new URL(
-                '/js/traditional-genealogy-v2/index.mjs?v=20261202-real-png-watermarks',
+                '/js/traditional-genealogy-v2/index.mjs?v=20261203-local-textures',
                 window.location.origin
             );
             const engine = await import(engineUrl.href);
@@ -7668,7 +7682,8 @@ function initializeTraditionalGenealogyControls() {
                     hoanhPhi: options.hoanhPhi,
                     watermark: options.watermark,
                     backgroundPreset: options.backgroundPreset,
-                    nameFont: options.nameFont
+                    nameFont: options.nameFont,
+                    pattern: options.pattern
                 }
             });
             const integrity = document.integrity;

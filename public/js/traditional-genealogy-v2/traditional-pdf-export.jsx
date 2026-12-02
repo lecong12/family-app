@@ -27,6 +27,9 @@ let headerArtworkDataUrlPromise = null;
 let phoenixAssetDataUrlPromise = null;
 let dragonWatermarkDataUrlPromise = null;
 let phoenixWatermarkDataUrlPromise = null;
+let patternDataUrlPromise = null;
+let patternDataUrlKey = '';
+let appIconDataUrlPromise = null;
 
 async function rasterizeSvgDataUrl(svgMarkup, width, height) {
     const image = document.createElement('img');
@@ -187,6 +190,35 @@ async function loadRasterWebpDataUrl(path) {
 
 function getImportedBackgroundPath(preset) {
     return `/backgrounds/${preset}-lg.webp`;
+}
+
+async function loadLocalSvgDataUrl(path, width, height) {
+    if (typeof window === 'undefined') return null;
+    const response = await fetch(path, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Không tải được họa tiết: ${response.status}`);
+    const svgText = await response.text();
+    return rasterizeSvgDataUrl(svgText, width, height);
+}
+
+function loadPatternDataUrl(pattern) {
+    if (!pattern || pattern === 'none') return Promise.resolve(null);
+    const paths = {
+        clouds: '/textures/pat-endless-clouds.svg',
+        temple: '/textures/pat-temple.svg',
+        stars: '/textures/pat-4-point-stars.svg'
+    };
+    if (!patternDataUrlPromise || patternDataUrlKey !== pattern) {
+        patternDataUrlKey = pattern;
+        patternDataUrlPromise = loadLocalSvgDataUrl(paths[pattern] || paths.clouds, 800, 800);
+    }
+    return patternDataUrlPromise;
+}
+
+function loadAppIconDataUrl() {
+    if (!appIconDataUrlPromise) {
+        appIconDataUrlPromise = loadLocalSvgDataUrl('/icons/app-icon.svg', 512, 512);
+    }
+    return appIconDataUrlPromise;
 }
 const COLORS = {
     ink: '#18130f',
@@ -398,7 +430,6 @@ function TraditionalArtwork({ document, view }) {
     const branchTitleY = Number.isFinite(firstCardY)
         ? (visibleHeaderBottomMm + firstCardY) / 2 + 1.5
         : null;
-    const patternPaths = [];
     const watermarkRatio = config.decoration.watermark === 'phoenix'
         ? 1200 / 1502
         : 1602 / 731;
@@ -408,15 +439,6 @@ function TraditionalArtwork({ document, view }) {
     );
     const watermarkHeightMm = watermarkWidthMm / watermarkRatio;
     const watermarkOpacity = config.decoration.watermark === 'phoenix' ? 0.06 : 0.11;
-
-    if (config.decoration.background) {
-        for (let x = Math.floor(view.x / 180) * 180; x < view.x + view.width; x += 180) {
-            patternPaths.push(`M ${x} ${view.y} C ${x + 24} ${view.y + 32}, ${x - 24} ${view.y + 64}, ${x} ${view.y + 96}`);
-        }
-        for (let y = Math.floor(view.y / 180) * 180; y < view.y + view.height; y += 180) {
-            patternPaths.push(`M ${view.x} ${y} C ${view.x + 32} ${y + 20}, ${view.x + 64} ${y - 20}, ${view.x + 96} ${y}`);
-        }
-    }
 
     return (
         <Svg
@@ -444,16 +466,17 @@ function TraditionalArtwork({ document, view }) {
                     preserveAspectRatio="none"
                 />
             )}
-            {config.decoration.background && patternPaths.map((path, index) => (
-                <Path
-                    key={`pattern-${index}`}
-                    d={path}
-                    stroke={COLORS.gold}
-                    strokeWidth={0.22}
-                    opacity={0.12}
-                    fill="none"
+            {config.decoration.background && document.printAssets?.patternPng && (
+                <Image
+                    src={document.printAssets.patternPng}
+                    x={canvas.widthMm * 0.18}
+                    y={canvas.heightMm * 0.18}
+                    width={canvas.widthMm * 0.64}
+                    height={canvas.heightMm * 0.64}
+                    opacity={0.08}
+                    preserveAspectRatio="none"
                 />
-            ))}
+            )}
             {config.decoration.watermark !== 'none' && document.printAssets?.watermarkPng && (
                 <Image
                     src={document.printAssets.watermarkPng}
@@ -484,6 +507,16 @@ function TraditionalArtwork({ document, view }) {
                         stroke={COLORS.gold}
                         strokeWidth={0.45}
                     />
+                    {document.printAssets?.appIconPng && (
+                        <Image
+                            src={document.printAssets.appIconPng}
+                            x={centerX - 15}
+                            y={canvas.heightMm - 48}
+                            width={30}
+                            height={30}
+                            opacity={0.7}
+                        />
+                    )}
                 </>
             )}
             {config.decoration.hoanhPhi && document.printAssets?.headerPng && (
@@ -891,6 +924,26 @@ export async function createTraditionalGenealogyPdfBlob(document, plan) {
             ...(document.printAssets || {}),
             backgroundPng
         };
+    }
+
+    if (document.config.decoration.background && document.config.decoration.pattern !== 'none') {
+        const patternPng = await loadPatternDataUrl(document.config.decoration.pattern);
+        if (patternPng) {
+            document.printAssets = {
+                ...(document.printAssets || {}),
+                patternPng
+            };
+        }
+    }
+
+    if (document.config.decoration.frame) {
+        const appIconPng = await loadAppIconDataUrl();
+        if (appIconPng) {
+            document.printAssets = {
+                ...(document.printAssets || {}),
+                appIconPng
+            };
+        }
     }
 
     return pdf(<TraditionalPdfDocument document={document} plan={plan} />).toBlob();

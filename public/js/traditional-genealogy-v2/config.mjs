@@ -2,7 +2,7 @@ export const DEFAULT_CONFIG = Object.freeze({
     scope: 'total',
     paper: { size: 'A0', orientation: 'landscape', widthMm: 1189, heightMm: 841 },
     display: { birthYear: true, deathYear: true, generation: true },
-    decoration: { hoanhPhi: true, dragon: true, frame: true, background: true, watermark: 'phoenix' },
+    decoration: { hoanhPhi: true, dragon: true, frame: true, background: true, watermark: 'phoenix', pattern: 'clouds' },
     layout: {
         marginMm: 24,
         headerMm: 112,
