@@ -20,6 +20,8 @@ test('normalizes supported layout settings and bounds custom text', async () => 
     assert.equal(options.treeLayout, 'single');
     assert.equal(options.treeUnlinked, false);
     assert.equal(options.watermark, 'phoenix');
+    assert.equal(options.backgroundPreset, 'son-thuy-light');
+    assert.equal(options.pattern, 'clouds');
     assert.equal(options.compiledYear, '2026');
     assert.equal(options.preface.length, 6000);
     assert.equal(options.includeContents, true);

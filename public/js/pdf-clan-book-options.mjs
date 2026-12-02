@@ -16,6 +16,8 @@ const DEFAULT_OPTIONS = {
     treeLayout: 'single',
     treeUnlinked: false,
     watermark: 'phoenix',
+    backgroundPreset: 'son-thuy-light',
+    pattern: 'clouds',
     font: 'serif',
     familyName: '',
     location: '',
@@ -65,6 +67,12 @@ export function normalizeClanBookOptions(input = {}) {
     normalized.watermark = ['phoenix', 'dragon', 'none'].includes(source.watermark)
         ? source.watermark
         : DEFAULT_OPTIONS.watermark;
+    normalized.backgroundPreset = ['son-thuy-light', 'mai-light', 'sen-light', 'truc-light', 'tung-nui-light', 'nui-suong-light'].includes(source.backgroundPreset)
+        ? source.backgroundPreset
+        : DEFAULT_OPTIONS.backgroundPreset;
+    normalized.pattern = ['clouds', 'temple', 'stars', 'none'].includes(source.pattern)
+        ? source.pattern
+        : DEFAULT_OPTIONS.pattern;
     normalized.font = source.font === 'sans' ? 'sans' : 'serif';
     normalized.familyName = boundedText(source.familyName, '', 100, true);
     normalized.location = boundedText(source.location, '', 200, true);

@@ -7921,6 +7921,8 @@ async function openGenealogyPdfOptionsModal() {
                         <label data-tree-density>Mật độ sơ đồ<select name="treeDensity"><option value="readable">Thoáng, dễ đọc</option><option value="balanced">Cân bằng</option><option value="compact">Gọn, ít trang</option></select></label>
                         <label>Font chữ<select name="font"><option value="serif">Noto Serif</option><option value="sans">Be Vietnam Pro</option></select></label>
                         <label>Hình nền mờ<select name="watermark"><option value="phoenix">Phượng</option><option value="dragon">Rồng</option><option value="none">Không dùng hình nền</option></select></label>
+                        <label>Nền trang<select name="backgroundPreset"><option value="son-thuy-light">Sơn thủy sáng</option><option value="mai-light">Mai sáng</option><option value="sen-light">Sen sáng</option><option value="truc-light">Trúc sáng</option><option value="tung-nui-light">Tùng núi sáng</option><option value="nui-suong-light">Núi sương sáng</option></select></label>
+                        <label>Họa tiết trang<select name="pattern"><option value="clouds">Mây truyền thống</option><option value="temple">Đền miếu</option><option value="stars">Sao cổ</option><option value="none">Không dùng</option></select></label>
                         <label class="clan-book-export-wide"><input type="checkbox" name="treeUnlinked"> Kèm thành viên chưa gắn vào cây</label>
                         <input type="hidden" name="familyName">
                         <input type="hidden" name="location">
@@ -8086,7 +8088,7 @@ async function downloadConfiguredGenealogyPDF(options = {}) {
 
     try {
         const bundleUrl = new URL(
-            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261202-clan-book-constructor-v2',
+            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261203-clan-book-decorations',
             window.location.origin
         );
         window.__clanBookExporterPromise = window.__clanBookExporterPromise

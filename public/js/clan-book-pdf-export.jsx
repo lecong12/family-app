@@ -164,6 +164,12 @@ function WatermarkBackground({ width, height, watermark }) {
 function VineBorder({ width, height, options }) {
     width = width || PORTRAIT_PAGE_WIDTH;
     height = height || PORTRAIT_PAGE_HEIGHT;
+    const patternSrc = options?.pattern === 'temple'
+        ? '/textures/pat-temple.svg'
+        : options?.pattern === 'stars'
+            ? '/textures/pat-4-point-stars.svg'
+            : '/textures/pat-endless-clouds.svg';
+    const backgroundPreset = options?.backgroundPreset || 'son-thuy-light';
     return (
         <View
             fixed
@@ -176,6 +182,61 @@ function VineBorder({ width, height, options }) {
             }}
         >
             <WatermarkBackground width={width} height={height} watermark={options?.watermark} />
+            {options?.backgroundPreset && (
+                <Image
+                    src={`/backgrounds/${backgroundPreset}-lg.webp`}
+                    style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width,
+                        height,
+                        opacity: 0.10
+                    }}
+                />
+            )}
+            {options?.pattern !== 'none' && (
+                <>
+                    {[
+                        [width * 0.04, height * 0.10],
+                        [width * 0.82, height * 0.10],
+                        [width * 0.04, height * 0.78],
+                        [width * 0.82, height * 0.78]
+                    ].map(([x, y], index) => (
+                        <Image
+                            key={`clan-pattern-${index}`}
+                            src={patternSrc}
+                            style={{
+                                position: 'absolute',
+                                left: x,
+                                top: y,
+                                width: width * 0.14,
+                                height: width * 0.14,
+                                opacity: 0.14
+                            }}
+                        />
+                    ))}
+                </>
+            )}
+            {[
+                [20, 20],
+                [width - 44, 20],
+                [20, height - 44],
+                [width - 44, height - 44]
+            ].map(([x, y], index) => (
+                <Image
+                    key={`clan-icon-${index}`}
+                    src="/icons/app-icon.svg"
+                    style={{
+                        position: 'absolute',
+                        left: x,
+                        top: y,
+                        width: 24,
+                        height: 24,
+                        opacity: 0.82
+                    }}
+                />
+            ))}
             <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
                 <Rect
                     x={24}
