@@ -7931,6 +7931,48 @@ function renderFamilyPrintTab() {
     if (!container) return;
 
     container.innerHTML = `
+        <section class="tree-section" style="max-width:1100px; margin:24px auto; padding:28px;">
+            <h2 style="margin:0 0 10px; color:#7c2d12;">
+                <i class="fas fa-scroll" style="margin-right:8px;"></i>Phả đồ truyền thống
+            </h2>
+            <p style="margin:0 0 18px; color:#4b5563; line-height:1.6;">
+                Bố trí toàn bộ thành viên theo thế hệ; xuất thành một poster liên tục hoặc ghép từ nhiều tờ A0 ngang.
+                Chức năng in sơ đồ hiện tại vẫn được giữ nguyên bên dưới.
+            </p>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:16px;">
+                <label style="display:grid; gap:6px; color:#374151; font-weight:600;">
+                    Kiểu xuất
+                    <select id="traditional-genealogy-mode" class="form-control">
+                        <option value="continuous">Một poster liên tục</option>
+                        <option value="tiles">Ghép nhiều tờ A0 ngang</option>
+                    </select>
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; color:#374151;">
+                    <input type="checkbox" id="traditional-genealogy-years" checked>
+                    Hiển thị năm sinh/mất
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; color:#374151;">
+                    <input type="checkbox" id="traditional-genealogy-generations" checked>
+                    Hiển thị đời
+                </label>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:18px;">
+                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-frame" checked> Viền trang</label>
+                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-background" checked> Nền hoa văn</label>
+                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-dragon" checked> Họa tiết rồng</label>
+                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-hoanh-phi" checked> Hoành phi</label>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                <button type="button" id="btn-prepare-traditional-genealogy" class="btn-control" style="color:#0f766e;">
+                    <i class="fas fa-search"></i> Kiểm tra bố cục
+                </button>
+                <button type="button" id="btn-export-traditional-genealogy" class="btn-control" style="color:#b91c1c;" disabled>
+                    <i class="fas fa-file-pdf"></i> Xuất PDF
+                </button>
+            </div>
+            <div id="traditional-genealogy-summary" role="status" aria-live="polite" style="margin-top:16px; color:#4b5563;"></div>
+            <ul id="traditional-genealogy-warnings" style="margin:8px 0 0; padding-left:22px; color:#92400e;"></ul>
+        </section>
         <section class="tree-section" style="max-width:900px; margin:24px auto; padding:28px;">
             <h2 style="margin:0 0 10px; color:#7c2d12;">
                 <i class="fas fa-print" style="margin-right:8px;"></i>In gia phả theo mẫu
@@ -7946,6 +7988,197 @@ function renderFamilyPrintTab() {
 
     const openButton = document.getElementById('btn-open-family-print');
     if (openButton) openButton.addEventListener('click', openFamilyPrintModal);
+    initializeTraditionalGenealogyControls();
+}
+
+function initializeTraditionalGenealogyControls() {
+    const preferenceKey = 'traditionalGenealogyPdfOptions';
+    const mode = document.getElementById('traditional-genealogy-mode');
+    const years = document.getElementById('traditional-genealogy-years');
+    const generations = document.getElementById('traditional-genealogy-generations');
+    const frame = document.getElementById('traditional-genealogy-frame');
+    const background = document.getElementById('traditional-genealogy-background');
+    const dragon = document.getElementById('traditional-genealogy-dragon');
+    const hoanhPhi = document.getElementById('traditional-genealogy-hoanh-phi');
+    const prepareButton = document.getElementById('btn-prepare-traditional-genealogy');
+    const exportButton = document.getElementById('btn-export-traditional-genealogy');
+    const summary = document.getElementById('traditional-genealogy-summary');
+    const warningList = document.getElementById('traditional-genealogy-warnings');
+    const optionControls = [mode, years, generations, frame, background, dragon, hoanhPhi];
+    if (!mode || !prepareButton || !exportButton || !summary || !warningList) return;
+
+    let prepared = null;
+    try {
+        const saved = JSON.parse(localStorage.getItem(preferenceKey) || '{}');
+        if (saved.mode === 'continuous' || saved.mode === 'tiles') mode.value = saved.mode;
+        if (typeof saved.years === 'boolean') years.checked = saved.years;
+        if (typeof saved.generations === 'boolean') generations.checked = saved.generations;
+        if (typeof saved.frame === 'boolean') frame.checked = saved.frame;
+        if (typeof saved.background === 'boolean') background.checked = saved.background;
+        if (typeof saved.dragon === 'boolean') dragon.checked = saved.dragon;
+        if (typeof saved.hoanhPhi === 'boolean') hoanhPhi.checked = saved.hoanhPhi;
+    } catch (error) {
+        console.warn('Không thể đọc tùy chọn phả đồ đã lưu:', error);
+    }
+
+    const readOptions = () => ({
+        mode: mode.value,
+        years: years.checked,
+        generations: generations.checked,
+        frame: frame.checked,
+        background: background.checked,
+        dragon: dragon.checked,
+        hoanhPhi: hoanhPhi.checked
+    });
+    const saveOptions = options => {
+        try {
+            localStorage.setItem(preferenceKey, JSON.stringify(options));
+        } catch (error) {
+            console.warn('Không thể lưu tùy chọn phả đồ:', error);
+        }
+    };
+    const invalidatePreview = () => {
+        prepared = null;
+        exportButton.disabled = true;
+        summary.textContent = 'Tùy chọn đã thay đổi. Hãy kiểm tra lại bố cục trước khi xuất PDF.';
+        warningList.replaceChildren();
+        saveOptions(readOptions());
+    };
+
+    optionControls.forEach(control => {
+        control.addEventListener('change', invalidatePreview);
+    });
+    prepareButton.addEventListener('click', async () => {
+        const options = readOptions();
+        saveOptions(options);
+        prepareButton.disabled = true;
+        exportButton.disabled = true;
+        summary.textContent = 'Đang kiểm tra dữ liệu và bố trí thành viên…';
+        warningList.replaceChildren();
+        try {
+            if (!Array.isArray(allMembers) || allMembers.length === 0) {
+                throw new Error('Chưa có dữ liệu thành viên để tạo phả đồ.');
+            }
+            const engineUrl = new URL(
+                '/js/traditional-genealogy-v2/index.mjs?v=20260618-traditional-v2',
+                window.location.origin
+            );
+            const engine = await import(engineUrl.href);
+            const document = engine.buildTraditionalGenealogyDocument(allMembers, {
+                display: {
+                    birthYear: options.years,
+                    deathYear: options.years,
+                    generation: options.generations
+                },
+                decoration: {
+                    frame: options.frame,
+                    background: options.background,
+                    dragon: options.dragon,
+                    hoanhPhi: options.hoanhPhi
+                }
+            });
+            const integrity = document.integrity;
+            const plan = integrity.allSourceMembersHaveCards
+                ? (options.mode === 'tiles'
+                    ? engine.createA0TilePlan(document)
+                    : engine.createContinuousPosterPlan(document))
+                : null;
+            prepared = {
+                document,
+                plan,
+                options,
+                members: allMembers
+            };
+            const { layout } = document;
+            const planDescription = !plan
+                ? 'không thể tạo kế hoạch xuất do dữ liệu chưa hợp lệ'
+                : plan.mode === 'tiles'
+                    ? `${plan.grid.pageCount} tờ A0 ngang (${plan.grid.columns} cột × ${plan.grid.rows} hàng)`
+                    : `poster ${Math.round(plan.page.widthMm)} × ${Math.round(plan.page.heightMm)} mm`;
+            summary.textContent = integrity.allSourceMembersHaveCards
+                ? `${integrity.cardCount} ô thành viên • ${layout.stats.generationCount} thế hệ • ${planDescription}`
+                : `Không thể xuất an toàn: ${integrity.cardCount}/${integrity.sourceMemberCount} bản ghi có ô. Hãy xử lý ID thiếu/trùng hoặc bản ghi không hợp lệ.`;
+            document.layout.warnings.slice(0, 30).forEach(warning => {
+                const item = window.document.createElement('li');
+                item.textContent = warning.message;
+                warningList.appendChild(item);
+            });
+            if (document.layout.warnings.length > 30) {
+                const remainingWarnings = window.document.createElement('li');
+                remainingWarnings.textContent = `Còn ${document.layout.warnings.length - 30} cảnh báo khác.`;
+                warningList.appendChild(remainingWarnings);
+            }
+            if (!integrity.allSourceMembersHaveCards) {
+                const integrityItem = window.document.createElement('li');
+                integrityItem.textContent = `ID trùng: ${integrity.duplicateIds.length}; thiếu ID: ${integrity.missingIdCount}; bản ghi không hợp lệ: ${integrity.invalidRecordCount}.`;
+                warningList.appendChild(integrityItem);
+            }
+            if (plan?.mode === 'continuous' && !plan.page.withinPdfPageLimit) {
+                const limitItem = window.document.createElement('li');
+                limitItem.textContent = 'Poster vượt giới hạn kích thước một trang PDF; hãy chọn chế độ chia nhiều tờ A0.';
+                warningList.appendChild(limitItem);
+            }
+            exportButton.disabled = !integrity.allSourceMembersHaveCards
+                || (plan?.mode === 'continuous' && !plan.page.withinPdfPageLimit);
+        } catch (error) {
+            prepared = null;
+            summary.textContent = `Không thể kiểm tra phả đồ: ${error.message}`;
+            console.error('Không thể bố trí phả đồ truyền thống:', error);
+        } finally {
+            prepareButton.disabled = false;
+        }
+    });
+    exportButton.addEventListener('click', async () => {
+        if (!prepared || prepared.members !== allMembers) {
+            invalidatePreview();
+            return;
+        }
+        const exportPrepared = prepared;
+        exportButton.disabled = true;
+        prepareButton.disabled = true;
+        optionControls.forEach(control => {
+            control.disabled = true;
+        });
+        const originalLabel = exportButton.innerHTML;
+        exportButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang tạo PDF…';
+        try {
+            const bundleUrl = new URL(
+                '/js/traditional-genealogy-v2.bundle.js?v=20260618-traditional-v2',
+                window.location.origin
+            );
+            const exporter = await import(bundleUrl.href);
+            if (prepared !== exportPrepared || exportPrepared.members !== allMembers) {
+                throw new Error('Dữ liệu đã thay đổi. Hãy kiểm tra lại bố cục trước khi xuất.');
+            }
+            const blob = await exporter.createTraditionalGenealogyPdfBlob(
+                exportPrepared.document,
+                exportPrepared.plan
+            );
+            if (exportPrepared.members !== allMembers) {
+                throw new Error('Dữ liệu thành viên đã thay đổi trong lúc tạo PDF; vui lòng kiểm tra và xuất lại.');
+            }
+            const downloadUrl = URL.createObjectURL(blob);
+            const link = window.document.createElement('a');
+            link.href = downloadUrl;
+            link.download = `PhaDo_TruyenThong_${new Date().toISOString().slice(0, 10)}.pdf`;
+            window.document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60_000);
+            showToast('Đã tạo PDF phả đồ truyền thống.', 'success');
+        } catch (error) {
+            console.error('Không thể xuất PDF phả đồ truyền thống:', error);
+            alert(`Không thể xuất PDF phả đồ truyền thống: ${error.message}`);
+        } finally {
+            prepareButton.disabled = false;
+            optionControls.forEach(control => {
+                control.disabled = false;
+            });
+            exportButton.disabled = !prepared || prepared !== exportPrepared
+                || exportPrepared.members !== allMembers;
+            exportButton.innerHTML = originalLabel;
+        }
+    });
 }
 
 function applyFamilyPrintPreview() {

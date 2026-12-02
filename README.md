@@ -24,6 +24,8 @@ Trong tab **Sổ gia phả**, Admin/Owner chọn **In / PDF** để in hoặc l�
 
 Các tùy chọn xuất PDF nhiều phần nằm tại nút **Xuất PDF** trong tab **Cây gia phả**. Sơ đồ cây mặc định được dàn trên một trang lớn khổ tự tính; có thể chuyển sang nhiều trang A4 theo đời, thêm thành viên chưa nối vào cây, thêm cây thư mục và chọn hình nền mờ Phượng/Rồng. Sơ đồ trình bày đời trước ở phía trên, đời sau xuống dưới; thứ tự anh chị em và các nhánh con bác/con chú lấy theo trường `Order`. Các phần khác gồm bìa, mục lục, phả ký, thống kê, phả hệ phân nhóm theo đời, dâu/rể, hồ sơ, ảnh, phụ lục; có thể chọn khổ giấy, mật độ sơ đồ và font tiếng Việt. Chức năng này tách biệt với bản PDF sao chép trang Sổ gia phả. PDF không chứa địa chỉ hoặc số điện thoại cá nhân.
 
+Trong tab **In ấn**, mục **Phả đồ truyền thống** bố trí toàn bộ thành viên theo thế hệ và cho phép xuất một poster liên tục hoặc chia thành nhiều tờ A0 ngang có phần chồng mép để ghép. Có thể bật/tắt năm sinh/mất, đời, viền, nền hoa văn, rồng và hoành phi; tùy chọn gần nhất được lưu trên trình duyệt. Cần chạy **Kiểm tra bố cục** trước khi xuất; ứng dụng chặn xuất nếu ID thành viên thiếu/trùng hoặc poster liên tục vượt giới hạn PDF. Chức năng này dùng bộ xuất riêng, không thay đổi các kiểu PDF hiện có.
+
 Admin/Owner quản lý nội dung cố định tại **Nội dung sổ gia phả**. Lời nói đầu, phả ký/lịch sử dòng họ, ngoại phả, phụ khảo và thông tin dòng họ được lưu trong MongoDB; nội dung được tự động lấy khi xuất PDF. Người dùng đã đăng nhập có thể đọc nội dung qua `GET /api/clan-book-content`, nhưng chỉ Admin/Owner được cập nhật bằng `PUT /api/clan-book-content`.
 
 ## Phân quyền và tài khoản.

@@ -59,6 +59,10 @@ async function buildPdfExporter(entryFile, outputFile) {
 async function buildPdfExporters() {
     await buildPdfExporter('tree-pdf-export-v2.entry.jsx', 'tree-pdf-export-v2.bundle.js');
     await buildPdfExporter('clan-book-pdf-export.entry.jsx', 'clan-book-pdf-export.esm-v4.bundle.js');
+    await buildPdfExporter(
+        'traditional-genealogy-v2/export.entry.jsx',
+        'traditional-genealogy-v2.bundle.js'
+    );
 
     fs.mkdirSync(pdfDataDirectory, { recursive: true });
     fs.copyFileSync(

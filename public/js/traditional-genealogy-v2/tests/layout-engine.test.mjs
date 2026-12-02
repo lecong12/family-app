@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    buildTraditionalGenealogyDocument,
+    createA0TilePlan,
+    createContinuousPosterPlan
+} from '../index.mjs';
+
+function people(count = 300) {
+    const members = [{ id: '1', full_name: 'Lê Văn Tổ', generation: 1 }];
+    for (let index = 2; index <= count; index++) {
+        const parent = Math.max(1, Math.floor((index - 2) / 3) + 1);
+        members.push({
+            id: String(index),
+            full_name: `Thành viên ${index}`,
+            fid: String(parent),
+            generation: Math.floor(Math.log(index) / Math.log(3)) + 2,
+            order: index
+        });
+    }
+    return members;
+}
+
+test('creates exactly one card for every valid member, including thousand-member data', () => {
+    const source = people(1000);
+    const document = buildTraditionalGenealogyDocument(source);
+
+    assert.equal(document.integrity.sourceMemberCount, source.length);
+    assert.equal(document.integrity.cardCount, source.length);
+    assert.equal(document.integrity.allSourceMembersHaveCards, true);
+    assert.equal(new Set(document.layout.cards.map(card => card.id)).size, source.length);
+});
+
+test('continuous poster expands to fit a wide generation and exposes PDF page limits', () => {
+    const members = [{ id: 'root', full_name: 'Tổ', generation: 1 }];
+    for (let index = 0; index < 150; index++) {
+        members.push({
+            id: `child-${index}`,
+            full_name: `Thành viên hậu duệ rất dài ${index}`,
+            fid: 'root',
+            generation: 2
+        });
+    }
+
+    const document = buildTraditionalGenealogyDocument(members);
+    const plan = createContinuousPosterPlan(document);
+
+    assert.ok(plan.page.widthMm > 1189);
+    assert.equal(plan.memberCount, members.length);
+    assert.equal(plan.cards.length, members.length);
+});
+
+test('A0 tile plan covers every card and includes overlap for assembly', () => {
+    const document = buildTraditionalGenealogyDocument(people(500));
+    const plan = createA0TilePlan(document);
+    const seen = new Set(plan.tiles.flatMap(tile => tile.memberIds));
+
+    assert.equal(seen.size, 500);
+    assert.equal(plan.paper.size, 'A0');
+    assert.equal(plan.paper.orientation, 'landscape');
+    assert.ok(plan.grid.pageCount > 1);
+    assert.equal(plan.grid.overlapMm, 12);
+});
+
+test('connects spouses and reports missing parent records without dropping members', () => {
+    const members = [
+        { id: '1', full_name: 'Người A', generation: 1, pid: '2' },
+        { id: '2', full_name: 'Người B', generation: 1 },
+        { id: '3', full_name: 'Người C', generation: 2, fid: '1', mid: 'missing' }
+    ];
+    const document = buildTraditionalGenealogyDocument(members);
+
+    assert.equal(document.layout.spouseConnectors.length, 1);
+    assert.ok(document.layout.warnings.some(warning => warning.code === 'MISSING_PARENT'));
+    assert.equal(document.layout.cards.length, members.length);
+    assert.equal(document.integrity.allSourceMembersHaveCards, true);
+});
+
+test('does not silently export duplicate or missing member IDs', () => {
+    const document = buildTraditionalGenealogyDocument([
+        { id: '1', full_name: 'Người hợp lệ' },
+        { id: '1', full_name: 'Mã trùng' },
+        { full_name: 'Thiếu mã' }
+    ]);
+
+    assert.equal(document.integrity.sourceMemberCount, 3);
+    assert.equal(document.integrity.cardCount, 1);
+    assert.equal(document.integrity.allSourceMembersHaveCards, false);
+    assert.deepEqual(document.integrity.duplicateIds, ['1']);
+    assert.equal(document.integrity.missingIdCount, 1);
+    assert.throws(() => createContinuousPosterPlan(document), /thiếu mã hoặc mã thành viên bị trùng/);
+    assert.throws(() => createA0TilePlan(document), /thiếu mã hoặc mã thành viên bị trùng/);
+});
+
+test('warns when recorded and relation-derived generations differ', () => {
+    const document = buildTraditionalGenealogyDocument([
+        { id: 'parent', full_name: 'Cha', generation: 1 },
+        { id: 'child', full_name: 'Con', generation: 5, fid: 'parent' }
+    ]);
+
+    assert.ok(document.layout.warnings.some(warning => warning.code === 'GENERATION_MISMATCH'));
+    assert.equal(document.layout.cards.find(card => card.id === 'child').generation, 5);
+});
+
+test('preserves a stored root generation and treats known parents as spouses', () => {
+    const document = buildTraditionalGenealogyDocument([
+        { id: 'root-a', full_name: 'Tổ phụ', generation: 4 },
+        { id: 'root-b', full_name: 'Tổ mẫu', generation: 4 },
+        { id: 'child', full_name: 'Người con', generation: 5, fid: 'root-a', mid: 'root-b' }
+    ]);
+
+    assert.equal(document.graph.generationById.get('root-a'), 4);
+    assert.equal(document.graph.generationById.get('child'), 5);
+    assert.equal(document.layout.warnings.some(warning => warning.code === 'GENERATION_MISMATCH'), false);
+    assert.equal(document.graph.warnings.some(warning => warning.code === 'INVALID_PARENT_SPOUSE_LINK'), false);
+});
