@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-    Circle,
     Document,
     Font,
     Image,
@@ -217,8 +216,10 @@ function VineBorder({ width, height, options }) {
                 </>
             )}
             {[
-                [28, height - 58],
-                [width - 52, height - 58]
+                [32, 32],
+                [width - 60, 32],
+                [32, height - 60],
+                [width - 60, height - 60]
             ].map(([x, y], index) => (
                 <Image
                     key={`clan-icon-${index}`}
@@ -227,12 +228,34 @@ function VineBorder({ width, height, options }) {
                         position: 'absolute',
                         left: x,
                         top: y,
-                        width: 18,
-                        height: 18,
-                        opacity: 0.55
+                        width: 28,
+                        height: 28,
+                        opacity: 0.72
                     }}
                 />
             ))}
+            <Image
+                src="/icons/app-icon.svg"
+                style={{
+                    position: 'absolute',
+                    left: (width - 24) / 2,
+                    top: 16,
+                    width: 24,
+                    height: 24,
+                    opacity: 0.72
+                }}
+            />
+            <Image
+                src="/icons/app-icon.svg"
+                style={{
+                    position: 'absolute',
+                    left: (width - 24) / 2,
+                    top: height - 40,
+                    width: 24,
+                    height: 24,
+                    opacity: 0.72
+                }}
+            />
             <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
                 <Rect
                     x={24}
@@ -252,23 +275,6 @@ function VineBorder({ width, height, options }) {
                     stroke={COLORS.accent}
                     strokeWidth={0.7}
                 />
-                <Path
-                    d={`M32 96 C32 68 68 32 96 32
-                    M${width - 96} 32 C${width - 68} 32 ${width - 32} 68 ${width - 32} 96
-                    M32 ${height - 96} C32 ${height - 68} 68 ${height - 32} 96 ${height - 32}
-                    M${width - 96} ${height - 32} C${width - 68} ${height - 32} ${width - 32} ${height - 68} ${width - 32} ${height - 96}`}
-                    fill="none"
-                    stroke={COLORS.accent}
-                    strokeWidth={0.7}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                />
-                <Circle cx={48} cy={48} r={2.2} fill={COLORS.primary} />
-                <Circle cx={width - 48} cy={48} r={2.2} fill={COLORS.primary} />
-                <Circle cx={48} cy={height - 48} r={2.2} fill={COLORS.primary} />
-                <Circle cx={width - 48} cy={height - 48} r={2.2} fill={COLORS.primary} />
-                <Circle cx={width / 2} cy={24} r={2.2} fill={COLORS.primary} />
-                <Circle cx={width / 2} cy={height - 24} r={2.2} fill={COLORS.primary} />
             </Svg>
         </View>
     );
