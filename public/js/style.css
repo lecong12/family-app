@@ -4600,6 +4600,29 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     color: white;
 }
 
+#branchListSidebar .gen-btn {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+#branchListSidebar .gen-btn.active {
+    background: #b91c1c;
+    color: #fff200;
+    border-color: #b91c1c;
+    box-shadow: 0 4px 10px rgba(185, 28, 28, 0.35);
+}
+
+#branchListSidebar .gen-btn.active .gen-badge {
+    background: rgba(255, 242, 0, 0.18);
+    color: #fff200;
+}
+
+#branchListSidebar .gen-btn.active:hover {
+    background: #a51616;
+    color: #fff200;
+    border-color: #a51616;
+}
+
 /* Red Card Style (Lineage) */
 .member-card-red {
     background: white;
@@ -4730,6 +4753,10 @@ input[type="radio"][value="0"]:checked + .option-deceased {
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 6px !important;
         overflow: visible !important;
+    }
+    
+    #branchListSidebar .gen-btn {
+        font-size: 13px;
     }
     
     /* Ẩn tiêu đề sidebar trên mobile để tiết kiệm chỗ */
@@ -6197,6 +6224,18 @@ body.dark-mode .gen-btn.active {
     background: var(--primary) !important;
     color: white !important;
     border-color: var(--primary) !important;
+}
+
+body.dark-mode #branchListSidebar .gen-btn.active,
+body.dark-mode #branchListSidebar .gen-btn.active:hover {
+    background: #b91c1c !important;
+    color: #fff200 !important;
+    border-color: #b91c1c !important;
+}
+
+body.dark-mode #branchListSidebar .gen-btn.active .gen-badge {
+    background: rgba(255, 242, 0, 0.18) !important;
+    color: #fff200 !important;
 }
 
 body.dark-mode #genealogy-tab,
