@@ -1,3 +1,4 @@
+import { branchLabelOf, comparePdfBranches } from '../pdf-family-data.mjs';
 import { resolveConfig } from './config.mjs';
 
 function estimatedCardSize(member, config) {
@@ -7,7 +8,11 @@ function estimatedCardSize(member, config) {
         .reduce((longest, word) => Math.max(longest, Array.from(word).length), 0);
     const widthMm = Math.max(
         minCardWidthMm,
-        Math.min(maxCardWidthMm, Math.max(cardWidthDefault(config), 34 + longestWord * 1.4, 34 + nameLength * 0.55))
+        Math.min(maxCardWidthMm, Math.max(
+            config.layout.cardWidthMm,
+            34 + longestWord * 1.4,
+            34 + nameLength * 0.55
+        ))
     );
     const charsPerLine = Math.max(12, Math.floor(widthMm * 0.48));
     let lineCount = 0;
@@ -36,75 +41,394 @@ function estimatedCardSize(member, config) {
     return { widthMm, heightMm };
 }
 
-function cardWidthDefault(config) {
-    return config.layout.cardWidthMm;
+function branchKey(member) {
+    const value = String(member?.branch ?? '').trim();
+    return !value || value === '0' || value.toLocaleLowerCase('vi') === 'gốc'
+        ? ''
+        : value;
+}
+
+function branchLabel(value) {
+    const text = String(value).trim();
+    if (/^(chi|phái)\b/i.test(text)) return text;
+    const ordinals = [
+        'thứ nhất', 'thứ hai', 'thứ ba', 'thứ tư', 'thứ năm',
+        'thứ sáu', 'thứ bảy', 'thứ tám', 'thứ chín', 'thứ mười'
+    ];
+    const number = /^\d+$/.test(text) ? Number(text) : null;
+    if (Number.isInteger(number) && number > 0 && number <= ordinals.length) {
+        return `Chi ${ordinals[number - 1]}`;
+    }
+    return branchLabelOf({ branch: text });
+}
+
+function compareFamilyNodes(first, second) {
+    const firstBranch = first.branch || '';
+    const secondBranch = second.branch || '';
+    if (firstBranch !== secondBranch) {
+        if (!firstBranch) return 1;
+        if (!secondBranch) return -1;
+        const branchOrder = comparePdfBranches(
+            { branch: firstBranch },
+            { branch: secondBranch }
+        );
+        if (branchOrder) return branchOrder;
+    }
+
+    const firstOrder = Number.parseInt(first.representative.order, 10);
+    const secondOrder = Number.parseInt(second.representative.order, 10);
+    const normalizedFirstOrder = Number.isFinite(firstOrder) && firstOrder > 0
+        ? firstOrder
+        : Number.MAX_SAFE_INTEGER;
+    const normalizedSecondOrder = Number.isFinite(secondOrder) && secondOrder > 0
+        ? secondOrder
+        : Number.MAX_SAFE_INTEGER;
+    if (normalizedFirstOrder !== normalizedSecondOrder) {
+        return normalizedFirstOrder - normalizedSecondOrder;
+    }
+    const nameOrder = String(first.representative.full_name || '')
+        .localeCompare(String(second.representative.full_name || ''), 'vi');
+    return nameOrder || String(first.id).localeCompare(String(second.id), undefined, { numeric: true });
+}
+
+function createFamilyNodes(graph) {
+    const rankByMemberId = new Map();
+    let rank = 0;
+    graph.generations.forEach(generation => {
+        (graph.orderedByGeneration.get(generation) || []).forEach(member => {
+            rankByMemberId.set(member.id, rank++);
+        });
+    });
+
+    const nodesById = new Map();
+    const nodeByMemberId = new Map();
+    graph.members.forEach(member => {
+        const id = graph.spouseClusterById.get(member.id) || `member:${member.id}`;
+        if (!nodesById.has(id)) {
+            nodesById.set(id, {
+                id,
+                generation: graph.generationById.get(member.id),
+                members: [],
+                children: [],
+                parent: null,
+                representative: null,
+                branch: '',
+                width: 0,
+                cardWidth: 0,
+                childWidth: 0,
+                branchGroups: []
+            });
+        }
+        nodesById.get(id).members.push(member);
+        nodeByMemberId.set(member.id, nodesById.get(id));
+    });
+
+    const nodes = Array.from(nodesById.values());
+    nodes.forEach(node => {
+        node.members.sort((first, second) =>
+            (rankByMemberId.get(first.id) ?? Number.MAX_SAFE_INTEGER) -
+            (rankByMemberId.get(second.id) ?? Number.MAX_SAFE_INTEGER)
+        );
+
+        const candidates = node.members.filter(member =>
+            [member.fid, member.mid].some(parentId => {
+                const parentNode = nodeByMemberId.get(parentId);
+                return parentNode && parentNode !== node && parentNode.generation < node.generation;
+            })
+        );
+        candidates.sort((first, second) => {
+            const firstHasFather = first.fid
+                && nodeByMemberId.get(first.fid)?.generation < node.generation;
+            const secondHasFather = second.fid
+                && nodeByMemberId.get(second.fid)?.generation < node.generation;
+            if (firstHasFather !== secondHasFather) return firstHasFather ? -1 : 1;
+            if ((first.gender === 'Nam') !== (second.gender === 'Nam')) {
+                return first.gender === 'Nam' ? -1 : 1;
+            }
+            return (rankByMemberId.get(first.id) ?? Number.MAX_SAFE_INTEGER) -
+                (rankByMemberId.get(second.id) ?? Number.MAX_SAFE_INTEGER);
+        });
+        node.representative = candidates[0]
+            || node.members.find(member => member.gender === 'Nam')
+            || node.members[0];
+        node.branch = branchKey(node.representative);
+        node.cardWidth = node.members.reduce((total, member, index) =>
+            total + estimatedCardSize(member, graph.config).widthMm +
+                (index ? graph.config.layout.spouseGapMm : 0), 0);
+    });
+
+    const warnings = [];
+    nodes.forEach(node => {
+        const representative = node.representative;
+        const fatherNode = nodeByMemberId.get(representative.fid);
+        const motherNode = nodeByMemberId.get(representative.mid);
+        const validFatherNode = fatherNode && fatherNode !== node
+            && fatherNode.generation < node.generation ? fatherNode : null;
+        const validMotherNode = motherNode && motherNode !== node
+            && motherNode.generation < node.generation ? motherNode : null;
+        if (validFatherNode && validMotherNode && validFatherNode !== validMotherNode) {
+            warnings.push({
+                code: 'PARENTS_IN_DIFFERENT_FAMILIES',
+                memberId: representative.id,
+                message: `Cha và mẹ của ${representative.full_name} chưa được ghép vào cùng một cụm gia đình; nhánh được đặt theo cha.`
+            });
+        }
+
+        node.parent = validFatherNode || validMotherNode;
+        if (node.parent) node.parent.children.push(node);
+        else if ((fatherNode && fatherNode !== node) || (motherNode && motherNode !== node)) {
+            warnings.push({
+                code: 'NON_ASCENDING_FAMILY_LINK',
+                memberId: representative.id,
+                message: `Không thể đặt cụm gia đình của ${representative.full_name} dưới cha/mẹ vì đời không tăng theo quan hệ.`
+            });
+        }
+    });
+
+    return {
+        nodes,
+        roots: nodes.filter(node => !node.parent),
+        warnings
+    };
+}
+
+function groupChildren(node, siblingGapMm, branchGapMm) {
+    const sortedChildren = node.children.slice().sort(compareFamilyNodes);
+    const groupsByBranch = new Map();
+    sortedChildren.forEach(child => {
+        const key = child.branch;
+        if (!groupsByBranch.has(key)) groupsByBranch.set(key, []);
+        groupsByBranch.get(key).push(child);
+    });
+
+    const groups = Array.from(groupsByBranch, ([key, children]) => ({
+        key,
+        label: key ? branchLabel(key) : '',
+        children,
+        width: 0,
+        childrenWidth: 0,
+        left: 0,
+        showLabel: false
+    })).sort((first, second) => compareFamilyNodes(
+        { branch: first.key, representative: { order: 1, full_name: first.label }, id: first.key },
+        { branch: second.key, representative: { order: 1, full_name: second.label }, id: second.key }
+    ));
+
+    groups.forEach(group => {
+        group.childrenWidth = group.children.reduce((total, child) => total + child.width, 0)
+            + Math.max(0, group.children.length - 1) * siblingGapMm;
+        group.showLabel = Boolean(group.key)
+            && (groups.length > 1 || group.key !== node.branch);
+        const labelWidth = group.showLabel
+            ? Math.max(26, Array.from(group.label).length * 1.7 + 8)
+            : 0;
+        group.width = Math.max(group.childrenWidth, labelWidth);
+    });
+    node.branchGroups = groups;
+    node.childWidth = groups.reduce((total, group) => total + group.width, 0)
+        + Math.max(0, groups.length - 1) * branchGapMm;
+}
+
+function createFamilyConnectors(graph, positions, warnings) {
+    const parentsByChild = new Map();
+    graph.parentLinks.forEach(link => {
+        if (!parentsByChild.has(link.childId)) parentsByChild.set(link.childId, []);
+        parentsByChild.get(link.childId).push(link.parentId);
+    });
+
+    const families = new Map();
+    graph.members.forEach(member => {
+        const parents = [...new Set(parentsByChild.get(member.id) || [])]
+            .filter(parentId => positions.has(parentId))
+            .sort((first, second) => String(first).localeCompare(String(second), undefined, { numeric: true }));
+        if (!parents.length) return;
+        const generation = graph.generationById.get(member.id);
+        const key = JSON.stringify([parents, generation]);
+        if (!families.has(key)) families.set(key, { parentIds: parents, childIds: [], generation });
+        families.get(key).childIds.push(member.id);
+    });
+
+    const connectors = [];
+    families.forEach(family => {
+        const parents = family.parentIds.map(id => positions.get(id)).filter(Boolean);
+        const children = family.childIds.map(id => positions.get(id)).filter(Boolean);
+        if (!parents.length || !children.length) return;
+        const parentBottom = parents.reduce(
+            (maximum, card) => Math.max(maximum, card.y + card.height),
+            -Infinity
+        );
+        const childTop = children.reduce(
+            (minimum, card) => Math.min(minimum, card.y),
+            Infinity
+        );
+        if (childTop <= parentBottom) {
+            warnings.push({
+                code: 'NON_FORWARD_PARENT_CONNECTOR',
+                memberIds: family.childIds,
+                message: `Không thể vẽ đường nối cha mẹ–con cho ${family.childIds.length} thành viên vì các thẻ không nằm ở các đời tăng dần.`
+            });
+            return;
+        }
+
+        const gap = childTop - parentBottom;
+        const parentBusY = parentBottom + Math.min(8, gap / 3);
+        const childBusY = childTop - Math.min(8, gap / 3);
+        connectors.push({
+            type: 'parent-family',
+            parentIds: family.parentIds,
+            childIds: family.childIds,
+            parentCenters: parents.map(card => ({
+                id: card.id,
+                x: card.x + card.width / 2,
+                y: card.y + card.height
+            })),
+            childCenters: children.map(card => ({
+                id: card.id,
+                x: card.x + card.width / 2,
+                y: card.y
+            })),
+            parentBusY,
+            childBusY
+        });
+    });
+    return connectors;
 }
 
 export function calculateLayout(graph, inputConfig) {
     const config = resolveConfig(inputConfig);
     const layoutConfig = config.layout;
+    const { nodes, roots, warnings: familyWarnings } = createFamilyNodes({
+        ...graph,
+        config
+    });
+    const siblingGapMm = layoutConfig.horizontalGapMm;
+    const branchGapMm = Math.max(siblingGapMm * 2, 16);
+    const rootGapMm = Math.max(branchGapMm, 24);
+
+    nodes.slice().sort((first, second) =>
+        second.generation - first.generation || compareFamilyNodes(first, second)
+    ).forEach(node => {
+        node.children.sort(compareFamilyNodes);
+        groupChildren(node, siblingGapMm, branchGapMm);
+        node.width = Math.max(node.cardWidth, node.childWidth);
+    });
+    roots.sort(compareFamilyNodes);
+
+    const membersByGeneration = new Map(graph.generations.map(generation => [generation, []]));
+    graph.members.forEach(member => {
+        membersByGeneration.get(graph.generationById.get(member.id)).push(member);
+    });
+    const generationIndexByNumber = new Map(graph.generations.map(
+        (generation, index) => [generation, index]
+    ));
     const rowData = graph.generations.map(generation => {
-        const members = (graph.orderedByGeneration.get(generation) || []).slice();
-        const sizes = new Map(members.map(member => [member.id, estimatedCardSize(member, config)]));
-        const width = members.reduce((total, member) => total + sizes.get(member.id).widthMm, 0)
-            + Math.max(0, members.length - 1) * layoutConfig.horizontalGapMm;
+        const members = membersByGeneration.get(generation);
+        const sizes = new Map(members.map(member => [
+            member.id,
+            estimatedCardSize(member, config)
+        ]));
         const height = members.reduce(
             (maximum, member) => Math.max(maximum, sizes.get(member.id).heightMm),
             layoutConfig.cardHeightMm
         );
-        return { generation, members, sizes, width, height };
+        return { generation, members, sizes, height, y: 0 };
     });
-    const maxRowWidth = rowData.reduce((maximum, row) => Math.max(maximum, row.width), 0);
+    const rowByGeneration = new Map();
+    let rowY = layoutConfig.headerMm + layoutConfig.marginMm;
+    rowData.forEach(row => {
+        row.y = rowY;
+        rowByGeneration.set(row.generation, row);
+        rowY += row.height + layoutConfig.verticalGapMm;
+    });
+
+    const rootsWidth = roots.reduce((total, root) => total + root.width, 0)
+        + Math.max(0, roots.length - 1) * rootGapMm;
     const canvasWidthMm = Math.max(
         config.paper.widthMm,
-        maxRowWidth + layoutConfig.marginMm * 2
+        rootsWidth + layoutConfig.marginMm * 2
     );
     const rowsHeight = rowData.reduce((total, row) => total + row.height, 0)
         + Math.max(0, rowData.length - 1) * layoutConfig.verticalGapMm;
     const canvasHeightMm = Math.max(
         config.paper.heightMm,
-        layoutConfig.headerMm + layoutConfig.marginMm * 2 + rowsHeight + layoutConfig.footerMm
+        layoutConfig.headerMm + layoutConfig.marginMm * 2 +
+            rowsHeight + layoutConfig.footerMm
     );
 
     const cards = [];
     const positions = new Map();
-    let rowY = layoutConfig.headerMm + layoutConfig.marginMm;
-    rowData.forEach((row, generationIndex) => {
-        let x = (canvasWidthMm - row.width) / 2;
-        const y = rowY;
-        row.members.forEach(member => {
+    const branchLabels = [];
+    const pending = [];
+    let rootLeft = (canvasWidthMm - rootsWidth) / 2;
+    const rootPlacements = roots.map(root => {
+        const placement = { node: root, left: rootLeft };
+        rootLeft += root.width + rootGapMm;
+        return placement;
+    });
+    for (let index = rootPlacements.length - 1; index >= 0; index--) {
+        pending.push(rootPlacements[index]);
+    }
+
+    while (pending.length) {
+        const { node, left } = pending.pop();
+        const row = rowByGeneration.get(node.generation);
+        const cardGroupLeft = left + (node.width - node.cardWidth) / 2;
+        let cardX = cardGroupLeft;
+        node.members.forEach((member, index) => {
             const size = row.sizes.get(member.id);
             const card = {
                 id: member.id,
                 member,
-                x,
-                y,
+                x: cardX,
+                y: row.y,
                 width: size.widthMm,
                 height: row.height,
                 generation: graph.generationById.get(member.id),
-                generationIndex,
+                generationIndex: generationIndexByNumber.get(node.generation),
                 spouseClusterId: graph.spouseClusterById.get(member.id)
             };
             cards.push(card);
             positions.set(member.id, card);
-            x += size.widthMm + layoutConfig.horizontalGapMm;
+            cardX += size.widthMm + (index < node.members.length - 1
+                ? layoutConfig.spouseGapMm
+                : 0);
         });
-        rowY += row.height + layoutConfig.verticalGapMm;
-    });
 
-    const connectors = graph.parentLinks.flatMap(link => {
-        const parent = positions.get(link.parentId);
-        const child = positions.get(link.childId);
-        return parent && child ? [{
-            type: 'parent-child',
-            parentId: link.parentId,
-            childId: link.childId,
-            x1: parent.x + parent.width / 2,
-            y1: parent.y + parent.height,
-            x2: child.x + child.width / 2,
-            y2: child.y
-        }] : [];
-    });
+        let groupLeft = left + (node.width - node.childWidth) / 2;
+        const childPlacements = [];
+        node.branchGroups.forEach(group => {
+            group.left = groupLeft;
+            let childLeft = group.left + (group.width - group.childrenWidth) / 2;
+            group.children.forEach(child => {
+                childPlacements.push({ node: child, left: childLeft });
+                childLeft += child.width + siblingGapMm;
+            });
+            if (group.showLabel && group.children.length) {
+                const childRows = group.children
+                    .map(child => rowByGeneration.get(child.generation))
+                    .filter(Boolean);
+                const firstChildY = Math.min(...childRows.map(childRow => childRow.y));
+                const parentBottom = row.y + row.height;
+                branchLabels.push({
+                    id: `${node.id}:${group.key}`,
+                    text: group.label,
+                    x: group.left + group.width / 2,
+                    y: parentBottom + (firstChildY - parentBottom) / 2,
+                    width: Math.max(26, Array.from(group.label).length * 1.7 + 8)
+                });
+            }
+            groupLeft += group.width + branchGapMm;
+        });
+        for (let index = childPlacements.length - 1; index >= 0; index--) {
+            pending.push(childPlacements[index]);
+        }
+    }
+
+    cards.sort((first, second) =>
+        first.y - second.y || first.x - second.x ||
+        String(first.id).localeCompare(String(second.id), undefined, { numeric: true })
+    );
+    const connectors = createFamilyConnectors(graph, positions, familyWarnings);
     const spouseConnectors = graph.spouseLinks.flatMap(link => {
         const first = positions.get(link.a);
         const second = positions.get(link.b);
@@ -122,16 +446,46 @@ export function calculateLayout(graph, inputConfig) {
         }];
     });
 
-    const warnings = [...graph.warnings];
+    const allWarnings = [...graph.warnings, ...familyWarnings];
     const availableWidth = config.paper.widthMm - layoutConfig.marginMm * 2;
-    const denseRows = rowData.filter(row => row.width > availableWidth);
-    if (denseRows.length) {
-        warnings.push({
+    const cardsByGeneration = new Map(rowData.map(row => [row.generation, []]));
+    cards.forEach(card => cardsByGeneration.get(card.generation).push(card));
+    const denseGenerations = rowData.filter(row => {
+        const generationCards = cardsByGeneration.get(row.generation);
+        if (!generationCards.length) return false;
+        const left = generationCards.reduce((minimum, card) => Math.min(minimum, card.x), Infinity);
+        const right = generationCards.reduce(
+            (maximum, card) => Math.max(maximum, card.x + card.width),
+            -Infinity
+        );
+        return right - left > availableWidth;
+    });
+    if (denseGenerations.length) {
+        allWarnings.push({
             code: 'WIDE_GENERATION',
-            generations: denseRows.map(row => row.generation),
-            message: `Các đời ${denseRows.map(row => row.generation).join(', ')} rộng hơn một tờ A0; bản liên tục sẽ tự mở rộng, bản ghép sẽ chia nhiều tờ.`
+            generations: denseGenerations.map(row => row.generation),
+            message: `Các đời ${denseGenerations.map(row => row.generation).join(', ')} rộng hơn một tờ A0; bản liên tục sẽ tự mở rộng, bản ghép sẽ chia nhiều tờ.`
         });
     }
+
+    const rows = rowData.map(row => {
+        const rowCards = cardsByGeneration.get(row.generation) || [];
+        const left = rowCards.length
+            ? rowCards.reduce((minimum, card) => Math.min(minimum, card.x), Infinity)
+            : 0;
+        const right = rowCards.length
+            ? rowCards.reduce(
+                (maximum, card) => Math.max(maximum, card.x + card.width),
+                -Infinity
+            )
+            : 0;
+        return {
+            generation: row.generation,
+            count: rowCards.length,
+            widthMm: right - left,
+            heightMm: row.height
+        };
+    });
 
     return {
         canvas: {
@@ -143,14 +497,10 @@ export function calculateLayout(graph, inputConfig) {
         cards,
         connectors,
         spouseConnectors,
+        branchLabels,
         positions,
-        rows: rowData.map(row => ({
-            generation: row.generation,
-            count: row.members.length,
-            widthMm: row.width,
-            heightMm: row.height
-        })),
-        warnings,
+        rows,
+        warnings: allWarnings,
         stats: {
             memberCount: graph.members.length,
             cardCount: cards.length,

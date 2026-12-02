@@ -508,22 +508,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    if (isAdmin() && tabsContainer && mainContent
-        && !document.querySelector('.tab-btn[data-target="#clan-book-content-tab"]')) {
-        const contentButton = document.createElement('button');
-        contentButton.className = 'tab-btn';
-        contentButton.dataset.target = '#clan-book-content-tab';
-        contentButton.innerHTML = '<i class="bi bi-journal-text" aria-hidden="true"></i><span>Nội dung sổ gia phả</span>';
-        const bookButton = tabsContainer.querySelector('[data-target="#book-tab"]');
-        if (bookButton) bookButton.after(contentButton);
-        else tabsContainer.appendChild(contentButton);
-
-        const contentTab = document.createElement('div');
-        contentTab.id = 'clan-book-content-tab';
-        contentTab.className = 'tab-content';
-        mainContent.appendChild(contentTab);
-    }
-
     const memberDataTableButton = tabsContainer?.querySelector('[data-target="#member-data-table-tab"]');
     if (membersBtn && memberDataTableButton) {
         membersBtn.after(memberDataTableButton);
@@ -754,9 +738,6 @@ function initTabs() {
                 case '#branches-tab':
                     renderBranchesTab();
                     break;
-                case '#clan-book-content-tab':
-                    renderClanBookContentTab();
-                    break;
             }
         });
     });
@@ -783,7 +764,6 @@ function renderData(members) {
         case 'book-tab': renderBookTab(); break;
         case 'genealogy-tab': renderGenealogyTab(); break;
         case 'branches-tab': renderBranchesTab(); break;
-        case 'clan-book-content-tab': renderClanBookContentTab(); break;
     }
 }
 
@@ -4795,12 +4775,21 @@ async function requestClanBookContent(method = 'GET', content) {
     return data;
 }
 
-function renderClanBookContentTab() {
-    if (!isAdmin()) return;
-    const tab = document.getElementById('clan-book-content-tab');
-    if (!tab || tab.querySelector('#clan-book-content-form')) return;
+function toggleClanBookContentSettings() {
+    const panel = document.getElementById('clan-book-content-settings-panel');
+    const button = document.getElementById('clan-book-content-settings-toggle');
+    if (!panel || !button || !isAdmin()) return;
 
-    tab.innerHTML = `
+    panel.hidden = !panel.hidden;
+    button.setAttribute('aria-expanded', String(!panel.hidden));
+    if (!panel.hidden) renderClanBookContentSettings(panel);
+}
+
+function renderClanBookContentSettings(panel) {
+    if (!isAdmin()) return;
+    if (!panel || panel.querySelector('#clan-book-content-form')) return;
+
+    panel.innerHTML = `
         <section class="tree-section clan-book-content-section" aria-labelledby="clan-book-content-title">
             <header class="clan-book-content-header">
                 <div>
@@ -4853,9 +4842,9 @@ function renderClanBookContentTab() {
             </form>
         </section>`;
 
-    const form = tab.querySelector('#clan-book-content-form');
-    const updatedStatus = tab.querySelector('#clan-book-content-updated');
-    const saveStatus = tab.querySelector('#clan-book-content-save-status');
+    const form = panel.querySelector('#clan-book-content-form');
+    const updatedStatus = panel.querySelector('#clan-book-content-updated');
+    const saveStatus = panel.querySelector('#clan-book-content-save-status');
     const fields = Array.from(form.querySelectorAll('[data-clan-book-field]'));
     const fillForm = content => {
         fields.forEach(field => {
@@ -4952,6 +4941,11 @@ function renderSettingsTab() {
                         <h3>Quản lý Tài khoản</h3>
                         <p>Thêm tài khoản và phân quyền nhập liệu.</p>
                     </button>
+                    <button id="clan-book-content-settings-toggle" class="settings-card settings-card-toggle" type="button" aria-expanded="false" aria-controls="clan-book-content-settings-panel" onclick="toggleClanBookContentSettings()">
+                        <i class="bi bi-journal-text" style="color: #7a2230;" aria-hidden="true"></i>
+                        <h3>Nội dung sổ gia phả</h3>
+                        <p>Chỉnh sửa lời nói đầu, phả ký và thông tin dòng họ.</p>
+                    </button>
                 ` : ''}
                 <div class="settings-card" onclick="alert('Gia Phả Họ Lê Công v2.5\\n\\nỨng dụng quản lý gia phả dòng họ.\\nPhát triển bởi: Lê Công Kỷ\\nLiên hệ: lecong12@gmail.com')">
                     <i class="fas fa-info-circle" style="color: #8e44ad;"></i>
@@ -4962,6 +4956,7 @@ function renderSettingsTab() {
         </div>
 
         ${isAdmin() ? `
+            <section id="clan-book-content-settings-panel" class="managed-users-card" aria-label="Nội dung sổ gia phả" hidden></section>
             <section id="genealogy-diagnostics-panel" class="managed-users-card" aria-labelledby="genealogy-diagnostics-title" hidden>
                 <div class="managed-users-card-header">
                     <i class="fas fa-stethoscope" aria-hidden="true"></i>
@@ -8060,7 +8055,7 @@ function initializeTraditionalGenealogyControls() {
                 throw new Error('Chưa có dữ liệu thành viên để tạo phả đồ.');
             }
             const engineUrl = new URL(
-                '/js/traditional-genealogy-v2/index.mjs?v=20260618-traditional-v2',
+                '/js/traditional-genealogy-v2/index.mjs?v=20261202-traditional-tree-layout',
                 window.location.origin
             );
             const engine = await import(engineUrl.href);
@@ -8154,7 +8149,7 @@ function initializeTraditionalGenealogyControls() {
         exportButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang tạo PDF…';
         try {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20260618-traditional-v2',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261202-traditional-tree-layout',
                 window.location.origin
             );
             const exporter = await import(bundleUrl.href);
@@ -8502,7 +8497,7 @@ async function openGenealogyPdfOptionsModal() {
         modal.innerHTML = `
             <section class="clan-book-export-dialog" role="dialog" aria-modal="true" aria-labelledby="genealogy-pdf-options-title">
                 <header class="clan-book-export-header">
-                    <div><h2 id="genealogy-pdf-options-title">Tùy chọn PDF gia phả</h2><p>Nội dung sổ gia phả được tự động lấy từ dữ liệu đã lưu; chỉnh sửa tại mục Nội dung sổ gia phả.</p></div>
+                    <div><h2 id="genealogy-pdf-options-title">Tùy chọn PDF gia phả</h2><p>Nội dung sổ gia phả được tự động lấy từ dữ liệu đã lưu; chỉnh sửa tại Cài đặt → Nội dung sổ gia phả.</p></div>
                     <button type="button" class="clan-book-export-close" data-close aria-label="Đóng">×</button>
                 </header>
                 <form id="clan-book-export-form">

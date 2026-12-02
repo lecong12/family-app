@@ -305,13 +305,34 @@ function TraditionalArtwork({ document, view }) {
                 {`${layout.stats.memberCount} thành viên • ${layout.stats.generationCount} thế hệ • Tổng phả`}
             </Text>
             {layout.connectors.map((connector, index) => {
-                const middleY = connector.y1 + (connector.y2 - connector.y1) / 2;
+                const parentXs = connector.parentCenters.map(parent => parent.x);
+                const childXs = connector.childCenters.map(child => child.x);
+                const parentCenterX = parentXs.reduce((sum, x) => sum + x, 0) / parentXs.length;
+                const childLeft = childXs.reduce((minimum, x) => Math.min(minimum, x), Infinity);
+                const childRight = childXs.reduce((maximum, x) => Math.max(maximum, x), -Infinity);
+                const path = [
+                    ...connector.parentCenters.map(parent =>
+                        `M ${parent.x} ${parent.y} V ${connector.parentBusY}`
+                    ),
+                    ...(parentXs.length > 1
+                        ? [`M ${parentXs.reduce((minimum, x) => Math.min(minimum, x), Infinity)} ${connector.parentBusY} H ${parentXs.reduce((maximum, x) => Math.max(maximum, x), -Infinity)}`]
+                        : []),
+                    `M ${parentCenterX} ${connector.parentBusY} V ${connector.childBusY}`,
+                    ...(childXs.length > 1
+                        ? [`M ${childLeft} ${connector.childBusY} H ${childRight}`]
+                        : []),
+                    ...connector.childCenters.map(child =>
+                        `M ${child.x} ${connector.childBusY} V ${child.y}`
+                    )
+                ].join(' ');
                 return (
                     <Path
-                        key={`parent-${connector.parentId}-${connector.childId}-${index}`}
-                        d={`M ${connector.x1} ${connector.y1} V ${middleY} H ${connector.x2} V ${connector.y2}`}
+                        key={`parent-family-${connector.parentIds.join('-')}-${index}`}
+                        d={path}
                         stroke={COLORS.gold}
-                        strokeWidth={0.55}
+                        strokeWidth={0.8}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
                         fill="none"
                     />
                 );
@@ -324,6 +345,34 @@ function TraditionalArtwork({ document, view }) {
                     strokeWidth={0.65}
                     fill="none"
                 />
+            ))}
+            {layout.branchLabels.map(label => (
+                <React.Fragment key={`branch-${label.id}`}>
+                    <Rect
+                        x={label.x - label.width / 2}
+                        y={label.y - 4.5}
+                        width={label.width}
+                        height={8}
+                        rx={2}
+                        ry={2}
+                        fill={config.decoration.background ? COLORS.paper : '#ffffff'}
+                        stroke={COLORS.gold}
+                        strokeWidth={0.35}
+                    />
+                    <Text
+                        x={label.x}
+                        y={label.y + 1}
+                        style={{
+                            fontFamily: 'TraditionalGenealogySerif',
+                            fontSize: 2.8,
+                            fontWeight: 700,
+                            fill: COLORS.red,
+                            textAnchor: 'middle'
+                        }}
+                    >
+                        {label.text}
+                    </Text>
+                </React.Fragment>
             ))}
             {layout.cards.map((card, index) => memberCard(card, config, index))}
         </Svg>

@@ -29,6 +29,14 @@ test('creates exactly one card for every valid member, including thousand-member
     assert.equal(document.integrity.cardCount, source.length);
     assert.equal(document.integrity.allSourceMembersHaveCards, true);
     assert.equal(new Set(document.layout.cards.map(card => card.id)).size, source.length);
+    document.graph.generations.forEach(generation => {
+        const cards = document.layout.cards
+            .filter(card => card.generation === generation)
+            .sort((first, second) => first.x - second.x);
+        for (let index = 1; index < cards.length; index++) {
+            assert.ok(cards[index - 1].x + cards[index - 1].width <= cards[index].x);
+        }
+    });
 });
 
 test('continuous poster expands to fit a wide generation and exposes PDF page limits', () => {
@@ -136,6 +144,54 @@ test('follows export PDF v2 family traversal, branch, sibling order, and spouse 
             'child-order-two',
             'branch-two-child'
         ]
+    );
+});
+
+test('lays out branch subtrees under their parents and creates visible family connectors', () => {
+    const members = [
+        { id: 'root', full_name: 'Thủy tổ', gender: 'Nam', generation: 1, branch: '0', pid: 'root-wife' },
+        { id: 'root-wife', full_name: 'Tổ mẫu', gender: 'Nữ', generation: 1, branch: '0', pid: 'root' },
+        { id: 'branch-one', full_name: 'Trưởng chi một', gender: 'Nam', generation: 2, branch: '1', order: 1, fid: 'root', mid: 'root-wife', pid: 'branch-one-wife' },
+        { id: 'branch-one-wife', full_name: 'Vợ chi một', gender: 'Nữ', generation: 2, branch: '1', pid: 'branch-one' },
+        { id: 'branch-two', full_name: 'Trưởng chi hai', gender: 'Nam', generation: 2, branch: '2', order: 2, fid: 'root', mid: 'root-wife', pid: 'branch-two-wife' },
+        { id: 'branch-two-wife', full_name: 'Vợ chi hai', gender: 'Nữ', generation: 2, branch: '2', pid: 'branch-two' },
+        { id: 'grandchild-one-a', full_name: 'Hậu duệ một A', gender: 'Nam', generation: 3, branch: '1', order: 1, fid: 'branch-one', mid: 'branch-one-wife' },
+        { id: 'grandchild-one-b', full_name: 'Hậu duệ một B', gender: 'Nữ', generation: 3, branch: '1', order: 2, fid: 'branch-one', mid: 'branch-one-wife' },
+        { id: 'grandchild-two', full_name: 'Hậu duệ hai', gender: 'Nam', generation: 3, branch: '2', order: 1, fid: 'branch-two', mid: 'branch-two-wife' }
+    ];
+    const document = buildTraditionalGenealogyDocument(members);
+    const positions = document.layout.positions;
+    const branchOneX = positions.get('branch-one').x;
+    const branchTwoX = positions.get('branch-two').x;
+    const branchOneDescendants = [
+        positions.get('grandchild-one-a').x,
+        positions.get('grandchild-one-b').x
+    ];
+    const branchTwoDescendants = [positions.get('grandchild-two').x];
+
+    assert.ok(branchOneX < branchTwoX);
+    assert.ok(Math.max(...branchOneDescendants) < Math.min(...branchTwoDescendants));
+    assert.deepEqual(
+        document.layout.branchLabels.map(label => label.text),
+        ['Chi thứ nhất', 'Chi thứ hai']
+    );
+    assert.ok(document.layout.connectors.some(connector =>
+        connector.parentIds.includes('root')
+        && connector.parentIds.includes('root-wife')
+        && connector.childIds.includes('branch-one')
+        && connector.childIds.includes('branch-two')
+    ));
+    assert.ok(document.layout.connectors.some(connector =>
+        connector.parentIds.includes('branch-one')
+        && connector.parentIds.includes('branch-one-wife')
+        && connector.childIds.includes('grandchild-one-a')
+        && connector.childIds.includes('grandchild-one-b')
+    ));
+    assert.equal(new Set(document.layout.cards.map(card => card.id)).size, members.length);
+    const connectedChildren = new Set(document.layout.connectors.flatMap(connector => connector.childIds));
+    assert.deepEqual(
+        [...connectedChildren].sort(),
+        members.filter(member => member.fid || member.mid).map(member => member.id).sort()
     );
 });
 
