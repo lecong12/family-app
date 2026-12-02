@@ -421,7 +421,7 @@ export function calculateLayout(graph, inputConfig) {
                     text: group.label,
                     x: group.left + group.width / 2,
                     y: parentBottom + (firstChildY - parentBottom) / 2,
-                    width: Math.max(26, Array.from(group.label).length * 1.7 + 8)
+                    width: Math.max(30, Array.from(group.label).length * 2 + 10)
                 });
             }
             groupLeft += group.width + branchGapMm;

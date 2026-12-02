@@ -102,12 +102,9 @@ const COLORS = {
     gold: '#80601f',
     paleGold: '#ead8a8',
     paper: '#fffaf0',
-    male: '#e8f1ff',
+    branchLabel: '#e00000',
     maleName: '#006da8',
-    female: '#ffebee',
     femaleName: '#b42318',
-    wife: '#f5d6dd',
-    neutral: '#f1ede4'
 };
 
 Font.register({ family: 'TraditionalGenealogySerif', src: vietnameseSerifFont });
@@ -115,16 +112,6 @@ Font.register({ family: 'TraditionalGenealogySerif', src: vietnameseSerifFont })
 function nameCharacters(name) {
     return Array.from(String(name || 'Chưa có họ tên').trim())
         .filter(character => character !== ' ');
-}
-
-function cardFill(card) {
-    const person = card.member;
-    if ((person.gender === 'Nữ' || person.gender === 'F') && card.isSpouse) {
-        return COLORS.wife;
-    }
-    if (person.gender === 'Nam' || person.gender === 'M') return COLORS.male;
-    if (person.gender === 'Nữ' || person.gender === 'F') return COLORS.female;
-    return COLORS.neutral;
 }
 
 function memberNameColor(card) {
@@ -156,7 +143,7 @@ function memberCard(card, config, index) {
                 height={card.height}
                 rx={1.8}
                 ry={1.8}
-                fill={cardFill(card)}
+                fill={config.decoration.background ? COLORS.paper : '#ffffff'}
                 stroke={COLORS.red}
                 strokeWidth={0.65}
             />
@@ -252,6 +239,21 @@ function TraditionalArtwork({ document, view }) {
     const headerHeightMm = headerWidthMm *
         TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width;
     const headerScale = headerWidthMm / TRADITIONAL_HEADER_ARTWORK.width;
+    const firstCardY = layout.cards.reduce(
+        (top, card) => Math.min(top, card.y),
+        Infinity
+    );
+    const hasHeaderArtwork = config.decoration.hoanhPhi
+        && config.decoration.dragon
+        && document.printAssets?.headerPng;
+    const visibleHeaderBottomMm = hasHeaderArtwork
+        ? headerHeightMm
+        : config.decoration.hoanhPhi || config.decoration.dragon
+            ? titleY + 20
+            : config.layout.headerMm;
+    const branchTitleY = Number.isFinite(firstCardY)
+        ? (visibleHeaderBottomMm + firstCardY) / 2 + 1.5
+        : null;
     const patternPaths = [];
 
     if (config.decoration.background) {
@@ -421,6 +423,21 @@ function TraditionalArtwork({ document, view }) {
                     </Text>
                 </>
             )}
+            {config.branchTitle && branchTitleY !== null && (
+                <Text
+                    x={centerX}
+                    y={branchTitleY}
+                    style={{
+                        fontFamily: 'TraditionalGenealogySerif',
+                        fontSize: 6,
+                        fontWeight: 700,
+                        fill: COLORS.branchLabel,
+                        textAnchor: 'middle'
+                    }}
+                >
+                    {config.branchTitle}
+                </Text>
+            )}
             {config.decoration.dragon && !document.printAssets?.headerPng && document.printAssets?.dragonPng && (
                 <>
                     <Image
@@ -501,13 +518,13 @@ function TraditionalArtwork({ document, view }) {
                         y={label.y + 1}
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 2.8,
-                            fontWeight: 700,
-                            fill: COLORS.red,
+                            fontSize: 3.4,
+                            fontWeight: 800,
+                            fill: COLORS.branchLabel,
                             textAnchor: 'middle'
                         }}
                     >
-                        {label.text}
+                        {label.text.toLocaleUpperCase('vi')}
                     </Text>
                 </React.Fragment>
             ))}
