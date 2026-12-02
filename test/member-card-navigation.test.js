@@ -48,7 +48,8 @@ test('resolves father, mother and spouse relationships for member cards', () => 
     const allMembers = [
         { id: '1', full_name: 'Lê Công Biên', gender: 'Nam' },
         { id: '2', full_name: 'Nguyễn Thị A', gender: 'Nữ', pid: '1' },
-        { id: '3', full_name: 'Lê Công Kỷ', gender: 'Nam', fid: '1', mid: '2' }
+        { id: '3', full_name: 'Lê Công Kỷ', gender: 'Nam', fid: '1', mid: '2' },
+        { id: '4', full_name: 'Trần Thị B', gender: 'Nữ', pid: '1' }
     ];
 
     const rels = resolveMemberRelations(allMembers[2], allMembers);
@@ -56,6 +57,9 @@ test('resolves father, mother and spouse relationships for member cards', () => 
     assert.equal(rels.fatherName, 'Lê Công Biên');
     assert.equal(rels.motherId, '2');
     assert.equal(rels.motherName, 'Nguyễn Thị A');
+
+    const husbandRelations = resolveMemberRelations(allMembers[0], allMembers);
+    assert.deepEqual(husbandRelations.spouseNames, ['Nguyễn Thị A', 'Trần Thị B']);
 });
 
 test('calculates correct pagination page when jumping across pages', () => {

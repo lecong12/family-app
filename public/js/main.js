@@ -8156,6 +8156,26 @@ function renderGenealogyView() {
     updateRelationshipMemberOptions();
 }
 
+function getSpousesForMember(member, members = allMembers) {
+    if (!member) return [];
+
+    const spouseList = [];
+    if (member.pid) {
+        const spouse = members.find(item => String(item.id) === String(member.pid));
+        if (spouse) spouseList.push(spouse);
+    }
+    members.forEach(item => {
+        if (String(item.pid) === String(member.id)
+            && !spouseList.some(spouse => String(spouse.id) === String(item.id))) {
+            spouseList.push(item);
+        }
+    });
+
+    return spouseList.sort((a, b) =>
+        (parseInt(a.order) || 99) - (parseInt(b.order) || 99)
+    );
+}
+
 function updateRelationshipMemberOptions() {
     const inputs = [
         document.getElementById('relationship-first-member'),
@@ -8172,7 +8192,11 @@ function updateRelationshipMemberOptions() {
     const labels = sortedMembers.map(member => {
         const generation = member.generation ? ` · Đời thứ ${member.generation}` : '';
         const branch = member.branch ? ` · ${getBranchDisplayName(member.branch)}` : '';
-        return `${member.full_name || 'Chưa có tên'}${generation}${branch}`;
+        const spouses = getSpousesForMember(member);
+        const spouseLabel = spouses.length
+            ? ` · ${member.gender === 'Nam' ? 'Vợ' : member.gender === 'Nữ' ? 'Chồng' : 'Vợ/chồng'}: ${spouses.map(spouse => spouse.full_name || 'Chưa có tên').join(', ')}`
+            : '';
+        return `${member.full_name || 'Chưa có tên'}${generation}${branch}${spouseLabel}`;
     });
     const labelCounts = new Map();
     for (const label of labels) labelCounts.set(label, (labelCounts.get(label) || 0) + 1);
@@ -8260,10 +8284,17 @@ function renderRelationshipPath(path, selectedMember) {
             ${index > 0 ? '<i class="fas fa-arrow-down" aria-hidden="true"></i>' : ''}
             <span class="relationship-node ${index === intermediateMembers.length - 1 ? 'selected' : ''}">
                 <strong>${escapeManagedUserText(member.full_name || 'Chưa có tên')}</strong>
-                <small>${member.generation ? `Đời thứ ${escapeManagedUserText(member.generation)} · ` : ''}Mã ${escapeManagedUserText(member.id)}</small>
+                <small>${member.generation ? `Đời thứ ${escapeManagedUserText(member.generation)} · ` : ''}Mã ${escapeManagedUserText(member.id)}${getSpouseRelationshipText(member)}</small>
             </span>
         </li>
     `).join('')}</ol>`;
+}
+
+function getSpouseRelationshipText(member) {
+    const spouses = getSpousesForMember(member);
+    if (!spouses.length) return '';
+    const label = member.gender === 'Nam' ? 'Vợ' : member.gender === 'Nữ' ? 'Chồng' : 'Vợ/chồng';
+    return ` · ${label}: ${spouses.map(spouse => escapeManagedUserText(spouse.full_name || 'Chưa có tên')).join(', ')}`;
 }
 
 function renderRelationshipResults(result) {
@@ -8416,8 +8447,9 @@ function renderLineageMembers(generation) {
     }
 
     members.forEach(m => {
-        // Tìm vợ/chồng
-        const spouse = m.pid ? allMembers.find(s => String(s.id) === String(m.pid)) : null;
+        // Tìm toàn bộ vợ/chồng theo cả hai chiều quan hệ
+        const spouses = getSpousesForMember(m);
+        const spouseLabel = m.gender === 'Nam' ? 'Vợ' : m.gender === 'Nữ' ? 'Chồng' : 'Vợ/Chồng';
         
         // Tìm con cái
         const children = allMembers.filter(c => String(c.fid) === String(m.id) || String(c.mid) === String(m.id))
@@ -8474,9 +8506,9 @@ function renderLineageMembers(generation) {
                 </div>
             </div>
             <div class="card-details">
-                ${spouse ? `<div class="sub-row"><span class="label-gold">Vợ/Chồng</span> <span class="sub-name"><a href="javascript:void(0)" onclick="jumpToLineageMember('${spouse.id}')" class="jump-link">${spouse.full_name}</a></span></div>` : ''}
+                ${spouses.map(spouse => `<div class="sub-row"><span class="label-gold">${spouseLabel}</span> <span class="sub-name"><a href="javascript:void(0)" onclick="jumpToLineageMember('${escapeManagedUserText(spouse.id)}')" class="jump-link">${escapeManagedUserText(spouse.full_name || 'Chưa có tên')}</a></span></div>`).join('')}
                 ${children.map((c, idx) => `<div class="sub-row"><span class="label-gold">Con ${idx+1}</span> <span class="sub-name"><a href="javascript:void(0)" data-member-id="${escapeManagedUserText(c.id)}" data-jump-target="lineage" title="Nhấp đúp để sửa thông tin thành viên" class="jump-link child-member-edit-target">${c.full_name}</a></span></div>`).join('')}
-                ${!spouse && children.length === 0 ? '<div style="color:#999; font-size:13px; font-style:italic;">Chưa có thông tin vợ/chồng hoặc con cái.</div>' : ''}
+                ${spouses.length === 0 && children.length === 0 ? '<div style="color:#999; font-size:13px; font-style:italic;">Chưa có thông tin vợ/chồng hoặc con cái.</div>' : ''}
             </div>
         `;
         container.appendChild(card);
@@ -8625,8 +8657,9 @@ function renderBranchMembers(branchName) {
 
     members.forEach(m => {
         try {
-            // Tìm vợ/chồng
-            const spouse = m.pid ? allMembers.find(s => String(s.id) === String(m.pid)) : null;
+            // Tìm toàn bộ vợ/chồng theo cả hai chiều quan hệ
+            const spouses = getSpousesForMember(m);
+            const spouseLabel = m.gender === 'Nam' ? 'Vợ' : m.gender === 'Nữ' ? 'Chồng' : 'Vợ/Chồng';
             
             // Tìm con cái
             const children = allMembers.filter(c => String(c.fid) === String(m.id) || String(c.mid) === String(m.id))
@@ -8657,12 +8690,12 @@ function renderBranchMembers(branchName) {
 
             // Xây dựng HTML chi tiết
             let detailsHtml = '';
-            if (spouse) {
+            spouses.forEach(spouse => {
                 detailsHtml += `<div class="sub-row" style="background-color: #f9fafb; font-weight:bold;">
-                    <span class="label-gold">Vợ/Chồng</span> 
-                    <span class="sub-name"><a href="javascript:void(0)" onclick="jumpToBranchMember('${spouse.id}')" class="jump-link">${spouse.full_name}</a></span>
+                    <span class="label-gold">${spouseLabel}</span>
+                    <span class="sub-name"><a href="javascript:void(0)" onclick="jumpToBranchMember('${escapeManagedUserText(spouse.id)}')" class="jump-link">${escapeManagedUserText(spouse.full_name || 'Chưa có tên')}</a></span>
                 </div>`;
-            }
+            });
             children.forEach((child, cIdx) => {
                 detailsHtml += `<div class="sub-row" style="padding-left: 20px; border-bottom: 1px dashed #eee;">
                     <span class="label-gold" style="font-weight:normal; font-size:12px; width:auto; margin-right:8px;">Con ${cIdx + 1}</span> 
