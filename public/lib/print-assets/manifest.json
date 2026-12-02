@@ -14,6 +14,9 @@
     "dragon": {
       "svg": "/lib/print-assets/dragon.svg",
       "runtimeModule": "/lib/print-assets/dragon.mjs"
+    },
+    "phoenix": {
+      "svg": "/lib/print-assets/phoenix.svg"
     }
   }
 }

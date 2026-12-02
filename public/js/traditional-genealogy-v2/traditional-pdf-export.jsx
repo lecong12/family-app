@@ -20,6 +20,7 @@ const mmToPt = value => value * PT_PER_MM;
 const NAME_SIZE_INCREASE = 0.25;
 let dragonAssetDataUrlPromise = null;
 let headerArtworkDataUrlPromise = null;
+let phoenixAssetDataUrlPromise = null;
 
 async function rasterizeSvgDataUrl(svgMarkup, width, height) {
     const image = document.createElement('img');
@@ -95,6 +96,24 @@ function loadHeaderArtworkDataUrl() {
         throw error;
     });
     return headerArtworkDataUrlPromise;
+}
+
+async function loadPhoenixArtworkDataUrl() {
+    if (typeof window === 'undefined') return null;
+    const response = await fetch('/lib/print-assets/phoenix.svg', { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Không tải được tài nguyên phượng: ${response.status}`);
+    const svgText = await response.text();
+    return rasterizeSvgDataUrl(svgText, 800, 500);
+}
+
+function loadPhoenixAssetDataUrl() {
+    if (!phoenixAssetDataUrlPromise) {
+        phoenixAssetDataUrlPromise = loadPhoenixArtworkDataUrl().catch(error => {
+            phoenixAssetDataUrlPromise = null;
+            throw error;
+        });
+    }
+    return phoenixAssetDataUrlPromise;
 }
 const COLORS = {
     ink: '#18130f',
@@ -314,11 +333,11 @@ function TraditionalArtwork({ document, view }) {
         ? (visibleHeaderBottomMm + firstCardY) / 2 + 1.5
         : null;
     const patternPaths = [];
-    const watermarkPaths = createWatermarkPaths(
-        canvas.widthMm,
-        canvas.heightMm,
-        config.decoration.watermark
+    const watermarkWidthMm = Math.min(
+        canvas.widthMm * 0.62,
+        620
     );
+    const watermarkHeightMm = watermarkWidthMm * 500 / 800;
 
     if (config.decoration.background) {
         for (let x = Math.floor(view.x / 180) * 180; x < view.x + view.width; x += 180) {
@@ -354,18 +373,16 @@ function TraditionalArtwork({ document, view }) {
                     fill="none"
                 />
             ))}
-            {watermarkPaths.map((path, index) => (
-                <Path
-                    key={`watermark-${index}`}
-                    d={path}
-                    fill="none"
-                    stroke={COLORS.gold}
-                    strokeWidth={Math.max(1, Math.min(canvas.widthMm, canvas.heightMm) / 700 * 2.2)}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    opacity={0.075}
+            {config.decoration.watermark !== 'none' && document.printAssets?.watermarkPng && (
+                <Image
+                    src={document.printAssets.watermarkPng}
+                    x={(canvas.widthMm - watermarkWidthMm) / 2}
+                    y={(canvas.heightMm - watermarkHeightMm) / 2}
+                    width={watermarkWidthMm}
+                    height={watermarkHeightMm}
+                    opacity={0.12}
                 />
-            ))}
+            )}
             {config.decoration.frame && (
                 <>
                     <Rect
@@ -765,6 +782,22 @@ export async function createTraditionalGenealogyPdfBlob(document, plan) {
         document.printAssets = {
             ...(document.printAssets || {}),
             dragonPng
+        };
+    }
+
+    if (document.config.decoration.watermark === 'dragon') {
+        const watermarkPng = await loadHeaderArtworkDataUrl();
+        if (!watermarkPng) throw new Error('Không thể nạp hình nền rồng chi tiết.');
+        document.printAssets = {
+            ...(document.printAssets || {}),
+            watermarkPng
+        };
+    } else if (document.config.decoration.watermark === 'phoenix') {
+        const watermarkPng = await loadPhoenixAssetDataUrl();
+        if (!watermarkPng) throw new Error('Không thể nạp hình nền phượng chi tiết.');
+        document.printAssets = {
+            ...(document.printAssets || {}),
+            watermarkPng
         };
     }
 
