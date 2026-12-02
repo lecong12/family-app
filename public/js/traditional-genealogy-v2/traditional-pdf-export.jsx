@@ -106,7 +106,7 @@ const COLORS = {
     branchLabel: '#e00000',
     maleName: '#1e40af',
     femaleName: '#b42318',
-    purple: '#9333ea',
+    pink: '#ec4899',
 };
 
 Font.register({ family: 'TraditionalGenealogySerif', src: vietnameseSerifFont });
@@ -118,7 +118,7 @@ function nameCharacters(name) {
 
 function memberNameColor(card) {
     if (card.isSpouse && (card.member.gender === 'Nữ' || card.member.gender === 'F')) {
-        return COLORS.purple;
+        return COLORS.pink;
     }
     const gender = card.member.gender;
     if (gender === 'Nam' || gender === 'M') return COLORS.maleName;
@@ -128,7 +128,7 @@ function memberNameColor(card) {
 
 function memberGenerationColor(card) {
     if (card.isSpouse && (card.member.gender === 'Nữ' || card.member.gender === 'F')) {
-        return COLORS.purple;
+        return COLORS.pink;
     }
     const gender = card.member.gender;
     return gender === 'Nam' || gender === 'M'
@@ -138,7 +138,7 @@ function memberGenerationColor(card) {
 
 function memberBorderColor(card) {
     if (card.isSpouse && (card.member.gender === 'Nữ' || card.member.gender === 'F')) {
-        return COLORS.purple;
+        return COLORS.pink;
     }
     const gender = card.member.gender;
     return gender === 'Nam' || gender === 'M'
@@ -148,13 +148,13 @@ function memberBorderColor(card) {
 
 function memberInnerBorderColor(card) {
     return card.isSpouse && (card.member.gender === 'Nữ' || card.member.gender === 'F')
-        ? COLORS.purple
+        ? COLORS.pink
         : COLORS.gold;
 }
 
 function memberYearsColor(card) {
     return card.isSpouse && (card.member.gender === 'Nữ' || card.member.gender === 'F')
-        ? COLORS.purple
+        ? COLORS.pink
         : COLORS.muted;
 }
 

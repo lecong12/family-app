@@ -78058,32 +78058,32 @@ const PQ = {
   branchLabel: "#e00000",
   maleName: "#1e40af",
   femaleName: "#b42318",
-  purple: "#9333ea"
+  pink: "#ec4899"
 };
 KBA.register({ family: "TraditionalGenealogySerif", src: XBA });
 function y1(A) {
   if (A.isSpouse && (A.member.gender === "Nữ" || A.member.gender === "F"))
-    return PQ.purple;
+    return PQ.pink;
   const B = A.member.gender;
   return B === "Nam" || B === "M" ? PQ.maleName : B === "Nữ" || B === "F" ? PQ.femaleName : PQ.ink;
 }
 function BgA(A) {
   if (A.isSpouse && (A.member.gender === "Nữ" || A.member.gender === "F"))
-    return PQ.purple;
+    return PQ.pink;
   const B = A.member.gender;
   return B === "Nam" || B === "M" ? PQ.maleName : PQ.red;
 }
 function ggA(A) {
   if (A.isSpouse && (A.member.gender === "Nữ" || A.member.gender === "F"))
-    return PQ.purple;
+    return PQ.pink;
   const B = A.member.gender;
   return B === "Nam" || B === "M" ? "#93c5fd" : PQ.red;
 }
 function egA(A) {
-  return A.isSpouse && (A.member.gender === "Nữ" || A.member.gender === "F") ? PQ.purple : PQ.gold;
+  return A.isSpouse && (A.member.gender === "Nữ" || A.member.gender === "F") ? PQ.pink : PQ.gold;
 }
 function QgA(A) {
-  return A.isSpouse && (A.member.gender === "Nữ" || A.member.gender === "F") ? PQ.purple : PQ.muted;
+  return A.isSpouse && (A.member.gender === "Nữ" || A.member.gender === "F") ? PQ.pink : PQ.muted;
 }
 function EgA(A, B, g) {
   const e = WBA(A.member, B.display, A.generation), Q = e.generation === null ? "" : `ĐỜI ${e.generation}`, E = A.height > A.width, C = Array.from(e.name).length, w = (C > 18 ? 2.4 : C > 14 ? 2.8 : 3.2) + z1, D = A.x + A.width / 2, a = A.y + A.height / 2 + (e.years ? 1 : 0), M = A.y + A.height - 3.8, l = A.y + 2;

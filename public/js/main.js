@@ -7689,13 +7689,6 @@ function initializeTraditionalGenealogyControls() {
         if (!prepared || prepared.membersSignature !== getMemberExportSignature(allMembers)) {
             const ready = await prepareLayout();
             if (!ready || !prepared?.plan || exportButton.disabled) return;
-            const warnings = Array.from(warningList.children)
-                .map(item => item.textContent)
-                .filter(Boolean);
-            if (warnings.length) {
-                summary.textContent = `${summary.textContent}\nHãy xem cảnh báo bên dưới rồi nhấn “Xuất PDF” lần nữa để tiếp tục.`;
-                return;
-            }
         }
         if (!prepared?.plan || exportButton.disabled) return;
         const exportPrepared = prepared;
