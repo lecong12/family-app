@@ -6247,6 +6247,22 @@ body.dark-mode #branchTitle,
 body.dark-mode #lineageTitle {
     color: #60a5fa !important;
     border-bottom-color: #334155 !important;
+}
+
+#branchTitle {
+    background: #b91c1c;
+    color: #fff200;
+    border: 1px solid #b91c1c;
+    border-bottom: 2px solid #b91c1c !important;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-weight: 700;
+}
+
+body.dark-mode #branchTitle {
+    background: #b91c1c !important;
+    color: #fff200 !important;
+    border-color: #b91c1c !important;
     background: #111827 !important;
 }
 
