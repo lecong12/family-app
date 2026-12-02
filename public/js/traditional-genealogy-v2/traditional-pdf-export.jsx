@@ -105,7 +105,7 @@ const COLORS = {
     paper: '#fffaf0',
     branchLabel: '#e00000',
     maleName: '#1e40af',
-    femaleName: '#b42318',
+    femaleName: '#ef4444',
     pink: '#ec4899',
 };
 
@@ -133,7 +133,9 @@ function memberGenerationColor(card) {
     const gender = card.member.gender;
     return gender === 'Nam' || gender === 'M'
         ? COLORS.maleName
-        : COLORS.red;
+        : gender === 'Nữ' || gender === 'F'
+            ? COLORS.femaleName
+            : COLORS.red;
 }
 
 function memberBorderColor(card) {
@@ -141,9 +143,9 @@ function memberBorderColor(card) {
         return COLORS.pink;
     }
     const gender = card.member.gender;
-    return gender === 'Nam' || gender === 'M'
-        ? '#93c5fd'
-        : COLORS.red;
+    if (gender === 'Nam' || gender === 'M') return '#93c5fd';
+    if (gender === 'Nữ' || gender === 'F') return COLORS.femaleName;
+    return COLORS.red;
 }
 
 function memberInnerBorderColor(card) {

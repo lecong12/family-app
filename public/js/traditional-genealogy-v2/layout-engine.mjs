@@ -215,7 +215,7 @@ function groupChildren(node, siblingGapMm, branchGapMm) {
         group.showLabel = Boolean(group.key)
             && (groups.length > 1 || group.key !== node.branch);
         const labelWidth = group.showLabel
-            ? Math.max(52, Array.from(group.label).length * 4.8 + 22)
+            ? Math.max(68, Array.from(group.label).length * 6.2 + 34)
             : 0;
         group.width = Math.max(group.childrenWidth, labelWidth);
     });
@@ -438,7 +438,7 @@ export function calculateLayout(graph, inputConfig) {
                     text: group.label,
                     x: group.left + group.width / 2,
                     y: parentBottom + (firstChildY - parentBottom) / 2,
-                    width: Math.max(52, Array.from(group.label).length * 4.8 + 22)
+                    width: Math.max(68, Array.from(group.label).length * 6.2 + 34)
                 });
             }
             groupLeft += group.width + branchGapMm;
