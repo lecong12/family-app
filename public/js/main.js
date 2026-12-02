@@ -213,7 +213,7 @@ function updateHeaderThemeButtonUI(isDark) {
     if (!headerBtn) return;
     const icon = headerBtn.querySelector('i');
     if (icon) {
-        icon.className = 'fas fa-sun';
+        icon.className = isDark ? 'fas fa-moon' : 'fas fa-sun';
     }
     const label = isDark ? 'Chuyển sang Giao diện Sáng' : 'Chuyển sang Giao diện Tối';
     headerBtn.title = label;
