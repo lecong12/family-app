@@ -5,9 +5,6 @@ import {
     createA0TilePlan,
     createContinuousPosterPlan
 } from '../index.mjs';
-import memberCardOrder from '../../member-card-order.js';
-
-const { sortMembersByCardOrder } = memberCardOrder;
 
 function people(count = 300) {
     const members = [{ id: '1', full_name: 'Lê Văn Tổ', generation: 1 }];
@@ -118,7 +115,7 @@ test('preserves a stored root generation and treats known parents as spouses', (
     assert.equal(document.graph.warnings.some(warning => warning.code === 'INVALID_PARENT_SPOUSE_LINK'), false);
 });
 
-test('follows the tree tab ordering by generation, branch, ancestry order, and spouse position', () => {
+test('follows export PDF v2 family traversal, branch, sibling order, and spouse grouping', () => {
     const members = [
         { id: 'branch-two-child', full_name: 'Nhánh hai', gender: 'Nam', generation: 2, branch: '2', fid: 'branch-two-parent', order: 1 },
         { id: 'child-order-two', full_name: 'Con thứ hai', gender: 'Nam', generation: 2, branch: '1', fid: 'branch-one-parent', order: 2 },
@@ -128,18 +125,18 @@ test('follows the tree tab ordering by generation, branch, ancestry order, and s
         { id: 'child-order-one', full_name: 'Con thứ nhất', gender: 'Nam', generation: 2, branch: '1', fid: 'branch-one-parent', order: 1 }
     ];
     const document = buildTraditionalGenealogyDocument(members);
-    const expected = sortMembersByCardOrder(members, members);
 
-    document.graph.generations.forEach(generation => {
-        assert.deepEqual(
-            document.layout.cards
-                .filter(card => card.generation === generation)
-                .map(card => card.id),
-            expected
-                .filter(member => document.graph.generationById.get(String(member.id)) === generation)
-                .map(member => String(member.id))
-        );
-    });
+    assert.deepEqual(
+        document.layout.cards.map(card => card.id),
+        [
+            'branch-one-parent',
+            'branch-two-parent',
+            'child-order-one',
+            'spouse',
+            'child-order-two',
+            'branch-two-child'
+        ]
+    );
 });
 
 test('keeps co-spouses together in the tree tab order using wife order', () => {

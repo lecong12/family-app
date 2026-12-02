@@ -1,9 +1,10 @@
 import '../member-card-order.js';
+import { comparePdfMembers, createPdfFamilyDataFromMembers } from '../pdf-family-data.mjs';
 import { normalizeMembers } from './data-adapter.mjs';
 
-const { sortFamilyMembersByGender, sortMembersByCardOrder } = globalThis;
-if (typeof sortFamilyMembersByGender !== 'function' || typeof sortMembersByCardOrder !== 'function') {
-    throw new Error('Không tải được quy tắc sắp xếp thành viên của cây gia phả.');
+const { sortFamilyMembersByGender } = globalThis;
+if (typeof sortFamilyMembersByGender !== 'function') {
+    throw new Error('Không tải được quy tắc sắp xếp thành viên trong gia đình.');
 }
 
 const compareText = (first, second) =>
@@ -182,14 +183,45 @@ export function buildFamilyGraph(sourceMembers) {
     });
 
     const generations = [...new Set(generationById.values())].sort((a, b) => a - b);
-    const orderedMembers = sortMembersByCardOrder(
-        members.map(member => ({
-            ...member,
-            generation: generationById.get(member.id)
-        })),
-        members
-    );
-    const memberRank = new Map(orderedMembers.map((member, index) => [member.id, index]));
+    const pdfFamily = members.length ? createPdfFamilyDataFromMembers(members.map(member => ({
+        ...member,
+        generation: generationById.get(member.id)
+    }))) : {
+        roots: [],
+        spousesByPerson: new Map(),
+        childrenByParent: new Map()
+    };
+    const familyRankById = new Map();
+    const familyStack = pdfFamily.roots.slice().reverse().map(person => String(person.id));
+    const visitedFamilyIds = new Set();
+    let familyRank = 0;
+    while (familyStack.length) {
+        const memberId = familyStack.pop();
+        if (visitedFamilyIds.has(memberId)) continue;
+        visitedFamilyIds.add(memberId);
+        const familyMembers = [
+            memberId,
+            ...(pdfFamily.spousesByPerson.get(memberId) || [])
+        ];
+        familyMembers.forEach(familyMemberId => {
+            if (!familyRankById.has(String(familyMemberId))) {
+                familyRankById.set(String(familyMemberId), familyRank);
+            }
+        });
+        familyRank++;
+        const childIds = pdfFamily.childrenByParent.get(memberId) || [];
+        for (let index = childIds.length - 1; index >= 0; index--) {
+            familyStack.push(String(childIds[index]));
+        }
+    }
+    members
+        .filter(member => !familyRankById.has(member.id))
+        .slice()
+        .sort((first, second) => comparePdfMembers(
+            { ...first, generation: generationById.get(first.id) },
+            { ...second, generation: generationById.get(second.id) }
+        ))
+        .forEach(member => familyRankById.set(member.id, familyRank++));
     const membersByGeneration = new Map(generations.map(generation => [generation, []]));
     members.forEach(member => membersByGeneration.get(generationById.get(member.id)).push(member));
     const spouseClusterById = new Map();
@@ -220,11 +252,17 @@ export function buildFamilyGraph(sourceMembers) {
         }
         clusters.sort((first, second) => {
             const firstRank = first.members.reduce(
-                (minimum, member) => Math.min(minimum, memberRank.get(member.id)),
+                (minimum, member) => Math.min(
+                    minimum,
+                    familyRankById.get(member.id) ?? Number.MAX_SAFE_INTEGER
+                ),
                 Number.MAX_SAFE_INTEGER
             );
             const secondRank = second.members.reduce(
-                (minimum, member) => Math.min(minimum, memberRank.get(member.id)),
+                (minimum, member) => Math.min(
+                    minimum,
+                    familyRankById.get(member.id) ?? Number.MAX_SAFE_INTEGER
+                ),
                 Number.MAX_SAFE_INTEGER
             );
             return firstRank - secondRank || compareText(first.id, second.id);
