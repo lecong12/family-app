@@ -78050,15 +78050,15 @@ function _BA() {
   }), Jc);
 }
 const OQ = {
-  ink: "#000000",
-  muted: "#202020",
-  red: "#000000",
-  gold: "#303030",
-  paper: "#ffffff",
-  male: "#ffffff",
-  female: "#e6e6e6",
-  wife: "#cfcfcf",
-  neutral: "#f5f5f5"
+  ink: "#18130f",
+  muted: "#332820",
+  red: "#a50000",
+  gold: "#80601f",
+  paper: "#fffaf0",
+  male: "#e8f1ff",
+  female: "#ffebee",
+  wife: "#f5d6dd",
+  neutral: "#f1ede4"
 };
 SBA.register({ family: "TraditionalGenealogySerif", src: KBA });
 function $BA(A) {
@@ -78244,7 +78244,7 @@ function E2({ document: A, view: B }) {
               style: {
                 fontFamily: "TraditionalGenealogySerif",
                 fontSize: 16 * m,
-                fill: OQ.ink,
+                fill: OQ.red,
                 textAnchor: "middle"
               },
               children: "GIA PHẢ"
@@ -78259,7 +78259,7 @@ function E2({ document: A, view: B }) {
                 fontFamily: "TraditionalGenealogySerif",
                 fontSize: 30 * m,
                 fontWeight: 700,
-                fill: OQ.ink,
+                fill: OQ.red,
                 textAnchor: "middle"
               },
               children: "HỌ LÊ CÔNG"
@@ -78317,7 +78317,7 @@ function E2({ document: A, view: B }) {
               style: {
                 fontFamily: "TraditionalGenealogySerif",
                 fontSize: 5.5,
-                fill: OQ.ink,
+                fill: OQ.red,
                 textAnchor: "middle"
               },
               children: "GIA PHẢ"
@@ -78332,7 +78332,7 @@ function E2({ document: A, view: B }) {
                 fontFamily: "TraditionalGenealogySerif",
                 fontSize: 8,
                 fontWeight: 700,
-                fill: OQ.ink,
+                fill: OQ.red,
                 textAnchor: "middle"
               },
               children: "HỌ LÊ CÔNG"

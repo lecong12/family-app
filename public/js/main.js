@@ -7853,18 +7853,12 @@ function openFamilyPrintModal() {
             <div id="family-print-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="family-print-modal-title" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:1000; align-items:center; justify-content:center; padding:20px;">
                 <div class="modal-content" style="background:#fff; width:min(900px, 92vw); max-height:90vh; display:flex; flex-direction:column; border-radius:16px; overflow:hidden; box-shadow:0 16px 35px rgba(0,0,0,0.25);">
                     <div class="modal-header" style="padding:18px 24px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; background:linear-gradient(135deg,#fff7ed,#ffedd5);">
-                        <h2 id="family-print-modal-title" style="margin:0; color:#7c2d12; font-size:22px;">Xuất và in gia phả</h2>
+                        <h2 id="family-print-modal-title" style="margin:0; color:#7c2d12; font-size:22px;">Phả đồ truyền thống</h2>
                         <button type="button" onclick="document.getElementById('family-print-modal').style.display='none'" style="background:none; border:none; font-size:28px; cursor:pointer; color:#555;">&times;</button>
                     </div>
                     <div class="modal-body" style="padding:22px 24px 10px; overflow-y:auto;">
-                        <label style="display:grid; gap:6px; margin-bottom:18px; max-width:420px; font-weight:600; color:#374151;">
-                            Kiểu xuất
-                            <select id="family-print-export-mode" class="form-control">
-                                <option value="traditional">Phả đồ truyền thống (PDF)</option>
-                                <option value="template">In theo mẫu (lọc thành viên, A3)</option>
-                            </select>
-                        </label>
                         <section id="traditional-genealogy-panel">
+                            <h3 style="margin:0 0 12px; color:#7c2d12;">Tùy chọn phả đồ</h3>
                             <p style="margin:0 0 16px; color:#4b5563;">Bố trí toàn bộ thành viên theo thế hệ; chọn poster liên tục hoặc ghép nhiều tờ A0 ngang.</p>
                             <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:16px;">
                                 <label style="display:grid; gap:6px; color:#374151; font-weight:600;">
@@ -7892,7 +7886,8 @@ function openFamilyPrintModal() {
                             <div id="traditional-genealogy-summary" role="status" aria-live="polite" style="margin-top:12px; color:#4b5563; white-space:pre-line;"></div>
                             <ul id="traditional-genealogy-warnings" style="margin:8px 0 0; padding-left:22px; color:#92400e;"></ul>
                         </section>
-                        <section id="family-print-panel" hidden>
+                        <section id="family-print-panel" style="margin-top:22px; padding-top:18px; border-top:1px solid #e5e7eb;">
+                            <h3 style="margin:0 0 12px; color:#7c2d12;">Tùy chọn in theo mẫu A3</h3>
                             <p style="margin:0 0 16px; color:#4b5563;">Lọc thành viên cần in; sơ đồ được chia thành nhiều trang A3 ngang để giữ kích thước dễ đọc.</p>
                             <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:14px;">
                                 <div>
@@ -7939,13 +7934,13 @@ function openFamilyPrintModal() {
                             <div id="family-print-preview" style="max-height:300px; overflow:auto; border:1px solid #e5e7eb; border-radius:10px; background:#f9fafb; padding:12px;"></div>
                         </section>
                     </div>
-                    <div class="modal-footer" style="padding:16px 24px 22px; display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #eee; background:#fff;">
+                    <div class="modal-footer" style="padding:16px 24px 22px; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:10px; border-top:1px solid #eee; background:#fff;">
                         <button type="button" class="btn-cancel" onclick="document.getElementById('family-print-modal').style.display='none'">Đóng</button>
-                        <div id="traditional-genealogy-actions" style="display:flex; gap:10px;">
+                        <div id="traditional-genealogy-actions" style="display:flex; flex-wrap:wrap; gap:10px;">
                             <button type="button" id="btn-prepare-traditional-genealogy" class="btn-save" style="background:#0f766e;"><i class="fas fa-search"></i> Kiểm tra bố cục</button>
                             <button type="button" id="btn-export-traditional-genealogy" class="btn-save" style="background:#b91c1c;"><i class="fas fa-file-pdf"></i> Xuất PDF</button>
                         </div>
-                        <div id="family-print-actions" style="display:none; gap:10px;">
+                        <div id="family-print-actions" style="display:flex; flex-wrap:wrap; gap:10px;">
                             <button type="button" class="btn-save" onclick="applyFamilyPrintPreview()">Xem trước</button>
                             <button type="button" class="btn-save" onclick="printFamilyPosterFromModal()" style="background:#dc2626;">In sơ đồ nhiều trang A3</button>
                         </div>
@@ -7954,20 +7949,6 @@ function openFamilyPrintModal() {
             </div>
         `;
         document.body.insertAdjacentHTML('beforeend', modalHtml);
-        const exportMode = document.getElementById('family-print-export-mode');
-        const traditionalPanel = document.getElementById('traditional-genealogy-panel');
-        const familyPrintPanel = document.getElementById('family-print-panel');
-        const traditionalActions = document.getElementById('traditional-genealogy-actions');
-        const familyPrintActions = document.getElementById('family-print-actions');
-        const updateExportMode = () => {
-            const isTraditional = exportMode.value === 'traditional';
-            traditionalPanel.hidden = !isTraditional;
-            familyPrintPanel.hidden = isTraditional;
-            traditionalActions.style.display = isTraditional ? 'flex' : 'none';
-            familyPrintActions.style.display = isTraditional ? 'none' : 'flex';
-        };
-        exportMode.addEventListener('change', updateExportMode);
-        updateExportMode();
         initializeTraditionalGenealogyControls();
     }
 
@@ -7990,13 +7971,13 @@ function renderFamilyPrintTab() {
     container.innerHTML = `
         <section class="tree-section" style="max-width:900px; margin:24px auto; padding:28px;">
             <h2 style="margin:0 0 10px; color:#7c2d12;">
-                <i class="fas fa-file-pdf" style="margin-right:8px;"></i>Xuất và in gia phả
+                <i class="fas fa-scroll" style="margin-right:8px;"></i>Phả đồ truyền thống
             </h2>
             <p style="margin:0 0 20px; color:#4b5563; line-height:1.6;">
-                Chọn phả đồ truyền thống hoặc in theo mẫu trong cùng một hộp thoại.
+                Cấu hình phả đồ và các tùy chọn in theo mẫu A3 trong cùng một hộp thoại.
             </p>
             <button type="button" id="btn-open-family-print" class="btn-control" style="color:#0f766e;">
-                <i class="fas fa-sliders-h"></i> Tùy chọn xuất / in
+                <i class="fas fa-sliders-h"></i> Tùy chọn phả đồ và in
             </button>
         </section>
     `;
@@ -8011,7 +7992,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261202-monochrome-print',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261202-color-contrast-print',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);

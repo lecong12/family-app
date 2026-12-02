@@ -96,16 +96,16 @@ function loadHeaderArtworkDataUrl() {
     return headerArtworkDataUrlPromise;
 }
 const COLORS = {
-    ink: '#000000',
-    muted: '#202020',
-    red: '#000000',
-    gold: '#303030',
-    paleGold: '#e0e0e0',
-    paper: '#ffffff',
-    male: '#ffffff',
-    female: '#e6e6e6',
-    wife: '#cfcfcf',
-    neutral: '#f5f5f5'
+    ink: '#18130f',
+    muted: '#332820',
+    red: '#a50000',
+    gold: '#80601f',
+    paleGold: '#ead8a8',
+    paper: '#fffaf0',
+    male: '#e8f1ff',
+    female: '#ffebee',
+    wife: '#f5d6dd',
+    neutral: '#f1ede4'
 };
 
 Font.register({ family: 'TraditionalGenealogySerif', src: vietnameseSerifFont });
@@ -316,7 +316,7 @@ function TraditionalArtwork({ document, view }) {
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
                             fontSize: 16 * headerScale,
-                            fill: COLORS.ink,
+                            fill: COLORS.red,
                             textAnchor: 'middle'
                         }}
                     >
@@ -329,7 +329,7 @@ function TraditionalArtwork({ document, view }) {
                             fontFamily: 'TraditionalGenealogySerif',
                             fontSize: 30 * headerScale,
                             fontWeight: 700,
-                            fill: COLORS.ink,
+                            fill: COLORS.red,
                             textAnchor: 'middle'
                         }}
                     >
@@ -379,7 +379,7 @@ function TraditionalArtwork({ document, view }) {
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
                             fontSize: 5.5,
-                            fill: COLORS.ink,
+                            fill: COLORS.red,
                             textAnchor: 'middle'
                         }}
                     >
@@ -392,7 +392,7 @@ function TraditionalArtwork({ document, view }) {
                             fontFamily: 'TraditionalGenealogySerif',
                             fontSize: 8,
                             fontWeight: 700,
-                            fill: COLORS.ink,
+                            fill: COLORS.red,
                             textAnchor: 'middle'
                         }}
                     >
