@@ -7423,6 +7423,14 @@ function renderFamilyPrintTab() {
                 <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-background" checked> Nền hoa văn</label>
                 <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-dragon" checked> Họa tiết rồng</label>
                 <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-hoanh-phi" checked> Hoành phi</label>
+                <label style="display:flex; align-items:center; gap:7px;">
+                    Hình nền chìm
+                    <select id="traditional-genealogy-watermark" class="form-control" style="width:auto;">
+                        <option value="phoenix">Phượng</option>
+                        <option value="dragon">Rồng</option>
+                        <option value="none">Không dùng</option>
+                    </select>
+                </label>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:10px;">
                 <button type="button" id="btn-prepare-traditional-genealogy" class="btn-control" style="color:#0f766e;">
@@ -7480,13 +7488,14 @@ function initializeTraditionalGenealogyControls() {
     const background = document.getElementById('traditional-genealogy-background');
     const dragon = document.getElementById('traditional-genealogy-dragon');
     const hoanhPhi = document.getElementById('traditional-genealogy-hoanh-phi');
+    const watermark = document.getElementById('traditional-genealogy-watermark');
     const prepareButton = document.getElementById('btn-prepare-traditional-genealogy');
     const exportButton = document.getElementById('btn-export-traditional-genealogy');
     const summary = document.getElementById('traditional-genealogy-summary');
     const warningList = document.getElementById('traditional-genealogy-warnings');
     const optionControls = [
         scopeSelect, branchSelect, generationSelect,
-        mode, years, generations, frame, background, dragon, hoanhPhi
+        mode, years, generations, frame, background, dragon, hoanhPhi, watermark
     ];
     if (!scopeSelect || !branchSelect || !generationSelect || !mode
         || !prepareButton || !exportButton || !summary || !warningList) return;
@@ -7553,6 +7562,7 @@ function initializeTraditionalGenealogyControls() {
         if (typeof saved.background === 'boolean') background.checked = saved.background;
         if (typeof saved.dragon === 'boolean') dragon.checked = saved.dragon;
         if (typeof saved.hoanhPhi === 'boolean') hoanhPhi.checked = saved.hoanhPhi;
+        if (['phoenix', 'dragon', 'none'].includes(saved.watermark)) watermark.value = saved.watermark;
     } catch (error) {
         console.warn('Không thể đọc tùy chọn phả đồ đã lưu:', error);
     }
@@ -7568,7 +7578,8 @@ function initializeTraditionalGenealogyControls() {
         frame: frame.checked,
         background: background.checked,
         dragon: dragon.checked,
-        hoanhPhi: hoanhPhi.checked
+        hoanhPhi: hoanhPhi.checked,
+        watermark: watermark.value
     });
     const saveOptions = options => {
         try {
@@ -7622,7 +7633,8 @@ function initializeTraditionalGenealogyControls() {
                     frame: options.frame,
                     background: options.background,
                     dragon: options.dragon,
-                    hoanhPhi: options.hoanhPhi
+                    hoanhPhi: options.hoanhPhi,
+                    watermark: options.watermark
                 }
             });
             const integrity = document.integrity;

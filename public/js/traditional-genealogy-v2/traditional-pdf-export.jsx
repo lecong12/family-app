@@ -116,6 +116,26 @@ function nameCharacters(name) {
         .filter(character => character !== ' ');
 }
 
+function createWatermarkPaths(width, height, watermark) {
+    if (!watermark || watermark === 'none') return [];
+    const scale = Math.min(width, height) / 700;
+    const x = value => width / 2 + value * scale;
+    const y = value => height / 2 + value * scale;
+    if (watermark === 'phoenix') {
+        return [
+            `M ${x(0)} ${y(105)} C ${x(-42)} ${y(64)} ${x(-37)} ${y(9)} ${x(0)} ${y(-31)} C ${x(37)} ${y(9)} ${x(42)} ${y(64)} ${x(0)} ${y(105)}`,
+            `M ${x(-9)} ${y(23)} C ${x(-92)} ${y(-6)} ${x(-151)} ${y(-89)} ${x(-190)} ${y(-197)} C ${x(-103)} ${y(-168)} ${x(-42)} ${y(-96)} ${x(-5)} ${y(-35)}`,
+            `M ${x(9)} ${y(23)} C ${x(92)} ${y(-6)} ${x(151)} ${y(-89)} ${x(190)} ${y(-197)} C ${x(103)} ${y(-168)} ${x(42)} ${y(-96)} ${x(5)} ${y(-35)}`,
+            `M ${x(-8)} ${y(93)} C ${x(-42)} ${y(158)} ${x(-103)} ${y(191)} ${x(-157)} ${y(213)} M ${x(8)} ${y(93)} C ${x(42)} ${y(158)} ${x(103)} ${y(191)} ${x(157)} ${y(213)}`
+        ];
+    }
+    return [
+        `M ${x(-202)} ${y(12)} C ${x(-125)} ${y(-88)} ${x(-23)} ${y(-88)} ${x(29)} ${y(-23)} C ${x(78)} ${y(40)} ${x(27)} ${y(107)} ${x(-38)} ${y(78)} C ${x(-89)} ${y(55)} ${x(-51)} ${y(-6)} ${x(-6)} ${y(8)} C ${x(37)} ${y(23)} ${x(101)} ${y(85)} ${x(202)} ${y(6)}`,
+        `M ${x(100)} ${y(11)} C ${x(142)} ${y(-9)} ${x(164)} ${y(-38)} ${x(178)} ${y(-73)} L ${x(190)} ${y(-50)} L ${x(212)} ${y(-56)} C ${x(193)} ${y(-8)} ${x(163)} ${y(27)} ${x(119)} ${y(42)}`,
+        `M ${x(-184)} ${y(26)} C ${x(-162)} ${y(59)} ${x(-139)} ${y(79)} ${x(-105)} ${y(91)} M ${x(-162)} ${y(52)} L ${x(-181)} ${y(77)} M ${x(-137)} ${y(72)} L ${x(-151)} ${y(99)}`
+    ];
+}
+
 function memberNameColor(card) {
     if (card.isSpouse && (card.member.gender === 'Nữ' || card.member.gender === 'F')) {
         return COLORS.pink;
@@ -294,6 +314,11 @@ function TraditionalArtwork({ document, view }) {
         ? (visibleHeaderBottomMm + firstCardY) / 2 + 1.5
         : null;
     const patternPaths = [];
+    const watermarkPaths = createWatermarkPaths(
+        canvas.widthMm,
+        canvas.heightMm,
+        config.decoration.watermark
+    );
 
     if (config.decoration.background) {
         for (let x = Math.floor(view.x / 180) * 180; x < view.x + view.width; x += 180) {
@@ -327,6 +352,18 @@ function TraditionalArtwork({ document, view }) {
                     strokeWidth={0.22}
                     opacity={0.12}
                     fill="none"
+                />
+            ))}
+            {watermarkPaths.map((path, index) => (
+                <Path
+                    key={`watermark-${index}`}
+                    d={path}
+                    fill="none"
+                    stroke={COLORS.gold}
+                    strokeWidth={Math.max(1, Math.min(canvas.widthMm, canvas.heightMm) / 700 * 2.2)}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    opacity={0.075}
                 />
             ))}
             {config.decoration.frame && (
