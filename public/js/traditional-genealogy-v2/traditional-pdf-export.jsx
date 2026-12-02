@@ -399,11 +399,15 @@ function TraditionalArtwork({ document, view }) {
         ? (visibleHeaderBottomMm + firstCardY) / 2 + 1.5
         : null;
     const patternPaths = [];
+    const watermarkRatio = config.decoration.watermark === 'phoenix'
+        ? 1200 / 1502
+        : 1602 / 731;
     const watermarkWidthMm = Math.min(
-        canvas.widthMm * 0.62,
-        620
+        canvas.widthMm * 0.72,
+        canvas.heightMm * 0.72 * watermarkRatio
     );
-    const watermarkHeightMm = watermarkWidthMm * 500 / 800;
+    const watermarkHeightMm = watermarkWidthMm / watermarkRatio;
+    const watermarkOpacity = config.decoration.watermark === 'phoenix' ? 0.06 : 0.11;
 
     if (config.decoration.background) {
         for (let x = Math.floor(view.x / 180) * 180; x < view.x + view.width; x += 180) {
@@ -457,7 +461,7 @@ function TraditionalArtwork({ document, view }) {
                     y={(canvas.heightMm - watermarkHeightMm) / 2}
                     width={watermarkWidthMm}
                     height={watermarkHeightMm}
-                    opacity={0.12}
+                    opacity={watermarkOpacity}
                 />
             )}
             {config.decoration.frame && (

@@ -7474,7 +7474,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261202-all-phai-labels',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261202-real-png-watermarks',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);
@@ -7644,7 +7644,7 @@ function initializeTraditionalGenealogyControls() {
                 throw new Error('Chưa có dữ liệu thành viên để tạo phả đồ.');
             }
             const engineUrl = new URL(
-                '/js/traditional-genealogy-v2/index.mjs?v=20261202-all-phai-labels',
+                '/js/traditional-genealogy-v2/index.mjs?v=20261202-real-png-watermarks',
                 window.location.origin
             );
             const engine = await import(engineUrl.href);

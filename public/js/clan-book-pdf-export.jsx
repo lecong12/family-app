@@ -139,45 +139,25 @@ function yearOf(person) {
 
 function WatermarkBackground({ width, height, watermark }) {
     if (!watermark || watermark === 'none') return null;
-
-    const scale = Math.min(width, height) / 700;
-    const x = value => width / 2 + value * scale;
-    const y = value => height / 2 + value * scale;
-    const stroke = '#B8862A';
-    const strokeWidth = Math.max(1, scale * 2.2);
-    const paths = watermark === 'phoenix'
-        ? [
-            `M ${x(0)} ${y(105)} C ${x(-42)} ${y(64)} ${x(-37)} ${y(9)} ${x(0)} ${y(-31)} C ${x(37)} ${y(9)} ${x(42)} ${y(64)} ${x(0)} ${y(105)}`,
-            `M ${x(-9)} ${y(23)} C ${x(-92)} ${y(-6)} ${x(-151)} ${y(-89)} ${x(-190)} ${y(-197)} C ${x(-103)} ${y(-168)} ${x(-42)} ${y(-96)} ${x(-5)} ${y(-35)}`,
-            `M ${x(9)} ${y(23)} C ${x(92)} ${y(-6)} ${x(151)} ${y(-89)} ${x(190)} ${y(-197)} C ${x(103)} ${y(-168)} ${x(42)} ${y(-96)} ${x(5)} ${y(-35)}`,
-            `M ${x(-8)} ${y(93)} C ${x(-42)} ${y(158)} ${x(-103)} ${y(191)} ${x(-157)} ${y(213)} M ${x(8)} ${y(93)} C ${x(42)} ${y(158)} ${x(103)} ${y(191)} ${x(157)} ${y(213)}`
-        ]
-        : [
-            `M ${x(-202)} ${y(12)} C ${x(-125)} ${y(-88)} ${x(-23)} ${y(-88)} ${x(29)} ${y(-23)} C ${x(78)} ${y(40)} ${x(27)} ${y(107)} ${x(-38)} ${y(78)} C ${x(-89)} ${y(55)} ${x(-51)} ${y(-6)} ${x(-6)} ${y(8)} C ${x(37)} ${y(23)} ${x(101)} ${y(85)} ${x(202)} ${y(6)}`,
-            `M ${x(100)} ${y(11)} C ${x(142)} ${y(-9)} ${x(164)} ${y(-38)} ${x(178)} ${y(-73)} L ${x(190)} ${y(-50)} L ${x(212)} ${y(-56)} C ${x(193)} ${y(-8)} ${x(163)} ${y(27)} ${x(119)} ${y(42)}`,
-            `M ${x(-184)} ${y(26)} C ${x(-162)} ${y(59)} ${x(-139)} ${y(79)} ${x(-105)} ${y(91)} M ${x(-162)} ${y(52)} L ${x(-181)} ${y(77)} M ${x(-137)} ${y(72)} L ${x(-151)} ${y(99)}`
-        ];
-
+    const ratio = watermark === 'phoenix' ? 1200 / 1502 : 1602 / 731;
+    const w = Math.min(width * 0.72, height * 0.72 * ratio);
+    const h = w / ratio;
+    const opacity = watermark === 'phoenix' ? 0.06 : 0.11;
+    const src = `/watermarks/${watermark}.png`;
     return (
-        <Svg
-            width={width}
-            height={height}
-            viewBox={`0 0 ${width} ${height}`}
-            style={{ position: 'absolute', top: 0, left: 0 }}
-        >
-            {paths.map((path, index) => (
-                <Path
-                    key={`watermark-${index}`}
-                    d={path}
-                    fill="none"
-                    stroke={stroke}
-                    strokeWidth={strokeWidth}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    opacity={0.075}
-                />
-            ))}
-        </Svg>
+        <View style={{ position: 'absolute', top: 0, left: 0, width, height }} fixed>
+            <Image
+                src={src}
+                style={{
+                    position: 'absolute',
+                    left: (width - w) / 2,
+                    top: (height - h) / 2,
+                    width: w,
+                    height: h,
+                    opacity
+                }}
+            />
+        </View>
     );
 }
 
