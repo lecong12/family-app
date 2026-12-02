@@ -8528,7 +8528,7 @@ async function openGenealogyPdfOptionsModal() {
         modal.innerHTML = `
             <section class="clan-book-export-dialog" role="dialog" aria-modal="true" aria-labelledby="genealogy-pdf-options-title">
                 <header class="clan-book-export-header">
-                    <div><h2 id="genealogy-pdf-options-title">Tùy chọn PDF gia phả</h2><p>Tên dòng họ và thông tin biên soạn được lấy từ dữ liệu đã lưu; chỉnh sửa tại Cài đặt → Nội dung sổ gia phả.</p></div>
+                    <div><h2 id="genealogy-pdf-options-title">Tùy chọn PDF gia phả</h2><p>Thông tin cố định được lấy từ dữ liệu đã lưu; chỉnh sửa tại Cài đặt → Nội dung sổ gia phả.</p></div>
                     <button type="button" class="clan-book-export-close" data-close aria-label="Đóng">×</button>
                 </header>
                 <form id="clan-book-export-form">
@@ -8554,9 +8554,9 @@ async function openGenealogyPdfOptionsModal() {
                         <label>Font chữ<select name="font"><option value="serif">Noto Serif</option><option value="sans">Be Vietnam Pro</option></select></label>
                         <label>Hình nền mờ<select name="watermark"><option value="phoenix">Phượng</option><option value="dragon">Rồng</option><option value="none">Không dùng hình nền</option></select></label>
                         <label class="clan-book-export-wide"><input type="checkbox" name="treeUnlinked"> Kèm thành viên chưa gắn vào cây</label>
-                        <label>Tên dòng họ<input name="familyName" maxlength="100" readonly></label>
-                        <label>Nguyên quán<input name="location" maxlength="200" readonly></label>
                         <label>Năm biên soạn<input name="compiledYear" maxlength="12" readonly></label>
+                        <input type="hidden" name="familyName">
+                        <input type="hidden" name="location">
                     </div>
                     <footer class="clan-book-export-footer">
                         <span>Thông tin liên hệ cá nhân không được đưa vào PDF.</span>
@@ -8595,7 +8595,7 @@ async function openGenealogyPdfOptionsModal() {
             downloadConfiguredGenealogyPDF(options);
         });
         document.body.appendChild(modal);
-        form.elements.namedItem('familyName').focus();
+        form.elements.namedItem('paperSize').focus();
     } catch (error) {
         console.error('Không thể mở tùy chọn PDF gia phả:', error);
         alert(`Không thể mở tùy chọn PDF gia phả: ${error.message}`);
