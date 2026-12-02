@@ -56,16 +56,36 @@ test('uses portrait member cards and reduces the total width of a wide generatio
         layout: {
             cardWidthMm: 48,
             cardHeightMm: 27,
+            landscapeCardWidthMm: 48,
+            landscapeCardHeightMm: 27,
             verticalGapMm: 38,
             minCardWidthMm: 34,
             maxCardWidthMm: 64
         }
     });
 
-    assert.ok(portrait.layout.cards.every(card => card.height > card.width));
-    assert.ok(portrait.layout.cards.every(card => card.width === 24));
-    assert.ok(portrait.layout.cards.every(card => card.height === 48));
+    assert.ok(portrait.layout.cards.every(card => card.width === 34 && card.height === 27));
     assert.ok(portrait.layout.canvas.widthMm < previousShape.layout.canvas.widthMm * 0.8);
+});
+
+test('uses landscape cards through generation 5 and portrait cards from generation 6', () => {
+    const members = [
+        { id: 'root', full_name: 'Tổ tiên', gender: 'Nam', generation: 1 },
+        { id: 'gen-2', full_name: 'Thành viên đời hai', gender: 'Nam', generation: 2, fid: 'root' },
+        { id: 'gen-3', full_name: 'Thành viên đời ba', gender: 'Nam', generation: 3, fid: 'gen-2' },
+        { id: 'gen-4', full_name: 'Thành viên đời bốn', gender: 'Nam', generation: 4, fid: 'gen-3' },
+        { id: 'gen-5', full_name: 'Thành viên đời năm', gender: 'Nam', generation: 5, fid: 'gen-4' },
+        { id: 'gen-6', full_name: 'Thành viên đời sáu', gender: 'Nữ', generation: 6, fid: 'gen-5', pid: 'gen-6-spouse' },
+        { id: 'gen-6-spouse', full_name: 'Vợ đời sáu', gender: 'Nữ', generation: 6, pid: 'gen-6' }
+    ];
+
+    const document = buildTraditionalGenealogyDocument(members);
+    const cardsById = new Map(document.layout.cards.map(card => [card.id, card]));
+
+    assert.equal(cardsById.get('root').width > cardsById.get('root').height, true);
+    assert.equal(cardsById.get('gen-5').width > cardsById.get('gen-5').height, true);
+    assert.equal(cardsById.get('gen-6').height > cardsById.get('gen-6').width, true);
+    assert.equal(cardsById.get('gen-6-spouse').height > cardsById.get('gen-6-spouse').width, true);
 });
 
 test('continuous poster expands to fit a wide generation and exposes PDF page limits', () => {
@@ -114,6 +134,8 @@ test('connects spouses and reports missing parent records without dropping membe
     assert.ok(document.layout.warnings.some(warning => warning.code === 'MISSING_PARENT'));
     assert.equal(document.layout.cards.length, members.length);
     assert.equal(document.integrity.allSourceMembersHaveCards, true);
+    assert.equal(document.layout.cards.find(card => card.id === '1').isSpouse, true);
+    assert.equal(document.layout.cards.find(card => card.id === '2').isSpouse, true);
 });
 
 test('does not silently export duplicate or missing member IDs', () => {

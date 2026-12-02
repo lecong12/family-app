@@ -1,8 +1,15 @@
 import { branchLabelOf, comparePdfBranches } from '../pdf-family-data.mjs';
 import { resolveConfig } from './config.mjs';
 
-function estimatedCardSize(member, config) {
+function estimatedCardSize(member, config, generation) {
     const { cardWidthMm, cardHeightMm, minCardWidthMm, maxCardWidthMm } = config.layout;
+    const portraitFromGeneration = Number(config.layout.portraitFromGeneration) || 6;
+    if (Number(generation) > 0 && Number(generation) < portraitFromGeneration) {
+        return {
+            widthMm: config.layout.landscapeCardWidthMm,
+            heightMm: config.layout.landscapeCardHeightMm
+        };
+    }
     const widthMm = Math.max(
         minCardWidthMm,
         Math.min(maxCardWidthMm, cardWidthMm)
@@ -123,7 +130,7 @@ function createFamilyNodes(graph) {
             || node.members[0];
         node.branch = branchKey(node.representative);
         node.cardWidth = node.members.reduce((total, member, index) =>
-            total + estimatedCardSize(member, graph.config).widthMm +
+            total + estimatedCardSize(member, graph.config, graph.generationById.get(member.id)).widthMm +
                 (index ? graph.config.layout.spouseGapMm : 0), 0);
     });
 
@@ -304,11 +311,11 @@ export function calculateLayout(graph, inputConfig) {
         const members = membersByGeneration.get(generation);
         const sizes = new Map(members.map(member => [
             member.id,
-            estimatedCardSize(member, config)
+            estimatedCardSize(member, config, generation)
         ]));
         const height = members.reduce(
             (maximum, member) => Math.max(maximum, sizes.get(member.id).heightMm),
-            layoutConfig.cardHeightMm
+            0
         );
         return { generation, members, sizes, height, y: 0 };
     });
@@ -364,7 +371,8 @@ export function calculateLayout(graph, inputConfig) {
                 height: row.height,
                 generation: graph.generationById.get(member.id),
                 generationIndex: generationIndexByNumber.get(node.generation),
-                spouseClusterId: graph.spouseClusterById.get(member.id)
+            spouseClusterId: graph.spouseClusterById.get(member.id),
+            isSpouse: graph.spouseLinks.some(link => link.a === member.id || link.b === member.id)
             };
             cards.push(card);
             positions.set(member.id, card);

@@ -24,6 +24,7 @@ const COLORS = {
     paper: '#fff8e6',
     male: '#f1dfb8',
     female: '#f2d3cb',
+    wife: '#e9a6ad',
     neutral: '#eee8d8'
 };
 
@@ -34,7 +35,11 @@ function nameCharacters(name) {
         .filter(character => character !== ' ');
 }
 
-function cardFill(person) {
+function cardFill(card) {
+    const person = card.member;
+    if ((person.gender === 'Nữ' || person.gender === 'F') && card.isSpouse) {
+        return COLORS.wife;
+    }
     if (person.gender === 'Nam' || person.gender === 'M') return COLORS.male;
     if (person.gender === 'Nữ' || person.gender === 'F') return COLORS.female;
     return COLORS.neutral;
@@ -58,8 +63,9 @@ function dragonPaths(centerX, centerY) {
 
 function memberCard(card, config, index) {
     const member = displayMember(card.member, config.display, card.generation);
-    const characters = nameCharacters(member.name);
     const generationLabel = member.generation === null ? '' : `ĐỜI ${member.generation}`;
+    const portrait = card.height > card.width;
+    const characters = portrait ? nameCharacters(member.name) : [];
     const nameTop = card.y + (generationLabel ? 10 : 7);
     const nameBottom = card.y + card.height - (member.years ? 7 : 4);
     const availableHeight = Math.max(12, nameBottom - nameTop);
@@ -84,7 +90,7 @@ function memberCard(card, config, index) {
                 height={card.height}
                 rx={1.8}
                 ry={1.8}
-                fill={cardFill(card.member)}
+                fill={cardFill(card)}
                 stroke={COLORS.red}
                 strokeWidth={0.65}
             />
@@ -114,7 +120,7 @@ function memberCard(card, config, index) {
                     {generationLabel}
                 </Text>
             )}
-            {characters.map((character, characterIndex) => (
+            {portrait && characters.map((character, characterIndex) => (
                 <Text
                     key={`name-${characterIndex}`}
                     x={card.x + card.width / 2}
@@ -130,6 +136,21 @@ function memberCard(card, config, index) {
                     {character}
                 </Text>
             ))}
+            {!portrait && (
+                <Text
+                    x={card.x + card.width / 2}
+                    y={nameStartY + 5}
+                    style={{
+                        fontFamily: 'TraditionalGenealogySerif',
+                        fontSize: 3.2,
+                        fontWeight: 700,
+                        fill: COLORS.ink,
+                        textAnchor: 'middle'
+                    }}
+                >
+                    {member.name}
+                </Text>
+            )}
             {member.years && (
                 <Text
                     x={card.x + card.width / 2}
