@@ -6370,10 +6370,9 @@ function renderDashboardTab() {
     wrapper.innerHTML = `
         <section class="dashboard-heading">
             <div>
-                <h2>Tổng quan gia phả</h2>
+                <h2>Tổng quan</h2>
                 <p>Theo dõi thành viên, thế hệ và hoạt động của dòng họ.</p>
             </div>
-            <div class="dashboard-live-status"><span aria-hidden="true"></span>Dữ liệu gia phả</div>
         </section>
         <div class="stats-grid dashboard-stat-grid">
             <div class="stat-card">

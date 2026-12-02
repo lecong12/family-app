@@ -5,8 +5,16 @@
     --app-border: #e6ebf2;
     --app-text: #172b4d;
     --app-muted: #708198;
-    --app-sidebar: #13253f;
-    --app-sidebar-muted: #a7b5ca;
+    --app-sidebar: #f8fafc;
+    --app-sidebar-text: #334155;
+    --app-sidebar-muted: #64748b;
+    --app-sidebar-border: #e2e8f0;
+    --app-sidebar-hover: rgba(15, 23, 42, 0.06);
+    --app-sidebar-active: linear-gradient(100deg, rgba(217, 119, 6, 0.14), rgba(217, 119, 6, 0.06));
+    --app-sidebar-active-hover: linear-gradient(100deg, rgba(217, 119, 6, 0.2), rgba(217, 119, 6, 0.09));
+    --app-sidebar-active-text: #7c2d12;
+    --app-sidebar-active-icon: #b45309;
+    --app-sidebar-indicator: #d97706;
     --app-accent: #d97706;
     --app-accent-soft: #fff3df;
     --app-shadow: 0 8px 24px rgba(27, 45, 75, 0.06);
@@ -97,7 +105,7 @@ body.dashboard-page {
     width: 220px;
     flex-direction: column;
     background: var(--app-sidebar);
-    color: #fff;
+    color: var(--app-sidebar-text);
     box-shadow: 8px 0 30px rgba(16, 34, 58, 0.08);
 }
 
@@ -107,7 +115,7 @@ body.dashboard-page {
     gap: 12px;
     min-height: 82px;
     padding: 18px 16px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    border-bottom: 1px solid var(--app-sidebar-border);
 }
 
 .app-brand-icon {
@@ -130,13 +138,13 @@ body.dashboard-page {
 }
 
 .app-brand-copy strong {
-    color: #fff;
+    color: var(--app-sidebar-text);
     font-size: 16px;
     font-weight: 700;
 }
 
 .app-brand-copy small {
-    color: #c6d1df;
+    color: var(--app-sidebar-muted);
     font-size: 12px;
 }
 
@@ -169,7 +177,7 @@ body.dashboard-page {
     border: 0;
     border-radius: 10px;
     background: transparent;
-    color: #d7e0ed;
+    color: var(--app-sidebar-text);
     font-size: 14px;
     font-weight: 550;
     text-align: left;
@@ -178,25 +186,25 @@ body.dashboard-page {
 
 .app-sidebar-nav .tab-btn i {
     width: 20px;
-    color: #a7b5ca;
+    color: var(--app-sidebar-muted);
     font-size: 17px;
     text-align: center;
 }
 
 .app-sidebar-nav .tab-btn:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
+    background: var(--app-sidebar-hover);
+    color: var(--app-sidebar-text);
     transform: translateX(2px);
 }
 
 .app-sidebar-nav .tab-btn.active {
-    background: linear-gradient(100deg, rgba(217, 119, 6, 0.24), rgba(217, 119, 6, 0.11));
-    box-shadow: inset 3px 0 #f4b545;
-    color: #fff;
+    background: var(--app-sidebar-active);
+    box-shadow: inset 3px 0 var(--app-sidebar-indicator);
+    color: var(--app-sidebar-active-text);
 }
 
 .app-sidebar-nav .tab-btn.active i {
-    color: #ffc868;
+    color: var(--app-sidebar-active-icon);
 }
 
 .app-sidebar-nav .tab-btn:focus-visible,
@@ -213,16 +221,16 @@ body.dashboard-page {
     height: 44px;
     flex: 0 0 44px;
     place-items: center;
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    border: 1px solid var(--app-sidebar-border);
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.07);
-    color: #fff;
+    background: var(--app-sidebar-hover);
+    color: var(--app-sidebar-text);
     cursor: pointer;
     font-size: 17px;
 }
 
 .app-sidebar-close:hover {
-    background: rgba(255, 255, 255, 0.14);
+    background: var(--app-sidebar-hover);
 }
 
 @media (min-width: 961px) {
@@ -259,44 +267,44 @@ body.dashboard-page {
     }
 
     .app-sidebar-nav .tab-btn:hover {
-        border-color: rgba(255, 255, 255, 0.08);
-        background: rgba(255, 255, 255, 0.09);
+        border-color: var(--app-sidebar-border);
+        background: var(--app-sidebar-hover);
         box-shadow: 0 5px 14px rgba(0, 0, 0, 0.12);
         transform: translateX(3px);
     }
 
     .app-sidebar-nav .tab-btn.active {
-        background: linear-gradient(105deg, rgba(217, 119, 6, 0.34), rgba(217, 119, 6, 0.16));
-        box-shadow: inset 3px 0 #f4b545, 0 6px 16px rgba(0, 0, 0, 0.12);
+        background: var(--app-sidebar-active);
+        box-shadow: inset 3px 0 var(--app-sidebar-indicator), 0 6px 16px rgba(0, 0, 0, 0.12);
     }
 
     .app-sidebar-nav .tab-btn.active:hover {
-        background: linear-gradient(105deg, rgba(217, 119, 6, 0.42), rgba(217, 119, 6, 0.2));
+        background: var(--app-sidebar-active-hover);
     }
 
     body.dark-mode .app-sidebar-nav .tab-btn {
         border-color: transparent !important;
         background: transparent !important;
-        color: #d7e0ed !important;
+        color: var(--app-sidebar-text) !important;
     }
 
     body.dark-mode .app-sidebar-nav .tab-btn:hover {
-        border-color: rgba(255, 255, 255, 0.08) !important;
-        background: rgba(255, 255, 255, 0.09) !important;
+        border-color: var(--app-sidebar-border) !important;
+        background: var(--app-sidebar-hover) !important;
         box-shadow: 0 5px 14px rgba(0, 0, 0, 0.2) !important;
-        color: #fff !important;
+        color: var(--app-sidebar-text) !important;
     }
 
     body.dark-mode .app-sidebar-nav .tab-btn.active,
     body.dark-mode .app-sidebar-nav .tab-btn.active:hover {
         border-color: transparent !important;
-        background: linear-gradient(105deg, rgba(217, 119, 6, 0.34), rgba(217, 119, 6, 0.16)) !important;
-        box-shadow: inset 3px 0 #f4b545, 0 6px 16px rgba(0, 0, 0, 0.24) !important;
-        color: #fff !important;
+        background: var(--app-sidebar-active) !important;
+        box-shadow: inset 3px 0 var(--app-sidebar-indicator), 0 6px 16px rgba(0, 0, 0, 0.24) !important;
+        color: var(--app-sidebar-active-text) !important;
     }
 
     body.dark-mode .app-sidebar-nav .tab-btn.active i {
-        color: #ffc868 !important;
+        color: var(--app-sidebar-active-icon) !important;
     }
 }
 
@@ -513,6 +521,15 @@ body.navigation-open {
     justify-content: space-between;
     gap: 20px;
     margin: 0 0 14px;
+}
+
+#dashboard-tab .dashboard-heading {
+    justify-content: center;
+    text-align: center;
+}
+
+#dashboard-tab .dashboard-heading > div {
+    width: 100%;
 }
 
 .dashboard-heading h2 {
@@ -765,7 +782,15 @@ body.dark-mode {
     --app-text: #e5edf7;
     --app-muted: #9aaac0;
     --app-sidebar: #0c1728;
-    --app-sidebar-muted: #9aabc2;
+    --app-sidebar-text: #d7e0ed;
+    --app-sidebar-muted: #a7b5ca;
+    --app-sidebar-border: rgba(255, 255, 255, 0.09);
+    --app-sidebar-hover: rgba(255, 255, 255, 0.08);
+    --app-sidebar-active: linear-gradient(100deg, rgba(217, 119, 6, 0.24), rgba(217, 119, 6, 0.11));
+    --app-sidebar-active-hover: linear-gradient(100deg, rgba(217, 119, 6, 0.34), rgba(217, 119, 6, 0.16));
+    --app-sidebar-active-text: #fff;
+    --app-sidebar-active-icon: #ffc868;
+    --app-sidebar-indicator: #f4b545;
     --app-accent: #f1ad43;
     --app-accent-soft: rgba(217, 119, 6, 0.16);
     --app-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
