@@ -156,7 +156,7 @@ body.dashboard-page {
     flex-wrap: nowrap;
     align-items: stretch;
     width: 100%;
-    gap: 4px;
+    gap: 2px;
     overflow-y: auto;
     margin: 0;
     padding: 18px 10px;
@@ -247,7 +247,7 @@ body.dashboard-page {
     }
 
     .app-sidebar-nav.tabs-container {
-        gap: 8px;
+        gap: 4px;
         padding: 22px 14px;
     }
 
@@ -451,6 +451,11 @@ body.navigation-open {
 .app-topbar .theme-toggle-btn {
     width: 39px;
     padding: 0;
+}
+
+#headerThemeToggle i {
+    color: #ffeb00;
+    text-shadow: 0 0 7px rgba(255, 235, 0, 0.75);
 }
 
 .app-topbar .btn-logout {
@@ -921,7 +926,7 @@ body.dark-mode #family-chart-canvas {
         flex: 1 1 auto;
         grid-template-columns: none !important;
         flex-wrap: nowrap !important;
-        gap: 4px;
+        gap: 2px;
         padding: 14px 10px;
         overscroll-behavior: contain;
     }
