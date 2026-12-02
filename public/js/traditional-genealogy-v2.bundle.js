@@ -77983,16 +77983,8 @@ const OBA = "data:font/ttf;base64,AAEAAAAUAQAABABAR0RFRqRyHHAABkLsAABJukdQT1PXK/
   neutral: "#eee8d8"
 };
 bBA.register({ family: "TraditionalGenealogySerif", src: OBA });
-function JBA(A, B) {
-  const g = Math.max(8, B || 12), e = String(A || "Chưa có họ tên").trim().split(/\s+/).filter(Boolean), Q = [];
-  return e.forEach((E) => {
-    let C = E;
-    for (; Array.from(C).length > g; ) {
-      const o = Array.from(C);
-      Q.push(o.slice(0, g).join("")), C = o.slice(g).join("");
-    }
-    C && Q.push(C);
-  }), Q.length ? Q : ["Chưa có họ tên"];
+function JBA(A) {
+  return Array.from(String(A || "Chưa có họ tên").trim()).filter((B) => B !== " ");
 }
 function KBA(A) {
   return A.gender === "Nam" || A.gender === "M" ? pE.male : A.gender === "Nữ" || A.gender === "F" ? pE.female : pE.neutral;
@@ -78011,7 +78003,7 @@ function WBA(A, B) {
   ];
 }
 function XBA(A, B, g) {
-  const e = mBA(A.member, B.display, A.generation), Q = Math.max(8, Math.floor(A.width * 0.48)), E = JBA(e.name, Q), C = e.generation === null ? "" : `ĐỜI ${e.generation}`, o = E.length > 4 ? 2.5 : E.length > 3 ? 2.8 : 3.2, D = A.y + (C ? 12 : 9), a = 4, M = A.y + A.height - 3.8, l = A.y + 2;
+  const e = mBA(A.member, B.display, A.generation), Q = JBA(e.name), E = e.generation === null ? "" : `ĐỜI ${e.generation}`, C = A.y + (E ? 10 : 7), o = A.y + A.height - (e.years ? 7 : 4), D = Math.max(12, o - C), a = Q.length > 1 ? Math.min(4.2, D / (Q.length - 1)) : 4.2, M = C + (D - a * Math.max(0, Q.length - 1)) / 2, l = Q.length > 22 ? 4.8 : Q.length > 16 ? 5.5 : Q.length > 12 ? 6.2 : 7, G = A.y + A.height - 3.8, T = A.y + 2;
   return /* @__PURE__ */ sQ.jsxs(Cf.Fragment, { children: [
     /* @__PURE__ */ sQ.jsx(
       Wo,
@@ -78031,7 +78023,7 @@ function XBA(A, B, g) {
       Wo,
       {
         x: A.x + 1.2,
-        y: l,
+        y: T,
         width: A.width - 2.4,
         height: A.height - 4,
         rx: 1,
@@ -78041,7 +78033,7 @@ function XBA(A, B, g) {
         strokeWidth: 0.25
       }
     ),
-    C && /* @__PURE__ */ sQ.jsx(
+    E && /* @__PURE__ */ sQ.jsx(
       bC,
       {
         x: A.x + A.width / 2,
@@ -78053,30 +78045,30 @@ function XBA(A, B, g) {
           fill: pE.red,
           textAnchor: "middle"
         },
-        children: C
+        children: E
       }
     ),
-    E.map((G, T) => /* @__PURE__ */ sQ.jsx(
+    Q.map((m, q) => /* @__PURE__ */ sQ.jsx(
       bC,
       {
         x: A.x + A.width / 2,
-        y: D + T * a,
+        y: M + q * a,
         style: {
           fontFamily: "TraditionalGenealogySerif",
-          fontSize: o,
+          fontSize: l,
           fontWeight: 700,
           fill: pE.ink,
           textAnchor: "middle"
         },
-        children: G
+        children: m
       },
-      `name-${T}`
+      `name-${q}`
     )),
     e.years && /* @__PURE__ */ sQ.jsx(
       bC,
       {
         x: A.x + A.width / 2,
-        y: M,
+        y: G,
         style: {
           fontFamily: "TraditionalGenealogySerif",
           fontSize: 2.7,

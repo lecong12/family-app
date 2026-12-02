@@ -29,22 +29,9 @@ const COLORS = {
 
 Font.register({ family: 'TraditionalGenealogySerif', src: vietnameseSerifFont });
 
-function nameLines(name, maxCharacters) {
-    const limit = Math.max(8, maxCharacters || 12);
-    const words = String(name || 'Chưa có họ tên').trim().split(/\s+/).filter(Boolean);
-    const lines = [];
-
-    words.forEach(word => {
-        let remaining = word;
-        while (Array.from(remaining).length > limit) {
-            const characters = Array.from(remaining);
-            lines.push(characters.slice(0, limit).join(''));
-            remaining = characters.slice(limit).join('');
-        }
-        if (remaining) lines.push(remaining);
-    });
-
-    return lines.length ? lines : ['Chưa có họ tên'];
+function nameCharacters(name) {
+    return Array.from(String(name || 'Chưa có họ tên').trim())
+        .filter(character => character !== ' ');
 }
 
 function cardFill(person) {
@@ -71,12 +58,20 @@ function dragonPaths(centerX, centerY) {
 
 function memberCard(card, config, index) {
     const member = displayMember(card.member, config.display, card.generation);
-    const maxCharacters = Math.max(8, Math.floor(card.width * 0.48));
-    const lines = nameLines(member.name, maxCharacters);
+    const characters = nameCharacters(member.name);
     const generationLabel = member.generation === null ? '' : `ĐỜI ${member.generation}`;
-    const nameFontSize = lines.length > 4 ? 2.5 : lines.length > 3 ? 2.8 : 3.2;
-    const nameStartY = card.y + (generationLabel ? 12 : 9);
-    const nameLineHeight = 4;
+    const nameTop = card.y + (generationLabel ? 10 : 7);
+    const nameBottom = card.y + card.height - (member.years ? 7 : 4);
+    const availableHeight = Math.max(12, nameBottom - nameTop);
+    const nameLineHeight = characters.length > 1
+        ? Math.min(4.2, availableHeight / (characters.length - 1))
+        : 4.2;
+    const nameStartY = nameTop
+        + (availableHeight - nameLineHeight * Math.max(0, characters.length - 1)) / 2;
+    const nameFontSize = characters.length > 22 ? 4.8
+        : characters.length > 16 ? 5.5
+            : characters.length > 12 ? 6.2
+                : 7;
     const yearsY = card.y + card.height - 3.8;
     const dividerY = card.y + 2;
 
@@ -119,11 +114,11 @@ function memberCard(card, config, index) {
                     {generationLabel}
                 </Text>
             )}
-            {lines.map((line, lineIndex) => (
+            {characters.map((character, characterIndex) => (
                 <Text
-                    key={`name-${lineIndex}`}
+                    key={`name-${characterIndex}`}
                     x={card.x + card.width / 2}
-                    y={nameStartY + lineIndex * nameLineHeight}
+                    y={nameStartY + characterIndex * nameLineHeight}
                     style={{
                         fontFamily: 'TraditionalGenealogySerif',
                         fontSize: nameFontSize,
@@ -132,7 +127,7 @@ function memberCard(card, config, index) {
                         textAnchor: 'middle'
                     }}
                 >
-                    {line}
+                    {character}
                 </Text>
             ))}
             {member.years && (
