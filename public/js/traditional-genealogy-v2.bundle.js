@@ -77985,13 +77985,10 @@ const OBA = "data:font/ttf;base64,AAEAAAAUAQAABABAR0RFRqRyHHAABkLsAABJukdQT1PXK/
 };
 bBA.register({ family: "TraditionalGenealogySerif", src: OBA });
 function JBA(A) {
-  return Array.from(String(A || "Chưa có họ tên").trim()).filter((B) => B !== " ");
-}
-function KBA(A) {
   const B = A.member;
   return (B.gender === "Nữ" || B.gender === "F") && A.isSpouse ? fE.wife : B.gender === "Nam" || B.gender === "M" ? fE.male : B.gender === "Nữ" || B.gender === "F" ? fE.female : fE.neutral;
 }
-function WBA(A, B) {
+function KBA(A, B) {
   const g = A - 390, e = A + 190, Q = B;
   return [
     `M ${g} ${Q + 22} C ${g + 36} ${Q - 12}, ${g + 80} ${Q - 12}, ${g + 116} ${Q + 14} C ${g + 137} ${Q + 30}, ${g + 156} ${Q + 33}, ${g + 174} ${Q + 22}`,
@@ -78004,8 +78001,8 @@ function WBA(A, B) {
     `M ${e + 35} ${Q + 16} C ${e + 44} ${Q + 3}, ${e + 54} ${Q + 1}, ${e + 65} ${Q + 3} M ${e + 64} ${Q + 5} C ${e + 75} ${Q - 6}, ${e + 89} ${Q - 7}, ${e + 100} ${Q - 2}`
   ];
 }
-function XBA(A, B, g) {
-  const e = mBA(A.member, B.display, A.generation), Q = e.generation === null ? "" : `ĐỜI ${e.generation}`, E = A.height > A.width, C = E ? JBA(e.name) : [], o = A.y + (Q ? 10 : 7), D = A.y + A.height - (e.years ? 7 : 4), a = Math.max(12, D - o), M = C.length > 1 ? Math.min(4.2, a / (C.length - 1)) : 4.2, l = o + (a - M * Math.max(0, C.length - 1)) / 2, G = C.length > 22 ? 4.8 : C.length > 16 ? 5.5 : C.length > 12 ? 6.2 : 7, T = A.y + A.height - 3.8, m = A.y + 2;
+function WBA(A, B, g) {
+  const e = mBA(A.member, B.display, A.generation), Q = e.generation === null ? "" : `ĐỜI ${e.generation}`, E = A.height > A.width, C = Array.from(e.name).length, o = C > 18 ? 2.4 : C > 14 ? 2.8 : 3.2, D = A.x + A.width / 2, a = A.y + A.height / 2 + (e.years ? 1 : 0), M = A.y + A.height - 3.8, l = A.y + 2;
   return /* @__PURE__ */ nQ.jsxs(Cf.Fragment, { children: [
     /* @__PURE__ */ nQ.jsx(
       Wo,
@@ -78016,7 +78013,7 @@ function XBA(A, B, g) {
         height: A.height,
         rx: 1.8,
         ry: 1.8,
-        fill: KBA(A),
+        fill: JBA(A),
         stroke: fE.red,
         strokeWidth: 0.65
       }
@@ -78025,7 +78022,7 @@ function XBA(A, B, g) {
       Wo,
       {
         x: A.x + 1.2,
-        y: m,
+        y: l,
         width: A.width - 2.4,
         height: A.height - 4,
         rx: 1,
@@ -78050,27 +78047,27 @@ function XBA(A, B, g) {
         children: Q
       }
     ),
-    E && C.map((q, V) => /* @__PURE__ */ nQ.jsx(
+    E && /* @__PURE__ */ nQ.jsx(
       aC,
       {
-        x: A.x + A.width / 2,
-        y: l + V * M,
+        x: D,
+        y: a,
+        transform: `rotate(270 ${D} ${a})`,
         style: {
           fontFamily: "TraditionalGenealogySerif",
-          fontSize: G,
+          fontSize: o,
           fontWeight: 700,
           fill: fE.ink,
           textAnchor: "middle"
         },
-        children: q
-      },
-      `name-${V}`
-    )),
+        children: e.name
+      }
+    ),
     !E && /* @__PURE__ */ nQ.jsx(
       aC,
       {
         x: A.x + A.width / 2,
-        y: l + 5,
+        y: a,
         style: {
           fontFamily: "TraditionalGenealogySerif",
           fontSize: 3.2,
@@ -78085,7 +78082,7 @@ function XBA(A, B, g) {
       aC,
       {
         x: A.x + A.width / 2,
-        y: T,
+        y: M,
         style: {
           fontFamily: "TraditionalGenealogySerif",
           fontSize: 2.7,
@@ -78220,7 +78217,7 @@ function g2({ document: A, view: B }) {
             }
           )
         ] }),
-        e.decoration.dragon && WBA(o, D).map((G, T) => /* @__PURE__ */ nQ.jsx(
+        e.decoration.dragon && KBA(o, D).map((G, T) => /* @__PURE__ */ nQ.jsx(
           cI,
           {
             d: G,
@@ -78308,12 +78305,12 @@ function g2({ document: A, view: B }) {
             }
           )
         ] }, `branch-${G.id}`)),
-        g.cards.map((G, T) => XBA(G, e, T))
+        g.cards.map((G, T) => WBA(G, e, T))
       ]
     }
   );
 }
-function VBA({ document: A, tile: B, pageCount: g }) {
+function XBA({ document: A, tile: B, pageCount: g }) {
   const { paper: e, viewport: Q, safeMarginMm: E } = B, C = iI(e.widthMm), o = iI(e.heightMm), D = e.widthMm - E * 2, a = e.heightMm - E * 2;
   return /* @__PURE__ */ nQ.jsxs(
     Fa,
@@ -78408,10 +78405,10 @@ function VBA({ document: A, tile: B, pageCount: g }) {
     `tile-${B.pageNumber}`
   );
 }
-function qBA({ document: A, plan: B }) {
+function VBA({ document: A, plan: B }) {
   if (B.mode === "tiles")
     return /* @__PURE__ */ nQ.jsx(vh, { title: "Phả đồ truyền thống - Tổng thể", author: "Family App", children: B.tiles.map((C) => /* @__PURE__ */ nQ.jsx(
-      VBA,
+      XBA,
       {
         document: A,
         tile: C,
@@ -78450,15 +78447,15 @@ function qBA({ document: A, plan: B }) {
     }
   ) });
 }
-async function QgA(A, B) {
+async function egA(A, B) {
   if (!A?.integrity?.allSourceMembersHaveCards)
     throw new Error("Dữ liệu chưa được bố trí đầy đủ; PDF không được tạo để tránh bỏ sót thành viên.");
   if (!B || B.memberCount !== A.layout.stats.memberCount)
     throw new Error("Kế hoạch xuất PDF không khớp dữ liệu bố trí.");
   if (B.mode === "continuous" && !B.page.withinPdfPageLimit)
     throw new Error("Bản liên tục vượt giới hạn kích thước một trang PDF. Hãy chọn chế độ chia nhiều tờ A0.");
-  return pBA(/* @__PURE__ */ nQ.jsx(qBA, { document: A, plan: B })).toBlob();
+  return pBA(/* @__PURE__ */ nQ.jsx(VBA, { document: A, plan: B })).toBlob();
 }
 export {
-  QgA as createTraditionalGenealogyPdfBlob
+  egA as createTraditionalGenealogyPdfBlob
 };

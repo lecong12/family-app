@@ -65,19 +65,12 @@ function memberCard(card, config, index) {
     const member = displayMember(card.member, config.display, card.generation);
     const generationLabel = member.generation === null ? '' : `ĐỜI ${member.generation}`;
     const portrait = card.height > card.width;
-    const characters = portrait ? nameCharacters(member.name) : [];
-    const nameTop = card.y + (generationLabel ? 10 : 7);
-    const nameBottom = card.y + card.height - (member.years ? 7 : 4);
-    const availableHeight = Math.max(12, nameBottom - nameTop);
-    const nameLineHeight = characters.length > 1
-        ? Math.min(4.2, availableHeight / (characters.length - 1))
-        : 4.2;
-    const nameStartY = nameTop
-        + (availableHeight - nameLineHeight * Math.max(0, characters.length - 1)) / 2;
-    const nameFontSize = characters.length > 22 ? 4.8
-        : characters.length > 16 ? 5.5
-            : characters.length > 12 ? 6.2
-                : 7;
+    const nameLength = Array.from(member.name).length;
+    const nameFontSize = nameLength > 18 ? 2.4
+        : nameLength > 14 ? 2.8
+            : 3.2;
+    const nameCenterX = card.x + card.width / 2;
+    const nameCenterY = card.y + card.height / 2 + (member.years ? 1 : 0);
     const yearsY = card.y + card.height - 3.8;
     const dividerY = card.y + 2;
 
@@ -120,11 +113,11 @@ function memberCard(card, config, index) {
                     {generationLabel}
                 </Text>
             )}
-            {portrait && characters.map((character, characterIndex) => (
+            {portrait && (
                 <Text
-                    key={`name-${characterIndex}`}
-                    x={card.x + card.width / 2}
-                    y={nameStartY + characterIndex * nameLineHeight}
+                    x={nameCenterX}
+                    y={nameCenterY}
+                    transform={`rotate(270 ${nameCenterX} ${nameCenterY})`}
                     style={{
                         fontFamily: 'TraditionalGenealogySerif',
                         fontSize: nameFontSize,
@@ -133,13 +126,13 @@ function memberCard(card, config, index) {
                         textAnchor: 'middle'
                     }}
                 >
-                    {character}
+                    {member.name}
                 </Text>
-            ))}
+            )}
             {!portrait && (
                 <Text
                     x={card.x + card.width / 2}
-                    y={nameStartY + 5}
+                    y={nameCenterY}
                     style={{
                         fontFamily: 'TraditionalGenealogySerif',
                         fontSize: 3.2,
