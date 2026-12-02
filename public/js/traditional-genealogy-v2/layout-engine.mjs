@@ -258,7 +258,7 @@ function createFamilyConnectors(graph, positions, warnings) {
         const parentJoin = parents.length > 1
             ? {
                 x: (leftParent.x + leftParent.width + rightParent.x) / 2,
-                y: leftParent.y + leftParent.height / 2
+                y: parentBottom
             }
             : {
                 x: leftParent.x + leftParent.width / 2,
@@ -269,11 +269,16 @@ function createFamilyConnectors(graph, positions, warnings) {
             parentIds: family.parentIds,
             childIds: family.childIds,
             parentJoin,
-            childCenters: children.map(card => ({
-                id: card.id,
-                x: card.x + card.width / 2,
-                y: card.y
-            })),
+            childCenters: [...new Map(children.map(card => [
+                card.id,
+                {
+                    id: card.id,
+                    x: card.x + card.width / 2,
+                    y: card.y
+                }
+            ])).values()].sort((first, second) =>
+                first.x - second.x || String(first.id).localeCompare(String(second.id), undefined, { numeric: true })
+            ),
             childBusY
         });
     });

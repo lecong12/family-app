@@ -2,6 +2,7 @@ import React from 'react';
 import {
     Document,
     Font,
+    Image,
     Page,
     Path,
     Rect,
@@ -11,11 +12,48 @@ import {
     pdf
 } from '@react-pdf/renderer';
 import { displayMember } from './data-adapter.mjs';
-import { dragonPaths } from '../../lib/print-assets/index.mjs';
 import vietnameseSerifFont from '../../lib/print-assets/fonts/NotoSerif-Vietnamese.ttf';
 
 const PT_PER_MM = 72 / 25.4;
 const mmToPt = value => value * PT_PER_MM;
+let dragonAssetDataUrlPromise = null;
+
+async function loadSvgDragonDataUrl() {
+    if (typeof window === 'undefined') return null;
+    if (dragonAssetDataUrlPromise) return dragonAssetDataUrlPromise;
+    dragonAssetDataUrlPromise = (async () => {
+        const response = await fetch('/lib/print-assets/dragon.svg', { cache: 'no-store' });
+        if (!response.ok) throw new Error(`Không tải được tài nguyên rồng: ${response.status}`);
+        const svgText = await response.text();
+        const parser = new DOMParser();
+        const svgDocument = parser.parseFromString(svgText, 'image/svg+xml');
+        if (svgDocument.querySelector('parsererror')) throw new Error('Tệp dragon.svg không hợp lệ.');
+        const dragonGroup = svgDocument.querySelector('[id="dragon"]');
+        if (!dragonGroup) throw new Error('Tệp dragon.svg chưa có thẻ <g id="dragon">.');
+
+        const isolatedSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="700" viewBox="-190 -120 380 260">${dragonGroup.outerHTML}</svg>`;
+        const image = new Image();
+        const svgBlob = new Blob([isolatedSvg], { type: 'image/svg+xml;charset=utf-8' });
+        const objectUrl = URL.createObjectURL(svgBlob);
+        try {
+            await new Promise((resolve, reject) => {
+                image.onload = resolve;
+                image.onerror = () => reject(new Error('Không thể raster hóa dragon.svg.'));
+                image.src = objectUrl;
+            });
+            const canvas = document.createElement('canvas');
+            canvas.width = 700;
+            canvas.height = 700;
+            const context = canvas.getContext('2d');
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL('image/png');
+        } finally {
+            URL.revokeObjectURL(objectUrl);
+        }
+    })();
+    return dragonAssetDataUrlPromise;
+}
 const COLORS = {
     ink: '#3d2418',
     muted: '#7a6553',
@@ -265,17 +303,24 @@ function TraditionalArtwork({ document, view }) {
                     </Text>
                 </>
             )}
-            {config.decoration.dragon && dragonPaths(centerX, titleY).map((path, index) => (
-                <Path
-                    key={`dragon-${index}`}
-                    d={path}
-                    stroke={COLORS.gold}
-                    strokeWidth={1.1}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    fill="none"
-                />
-            ))}
+            {config.decoration.dragon && document.printAssets?.dragonPng && (
+                <>
+                    <Image
+                        src={document.printAssets.dragonPng}
+                        x={centerX - plaqueWidth / 2 - 45}
+                        y={titleY - 52}
+                        width={72}
+                        height={72}
+                    />
+                    <Image
+                        src={document.printAssets.dragonPng}
+                        x={centerX + plaqueWidth / 2 - 27}
+                        y={titleY - 52}
+                        width={72}
+                        height={72}
+                    />
+                </>
+            )}
             <Text
                 x={centerX}
                 y={canvas.heightMm - 14}
@@ -289,7 +334,9 @@ function TraditionalArtwork({ document, view }) {
                 {`${layout.stats.memberCount} thành viên • ${layout.stats.generationCount} thế hệ • Tổng phả`}
             </Text>
             {layout.connectors.map((connector, index) => {
-                const childXs = connector.childCenters.map(child => child.x);
+                const childXs = [...new Set(
+                    connector.childCenters.map(child => child.x)
+                )].sort((first, second) => first - second);
                 const childLeft = childXs.reduce((minimum, x) => Math.min(minimum, x), Infinity);
                 const childRight = childXs.reduce((maximum, x) => Math.max(maximum, x), -Infinity);
                 const path = [
@@ -497,6 +544,15 @@ export async function createTraditionalGenealogyPdfBlob(document, plan) {
     }
     if (plan.mode === 'continuous' && !plan.page.withinPdfPageLimit) {
         throw new Error('Bản liên tục vượt giới hạn kích thước một trang PDF. Hãy chọn chế độ chia nhiều tờ A0.');
+    }
+
+    if (document.config.decoration.dragon) {
+        const dragonPng = await loadSvgDragonDataUrl();
+        if (!dragonPng) throw new Error('Không thể nạp tài nguyên rồng dragon.svg.');
+        document.printAssets = {
+            ...(document.printAssets || {}),
+            dragonPng
+        };
     }
 
     return pdf(<TraditionalPdfDocument document={document} plan={plan} />).toBlob();

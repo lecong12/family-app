@@ -257,10 +257,12 @@ test('drops one parent connector from the midpoint of the parent link', () => {
     ]);
     const connector = document.layout.connectors.find(item => item.childIds.includes('child'));
     const spouse = document.layout.spouseConnectors[0];
+    const parentIds = connector.parentIds;
+    const parentCards = parentIds.map(id => document.layout.positions.get(id));
 
     assert.ok(connector);
     assert.equal(connector.parentJoin.x, (spouse.x1 + spouse.x2) / 2);
-    assert.equal(connector.parentJoin.y, spouse.y1);
+    assert.equal(connector.parentJoin.y, Math.max(...parentCards.map(card => card.y + card.height)));
     assert.equal(connector.childCenters.length, 1);
 });
 
