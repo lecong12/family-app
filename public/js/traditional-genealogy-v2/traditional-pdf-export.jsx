@@ -30,33 +30,20 @@ const COLORS = {
 Font.register({ family: 'TraditionalGenealogySerif', src: vietnameseSerifFont });
 
 function nameLines(name, maxCharacters) {
-    const lines = [];
-    let line = '';
-    const words = String(name || 'Chưa có họ tên').trim().split(/\s+/).filter(Boolean);
     const limit = Math.max(8, maxCharacters || 12);
+    const words = String(name || 'Chưa có họ tên').trim().split(/\s+/).filter(Boolean);
+    const lines = [];
 
     words.forEach(word => {
         let remaining = word;
         while (Array.from(remaining).length > limit) {
-            if (line) {
-                lines.push(line);
-                line = '';
-            }
             const characters = Array.from(remaining);
             lines.push(characters.slice(0, limit).join(''));
             remaining = characters.slice(limit).join('');
         }
-
-        const candidate = line ? `${line} ${remaining}` : remaining;
-        if (Array.from(candidate).length > limit && line) {
-            lines.push(line);
-            line = remaining;
-        } else {
-            line = candidate;
-        }
+        if (remaining) lines.push(remaining);
     });
 
-    if (line) lines.push(line);
     return lines.length ? lines : ['Chưa có họ tên'];
 }
 

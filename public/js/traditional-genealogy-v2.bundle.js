@@ -77984,19 +77984,15 @@ const OBA = "data:font/ttf;base64,AAEAAAAUAQAABABAR0RFRqRyHHAABkLsAABJukdQT1PXK/
 };
 bBA.register({ family: "TraditionalGenealogySerif", src: OBA });
 function JBA(A, B) {
-  const g = [];
-  let e = "";
-  const Q = String(A || "Chưa có họ tên").trim().split(/\s+/).filter(Boolean), E = Math.max(8, B || 12);
-  return Q.forEach((C) => {
-    let o = C;
-    for (; Array.from(o).length > E; ) {
-      e && (g.push(e), e = "");
-      const a = Array.from(o);
-      g.push(a.slice(0, E).join("")), o = a.slice(E).join("");
+  const g = Math.max(8, B || 12), e = String(A || "Chưa có họ tên").trim().split(/\s+/).filter(Boolean), Q = [];
+  return e.forEach((E) => {
+    let C = E;
+    for (; Array.from(C).length > g; ) {
+      const o = Array.from(C);
+      Q.push(o.slice(0, g).join("")), C = o.slice(g).join("");
     }
-    const D = e ? `${e} ${o}` : o;
-    Array.from(D).length > E && e ? (g.push(e), e = o) : e = D;
-  }), e && g.push(e), g.length ? g : ["Chưa có họ tên"];
+    C && Q.push(C);
+  }), Q.length ? Q : ["Chưa có họ tên"];
 }
 function KBA(A) {
   return A.gender === "Nam" || A.gender === "M" ? pE.male : A.gender === "Nữ" || A.gender === "F" ? pE.female : pE.neutral;
