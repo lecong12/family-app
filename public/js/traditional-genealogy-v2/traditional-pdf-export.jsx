@@ -12,13 +12,13 @@ import {
     pdf
 } from '@react-pdf/renderer';
 import { displayMember } from './data-adapter.mjs';
+import { TRADITIONAL_HEADER_ARTWORK } from '../../lib/print-assets/index.mjs';
 import vietnameseSerifFont from '../../lib/print-assets/fonts/NotoSerif-Vietnamese.ttf';
 
 const PT_PER_MM = 72 / 25.4;
 const mmToPt = value => value * PT_PER_MM;
 let dragonAssetDataUrlPromise = null;
-let headerAssetDataUrlPromise = null;
-const HEADER_CROP = { x: 700, y: 65, width: 2200, height: 500 };
+let headerArtworkDataUrlPromise = null;
 
 async function rasterizeSvgDataUrl(svgMarkup, width, height) {
     const image = document.createElement('img');
@@ -42,7 +42,7 @@ async function rasterizeSvgDataUrl(svgMarkup, width, height) {
     }
 }
 
-async function loadSvgArtworkDataUrl(type) {
+async function loadSvgDragonArtworkDataUrl() {
     if (typeof window === 'undefined') return null;
     const response = await fetch('/lib/print-assets/dragon.svg', { cache: 'no-store' });
     if (!response.ok) throw new Error(`Không tải được tài nguyên rồng: ${response.status}`);
@@ -51,50 +51,49 @@ async function loadSvgArtworkDataUrl(type) {
     const svgDocument = parser.parseFromString(svgText, 'image/svg+xml');
     if (svgDocument.querySelector('parsererror')) throw new Error('Tệp dragon.svg không hợp lệ.');
 
-    if (type === 'header') {
-        const svgRoot = svgDocument.documentElement;
-        svgRoot.setAttribute('width', String(HEADER_CROP.width));
-        svgRoot.setAttribute('height', String(HEADER_CROP.height));
-        svgRoot.setAttribute(
-            'viewBox',
-            `${HEADER_CROP.x} ${HEADER_CROP.y} ${HEADER_CROP.width} ${HEADER_CROP.height}`
-        );
-        Array.from(svgRoot.children)
-            .filter(element =>
-                element.localName === 'rect'
-                && Number(element.getAttribute('width')) >= 3310
-            )
-            .forEach(element => element.remove());
-        svgRoot.querySelectorAll('text').forEach(text => text.remove());
-        return rasterizeSvgDataUrl(
-            svgRoot.outerHTML,
-            HEADER_CROP.width,
-            HEADER_CROP.height
-        );
-    }
-
     const dragonGroup = svgDocument.querySelector('[id="dragon"]');
     if (!dragonGroup) throw new Error('Tệp dragon.svg chưa có thẻ <g id="dragon">.');
     const isolatedSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="700" viewBox="-190 -120 380 260">${dragonGroup.outerHTML}</svg>`;
     return rasterizeSvgDataUrl(isolatedSvg, 700, 700);
 }
 
+async function loadHeaderArtworkImageDataUrl() {
+    if (typeof window === 'undefined') return null;
+    const response = await fetch(TRADITIONAL_HEADER_ARTWORK.src, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Không tải được họa tiết hoành phi: ${response.status}`);
+    const imageBlob = await response.blob();
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            if (typeof reader.result !== 'string') {
+                reject(new Error('Không thể đọc họa tiết hoành phi.'));
+                return;
+            }
+            resolve(reader.result);
+        };
+        reader.onerror = () => reject(
+            reader.error || new Error('Không thể đọc họa tiết hoành phi.')
+        );
+        reader.readAsDataURL(imageBlob);
+    });
+}
+
 function loadSvgDragonDataUrl() {
     if (dragonAssetDataUrlPromise) return dragonAssetDataUrlPromise;
-    dragonAssetDataUrlPromise = loadSvgArtworkDataUrl('dragon').catch(error => {
+    dragonAssetDataUrlPromise = loadSvgDragonArtworkDataUrl().catch(error => {
         dragonAssetDataUrlPromise = null;
         throw error;
     });
     return dragonAssetDataUrlPromise;
 }
 
-function loadSvgHeaderDataUrl() {
-    if (headerAssetDataUrlPromise) return headerAssetDataUrlPromise;
-    headerAssetDataUrlPromise = loadSvgArtworkDataUrl('header').catch(error => {
-        headerAssetDataUrlPromise = null;
+function loadHeaderArtworkDataUrl() {
+    if (headerArtworkDataUrlPromise) return headerArtworkDataUrlPromise;
+    headerArtworkDataUrlPromise = loadHeaderArtworkImageDataUrl().catch(error => {
+        headerArtworkDataUrlPromise = null;
         throw error;
     });
-    return headerAssetDataUrlPromise;
+    return headerArtworkDataUrlPromise;
 }
 const COLORS = {
     ink: '#3d2418',
@@ -237,12 +236,13 @@ function TraditionalArtwork({ document, view }) {
     const plaqueWidth = Math.min(390, canvas.widthMm - config.layout.marginMm * 2);
     const plaqueX = centerX - plaqueWidth / 2;
     const headerWidthMm = Math.min(
-        480,
+        TRADITIONAL_HEADER_ARTWORK.maxWidthMm,
         Math.max(1, canvas.widthMm - config.layout.marginMm * 2)
     );
     const headerX = (canvas.widthMm - headerWidthMm) / 2;
-    const headerHeightMm = headerWidthMm * HEADER_CROP.height / HEADER_CROP.width;
-    const headerScale = headerWidthMm / HEADER_CROP.width;
+    const headerHeightMm = headerWidthMm *
+        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width;
+    const headerScale = headerWidthMm / TRADITIONAL_HEADER_ARTWORK.width;
     const patternPaths = [];
 
     if (config.decoration.background) {
@@ -312,24 +312,36 @@ function TraditionalArtwork({ document, view }) {
                     />
                     <Text
                         x={centerX}
-                        y={(343 - HEADER_CROP.y) * headerScale}
+                        y={181 * headerScale}
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 78 * headerScale,
-                            fontWeight: 700,
-                            fill: '#ffe7a1',
+                            fontSize: 16 * headerScale,
+                            fill: '#f00000',
                             textAnchor: 'middle'
                         }}
                     >
-                        LÊ CÔNG TỘC PHẢ
+                        GIA PHẢ
                     </Text>
                     <Text
                         x={centerX}
-                        y={(410 - HEADER_CROP.y) * headerScale}
+                        y={207 * headerScale}
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 31 * headerScale,
-                            fill: '#f8e4b0',
+                            fontSize: 30 * headerScale,
+                            fontWeight: 700,
+                            fill: '#f00000',
+                            textAnchor: 'middle'
+                        }}
+                    >
+                        HỌ LÊ CÔNG
+                    </Text>
+                    <Text
+                        x={centerX}
+                        y={232 * headerScale}
+                        style={{
+                            fontFamily: 'TraditionalGenealogySerif',
+                            fontSize: 12 * headerScale,
+                            fill: COLORS.red,
                             textAnchor: 'middle'
                         }}
                     >
@@ -341,46 +353,58 @@ function TraditionalArtwork({ document, view }) {
                 <>
                     <Rect
                         x={plaqueX}
-                        y={titleY - 16}
+                        y={titleY - 20}
                         width={plaqueWidth}
-                        height={30}
+                        height={36}
                         rx={3}
                         ry={3}
-                        fill={COLORS.red}
+                        fill={COLORS.paper}
                         stroke={COLORS.gold}
                         strokeWidth={1.5}
                     />
                     <Rect
                         x={plaqueX + 3}
-                        y={titleY - 13}
+                        y={titleY - 17}
                         width={plaqueWidth - 6}
-                        height={24}
+                        height={30}
                         rx={2}
                         ry={2}
                         fill="none"
-                        stroke={COLORS.paleGold}
+                        stroke={COLORS.red}
                         strokeWidth={0.35}
                     />
                     <Text
                         x={centerX}
-                        y={titleY - 2}
+                        y={titleY - 10}
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 7,
-                            fontWeight: 700,
-                            fill: COLORS.paleGold,
+                            fontSize: 5.5,
+                            fill: '#f00000',
                             textAnchor: 'middle'
                         }}
                     >
-                        LÊ CÔNG TỘC PHẢ
+                        GIA PHẢ
                     </Text>
                     <Text
                         x={centerX}
-                        y={titleY + 6}
+                        y={titleY + 1}
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 3.4,
-                            fill: COLORS.paleGold,
+                            fontSize: 8,
+                            fontWeight: 700,
+                            fill: '#f00000',
+                            textAnchor: 'middle'
+                        }}
+                    >
+                        HỌ LÊ CÔNG
+                    </Text>
+                    <Text
+                        x={centerX}
+                        y={titleY + 10}
+                        style={{
+                            fontFamily: 'TraditionalGenealogySerif',
+                            fontSize: 3.2,
+                            fill: COLORS.red,
                             textAnchor: 'middle'
                         }}
                     >
@@ -627,8 +651,8 @@ export async function createTraditionalGenealogyPdfBlob(document, plan) {
     }
 
     if (document.config.decoration.hoanhPhi && document.config.decoration.dragon) {
-        const headerPng = await loadSvgHeaderDataUrl();
-        if (!headerPng) throw new Error('Không thể nạp phần hoành phi và họa tiết từ dragon.svg.');
+        const headerPng = await loadHeaderArtworkDataUrl();
+        if (!headerPng) throw new Error('Không thể nạp họa tiết hoành phi rồng chầu mặt nguyệt.');
         document.printAssets = {
             ...(document.printAssets || {}),
             headerPng

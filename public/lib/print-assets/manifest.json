@@ -5,6 +5,12 @@
     "vietnameseSerif": "/lib/print-assets/fonts/NotoSerif-Vietnamese.ttf"
   },
   "decorations": {
+    "hoanhPhi": {
+      "png": "/lib/print-assets/dragon-moon.png",
+      "source": "/lib/print-assets/dragon-moon-source.jpg",
+      "width": 800,
+      "height": 500
+    },
     "dragon": {
       "svg": "/lib/print-assets/dragon.svg",
       "runtimeModule": "/lib/print-assets/dragon.mjs"

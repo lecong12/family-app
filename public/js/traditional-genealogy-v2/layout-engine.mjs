@@ -1,4 +1,5 @@
 import { branchLabelOf, comparePdfBranches } from '../pdf-family-data.mjs';
+import { TRADITIONAL_HEADER_ARTWORK } from '../../lib/print-assets/index.mjs';
 import { resolveConfig } from './config.mjs';
 
 function estimatedCardSize(member, config, generation) {
@@ -309,6 +310,21 @@ export function calculateLayout(graph, inputConfig) {
         node.width = Math.max(node.cardWidth, node.childWidth);
     });
     roots.sort(compareFamilyNodes);
+    const rootsWidth = roots.reduce((total, root) => total + root.width, 0)
+        + Math.max(0, roots.length - 1) * rootGapMm;
+    const canvasWidthMm = Math.max(
+        config.paper.widthMm,
+        rootsWidth + layoutConfig.marginMm * 2
+    );
+    const artworkWidthMm = Math.min(
+        TRADITIONAL_HEADER_ARTWORK.maxWidthMm,
+        Math.max(1, canvasWidthMm - layoutConfig.marginMm * 2)
+    );
+    const artworkHeightMm = artworkWidthMm *
+        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width;
+    const headerMm = config.decoration.hoanhPhi && config.decoration.dragon
+        ? Math.max(layoutConfig.headerMm, artworkHeightMm)
+        : layoutConfig.headerMm;
 
     const membersByGeneration = new Map(graph.generations.map(generation => [generation, []]));
     graph.members.forEach(member => {
@@ -330,24 +346,18 @@ export function calculateLayout(graph, inputConfig) {
         return { generation, members, sizes, height, y: 0 };
     });
     const rowByGeneration = new Map();
-    let rowY = layoutConfig.headerMm + layoutConfig.marginMm;
+    let rowY = headerMm + layoutConfig.marginMm;
     rowData.forEach(row => {
         row.y = rowY;
         rowByGeneration.set(row.generation, row);
         rowY += row.height + layoutConfig.verticalGapMm;
     });
 
-    const rootsWidth = roots.reduce((total, root) => total + root.width, 0)
-        + Math.max(0, roots.length - 1) * rootGapMm;
-    const canvasWidthMm = Math.max(
-        config.paper.widthMm,
-        rootsWidth + layoutConfig.marginMm * 2
-    );
     const rowsHeight = rowData.reduce((total, row) => total + row.height, 0)
         + Math.max(0, rowData.length - 1) * layoutConfig.verticalGapMm;
     const canvasHeightMm = Math.max(
         config.paper.heightMm,
-        layoutConfig.headerMm + layoutConfig.marginMm * 2 +
+        headerMm + layoutConfig.marginMm * 2 +
             rowsHeight + layoutConfig.footerMm
     );
 

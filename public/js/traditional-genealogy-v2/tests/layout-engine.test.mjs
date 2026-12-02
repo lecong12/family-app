@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { TRADITIONAL_HEADER_ARTWORK } from '../../../lib/print-assets/index.mjs';
 import {
     buildTraditionalGenealogyDocument,
     createA0TilePlan,
@@ -20,6 +21,21 @@ function people(count = 300) {
     }
     return members;
 }
+
+test('reserves vertical space for the traditional header artwork', () => {
+    const document = buildTraditionalGenealogyDocument([
+        { id: 'root', full_name: 'Tổ tiên', generation: 1 }
+    ]);
+    const firstCard = document.layout.cards[0];
+    const artworkWidthMm = Math.min(
+        TRADITIONAL_HEADER_ARTWORK.maxWidthMm,
+        document.layout.canvas.widthMm - document.config.layout.marginMm * 2
+    );
+    const artworkHeightMm = artworkWidthMm *
+        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width;
+
+    assert.ok(firstCard.y >= artworkHeightMm + document.config.layout.marginMm);
+});
 
 test('creates exactly one card for every valid member, including thousand-member data', () => {
     const source = people(1000);
