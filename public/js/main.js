@@ -1491,16 +1491,7 @@ function renderMembersTab() {
         advBtn.className = 'btn-control';
         advBtn.onclick = openAdvancedSearchModal;
         
-        // 2. Nút Tải xuống PDF
-        const pdfBtn = document.createElement('button');
-        pdfBtn.id = 'btn-export-member-pdf';
-        pdfBtn.innerHTML = '<i class="fas fa-file-pdf"></i><span class="btn-text"> Xuất PDF</span>';
-        pdfBtn.title = 'Xuất danh sách PDF';
-        pdfBtn.className = 'btn-control';
-        pdfBtn.style.color = '#ef4444';
-        pdfBtn.onclick = downloadMemberPDF;
-
-        // 3. Nút Đặt lại (Mới) - Áp dụng chung cho mọi tìm kiếm
+        // 2. Nút Đặt lại (Mới) - Áp dụng chung cho mọi tìm kiếm
         const resetBtn = document.createElement('button');
         resetBtn.id = 'btn-reset-all';
         resetBtn.innerHTML = '<i class="fas fa-undo"></i><span class="btn-text"> Đặt lại</span>';
@@ -1512,7 +1503,6 @@ function renderMembersTab() {
         // Chèn vào trước nút Thêm thành viên
         header.insertBefore(advBtn, addBtn);
         header.insertBefore(resetBtn, addBtn);
-        header.insertBefore(pdfBtn, addBtn);
     }
 
     const memberImageBatchStatusLabels = {
@@ -5532,6 +5522,11 @@ async function renderBookTab() {
     // Xác định thiết bị Mobile để tối ưu hiển thị (Bỏ trang trắng)
     const isMobile = window.innerWidth < 768;
 
+    // Nút in ấn cho Admin
+    let adminControls = '';
+    if (isAdmin()) {
+        adminControls = `<button class="btn-control" id="btn-book-print" type="button" title="In hoặc lưu PDF đúng các trang sổ đang hiển thị" aria-label="In hoặc lưu PDF các trang sổ gia phả"><i class="fas fa-file-pdf"></i> In / PDF</button>`;
+    }
     const canEditBook = allMembers.some(member =>
         typeof window.canEditTreeMember === 'function' && window.canEditTreeMember(member.id)
     );
@@ -5559,6 +5554,7 @@ async function renderBookTab() {
 
             <button class="btn-control" id="btn-book-next" title="Trang sau" style="width:32px; height:32px; padding:0; min-width:32px; flex:0 0 auto;"><i class="fas fa-chevron-right"></i></button>
             ${editModeControl}
+            ${adminControls}
         </div>
         <div class="book-stage" id="so-gia-pha-content" style="display:flex; justify-content:center; align-items:center; overflow:hidden;">
             <div id="my-book">
@@ -5731,6 +5727,10 @@ async function renderBookTab() {
     document.getElementById('book-page-input').addEventListener('keypress', (e) => {
         if (e.key === 'Enter') goToPage();
     });
+
+    if (isAdmin()) {
+        document.getElementById('btn-book-print').onclick = printRenderedGenealogyBook;
+    }
 
     const updateInfo = () => {
         const currentIndex = bookInstance.getCurrentPageIndex();
@@ -5909,6 +5909,257 @@ function getSortedBookPages() {
     });
 
     return pages;
+}
+
+// --- HÀM MỚI: In Sổ Gia Phả ra PDF (Chỉ Admin) ---
+// --- HÀM MỚI: In Sổ Gia Phả (Sử dụng trình in mặc định của trình duyệt) ---
+async function printGenealogyBook() {
+    if (!isAdmin()) return;
+
+    const pagesData = getSortedBookPages();
+    if (pagesData.length === 0) {
+        alert("Không có dữ liệu để in.");
+        return;
+    }
+
+    // Tạo cửa sổ in mới
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+        alert('Trình duyệt đã chặn cửa sổ bật lên. Vui lòng cho phép trang web này mở cửa sổ mới để in.');
+        return;
+    }
+
+    // Chuẩn bị nội dung HTML
+    let htmlContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>In Sổ Gia Phả</title>
+        <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Times+New+Roman&display=swap" rel="stylesheet">
+        <style>
+            @page {
+                size: A4;
+                margin: 0;
+            }
+            body {
+                margin: 0;
+                padding: 0;
+                background-color: #f4ecd8;
+                font-family: 'Dancing Script', cursive;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .print-page {
+                width: 210mm;
+                min-height: 296mm; /* A4 height */
+                height: auto; /* Cho phép giãn chiều cao nếu nội dung dài */
+                position: relative;
+                page-break-after: always;
+                overflow: visible; /* Hiển thị hết nội dung */
+                background-color: #f4ecd8;
+                /* Tái tạo nền giấy cũ */
+                background-image:
+                    linear-gradient(90deg, rgba(139, 69, 19, 0.15) 1px, transparent 1px),
+                    linear-gradient(rgba(139, 69, 19, 0.15) 1px, transparent 1px);
+                background-size: 25px 25px;
+                box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.05);
+                border: 1px solid #d2b48c;
+                padding: 40px;
+                box-sizing: border-box;
+            }
+            /* Trang bìa */
+            .cover-page {
+                background-color: #3e2723 !important;
+                background-image: none !important;
+                color: #d7ccc8 !important;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                text-align: center;
+                border: 10px double #5d4037;
+            }
+            .cover-border {
+                border: 3px double #d7ccc8;
+                padding: 40px;
+                width: 80%;
+                height: 80%;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+            }
+            /* Typography cho nội dung */
+            .page-number {
+                position: absolute;
+                bottom: 20px;
+                right: 30px;
+                font-family: serif;
+                font-size: 12pt;
+                color: #8d6e63;
+                font-style: italic;
+            }
+            .genealogy-ink .page-header {
+                margin-bottom: 8px;
+                padding-bottom: 8px;
+            }
+            .genealogy-ink .page-content-body {
+                margin-top: 8px;
+            }
+            .genealogy-ink .mother-info strong {
+                font-size: 1.1em;
+                font-weight: 700;
+            }
+            .book-member-edit { display: none !important; }
+            .genealogy-ink,
+            .genealogy-ink * {
+                color: #0b2f4a !important;
+            }
+            .genealogy-ink .father-name {
+                color: #ff0000 !important;
+            }
+            .generation-title {
+                color: #e57373 !important;
+                font-size: 20pt;
+                font-weight: 500;
+                text-align: center;
+                margin-bottom: 20px;
+                margin-top: 0;
+                text-shadow: none;
+            }
+            .generation-title .generation-number {
+                font-size: 18pt;
+                font-weight: 500;
+            }
+            .branch-name {
+                display: block;
+                font-size: 14pt;
+                color: #e65100 !important;
+                font-weight: 700;
+                margin-top: 5px;
+            }
+            .main-couple {
+                text-align: center;
+                margin-bottom: 30px;
+            }
+            .father-name {
+                font-size: 20pt;
+                font-weight: bold;
+                border-bottom: 2px solid #0b2f4a;
+                display: inline-block;
+                margin-bottom: 10px;
+                color: #0b2f4a;
+            }
+            .mother-info {
+                font-size: 16pt;
+                color: #0b2f4a;
+                margin-top: 5px;
+            }
+            .secondary-wife-divider {
+                width: 40%;
+                margin: 8px auto 4px;
+                border-top: 1px dashed #a1887f;
+                opacity: 0.4;
+            }
+            .family-group .mother-info {
+                font-size: 16pt;
+                color: #0b2f4a;
+                margin: 0;
+                line-height: 1.2;
+                text-align: center;
+            }
+            .family-group .secondary-wife-info {
+                white-space: nowrap;
+            }
+            .sinh-ha-title {
+                font-size: 18pt;
+                text-align: center;
+                margin-top: 25px;
+                margin-bottom: 15px;
+                text-decoration: underline;
+                font-weight: bold;
+                color: #0b2f4a;
+            }
+            .family-group .sinh-ha-title {
+                margin-top: 2px;
+                margin-bottom: 6px;
+            }
+            .children-grid {
+                padding-left: 20px;
+            }
+            .child-line {
+                font-size: 15pt;
+                line-height: 1.6;
+                margin-bottom: 5px;
+                border-bottom: 1px dotted #ccc;
+                display: flex;
+                align-items: baseline;
+                color: #0b2f4a;
+            }
+            .order-no {
+                font-weight: bold;
+                margin-right: 4px;
+                min-width: 20px;
+            }
+            .name {
+                font-weight: 600;
+            }
+            .note {
+                font-size: 13pt;
+                font-style: italic;
+                color: #0b2f4a;
+                margin-left: 5px;
+            }
+            /* Ẩn các icon không cần thiết khi in */
+            .icon-next { display: none; }
+        </style>
+    </head>
+    <body>
+    `;
+
+    // 1. Thêm Trang Bìa
+    htmlContent += `
+        <div class="print-page cover-page">
+            <div class="cover-border">
+                <div style="transform: translateY(20px);">
+                    <h1 style="font-family: 'Times New Roman', serif; font-size: 40pt; margin-bottom: 30px; text-shadow: 1px 1px 2px #000;">GIA PHẢ<br>HỌ LÊ CÔNG</h1>
+                    <div style="width: 150px; height: 3px; background: #d7ccc8; margin: 30px auto;"></div>
+                    <p style="font-size: 20pt; margin-top: 20px; font-family: 'Times New Roman', serif;">Thôn Linh An, Tỉnh Quảng Trị</p>
+                </div>
+                <p style="margin-top: auto; font-size: 16pt; font-family: 'Times New Roman', serif;">Năm ${new Date().getFullYear()}</p>
+            </div>
+        </div>
+    `;
+
+    // 2. Thêm Các Trang Nội Dung
+    pagesData.forEach((member, index) => {
+        const content = generatePageContent(member);
+        htmlContent += `
+            <div class="print-page">
+                <div class="page-number">${index + 1}</div>
+                <div class="genealogy-ink">${content}</div>
+            </div>
+        `;
+    });
+
+    htmlContent += `
+        <script>
+            // Tự động in khi tải xong
+            window.onload = function() {
+                setTimeout(function() {
+                    window.print();
+                }, 1000); // Đợi 1 giây để font chữ tải xong
+            };
+        </script>
+    </body>
+    </html>
+    `;
+
+    // Ghi nội dung vào cửa sổ mới
+    printWindow.document.open();
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
 }
 
 // --- HÀM MỚI: Tạo nội dung HTML cho 1 trang sách (Tách từ displayFamilyPage cũ) ---
@@ -7536,75 +7787,6 @@ function initializeTraditionalGenealogyControls() {
     });
 }
 
-function downloadMemberPDF() {
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-        alert('Trình duyệt đã chặn cửa sổ bật lên. Vui lòng cho phép trang web này mở cửa sổ mới để in.');
-        return;
-    }
-
-    let htmlContent = `
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <title>Danh sách Thành viên</title>
-        <style>
-            body { font-family: 'Segoe UI', sans-serif; padding: 20px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 12px; }
-            th { background-color: #f2f2f2; }
-            h1 { text-align: center; color: #333; }
-            .gender-nam { color: #2980b9; }
-            .gender-nu { color: #c0392b; }
-        </style>
-    </head>
-    <body>
-        <h1>Danh sách Thành viên Gia phả</h1>
-        <p>Ngày xuất: ${new Date().toLocaleDateString('vi-VN')}</p>
-        <p>Tổng số: ${currentDisplayedMembers.length} thành viên</p>
-        <table>
-            <thead>
-                <tr>
-                    <th>STT</th>
-                    <th>Họ và tên</th>
-                    <th>Giới tính</th>
-                    <th>Đời</th>
-                    <th>Phái</th>
-                    <th>Năm sinh</th>
-                    <th>Ngày mất âm lịch</th>
-                </tr>
-            </thead>
-            <tbody>
-    `;
-
-    currentDisplayedMembers.forEach((m, index) => {
-        htmlContent += `
-            <tr>
-                <td>${index + 1}</td>
-                <td style="font-weight:bold;">${m.full_name}</td>
-                <td class="gender-${m.gender === 'Nam' ? 'nam' : 'nu'}">${m.gender}</td>
-                <td>${m.generation}</td>
-                <td>${m.branch}</td>
-                <td>${m.birth_date || ''}</td>
-                <td>${m.death_date || ''}</td>
-            </tr>
-        `;
-    });
-
-    htmlContent += `
-            </tbody>
-        </table>
-        <script>
-            window.onload = function() { window.print(); }
-        </script>
-    </body>
-    </html>
-    `;
-
-    printWindow.document.write(htmlContent);
-    printWindow.document.close();
-}
-
 async function openGenealogyPdfOptionsModal() {
     const previousModal = document.getElementById('genealogy-pdf-options-modal');
     if (previousModal) previousModal.remove();
@@ -7709,6 +7891,109 @@ async function openGenealogyPdfOptionsModal() {
         console.error('Không thể mở tùy chọn PDF gia phả:', error);
         alert(`Không thể mở tùy chọn PDF gia phả: ${error.message}`);
     }
+}
+
+function printRenderedGenealogyBook() {
+    if (!isAdmin()) return;
+    const book = document.getElementById('book-tab');
+    const pages = Array.from(book?.querySelectorAll('.page-content') || []);
+    if (!pages.length) {
+        alert('Chưa có trang Sổ gia phả để in. Hãy mở lại tab Sổ gia phả rồi thử lại.');
+        return;
+    }
+
+    const pageWidth = Math.max(1, Math.round(pages[0].offsetWidth || 450));
+    const pageHeight = Math.max(1, Math.round(pages[0].offsetHeight || 650));
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+        alert('Trình duyệt đã chặn cửa sổ in. Hãy cho phép cửa sổ bật lên để lưu sổ gia phả thành PDF.');
+        return;
+    }
+
+    const pageMarkup = pages.map((page, index) => {
+        const clone = page.cloneNode(true);
+        clone.querySelectorAll('.book-member-edit, .icon-next, button').forEach(element => element.remove());
+        [clone, ...clone.querySelectorAll('*')].forEach(element => {
+            Array.from(element.attributes).forEach(attribute => {
+                if (attribute.name.toLowerCase().startsWith('on')) element.removeAttribute(attribute.name);
+            });
+        });
+        const pageClasses = Array.from(page.closest('.page')?.classList || [])
+            .filter(className => ['page', '-left', '-right'].includes(className))
+            .join(' ');
+        return `<div class="book-pdf-sheet ${pageClasses}" data-page="${index + 1}">${clone.outerHTML}</div>`;
+    }).join('');
+
+    let printStarted = false;
+    const printReady = async () => {
+        if (printStarted) return;
+        printStarted = true;
+        try {
+            if (printWindow.document.fonts?.ready) await printWindow.document.fonts.ready;
+            pages.forEach((page, index) => {
+                const clone = printWindow.document.querySelector(
+                    `.book-pdf-sheet[data-page="${index + 1}"] .notebook-page`
+                );
+                if (clone) clone.scrollTop = page.scrollTop;
+            });
+            printWindow.addEventListener('afterprint', () => printWindow.close(), { once: true });
+            printWindow.focus();
+            printWindow.print();
+        } catch (error) {
+            console.error('Không thể chuẩn bị các trang Sổ gia phả để in:', error);
+            alert(`Không thể chuẩn bị PDF Sổ gia phả: ${error.message}`);
+            printWindow.close();
+        }
+    };
+
+    printWindow.addEventListener('load', printReady, { once: true });
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html>
+        <html lang="vi">
+        <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Sổ gia phả</title>
+            <link rel="stylesheet" href="${window.location.origin}/style.css">
+            <style>
+                @page { size: ${pageWidth}px ${pageHeight}px; margin: 0; }
+                html, body { width: ${pageWidth}px; margin: 0; padding: 0; }
+                body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                #book-tab { width: ${pageWidth}px; margin: 0; padding: 0; background: transparent; }
+                .book-pdf-sheet {
+                    position: relative;
+                    width: ${pageWidth}px;
+                    height: ${pageHeight}px;
+                    margin: 0;
+                    overflow: hidden;
+                    page-break-after: always;
+                    break-after: page;
+                    background: #f4ecd8;
+                }
+                .book-pdf-sheet:last-child { page-break-after: auto; break-after: auto; }
+                .book-pdf-sheet > .page-content {
+                    width: ${pageWidth}px !important;
+                    height: ${pageHeight}px !important;
+                    box-sizing: border-box;
+                }
+                .book-pdf-sheet .notebook-page { overflow: hidden !important; }
+                .book-member-edit, .icon-next { display: none !important; }
+            </style>
+        </head>
+        <body><main id="book-tab">${pageMarkup}</main></body>
+        </html>`);
+    printWindow.document.close();
+        const stylesheet = printWindow.document.querySelector('link[rel="stylesheet"]');
+        if (stylesheet) {
+            stylesheet.addEventListener('load', printReady, { once: true });
+            stylesheet.addEventListener('error', () => {
+                printStarted = true;
+                alert('Không tải được kiểu trình bày trang Sổ gia phả để in.');
+                printWindow.close();
+            }, { once: true });
+        } else {
+            printReady();
+        }
 }
 
 async function downloadConfiguredGenealogyPDF(options = {}) {

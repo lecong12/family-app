@@ -5659,11 +5659,6 @@ input[type="radio"][value="0"]:checked + .option-deceased {
         grid-row: 2;
     }
 
-    #members-tab .members-header > #btn-export-member-pdf {
-        grid-column: 3;
-        grid-row: 2;
-    }
-
     #members-tab .members-header > .btn-control,
     #members-tab .members-header > .btn-add {
         box-sizing: border-box;
