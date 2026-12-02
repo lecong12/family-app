@@ -3,6 +3,7 @@ const CLAN_BOOK_CONTENT_LIMITS = Object.freeze({
     history: 12000,
     ngoai_pha: 12000,
     phu_khao: 12000,
+    family_name: 100,
     origin_place: 200,
     ancestral_hall: 200,
     ancestor_anniversary: 100,

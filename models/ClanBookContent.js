@@ -6,6 +6,7 @@ const clanBookContentSchema = new mongoose.Schema({
     history: { type: String, default: '', maxlength: 12000 },
     ngoai_pha: { type: String, default: '', maxlength: 12000 },
     phu_khao: { type: String, default: '', maxlength: 12000 },
+    family_name: { type: String, default: '', maxlength: 100 },
     origin_place: { type: String, default: '', maxlength: 200 },
     ancestral_hall: { type: String, default: '', maxlength: 200 },
     ancestor_anniversary: { type: String, default: '', maxlength: 100 },

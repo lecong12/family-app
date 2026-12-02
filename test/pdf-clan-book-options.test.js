@@ -23,6 +23,8 @@ test('normalizes supported layout settings and bounds custom text', async () => 
     assert.equal(options.compiledYear, '2026');
     assert.equal(options.preface.length, 6000);
     assert.equal(options.includeContents, true);
+    assert.equal(options.familyName, '');
+    assert.equal(options.location, '');
 });
 
 test('normalizes tree layout, detached-member and watermark choices', async () => {
@@ -47,6 +49,7 @@ test('normalizes saved clan-book content for the PDF introduction and cover', as
         history: 'Phả ký',
         ngoai_pha: 'Ngoại phả',
         phu_khao: 'Phụ khảo',
+        familyName: 'Họ Lê Công',
         location: 'Quảng Trị',
         compiledYear: '2025',
         ancestralHall: 'Nhà thờ họ',
@@ -59,6 +62,7 @@ test('normalizes saved clan-book content for the PDF introduction and cover', as
     assert.equal(options.history, 'Phả ký');
     assert.equal(options.ngoai_pha, 'Ngoại phả');
     assert.equal(options.phu_khao, 'Phụ khảo');
+    assert.equal(options.familyName, 'Họ Lê Công');
     assert.equal(options.location, 'Quảng Trị');
     assert.equal(options.compiledYear, '2025');
     assert.equal(options.ancestralHall, 'Nhà thờ họ');

@@ -17,8 +17,8 @@ const DEFAULT_OPTIONS = {
     treeUnlinked: false,
     watermark: 'phoenix',
     font: 'serif',
-    familyName: 'Họ Lê Công',
-    location: 'Thôn Linh An, xã Nam Cửa Việt, tỉnh Quảng Trị',
+    familyName: '',
+    location: '',
     compiledYear: String(new Date().getFullYear()),
     preface: '',
     history: '',
@@ -66,8 +66,8 @@ export function normalizeClanBookOptions(input = {}) {
         ? source.watermark
         : DEFAULT_OPTIONS.watermark;
     normalized.font = source.font === 'sans' ? 'sans' : 'serif';
-    normalized.familyName = boundedText(source.familyName, DEFAULT_OPTIONS.familyName, 100);
-    normalized.location = boundedText(source.location, DEFAULT_OPTIONS.location, 200);
+    normalized.familyName = boundedText(source.familyName, '', 100, true);
+    normalized.location = boundedText(source.location, '', 200, true);
     normalized.compiledYear = boundedText(source.compiledYear, DEFAULT_OPTIONS.compiledYear, 12);
     normalized.preface = boundedText(source.preface, '', 6000, true);
     normalized.history = boundedText(source.history, '', 12000, true);

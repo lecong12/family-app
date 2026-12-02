@@ -4816,6 +4816,9 @@ function renderClanBookContentSettings(panel) {
                         Phụ khảo
                         <textarea name="phu_khao" data-clan-book-field maxlength="12000" rows="5"></textarea>
                     </label>
+                    <label class="clan-book-content-field">Tên dòng họ
+                        <input name="family_name" data-clan-book-field maxlength="100">
+                    </label>
                     <label class="clan-book-content-field">Nguyên quán
                         <input name="origin_place" data-clan-book-field maxlength="200">
                     </label>
@@ -8500,7 +8503,10 @@ async function openGenealogyPdfOptionsModal() {
     if (previousModal) previousModal.remove();
 
     try {
-        const helper = await import(new URL('/js/pdf-clan-book-options.mjs', window.location.origin).href);
+        const helper = await import(new URL(
+            '/js/pdf-clan-book-options.mjs?v=20261202-mongo-clan-metadata',
+            window.location.origin
+        ).href);
         const savedContentResponse = await requestClanBookContent();
         const savedContent = savedContentResponse.content;
         const defaults = helper.normalizeClanBookOptions({
@@ -8508,6 +8514,7 @@ async function openGenealogyPdfOptionsModal() {
             history: savedContent.history,
             ngoai_pha: savedContent.ngoai_pha,
             phu_khao: savedContent.phu_khao,
+            familyName: savedContent.family_name,
             location: savedContent.origin_place,
             compiledYear: savedContent.compiled_year,
             ancestralHall: savedContent.ancestral_hall,
@@ -8521,7 +8528,7 @@ async function openGenealogyPdfOptionsModal() {
         modal.innerHTML = `
             <section class="clan-book-export-dialog" role="dialog" aria-modal="true" aria-labelledby="genealogy-pdf-options-title">
                 <header class="clan-book-export-header">
-                    <div><h2 id="genealogy-pdf-options-title">Tùy chọn PDF gia phả</h2><p>Nội dung sổ gia phả được tự động lấy từ dữ liệu đã lưu; chỉnh sửa tại Cài đặt → Nội dung sổ gia phả.</p></div>
+                    <div><h2 id="genealogy-pdf-options-title">Tùy chọn PDF gia phả</h2><p>Tên dòng họ và thông tin biên soạn được lấy từ dữ liệu đã lưu; chỉnh sửa tại Cài đặt → Nội dung sổ gia phả.</p></div>
                     <button type="button" class="clan-book-export-close" data-close aria-label="Đóng">×</button>
                 </header>
                 <form id="clan-book-export-form">
@@ -8547,7 +8554,7 @@ async function openGenealogyPdfOptionsModal() {
                         <label>Font chữ<select name="font"><option value="serif">Noto Serif</option><option value="sans">Be Vietnam Pro</option></select></label>
                         <label>Hình nền mờ<select name="watermark"><option value="phoenix">Phượng</option><option value="dragon">Rồng</option><option value="none">Không dùng hình nền</option></select></label>
                         <label class="clan-book-export-wide"><input type="checkbox" name="treeUnlinked"> Kèm thành viên chưa gắn vào cây</label>
-                        <label>Tên dòng họ<input name="familyName" maxlength="100"></label>
+                        <label>Tên dòng họ<input name="familyName" maxlength="100" readonly></label>
                         <label>Nguyên quán<input name="location" maxlength="200" readonly></label>
                         <label>Năm biên soạn<input name="compiledYear" maxlength="12" readonly></label>
                     </div>
