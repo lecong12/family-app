@@ -7992,7 +7992,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261202-portrait-genealogy-cards',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261202-family-connector-bus-fix',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);

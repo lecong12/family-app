@@ -241,6 +241,14 @@ test('lays out branch subtrees under their parents and creates visible family co
         && connector.childIds.includes('grandchild-one-a')
         && connector.childIds.includes('grandchild-one-b')
     ));
+    document.layout.connectors.forEach(connector => {
+        assert.ok(connector.busLeft <= connector.parentJoin.x);
+        assert.ok(connector.busRight >= connector.parentJoin.x);
+        connector.childCenters.forEach(child => {
+            assert.ok(connector.busLeft <= child.x);
+            assert.ok(connector.busRight >= child.x);
+        });
+    });
     assert.equal(new Set(document.layout.cards.map(card => card.id)).size, members.length);
     const connectedChildren = new Set(document.layout.connectors.flatMap(connector => connector.childIds));
     assert.deepEqual(

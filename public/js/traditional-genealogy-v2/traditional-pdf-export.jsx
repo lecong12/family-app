@@ -337,15 +337,10 @@ function TraditionalArtwork({ document, view }) {
                 {`${layout.stats.memberCount} thành viên • ${layout.stats.generationCount} thế hệ • Tổng phả`}
             </Text>
             {layout.connectors.map((connector, index) => {
-                const childXs = [...new Set(
-                    connector.childCenters.map(child => child.x)
-                )].sort((first, second) => first - second);
-                const childLeft = childXs.reduce((minimum, x) => Math.min(minimum, x), Infinity);
-                const childRight = childXs.reduce((maximum, x) => Math.max(maximum, x), -Infinity);
                 const path = [
                     `M ${connector.parentJoin.x} ${connector.parentJoin.y} V ${connector.childBusY}`,
-                    ...(childXs.length > 1
-                        ? [`M ${childLeft} ${connector.childBusY} H ${childRight}`]
+                    ...(connector.busRight > connector.busLeft
+                        ? [`M ${connector.busLeft} ${connector.childBusY} H ${connector.busRight}`]
                         : []),
                     ...connector.childCenters.map(child =>
                         `M ${child.x} ${connector.childBusY} V ${child.y}`

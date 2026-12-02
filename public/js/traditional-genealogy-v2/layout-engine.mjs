@@ -264,21 +264,26 @@ function createFamilyConnectors(graph, positions, warnings) {
                 x: leftParent.x + leftParent.width / 2,
                 y: leftParent.y + leftParent.height
             };
+        const childCenters = [...new Map(children.map(card => [
+            card.id,
+            {
+                id: card.id,
+                x: card.x + card.width / 2,
+                y: card.y
+            }
+        ])).values()].sort((first, second) =>
+            first.x - second.x || String(first.id).localeCompare(String(second.id), undefined, { numeric: true })
+        );
+        const busLeft = Math.min(parentJoin.x, ...childCenters.map(child => child.x));
+        const busRight = Math.max(parentJoin.x, ...childCenters.map(child => child.x));
         connectors.push({
             type: 'parent-family',
             parentIds: family.parentIds,
             childIds: family.childIds,
             parentJoin,
-            childCenters: [...new Map(children.map(card => [
-                card.id,
-                {
-                    id: card.id,
-                    x: card.x + card.width / 2,
-                    y: card.y
-                }
-            ])).values()].sort((first, second) =>
-                first.x - second.x || String(first.id).localeCompare(String(second.id), undefined, { numeric: true })
-            ),
+            childCenters,
+            busLeft,
+            busRight,
             childBusY
         });
     });
