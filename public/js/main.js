@@ -7850,66 +7850,125 @@ function buildFamilyPrintHtml(members) {
 function openFamilyPrintModal() {
     if (!document.getElementById('family-print-modal')) {
         const modalHtml = `
-            <div id="family-print-modal" class="modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:1000; align-items:center; justify-content:center; padding:20px;">
-                <div class="modal-content" style="background:#fff; width:min(900px, 92vw); border-radius:16px; overflow:hidden; box-shadow:0 16px 35px rgba(0,0,0,0.25);">
+            <div id="family-print-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="family-print-modal-title" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:1000; align-items:center; justify-content:center; padding:20px;">
+                <div class="modal-content" style="background:#fff; width:min(900px, 92vw); max-height:90vh; display:flex; flex-direction:column; border-radius:16px; overflow:hidden; box-shadow:0 16px 35px rgba(0,0,0,0.25);">
                     <div class="modal-header" style="padding:18px 24px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; background:linear-gradient(135deg,#fff7ed,#ffedd5);">
-                        <h2 style="margin:0; color:#7c2d12; font-size:22px;">In sơ đồ gia phả</h2>
+                        <h2 id="family-print-modal-title" style="margin:0; color:#7c2d12; font-size:22px;">Xuất và in gia phả</h2>
                         <button type="button" onclick="document.getElementById('family-print-modal').style.display='none'" style="background:none; border:none; font-size:28px; cursor:pointer; color:#555;">&times;</button>
                     </div>
-                    <div class="modal-body" style="padding:22px 24px 10px;">
-                        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:14px; margin-bottom:14px;">
-                            <div>
-                                <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Đời</label>
-                                <input id="family-print-generation" type="number" min="1" placeholder="Tất cả" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;">
+                    <div class="modal-body" style="padding:22px 24px 10px; overflow-y:auto;">
+                        <label style="display:grid; gap:6px; margin-bottom:18px; max-width:420px; font-weight:600; color:#374151;">
+                            Kiểu xuất
+                            <select id="family-print-export-mode" class="form-control">
+                                <option value="traditional">Phả đồ truyền thống (PDF)</option>
+                                <option value="template">In theo mẫu (lọc thành viên, A3)</option>
+                            </select>
+                        </label>
+                        <section id="traditional-genealogy-panel">
+                            <p style="margin:0 0 16px; color:#4b5563;">Bố trí toàn bộ thành viên theo thế hệ; chọn poster liên tục hoặc ghép nhiều tờ A0 ngang.</p>
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:16px;">
+                                <label style="display:grid; gap:6px; color:#374151; font-weight:600;">
+                                    Khổ xuất
+                                    <select id="traditional-genealogy-mode" class="form-control">
+                                        <option value="continuous">Một poster liên tục</option>
+                                        <option value="tiles">Ghép nhiều tờ A0 ngang</option>
+                                    </select>
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; color:#374151;">
+                                    <input type="checkbox" id="traditional-genealogy-years" checked>
+                                    Hiển thị năm sinh/mất
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; color:#374151;">
+                                    <input type="checkbox" id="traditional-genealogy-generations" checked>
+                                    Hiển thị đời
+                                </label>
                             </div>
-                            <div>
-                                <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Phái</label>
-                                <select id="family-print-branch" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;">
-                                    <option value="">Tất cả</option>
-                                    <option value="0">Tổ khảo</option>
-                                    <option value="1">Phái 1</option>
-                                    <option value="2">Phái 2</option>
-                                    <option value="3">Phái 3</option>
-                                    <option value="4">Phái 4</option>
-                                    <option value="Gốc">Gốc</option>
-                                </select>
-                                <small style="display:block; margin-top:5px; color:#6b7280;">Chọn phái số nào sẽ bắt đầu in từ đời đó; các đời trước được ẩn.</small>
+                            <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:16px;">
+                                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-frame" checked> Viền trang</label>
+                                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-background" checked> Nền hoa văn</label>
+                                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-dragon" checked> Họa tiết rồng</label>
+                                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-hoanh-phi" checked> Hoành phi</label>
                             </div>
-                            <div>
-                                <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Giới tính</label>
-                                <select id="family-print-gender" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;">
-                                    <option value="">Tất cả</option>
-                                    <option value="Nam">Nam</option>
-                                    <option value="Nữ">Nữ</option>
-                                </select>
+                            <div id="traditional-genealogy-summary" role="status" aria-live="polite" style="margin-top:12px; color:#4b5563; white-space:pre-line;"></div>
+                            <ul id="traditional-genealogy-warnings" style="margin:8px 0 0; padding-left:22px; color:#92400e;"></ul>
+                        </section>
+                        <section id="family-print-panel" hidden>
+                            <p style="margin:0 0 16px; color:#4b5563;">Lọc thành viên cần in; sơ đồ được chia thành nhiều trang A3 ngang để giữ kích thước dễ đọc.</p>
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:14px;">
+                                <div>
+                                    <label for="family-print-generation" style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Đời</label>
+                                    <input id="family-print-generation" type="number" min="1" placeholder="Tất cả" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;">
+                                </div>
+                                <div>
+                                    <label for="family-print-branch" style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Phái</label>
+                                    <select id="family-print-branch" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;">
+                                        <option value="">Tất cả</option>
+                                        <option value="0">Tổ khảo</option>
+                                        <option value="1">Phái 1</option>
+                                        <option value="2">Phái 2</option>
+                                        <option value="3">Phái 3</option>
+                                        <option value="4">Phái 4</option>
+                                        <option value="Gốc">Gốc</option>
+                                    </select>
+                                    <small style="display:block; margin-top:5px; color:#6b7280;">Chọn phái số nào sẽ bắt đầu in từ đời đó; các đời trước được ẩn.</small>
+                                </div>
+                                <div>
+                                    <label for="family-print-gender" style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Giới tính</label>
+                                    <select id="family-print-gender" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;">
+                                        <option value="">Tất cả</option>
+                                        <option value="Nam">Nam</option>
+                                        <option value="Nữ">Nữ</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="family-print-status" style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Tình trạng</label>
+                                    <select id="family-print-status" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;">
+                                        <option value="">Tất cả</option>
+                                        <option value="alive">Còn sống</option>
+                                        <option value="deceased">Đã mất</option>
+                                    </select>
+                                </div>
                             </div>
-                            <div>
-                                <label style="display:block; margin-bottom:6px; font-weight:600; color:#374151;">Tình trạng</label>
-                                <select id="family-print-status" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;">
-                                    <option value="">Tất cả</option>
-                                    <option value="alive">Còn sống</option>
-                                    <option value="deceased">Đã mất</option>
-                                </select>
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
+                                <label style="display:flex; align-items:center; gap:8px; font-weight:600; color:#374151;">
+                                    <input id="family-print-only-selected" type="checkbox">
+                                    Chỉ dữ liệu đang hiển thị trong danh sách thành viên
+                                </label>
+                                <div style="font-size:13px; color:#6b7280;">Số lượng: <strong id="family-print-count">0</strong> thành viên</div>
                             </div>
-                        </div>
-                        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
-                            <label style="display:flex; align-items:center; gap:8px; font-weight:600; color:#374151;">
-                                <input id="family-print-only-selected" type="checkbox">
-                                Chỉ dữ liệu đang hiển thị trong danh sách thành viên
-                            </label>
-                            <div style="font-size:13px; color:#6b7280;">Số lượng: <strong id="family-print-count">0</strong> thành viên</div>
-                        </div>
-                        <div id="family-print-preview" style="max-height:300px; overflow:auto; border:1px solid #e5e7eb; border-radius:10px; background:#f9fafb; padding:12px;"></div>
+                            <div id="family-print-preview" style="max-height:300px; overflow:auto; border:1px solid #e5e7eb; border-radius:10px; background:#f9fafb; padding:12px;"></div>
+                        </section>
                     </div>
                     <div class="modal-footer" style="padding:16px 24px 22px; display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #eee; background:#fff;">
                         <button type="button" class="btn-cancel" onclick="document.getElementById('family-print-modal').style.display='none'">Đóng</button>
-                        <button type="button" class="btn-save" onclick="applyFamilyPrintPreview()">Xem trước</button>
-                        <button type="button" class="btn-save" onclick="printFamilyPosterFromModal()" style="background:#dc2626;">In sơ đồ nhiều trang A3</button>
+                        <div id="traditional-genealogy-actions" style="display:flex; gap:10px;">
+                            <button type="button" id="btn-prepare-traditional-genealogy" class="btn-save" style="background:#0f766e;"><i class="fas fa-search"></i> Kiểm tra bố cục</button>
+                            <button type="button" id="btn-export-traditional-genealogy" class="btn-save" style="background:#b91c1c;"><i class="fas fa-file-pdf"></i> Xuất PDF</button>
+                        </div>
+                        <div id="family-print-actions" style="display:none; gap:10px;">
+                            <button type="button" class="btn-save" onclick="applyFamilyPrintPreview()">Xem trước</button>
+                            <button type="button" class="btn-save" onclick="printFamilyPosterFromModal()" style="background:#dc2626;">In sơ đồ nhiều trang A3</button>
+                        </div>
                     </div>
                 </div>
             </div>
         `;
         document.body.insertAdjacentHTML('beforeend', modalHtml);
+        const exportMode = document.getElementById('family-print-export-mode');
+        const traditionalPanel = document.getElementById('traditional-genealogy-panel');
+        const familyPrintPanel = document.getElementById('family-print-panel');
+        const traditionalActions = document.getElementById('traditional-genealogy-actions');
+        const familyPrintActions = document.getElementById('family-print-actions');
+        const updateExportMode = () => {
+            const isTraditional = exportMode.value === 'traditional';
+            traditionalPanel.hidden = !isTraditional;
+            familyPrintPanel.hidden = isTraditional;
+            traditionalActions.style.display = isTraditional ? 'flex' : 'none';
+            familyPrintActions.style.display = isTraditional ? 'none' : 'flex';
+        };
+        exportMode.addEventListener('change', updateExportMode);
+        updateExportMode();
+        initializeTraditionalGenealogyControls();
     }
 
     const modal = document.getElementById('family-print-modal');
@@ -7929,64 +7988,21 @@ function renderFamilyPrintTab() {
     if (!container) return;
 
     container.innerHTML = `
-        <section class="tree-section" style="max-width:1100px; margin:24px auto; padding:28px;">
-            <h2 style="margin:0 0 10px; color:#7c2d12;">
-                <i class="fas fa-scroll" style="margin-right:8px;"></i>Phả đồ truyền thống
-            </h2>
-            <p style="margin:0 0 18px; color:#4b5563; line-height:1.6;">
-                Bố trí toàn bộ thành viên theo thế hệ; xuất thành một poster liên tục hoặc ghép từ nhiều tờ A0 ngang.
-                Chức năng in sơ đồ hiện tại vẫn được giữ nguyên bên dưới.
-            </p>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:16px;">
-                <label style="display:grid; gap:6px; color:#374151; font-weight:600;">
-                    Kiểu xuất
-                    <select id="traditional-genealogy-mode" class="form-control">
-                        <option value="continuous">Một poster liên tục</option>
-                        <option value="tiles">Ghép nhiều tờ A0 ngang</option>
-                    </select>
-                </label>
-                <label style="display:flex; align-items:center; gap:8px; color:#374151;">
-                    <input type="checkbox" id="traditional-genealogy-years" checked>
-                    Hiển thị năm sinh/mất
-                </label>
-                <label style="display:flex; align-items:center; gap:8px; color:#374151;">
-                    <input type="checkbox" id="traditional-genealogy-generations" checked>
-                    Hiển thị đời
-                </label>
-            </div>
-            <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:18px;">
-                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-frame" checked> Viền trang</label>
-                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-background" checked> Nền hoa văn</label>
-                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-dragon" checked> Họa tiết rồng</label>
-                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-hoanh-phi" checked> Hoành phi</label>
-            </div>
-            <div style="display:flex; flex-wrap:wrap; gap:10px;">
-                <button type="button" id="btn-prepare-traditional-genealogy" class="btn-control" style="color:#0f766e;">
-                    <i class="fas fa-search"></i> Kiểm tra bố cục
-                </button>
-                <button type="button" id="btn-export-traditional-genealogy" class="btn-control" style="color:#b91c1c;">
-                    <i class="fas fa-file-pdf"></i> Xuất PDF
-                </button>
-            </div>
-            <div id="traditional-genealogy-summary" role="status" aria-live="polite" style="margin-top:16px; color:#4b5563;"></div>
-            <ul id="traditional-genealogy-warnings" style="margin:8px 0 0; padding-left:22px; color:#92400e;"></ul>
-        </section>
         <section class="tree-section" style="max-width:900px; margin:24px auto; padding:28px;">
             <h2 style="margin:0 0 10px; color:#7c2d12;">
-                <i class="fas fa-print" style="margin-right:8px;"></i>In gia phả theo mẫu
+                <i class="fas fa-file-pdf" style="margin-right:8px;"></i>Xuất và in gia phả
             </h2>
             <p style="margin:0 0 20px; color:#4b5563; line-height:1.6;">
-                Chọn thành viên theo tiêu chí; sơ đồ sẽ được chia thành nhiều trang A3 ngang khi cần để giữ kích thước dễ đọc.
+                Chọn phả đồ truyền thống hoặc in theo mẫu trong cùng một hộp thoại.
             </p>
             <button type="button" id="btn-open-family-print" class="btn-control" style="color:#0f766e;">
-                <i class="fas fa-sliders-h"></i> Chọn tiêu chí và in
+                <i class="fas fa-sliders-h"></i> Tùy chọn xuất / in
             </button>
         </section>
     `;
 
     const openButton = document.getElementById('btn-open-family-print');
     if (openButton) openButton.addEventListener('click', openFamilyPrintModal);
-    initializeTraditionalGenealogyControls();
 }
 
 function initializeTraditionalGenealogyControls() {
@@ -8164,9 +8180,10 @@ function initializeTraditionalGenealogyControls() {
             const warnings = Array.from(warningList.children)
                 .map(item => item.textContent)
                 .filter(Boolean);
-            if (warnings.length && !window.confirm(
-                `Bố cục đã kiểm tra:\n${summary.textContent}\n\n${warnings.join('\n')}\n\nBạn có muốn tiếp tục xuất PDF không?`
-            )) return;
+            if (warnings.length) {
+                summary.textContent = `${summary.textContent}\nHãy xem cảnh báo bên dưới rồi nhấn “Xuất PDF” lần nữa để tiếp tục.`;
+                return;
+            }
         }
         if (!prepared?.plan || exportButton.disabled) return;
         const exportPrepared = prepared;
