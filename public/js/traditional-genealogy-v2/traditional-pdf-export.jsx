@@ -32,7 +32,7 @@ async function loadSvgDragonDataUrl() {
         if (!dragonGroup) throw new Error('Tệp dragon.svg chưa có thẻ <g id="dragon">.');
 
         const isolatedSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="700" viewBox="-190 -120 380 260">${dragonGroup.outerHTML}</svg>`;
-        const image = new Image();
+        const image = document.createElement('img');
         const svgBlob = new Blob([isolatedSvg], { type: 'image/svg+xml;charset=utf-8' });
         const objectUrl = URL.createObjectURL(svgBlob);
         try {
@@ -51,7 +51,10 @@ async function loadSvgDragonDataUrl() {
         } finally {
             URL.revokeObjectURL(objectUrl);
         }
-    })();
+    })().catch(error => {
+        dragonAssetDataUrlPromise = null;
+        throw error;
+    });
     return dragonAssetDataUrlPromise;
 }
 const COLORS = {

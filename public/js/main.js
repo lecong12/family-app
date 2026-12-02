@@ -8550,10 +8550,6 @@ async function openGenealogyPdfOptionsModal() {
                         <label>Tên dòng họ<input name="familyName" maxlength="100"></label>
                         <label>Nguyên quán<input name="location" maxlength="200" readonly></label>
                         <label>Năm biên soạn<input name="compiledYear" maxlength="12" readonly></label>
-                        <label class="clan-book-export-wide">Lời nói đầu<textarea name="preface" maxlength="6000" rows="3" readonly></textarea></label>
-                        <label class="clan-book-export-wide">Phả ký / Lịch sử dòng họ<textarea name="history" maxlength="12000" rows="4" readonly></textarea></label>
-                        <label class="clan-book-export-wide">Ngoại phả<textarea name="ngoai_pha" maxlength="12000" rows="3" readonly></textarea></label>
-                        <label class="clan-book-export-wide">Phụ khảo<textarea name="phu_khao" maxlength="12000" rows="3" readonly></textarea></label>
                     </div>
                     <footer class="clan-book-export-footer">
                         <span>Thông tin liên hệ cá nhân không được đưa vào PDF.</span>
