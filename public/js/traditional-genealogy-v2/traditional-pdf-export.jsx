@@ -17,45 +17,84 @@ import vietnameseSerifFont from '../../lib/print-assets/fonts/NotoSerif-Vietname
 const PT_PER_MM = 72 / 25.4;
 const mmToPt = value => value * PT_PER_MM;
 let dragonAssetDataUrlPromise = null;
+let headerAssetDataUrlPromise = null;
+const HEADER_CROP = { x: 700, y: 65, width: 2200, height: 500 };
 
-async function loadSvgDragonDataUrl() {
+async function rasterizeSvgDataUrl(svgMarkup, width, height) {
+    const image = document.createElement('img');
+    const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+    const objectUrl = URL.createObjectURL(svgBlob);
+    try {
+        await new Promise((resolve, reject) => {
+            image.onload = resolve;
+            image.onerror = () => reject(new Error('Không thể raster hóa SVG trang trí.'));
+            image.src = objectUrl;
+        });
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d');
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/png');
+    } finally {
+        URL.revokeObjectURL(objectUrl);
+    }
+}
+
+async function loadSvgArtworkDataUrl(type) {
     if (typeof window === 'undefined') return null;
-    if (dragonAssetDataUrlPromise) return dragonAssetDataUrlPromise;
-    dragonAssetDataUrlPromise = (async () => {
-        const response = await fetch('/lib/print-assets/dragon.svg', { cache: 'no-store' });
-        if (!response.ok) throw new Error(`Không tải được tài nguyên rồng: ${response.status}`);
-        const svgText = await response.text();
-        const parser = new DOMParser();
-        const svgDocument = parser.parseFromString(svgText, 'image/svg+xml');
-        if (svgDocument.querySelector('parsererror')) throw new Error('Tệp dragon.svg không hợp lệ.');
-        const dragonGroup = svgDocument.querySelector('[id="dragon"]');
-        if (!dragonGroup) throw new Error('Tệp dragon.svg chưa có thẻ <g id="dragon">.');
+    const response = await fetch('/lib/print-assets/dragon.svg', { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Không tải được tài nguyên rồng: ${response.status}`);
+    const svgText = await response.text();
+    const parser = new DOMParser();
+    const svgDocument = parser.parseFromString(svgText, 'image/svg+xml');
+    if (svgDocument.querySelector('parsererror')) throw new Error('Tệp dragon.svg không hợp lệ.');
 
-        const isolatedSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="700" viewBox="-190 -120 380 260">${dragonGroup.outerHTML}</svg>`;
-        const image = document.createElement('img');
-        const svgBlob = new Blob([isolatedSvg], { type: 'image/svg+xml;charset=utf-8' });
-        const objectUrl = URL.createObjectURL(svgBlob);
-        try {
-            await new Promise((resolve, reject) => {
-                image.onload = resolve;
-                image.onerror = () => reject(new Error('Không thể raster hóa dragon.svg.'));
-                image.src = objectUrl;
-            });
-            const canvas = document.createElement('canvas');
-            canvas.width = 700;
-            canvas.height = 700;
-            const context = canvas.getContext('2d');
-            context.clearRect(0, 0, canvas.width, canvas.height);
-            context.drawImage(image, 0, 0, canvas.width, canvas.height);
-            return canvas.toDataURL('image/png');
-        } finally {
-            URL.revokeObjectURL(objectUrl);
-        }
-    })().catch(error => {
+    if (type === 'header') {
+        const svgRoot = svgDocument.documentElement;
+        svgRoot.setAttribute('width', String(HEADER_CROP.width));
+        svgRoot.setAttribute('height', String(HEADER_CROP.height));
+        svgRoot.setAttribute(
+            'viewBox',
+            `${HEADER_CROP.x} ${HEADER_CROP.y} ${HEADER_CROP.width} ${HEADER_CROP.height}`
+        );
+        Array.from(svgRoot.children)
+            .filter(element =>
+                element.localName === 'rect'
+                && Number(element.getAttribute('width')) >= 3310
+            )
+            .forEach(element => element.remove());
+        svgRoot.querySelectorAll('text').forEach(text => text.remove());
+        return rasterizeSvgDataUrl(
+            svgRoot.outerHTML,
+            HEADER_CROP.width,
+            HEADER_CROP.height
+        );
+    }
+
+    const dragonGroup = svgDocument.querySelector('[id="dragon"]');
+    if (!dragonGroup) throw new Error('Tệp dragon.svg chưa có thẻ <g id="dragon">.');
+    const isolatedSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="700" viewBox="-190 -120 380 260">${dragonGroup.outerHTML}</svg>`;
+    return rasterizeSvgDataUrl(isolatedSvg, 700, 700);
+}
+
+function loadSvgDragonDataUrl() {
+    if (dragonAssetDataUrlPromise) return dragonAssetDataUrlPromise;
+    dragonAssetDataUrlPromise = loadSvgArtworkDataUrl('dragon').catch(error => {
         dragonAssetDataUrlPromise = null;
         throw error;
     });
     return dragonAssetDataUrlPromise;
+}
+
+function loadSvgHeaderDataUrl() {
+    if (headerAssetDataUrlPromise) return headerAssetDataUrlPromise;
+    headerAssetDataUrlPromise = loadSvgArtworkDataUrl('header').catch(error => {
+        headerAssetDataUrlPromise = null;
+        throw error;
+    });
+    return headerAssetDataUrlPromise;
 }
 const COLORS = {
     ink: '#3d2418',
@@ -197,6 +236,9 @@ function TraditionalArtwork({ document, view }) {
     const titleY = 37;
     const plaqueWidth = Math.min(390, canvas.widthMm - config.layout.marginMm * 2);
     const plaqueX = centerX - plaqueWidth / 2;
+    const headerWidthMm = 480;
+    const headerHeightMm = headerWidthMm * HEADER_CROP.height / HEADER_CROP.width;
+    const headerScale = headerWidthMm / HEADER_CROP.width;
     const patternPaths = [];
 
     if (config.decoration.background) {
@@ -255,7 +297,43 @@ function TraditionalArtwork({ document, view }) {
                     />
                 </>
             )}
-            {config.decoration.hoanhPhi && (
+            {config.decoration.hoanhPhi && document.printAssets?.headerPng && (
+                <>
+                    <Image
+                        src={document.printAssets.headerPng}
+                        x={centerX - headerWidthMm / 2}
+                        y={0}
+                        width={headerWidthMm}
+                        height={headerHeightMm}
+                    />
+                    <Text
+                        x={centerX}
+                        y={(343 - HEADER_CROP.y) * headerScale}
+                        style={{
+                            fontFamily: 'TraditionalGenealogySerif',
+                            fontSize: 78 * headerScale,
+                            fontWeight: 700,
+                            fill: '#ffe7a1',
+                            textAnchor: 'middle'
+                        }}
+                    >
+                        LÊ CÔNG TỘC PHẢ
+                    </Text>
+                    <Text
+                        x={centerX}
+                        y={(410 - HEADER_CROP.y) * headerScale}
+                        style={{
+                            fontFamily: 'TraditionalGenealogySerif',
+                            fontSize: 31 * headerScale,
+                            fill: '#f8e4b0',
+                            textAnchor: 'middle'
+                        }}
+                    >
+                        PHẢ ĐỒ TỔNG THỂ
+                    </Text>
+                </>
+            )}
+            {config.decoration.hoanhPhi && !document.printAssets?.headerPng && (
                 <>
                     <Rect
                         x={plaqueX}
@@ -306,7 +384,7 @@ function TraditionalArtwork({ document, view }) {
                     </Text>
                 </>
             )}
-            {config.decoration.dragon && document.printAssets?.dragonPng && (
+            {config.decoration.dragon && !document.printAssets?.headerPng && document.printAssets?.dragonPng && (
                 <>
                     <Image
                         src={document.printAssets.dragonPng}
@@ -544,7 +622,14 @@ export async function createTraditionalGenealogyPdfBlob(document, plan) {
         throw new Error('Bản liên tục vượt giới hạn kích thước một trang PDF. Hãy chọn chế độ chia nhiều tờ A0.');
     }
 
-    if (document.config.decoration.dragon) {
+    if (document.config.decoration.hoanhPhi && document.config.decoration.dragon) {
+        const headerPng = await loadSvgHeaderDataUrl();
+        if (!headerPng) throw new Error('Không thể nạp phần hoành phi và họa tiết từ dragon.svg.');
+        document.printAssets = {
+            ...(document.printAssets || {}),
+            headerPng
+        };
+    } else if (document.config.decoration.dragon) {
         const dragonPng = await loadSvgDragonDataUrl();
         if (!dragonPng) throw new Error('Không thể nạp tài nguyên rồng dragon.svg.');
         document.printAssets = {
