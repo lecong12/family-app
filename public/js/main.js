@@ -7445,7 +7445,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261202-branch-label-format',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261202-all-phai-labels',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);
@@ -7601,7 +7601,7 @@ function initializeTraditionalGenealogyControls() {
                 throw new Error('Chưa có dữ liệu thành viên để tạo phả đồ.');
             }
             const engineUrl = new URL(
-                '/js/traditional-genealogy-v2/index.mjs?v=20261202-branch-label-format',
+                '/js/traditional-genealogy-v2/index.mjs?v=20261202-all-phai-labels',
                 window.location.origin
             );
             const engine = await import(engineUrl.href);
@@ -7609,7 +7609,7 @@ function initializeTraditionalGenealogyControls() {
             if (!exportMembers.length) throw new Error('Không có thành viên trong phạm vi đã chọn.');
             const selectedBranchName = branchSelect.selectedOptions[0]?.textContent || options.branch;
             const branchTitle = options.scope === 'branch'
-                ? `${selectedBranchName} - HỌ LÊ CÔNG`.toLocaleUpperCase('vi')
+                ? 'HỌ LÊ CÔNG'
                 : '';
             const document = engine.buildTraditionalGenealogyDocument(exportMembers, {
                 branchTitle,

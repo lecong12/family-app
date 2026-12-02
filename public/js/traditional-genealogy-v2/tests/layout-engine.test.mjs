@@ -107,6 +107,29 @@ test('centers the widest founding couple and expands the poster to preserve marg
     assert.ok(visibleBounds.right <= document.layout.canvas.widthMm - document.config.layout.marginMm + 0.001);
 });
 
+test('uses phái labels instead of chi labels throughout the chart', () => {
+    const members = [
+        { id: 'founder', full_name: 'Tổ tiên', generation: 1, branch: '0' },
+        { id: 'branch-one', full_name: 'Nhánh một', generation: 2, branch: '1', fid: 'founder' },
+        { id: 'branch-three', full_name: 'Nhánh ba', generation: 2, branch: '3', fid: 'founder' },
+        { id: 'branch-four', full_name: 'Nhánh bốn', generation: 2, branch: '4', fid: 'founder' }
+    ];
+
+    const document = buildTraditionalGenealogyDocument(members);
+    const labels = document.layout.branchLabels.map(label => label.text);
+
+    assert.ok(labels.includes('Phái Nhất'));
+    assert.ok(labels.includes('Phái Ba'));
+    assert.ok(labels.includes('Phái Bốn'));
+    assert.ok(labels.every(label => !label.startsWith('Chi ')));
+
+    const explicitChi = buildTraditionalGenealogyDocument([
+        { id: 'root', full_name: 'Tổ tiên', generation: 1, branch: '0' },
+        { id: 'branch-four', full_name: 'Nhánh bốn', generation: 2, branch: 'Chi thứ tư', fid: 'root' }
+    ]);
+    assert.ok(explicitChi.layout.branchLabels.some(label => label.text === 'Phái Bốn'));
+});
+
 test('creates exactly one card for every valid member, including thousand-member data', () => {
     const source = people(1000);
     const document = buildTraditionalGenealogyDocument(source);
@@ -313,7 +336,7 @@ test('lays out branch subtrees under their parents and creates visible family co
     assert.ok(Math.max(...branchOneDescendants) < Math.min(...branchTwoDescendants));
     assert.deepEqual(
         document.layout.branchLabels.map(label => label.text),
-        ['Chi thứ nhất', 'Chi thứ hai']
+        ['Phái Nhất', 'Phái Nhì']
     );
     assert.ok(document.layout.connectors.some(connector =>
         connector.parentIds.includes('root')

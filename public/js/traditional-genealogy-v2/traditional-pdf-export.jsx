@@ -17,6 +17,7 @@ import vietnameseSerifFont from '../../lib/print-assets/fonts/NotoSerif-Vietname
 
 const PT_PER_MM = 72 / 25.4;
 const mmToPt = value => value * PT_PER_MM;
+const NAME_SIZE_INCREASE = 0.25;
 let dragonAssetDataUrlPromise = null;
 let headerArtworkDataUrlPromise = null;
 
@@ -103,7 +104,7 @@ const COLORS = {
     paleGold: '#ead8a8',
     paper: '#fffaf0',
     branchLabel: '#e00000',
-    maleName: '#006da8',
+    maleName: '#008000',
     femaleName: '#b42318',
 };
 
@@ -126,9 +127,9 @@ function memberCard(card, config, index) {
     const generationLabel = member.generation === null ? '' : `ĐỜI ${member.generation}`;
     const portrait = card.height > card.width;
     const nameLength = Array.from(member.name).length;
-    const nameFontSize = nameLength > 18 ? 2.4
+    const nameFontSize = (nameLength > 18 ? 2.4
         : nameLength > 14 ? 2.8
-            : 3.2;
+            : 3.2) + NAME_SIZE_INCREASE;
     const nameCenterX = card.x + card.width / 2;
     const nameCenterY = card.y + card.height / 2 + (member.years ? 1 : 0);
     const yearsY = card.y + card.height - 3.8;
@@ -195,7 +196,7 @@ function memberCard(card, config, index) {
                     y={nameCenterY}
                     style={{
                         fontFamily: 'TraditionalGenealogySerif',
-                        fontSize: 3.2,
+                        fontSize: 3.2 + NAME_SIZE_INCREASE,
                         fontWeight: 700,
                         fill: memberNameColor(card),
                         textAnchor: 'middle'

@@ -28,14 +28,31 @@ function branchKey(member) {
 
 function branchLabel(value) {
     const text = String(value).trim();
-    if (/^(chi|phái)\b/i.test(text)) return text;
-    const ordinals = [
-        'thứ nhất', 'thứ hai', 'thứ ba', 'thứ tư', 'thứ năm',
-        'thứ sáu', 'thứ bảy', 'thứ tám', 'thứ chín', 'thứ mười'
-    ];
+    const phaiOrdinals = ['Nhất', 'Nhì', 'Ba', 'Bốn', 'Năm', 'Sáu', 'Bảy', 'Tám', 'Chín', 'Mười'];
     const number = /^\d+$/.test(text) ? Number(text) : null;
-    if (Number.isInteger(number) && number > 0 && number <= ordinals.length) {
-        return `Chi ${ordinals[number - 1]}`;
+    if (Number.isInteger(number) && number > 0 && number <= phaiOrdinals.length) {
+        return `Phái ${phaiOrdinals[number - 1]}`;
+    }
+
+    if (/^phái\b/i.test(text)) return text;
+    const chiMatch = /^chi\b\s*(.*)$/i.exec(text);
+    if (chiMatch) {
+        const suffix = chiMatch[1].replace(/^thứ\s+/i, '').trim();
+        const ordinal = {
+            'nhất': 'Nhất',
+            'hai': 'Nhì',
+            'nhì': 'Nhì',
+            'ba': 'Ba',
+            'tư': 'Bốn',
+            'bốn': 'Bốn',
+            'năm': 'Năm',
+            'sáu': 'Sáu',
+            'bảy': 'Bảy',
+            'tám': 'Tám',
+            'chín': 'Chín',
+            'mười': 'Mười'
+        }[suffix.toLocaleLowerCase('vi')];
+        return `Phái ${ordinal || suffix}`.trim();
     }
     return branchLabelOf({ branch: text });
 }
