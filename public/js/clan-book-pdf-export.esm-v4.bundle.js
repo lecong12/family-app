@@ -78610,10 +78610,8 @@ function lD({ width: A, height: B, options: g }) {
           }
         ),
         g?.pattern !== "none" && /* @__PURE__ */ JA.jsx(JA.Fragment, { children: [
-          [A * 0.04, B * 0.1],
-          [A * 0.82, B * 0.1],
-          [A * 0.04, B * 0.78],
-          [A * 0.82, B * 0.78]
+          [A * 0.06, B * 0.08],
+          [A * 0.8, B * 0.08]
         ].map(([e, t], r) => /* @__PURE__ */ JA.jsx(
           Ko,
           {
@@ -78622,18 +78620,16 @@ function lD({ width: A, height: B, options: g }) {
               position: "absolute",
               left: e,
               top: t,
-              width: A * 0.14,
-              height: A * 0.14,
-              opacity: 0.14
+              width: A * 0.11,
+              height: A * 0.11,
+              opacity: 0.1
             }
           },
           `clan-pattern-${r}`
         )) }),
         [
-          [20, 20],
-          [A - 44, 20],
-          [20, B - 44],
-          [A - 44, B - 44]
+          [28, B - 58],
+          [A - 52, B - 58]
         ].map(([e, t], r) => /* @__PURE__ */ JA.jsx(
           Ko,
           {
@@ -78642,9 +78638,9 @@ function lD({ width: A, height: B, options: g }) {
               position: "absolute",
               left: e,
               top: t,
-              width: 24,
-              height: 24,
-              opacity: 0.82
+              width: 18,
+              height: 18,
+              opacity: 0.55
             }
           },
           `clan-icon-${r}`
@@ -78683,7 +78679,7 @@ function lD({ width: A, height: B, options: g }) {
                     M${A - 96} ${B - 32} C${A - 68} ${B - 32} ${A - 32} ${B - 68} ${A - 32} ${B - 96}`,
               fill: "none",
               stroke: pg.accent,
-              strokeWidth: 1.2,
+              strokeWidth: 0.7,
               strokeLinecap: "round",
               strokeLinejoin: "round"
             }

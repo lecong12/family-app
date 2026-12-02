@@ -198,10 +198,8 @@ function VineBorder({ width, height, options }) {
             {options?.pattern !== 'none' && (
                 <>
                     {[
-                        [width * 0.04, height * 0.10],
-                        [width * 0.82, height * 0.10],
-                        [width * 0.04, height * 0.78],
-                        [width * 0.82, height * 0.78]
+                        [width * 0.06, height * 0.08],
+                        [width * 0.80, height * 0.08]
                     ].map(([x, y], index) => (
                         <Image
                             key={`clan-pattern-${index}`}
@@ -210,19 +208,17 @@ function VineBorder({ width, height, options }) {
                                 position: 'absolute',
                                 left: x,
                                 top: y,
-                                width: width * 0.14,
-                                height: width * 0.14,
-                                opacity: 0.14
+                                width: width * 0.11,
+                                height: width * 0.11,
+                                opacity: 0.10
                             }}
                         />
                     ))}
                 </>
             )}
             {[
-                [20, 20],
-                [width - 44, 20],
-                [20, height - 44],
-                [width - 44, height - 44]
+                [28, height - 58],
+                [width - 52, height - 58]
             ].map(([x, y], index) => (
                 <Image
                     key={`clan-icon-${index}`}
@@ -231,9 +227,9 @@ function VineBorder({ width, height, options }) {
                         position: 'absolute',
                         left: x,
                         top: y,
-                        width: 24,
-                        height: 24,
-                        opacity: 0.82
+                        width: 18,
+                        height: 18,
+                        opacity: 0.55
                     }}
                 />
             ))}
@@ -263,7 +259,7 @@ function VineBorder({ width, height, options }) {
                     M${width - 96} ${height - 32} C${width - 68} ${height - 32} ${width - 32} ${height - 68} ${width - 32} ${height - 96}`}
                     fill="none"
                     stroke={COLORS.accent}
-                    strokeWidth={1.2}
+                    strokeWidth={0.7}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                 />

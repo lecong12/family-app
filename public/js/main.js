@@ -8088,7 +8088,7 @@ async function downloadConfiguredGenealogyPDF(options = {}) {
 
     try {
         const bundleUrl = new URL(
-            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261203-clan-book-decorations',
+            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261203-balanced-clan-decorations',
             window.location.origin
         );
         window.__clanBookExporterPromise = window.__clanBookExporterPromise
