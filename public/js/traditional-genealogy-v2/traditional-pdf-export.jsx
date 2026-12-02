@@ -467,15 +467,25 @@ function TraditionalArtwork({ document, view }) {
                 />
             )}
             {config.decoration.background && document.printAssets?.patternPng && (
-                <Image
-                    src={document.printAssets.patternPng}
-                    x={canvas.widthMm * 0.18}
-                    y={canvas.heightMm * 0.18}
-                    width={canvas.widthMm * 0.64}
-                    height={canvas.heightMm * 0.64}
-                    opacity={0.08}
-                    preserveAspectRatio="none"
-                />
+                <>
+                    {[
+                        [canvas.widthMm * 0.03, canvas.heightMm * 0.14],
+                        [canvas.widthMm * 0.75, canvas.heightMm * 0.14],
+                        [canvas.widthMm * 0.03, canvas.heightMm * 0.68],
+                        [canvas.widthMm * 0.75, canvas.heightMm * 0.68]
+                    ].map(([x, y], index) => (
+                        <Image
+                            key={`pattern-corner-${index}`}
+                            src={document.printAssets.patternPng}
+                            x={x}
+                            y={y}
+                            width={canvas.widthMm * 0.22}
+                            height={canvas.heightMm * 0.18}
+                            opacity={0.18}
+                            preserveAspectRatio="none"
+                        />
+                    ))}
+                </>
             )}
             {config.decoration.watermark !== 'none' && document.printAssets?.watermarkPng && (
                 <Image
@@ -508,14 +518,24 @@ function TraditionalArtwork({ document, view }) {
                         strokeWidth={0.45}
                     />
                     {document.printAssets?.appIconPng && (
-                        <Image
-                            src={document.printAssets.appIconPng}
-                            x={centerX - 15}
-                            y={canvas.heightMm - 48}
-                            width={30}
-                            height={30}
-                            opacity={0.7}
-                        />
+                        <>
+                            {[
+                                [20, 20],
+                                [canvas.widthMm - 50, 20],
+                                [20, canvas.heightMm - 50],
+                                [canvas.widthMm - 50, canvas.heightMm - 50]
+                            ].map(([x, y], index) => (
+                                <Image
+                                    key={`app-icon-corner-${index}`}
+                                    src={document.printAssets.appIconPng}
+                                    x={x}
+                                    y={y}
+                                    width={30}
+                                    height={30}
+                                    opacity={0.9}
+                                />
+                            ))}
+                        </>
                     )}
                 </>
             )}
