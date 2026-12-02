@@ -76,6 +76,33 @@ test('explains which parent generation is inconsistent and the expected child ge
     );
 });
 
+test('reports mismatched spouse generations with a common actionable message', () => {
+    const result = validateGenealogy([
+        { id: '19', full_name: 'Người thứ 19', generation: 4, pid: '5030' },
+        { id: '5030', full_name: 'Người thứ 5030', generation: 5 }
+    ]);
+
+    const issue = result.issues.find(item => item.code === 'spouse-generation-mismatch');
+    assert.ok(issue);
+    assert.equal(
+        issue.message,
+        'Vợ/chồng 19 và 5030 đang bị lệch số đời, một người đời thứ 4, một người đời thứ 5. '
+        + 'Hãy kiểm tra và sửa lại chính xác.'
+    );
+});
+
+test('detects mismatched spouse generations through reverse pid references once', () => {
+    const result = validateGenealogy([
+        { id: 'a', full_name: 'Người A', generation: 2 },
+        { id: 'b', full_name: 'Người B', generation: 3, pid: 'a' }
+    ]);
+
+    assert.equal(
+        result.issues.filter(item => item.code === 'spouse-generation-mismatch').length,
+        1
+    );
+});
+
 test('accepts one-way spouse references and reports a shared father/mother identifier', () => {
     const result = validateGenealogy([
         { id: 'parent', full_name: 'Cha mẹ', pid: 'spouse', generation: 1 },

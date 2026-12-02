@@ -188,6 +188,37 @@ const validateGenealogy = members => {
         }
     }
 
+    const checkedSpousePairs = new Set();
+    for (const [firstId, firstMember] of memberById) {
+        const spouseIds = new Set();
+        const primarySpouseId = getId(firstMember.pid);
+        if (primarySpouseId) spouseIds.add(primarySpouseId);
+
+        for (const [otherId, otherMember] of memberById) {
+            if (getId(otherMember.pid) === firstId) spouseIds.add(otherId);
+        }
+
+        for (const spouseId of spouseIds) {
+            if (!spouseId || spouseId === firstId) continue;
+            const pairKey = [firstId, spouseId].sort().join('|');
+            if (checkedSpousePairs.has(pairKey)) continue;
+            checkedSpousePairs.add(pairKey);
+
+            const spouse = memberById.get(spouseId);
+            if (!spouse) continue;
+
+            const firstGeneration = getGeneration(firstMember.generation);
+            const spouseGeneration = getGeneration(spouse.generation);
+            if (firstGeneration !== null && spouseGeneration !== null
+                && firstGeneration !== spouseGeneration) {
+                addIssue('spouse-generation-mismatch', 'warning', firstMember, spouse,
+                    `Vợ/chồng ${firstId} và ${spouseId} đang bị lệch số đời, `
+                    + `một người đời thứ ${firstGeneration}, một người đời thứ ${spouseGeneration}. `
+                    + 'Hãy kiểm tra và sửa lại chính xác.');
+            }
+        }
+    }
+
     const stateById = new Map();
     const path = [];
     const pathIndex = new Map();
