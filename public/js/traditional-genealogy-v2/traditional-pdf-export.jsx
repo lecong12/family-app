@@ -104,7 +104,7 @@ const COLORS = {
     paleGold: '#ead8a8',
     paper: '#fffaf0',
     branchLabel: '#e00000',
-    maleName: '#008000',
+    maleName: '#1e40af',
     femaleName: '#b42318',
 };
 
@@ -510,8 +510,8 @@ function TraditionalArtwork({ document, view }) {
                         height={8}
                         rx={2}
                         ry={2}
-                        fill={config.decoration.background ? COLORS.paper : '#ffffff'}
-                        stroke={COLORS.gold}
+                        fill="#b91c1c"
+                        stroke="#b91c1c"
                         strokeWidth={0.35}
                     />
                     <Text
@@ -519,9 +519,9 @@ function TraditionalArtwork({ document, view }) {
                         y={label.y + 1}
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 3.4,
+                            fontSize: 5.4,
                             fontWeight: 800,
-                            fill: COLORS.branchLabel,
+                            fill: "#fff200",
                             textAnchor: 'middle'
                         }}
                     >
