@@ -903,17 +903,37 @@ function chunkText(text, maxLength = 1800) {
 
 function BookIntroductionPage({ section, options, memberCount, generationCount }) {
     const textPage = section;
+    const text = textPage.text || `Cuốn sổ này ghi lại các thành viên, mối liên hệ gia đình và những tư liệu được lưu trong hồ sơ gia phả. Dữ liệu hiện có gồm ${memberCount} thành viên thuộc ${generationCount} thế hệ. Nội dung được tổng hợp từ thông tin đã ghi nhận; những mục chưa có dữ liệu được giữ nguyên là chưa cập nhật, không suy đoán bổ sung.`;
+    const paragraphs = String(text)
+        .split(/\n\s*\n/)
+        .map(paragraph => paragraph.replace(/\s*\n\s*/g, ' ').trim())
+        .filter(Boolean);
     return (
-        <Page size="A4" style={bookPageStyle(options)}>
+        <Page size="A4" style={bookPageStyle(options, {
+            paddingTop: 82,
+            paddingBottom: 72,
+            paddingHorizontal: 62
+        })}>
             <VineBorder options={options} />
             <PageNumber options={options} />
-            <Text style={pageStyles.heading}>{textPage.heading}</Text>
+            <Text style={{ ...pageStyles.heading, marginTop: 6 }}>{textPage.heading}</Text>
             <View style={pageStyles.underline} />
-            {textPage.text
-                ? <Text style={{ fontSize: 10, lineHeight: 1.7 }}>{textPage.text}</Text>
-                : <Text style={{ fontSize: 10, lineHeight: 1.7 }}>
-                    Cuốn sổ này ghi lại các thành viên, mối liên hệ gia đình và những tư liệu được lưu trong hồ sơ gia phả. Dữ liệu hiện có gồm {memberCount} thành viên thuộc {generationCount} thế hệ. Nội dung được tổng hợp từ thông tin đã ghi nhận; những mục chưa có dữ liệu được giữ nguyên là chưa cập nhật, không suy đoán bổ sung.
-                </Text>}
+            <View style={{ marginTop: 18 }}>
+                {paragraphs.map((paragraph, paragraphIndex) => (
+                    <Text
+                        key={`introduction-paragraph-${paragraphIndex}`}
+                        style={{
+                            fontSize: 11,
+                            lineHeight: 1.78,
+                            textIndent: 18,
+                            textAlign: 'justify',
+                            marginBottom: 10
+                        }}
+                    >
+                        {paragraph}
+                    </Text>
+                ))}
+            </View>
         </Page>
     );
 }
