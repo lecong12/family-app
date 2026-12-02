@@ -8705,6 +8705,9 @@ function printRenderedGenealogyBook() {
 async function downloadConfiguredGenealogyPDF(options = {}) {
     const downloadButton = document.getElementById('btn-download-tree');
     const originalButtonHtml = downloadButton?.innerHTML;
+    if (!window.__clanBookExporterPromise) {
+        window.__clanBookExporterPromise = null;
+    }
     if (downloadButton) {
         downloadButton.disabled = true;
         downloadButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
@@ -8712,11 +8715,21 @@ async function downloadConfiguredGenealogyPDF(options = {}) {
 
     try {
         const bundleUrl = new URL(
-            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261202-clan-book-content-v1',
+            '/js/clan-book-pdf-export.esm-v4.bundle.js?v=20261202-clan-book-constructor-v2',
             window.location.origin
         );
-        const exporter = await import(bundleUrl.href);
-        const pdfBlob = await exporter.createClanBookPdfBlob(allMembers, options);
+        window.__clanBookExporterPromise = window.__clanBookExporterPromise
+            || import(bundleUrl.href);
+        const exporter = await window.__clanBookExporterPromise;
+        const createPdf = typeof exporter.createClanBookPdfBlob === 'function'
+            ? exporter.createClanBookPdfBlob
+            : (typeof exporter.default === 'function'
+                ? exporter.default
+                : null);
+        if (!createPdf) {
+            throw new Error('Module PDF sổ gia phả không cung cấp hàm tạo PDF.');
+        }
+        const pdfBlob = await createPdf(allMembers, options);
         const downloadUrl = URL.createObjectURL(pdfBlob);
         const link = document.createElement('a');
         link.href = downloadUrl;

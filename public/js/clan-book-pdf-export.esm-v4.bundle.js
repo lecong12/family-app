@@ -79710,5 +79710,6 @@ async function ZgA(A, B = {}) {
   ).toBlob();
 }
 export {
-  ZgA as createClanBookPdfBlob
+  ZgA as createClanBookPdfBlob,
+  ZgA as default
 };
