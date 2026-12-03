@@ -375,11 +375,7 @@ export function calculateLayout(graph, inputConfig) {
     const canvasHeightMm = Math.max(
         config.paper.heightMm,
         headerMm + layoutConfig.marginMm * 2 +
-            rowsHeight + (
-                config.decoration.footerOrnament === 'none'
-                    ? layoutConfig.footerMm
-                    : Math.max(layoutConfig.footerMm, 42)
-            )
+            rowsHeight + layoutConfig.footerMm
     );
 
     const cards = [];

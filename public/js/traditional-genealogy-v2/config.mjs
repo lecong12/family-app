@@ -2,18 +2,7 @@ export const DEFAULT_CONFIG = Object.freeze({
     scope: 'total',
     paper: { size: 'A0', orientation: 'landscape', widthMm: 1189, heightMm: 841 },
     display: { birthYear: true, deathYear: true, generation: true },
-    decoration: {
-        hoanhPhi: true,
-        dragon: true,
-        frame: true,
-        background: true,
-        watermark: 'phoenix',
-        pattern: 'clouds',
-        dongSonDrum: true,
-        dongSonOpacity: 0.05,
-        footerOrnament: 'lotus-crane',
-        scrollNameFrame: false
-    },
+    decoration: { hoanhPhi: true, dragon: true, frame: true, background: true, watermark: 'phoenix', pattern: 'clouds' },
     layout: {
         marginMm: 24,
         headerMm: 112,
@@ -80,16 +69,6 @@ export function resolveConfig(overrides = {}) {
         }
         config.layout[name] = Number(value);
     });
-    const dongSonOpacity = Number(config.decoration.dongSonOpacity);
-    if (!Number.isFinite(dongSonOpacity) || dongSonOpacity < 0.02 || dongSonOpacity > 0.10) {
-        throw new Error('Độ mờ hoa văn trống đồng phải từ 2% đến 10%.');
-    }
-    config.decoration.dongSonOpacity = dongSonOpacity;
-    if (!['none', 'lotus', 'lotus-crane'].includes(config.decoration.footerOrnament)) {
-        config.decoration.footerOrnament = 'lotus-crane';
-    }
-    config.decoration.dongSonDrum = Boolean(config.decoration.dongSonDrum);
-    config.decoration.scrollNameFrame = Boolean(config.decoration.scrollNameFrame);
     if (config.layout.cardWidthMm <= 0 || config.layout.cardHeightMm <= 0) {
         throw new Error('Kích thước ô thành viên phải lớn hơn 0.');
     }

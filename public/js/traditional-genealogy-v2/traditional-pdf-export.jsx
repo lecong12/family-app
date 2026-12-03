@@ -30,7 +30,6 @@ let phoenixWatermarkDataUrlPromise = null;
 let patternDataUrlPromise = null;
 let patternDataUrlKey = '';
 let appIconDataUrlPromise = null;
-const traditionalOrnamentDataUrlPromises = new Map();
 
 async function rasterizeSvgDataUrl(svgMarkup, width, height) {
     const image = document.createElement('img');
@@ -201,25 +200,6 @@ async function loadLocalSvgDataUrl(path, width, height) {
     return rasterizeSvgDataUrl(svgText, width, height);
 }
 
-async function loadTraditionalOrnamentDataUrl(path) {
-    if (typeof window === 'undefined') return null;
-    if (traditionalOrnamentDataUrlPromises.has(path)) {
-        return traditionalOrnamentDataUrlPromises.get(path);
-    }
-    const promise = (async () => {
-        const response = await fetch(path, { cache: 'no-store' });
-        if (!response.ok) throw new Error(`Không tải được tài nguyên trang trí: ${response.status}`);
-        const svgText = await response.text();
-        if (!/<svg[\s>]/i.test(svgText)) throw new Error('Tài nguyên trang trí không phải SVG hợp lệ.');
-        return `data:image/svg+xml;base64,${btoa(svgText)}`;
-    })().catch(error => {
-        traditionalOrnamentDataUrlPromises.delete(path);
-        throw error;
-    });
-    traditionalOrnamentDataUrlPromises.set(path, promise);
-    return promise;
-}
-
 function loadPatternDataUrl(pattern) {
     if (!pattern || pattern === 'none') return Promise.resolve(null);
     const paths = {
@@ -317,7 +297,7 @@ function memberNameFont(config) {
     }[config.decoration.nameFont] || 'TraditionalGenealogySerif';
 }
 
-function memberCard(card, config, index, scrollNameFrame) {
+function memberCard(card, config, index) {
     const member = displayMember(card.member, config.display, card.generation);
     const generationLabel = member.generation === null ? '' : `ĐỜI ${member.generation}`;
     const portrait = card.height > card.width;
@@ -339,22 +319,10 @@ function memberCard(card, config, index, scrollNameFrame) {
                 height={card.height}
                 rx={1.8}
                 ry={1.8}
-                fill={config.decoration.scrollNameFrame
-                    ? '#f7f1df'
-                    : (config.decoration.background ? COLORS.paper : '#ffffff')}
+                fill={config.decoration.background ? COLORS.paper : '#ffffff'}
                 stroke={memberBorderColor(card)}
                 strokeWidth={0.55}
             />
-            {config.decoration.scrollNameFrame && scrollNameFrame && (
-                <Image
-                    src={scrollNameFrame}
-                    x={card.x - 0.8}
-                    y={card.y - 0.8}
-                    width={card.width + 1.6}
-                    height={card.height + 1.6}
-                    preserveAspectRatio="none"
-                />
-            )}
             <Rect
                 x={card.x + 1.2}
                 y={dividerY}
@@ -528,44 +496,6 @@ function TraditionalArtwork({ document, view }) {
                     height={watermarkHeightMm}
                     opacity={watermarkOpacity}
                 />
-            )}
-            {config.decoration.dongSonDrum && document.printAssets?.dongSonDrumSvg && (
-                <Image
-                    src={document.printAssets.dongSonDrumSvg}
-                    x={(canvas.widthMm - Math.min(canvas.widthMm * 0.38, canvas.heightMm * 0.38)) / 2}
-                    y={Math.max(headerHeightMm + 18, (canvas.heightMm - 300) * 0.48)}
-                    width={Math.min(canvas.widthMm * 0.38, canvas.heightMm * 0.38)}
-                    height={Math.min(canvas.widthMm * 0.38, canvas.heightMm * 0.38)}
-                    opacity={config.decoration.dongSonOpacity}
-                    preserveAspectRatio="xMidYMid meet"
-                />
-            )}
-            {config.decoration.footerOrnament !== 'none' && (
-                <>
-                    {document.printAssets?.lotusFooterSvg && (
-                        <Image
-                            src={document.printAssets.lotusFooterSvg}
-                            x={canvas.widthMm * 0.08}
-                            y={canvas.heightMm - 48}
-                            width={canvas.widthMm * 0.84}
-                            height={30}
-                            opacity={0.9}
-                            preserveAspectRatio="none"
-                        />
-                    )}
-                    {config.decoration.footerOrnament === 'lotus-crane'
-                        && document.printAssets?.craneFooterSvg && (
-                            <Image
-                                src={document.printAssets.craneFooterSvg}
-                                x={canvas.widthMm * 0.08}
-                                y={canvas.heightMm - 48}
-                                width={canvas.widthMm * 0.84}
-                                height={30}
-                                opacity={0.88}
-                                preserveAspectRatio="none"
-                            />
-                        )}
-                </>
             )}
             {config.decoration.frame && (
                 <>
@@ -825,12 +755,7 @@ function TraditionalArtwork({ document, view }) {
                     </Text>
                 </React.Fragment>
             ))}
-            {layout.cards.map((card, index) => memberCard(
-                card,
-                config,
-                index,
-                document.printAssets?.scrollNameFrameSvg
-            ))}
+            {layout.cards.map((card, index) => memberCard(card, config, index))}
         </Svg>
     );
 }
@@ -1038,51 +963,6 @@ export async function createTraditionalGenealogyPdfBlob(document, plan) {
                 ...(document.printAssets || {}),
                 appIconPng
             };
-        }
-    }
-
-    document.printAssetWarnings = [];
-    if (document.config.decoration.dongSonDrum) {
-        try {
-            document.printAssets = {
-                ...(document.printAssets || {}),
-                dongSonDrumSvg: await loadTraditionalOrnamentDataUrl('/traditional-ornaments/dong-son-drum.svg')
-            };
-        } catch (error) {
-            document.printAssetWarnings.push(`Hoa văn trống đồng: ${error.message}`);
-        }
-    }
-    if (document.config.decoration.footerOrnament !== 'none') {
-        if (document.config.decoration.footerOrnament === 'lotus'
-            || document.config.decoration.footerOrnament === 'lotus-crane') {
-            try {
-                document.printAssets = {
-                    ...(document.printAssets || {}),
-                    lotusFooterSvg: await loadTraditionalOrnamentDataUrl('/traditional-ornaments/lotus-footer.svg')
-                };
-            } catch (error) {
-                document.printAssetWarnings.push(`Trang trí hoa sen: ${error.message}`);
-            }
-        }
-        if (document.config.decoration.footerOrnament === 'lotus-crane') {
-            try {
-                document.printAssets = {
-                    ...(document.printAssets || {}),
-                    craneFooterSvg: await loadTraditionalOrnamentDataUrl('/traditional-ornaments/crane-footer.svg')
-                };
-            } catch (error) {
-                document.printAssetWarnings.push(`Trang trí chim hạc: ${error.message}`);
-            }
-        }
-    }
-    if (document.config.decoration.scrollNameFrame) {
-        try {
-            document.printAssets = {
-                ...(document.printAssets || {}),
-                scrollNameFrameSvg: await loadTraditionalOrnamentDataUrl('/traditional-ornaments/scroll-name-frame.svg')
-            };
-        } catch (error) {
-            document.printAssetWarnings.push(`Khung cuộn thư: ${error.message}`);
         }
     }
 

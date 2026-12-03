@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TRADITIONAL_HEADER_ARTWORK } from '../assets.mjs';
-import { resolveConfig } from '../config.mjs';
 import {
     buildTraditionalGenealogyDocument,
     createA0TilePlan,
@@ -20,25 +19,6 @@ function people(count = 300) {
             order: index
         });
     }
-
-    test('uses traditional decorations by default and validates footer and drum options', () => {
-        const defaults = resolveConfig();
-        assert.equal(defaults.decoration.dongSonDrum, true);
-        assert.equal(defaults.decoration.footerOrnament, 'lotus-crane');
-        assert.equal(defaults.decoration.scrollNameFrame, false);
-        assert.equal(defaults.decoration.dongSonOpacity, 0.05);
-
-        const noDrum = resolveConfig({
-            decoration: { dongSonDrum: false, footerOrnament: 'none', scrollNameFrame: true }
-        });
-        assert.equal(noDrum.decoration.dongSonDrum, false);
-        assert.equal(noDrum.decoration.footerOrnament, 'none');
-        assert.equal(noDrum.decoration.scrollNameFrame, true);
-
-        assert.throws(() => resolveConfig({
-            decoration: { dongSonOpacity: 0.01 }
-        }), /2% đến 10%/);
-    });
     return members;
 }
 
@@ -215,25 +195,6 @@ test('uses landscape cards through generation 5 and portrait cards from generati
     assert.equal(cardsById.get('gen-5').width > cardsById.get('gen-5').height, true);
     assert.equal(cardsById.get('gen-6').height > cardsById.get('gen-6').width, true);
     assert.equal(cardsById.get('gen-6-spouse').height > cardsById.get('gen-6-spouse').width, true);
-});
-
-test('footer ornament reserves safe bottom space and does not remove members', () => {
-    const members = [
-        { id: 'root', full_name: 'Tổ tiên', generation: 1 },
-        { id: 'child', full_name: 'Con cháu', generation: 2, fid: 'root' }
-    ];
-    const withFooter = buildTraditionalGenealogyDocument(members, {
-        decoration: { footerOrnament: 'lotus-crane' }
-    });
-    const withoutFooter = buildTraditionalGenealogyDocument(members, {
-        decoration: { footerOrnament: 'none' }
-    });
-
-    assert.equal(withFooter.layout.cards.length, members.length);
-    assert.ok(withFooter.layout.canvas.heightMm >= withoutFooter.layout.canvas.heightMm);
-    withFooter.layout.cards.forEach(card => {
-        assert.ok(card.y + card.height <= withFooter.layout.canvas.heightMm - 42);
-    });
 });
 
 test('continuous poster expands to fit a wide generation and exposes PDF page limits', () => {
