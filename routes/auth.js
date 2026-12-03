@@ -6,7 +6,7 @@ const User = require('../models/User'); // Import model User
 const auth = require('../middleware/auth'); // Import middleware xác thực
 const { BRANCHES, getPermissions } = require('../utils/permissions');
 const { canViewGenealogy } = require('../utils/access-policy');
-const generatePassword = require('../utils/password');
+const { generatePassword, isValidPassword } = require('../utils/password');
 
 const JWT_SECRET = require('../utils/jwt-secret');
 const VALID_ROLES = ['viewer', 'admin', 'owner'];
@@ -182,6 +182,9 @@ router.put('/users/:id', auth, adminOnly, async (req, res) => {
         }
         if (resetPassword && password) {
             return res.status(400).json({ success: false, message: 'Chỉ được chọn tạo mật khẩu tự động hoặc nhập mật khẩu.' });
+        }
+        if (password !== undefined && password !== null && password !== '' && !isValidPassword(password)) {
+            return res.status(400).json({ success: false, message: 'Mật khẩu phải có ít nhất 6 ký tự.' });
         }
         const userToUpdate = await User.findById(req.params.id);
 

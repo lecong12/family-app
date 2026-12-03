@@ -2,7 +2,7 @@ require('dotenv').config();
 const mongoose = require('mongoose');
 const User = require('./models/User');
 const bcrypt = require('bcryptjs');
-const generatePassword = require('./utils/password');
+const { generatePassword } = require('./utils/password');
 
 const MONGO_URI = process.env.MONGO_URI;
 

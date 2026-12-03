@@ -2852,6 +2852,10 @@ body.dark-mode #settings-content-wrapper .guide-body {
     color: var(--app-text) !important;
 }
 
+body.dark-mode #settings-content-wrapper .guide-body ul {
+    color: #cbd5e1 !important;
+}
+
 body.dark-mode #settings-content-wrapper .guide-body strong {
     color: var(--app-text);
 }

@@ -4558,7 +4558,7 @@ async function loadManagedUsers() {
                                         ` : ''}
                                     </td>
                                     <td style="padding:10px; border-bottom:1px solid #eee;">
-                                        <input type="password" data-user-password="${escapeManagedUserText(user._id)}" placeholder="Để trống nếu giữ nguyên" ${isPrivileged ? 'disabled' : ''}>
+                                        <input type="password" data-user-password="${escapeManagedUserText(user._id)}" minlength="6" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự; để trống nếu giữ nguyên" ${isPrivileged ? 'disabled' : ''}>
                                     </td>
                                     <td style="padding:10px; border-bottom:1px solid #eee; white-space:nowrap;">
                                         <button type="button" class="btn-save" data-save-user="${escapeManagedUserText(user._id)}" ${isPrivileged ? 'disabled' : ''}>Lưu</button>
@@ -4711,6 +4711,10 @@ async function updateManagedUser(userId) {
         .find(input => input.dataset.userInputBranch === userId)?.value;
     const password = Array.from(container.querySelectorAll('[data-user-password]'))
         .find(input => input.dataset.userPassword === userId)?.value || '';
+    if (password && password.trim().length < 6) {
+        showToast('Mật khẩu phải có ít nhất 6 ký tự.', 'error');
+        return;
+    }
 
     try {
         if (!getManagedUserToken()) throw new Error('Không tìm thấy phiên đăng nhập. Vui lòng đăng nhập lại.');
@@ -4976,7 +4980,7 @@ function renderSettingsTab() {
                 <button id="managed-user-create-toggle" class="btn-add managed-user-create-toggle" type="button" aria-expanded="false" aria-controls="managed-user-form" onclick="toggleManagedUserCreateForm()">Tạo tài khoản mới</button>
                 <form id="managed-user-form" class="managed-user-form" onsubmit="event.preventDefault(); createManagedUser();" hidden>
                     <input name="username" type="text" required autocomplete="off" placeholder="Tên đăng nhập" aria-label="Tên đăng nhập">
-                    <p class="managed-user-password-note">Hệ thống sẽ tự tạo mật khẩu gồm 3 chữ số ngẫu nhiên và chỉ hiển thị một lần sau khi tạo tài khoản.</p>
+                    <p class="managed-user-password-note">Hệ thống sẽ tự tạo mật khẩu gồm 6 chữ số ngẫu nhiên và chỉ hiển thị một lần sau khi tạo tài khoản.</p>
                     <select name="role" aria-label="Vai trò" onchange="toggleCreateUserInputBranch()">
                         ${managedUserRoles
                             .filter(role => isOwner() || (role.value !== 'admin' && role.value !== 'owner'))
