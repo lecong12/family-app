@@ -443,75 +443,68 @@ document.addEventListener('DOMContentLoaded', () => {
         console.log('🔒 Đã kích hoạt chế độ Khách: Ẩn toàn bộ nút quản trị bằng CSS.');
     }
 
-    // Keep the member list next to the dashboard in the shared desktop/mobile order.
-    const dashboardBtn = document.querySelector('.tab-btn[data-target="#dashboard-tab"]');
-    const membersBtn = document.querySelector('.tab-btn[data-target="#members-tab"]');
-    if (dashboardBtn && membersBtn) {
-        dashboardBtn.after(membersBtn);
-    }
-
-    // --- BỔ SUNG: Tự động tạo Tab Sổ Gia Phả (Di chuyển lên trước initTabs để gắn sự kiện click) ---
+    // Sắp xếp menu và tạo pane một lần để tránh trùng mục khi khởi tạo.
     const tabsContainer = document.querySelector('.tabs-container');
     const mainContent = document.querySelector('.main-content');
-    if (tabsContainer && mainContent && !document.querySelector('.tab-btn[data-target="#book-tab"]')) {
-        // 1. Create Tab Button
-        const bookTabBtn = document.createElement('button');
-        bookTabBtn.className = 'tab-btn';
-        bookTabBtn.dataset.target = '#book-tab';
-        bookTabBtn.innerHTML = '<i class="bi bi-journal-bookmark" aria-hidden="true"></i><span>Phục lục Phụ ý</span>';
-        
-        // FIX: Chèn vào sau tab Cây Gia Phả (Tree Tab)
-        const treeTabBtn = tabsContainer.querySelector('[data-target="#tree-tab"]');
-        if (treeTabBtn) {
-            treeTabBtn.after(bookTabBtn);
-        } else {
-            tabsContainer.appendChild(bookTabBtn);
-        }
-
-        // 2. Create Tab Content Pane
-        const bookTabContent = document.createElement('div');
-        bookTabContent.id = 'book-tab';
-        bookTabContent.className = 'tab-content';
-        mainContent.appendChild(bookTabContent);
-    }
-
-    // --- Tạo các tab Phả hệ và Phân phái độc lập ---
     if (tabsContainer && mainContent) {
-        if (!document.querySelector('.tab-btn[data-target="#genealogy-tab"]')) {
-            const genealogyBtn = document.createElement('button');
-            genealogyBtn.className = 'tab-btn';
-            genealogyBtn.dataset.target = '#genealogy-tab';
-            genealogyBtn.innerHTML = '<i class="bi bi-diagram-2" aria-hidden="true"></i><span>Tra cứu phả hệ</span>';
-            const bookBtn = tabsContainer.querySelector('[data-target="#book-tab"]');
-            if (bookBtn) bookBtn.after(genealogyBtn);
-            else tabsContainer.appendChild(genealogyBtn);
+        const activeTabTarget = tabsContainer.querySelector('.tab-btn.active')?.dataset.target
+            || '#dashboard-tab';
+        const menuItems = [
+            { target: '#dashboard-tab', icon: 'bi bi-grid-1x2', label: 'Tổng quan' },
+            { target: '#members-tab', icon: 'bi bi-people', label: 'Thành viên' },
+            { target: '#tree-tab', icon: 'bi bi-diagram-3', label: 'Cây gia phả' },
+            { target: '#book-tab', icon: 'bi bi-journal-bookmark', label: 'Phục lục Phụ ý' },
+            { target: '#genealogy-tab', icon: 'bi bi-diagram-2', label: 'Tra cứu phả hệ' },
+            { target: '#branches-tab', icon: 'bi bi-signpost-split', label: 'Phân phái' },
+            { target: '#posts-tab', icon: 'bi bi-megaphone', label: 'Bản tin' },
+            { target: '#member-data-table-tab', icon: 'bi bi-table', label: 'Bảng dữ liệu' },
+            { target: '#archive-tab', icon: 'bi bi-archive', label: 'Tư liệu' },
+            { target: '#contributions-tab', icon: 'bi bi-inbox', label: 'Đóng góp' },
+            { target: '#family-print-tab', icon: 'bi bi-printer', label: 'In ấn' },
+            { target: '#settings-tab', icon: 'bi bi-gear', label: 'Cài đặt' }
+        ];
 
-            const genealogyContent = document.createElement('div');
-            genealogyContent.id = 'genealogy-tab';
-            genealogyContent.className = 'tab-content';
-            mainContent.appendChild(genealogyContent);
+        for (const item of menuItems) {
+            const paneId = item.target.slice(1);
+            let pane = document.getElementById(paneId);
+            if (!pane) {
+                pane = document.createElement('div');
+                pane.id = paneId;
+                pane.className = 'tab-content';
+                mainContent.appendChild(pane);
+            }
+
+            let button = tabsContainer.querySelector(`.tab-btn[data-target="${item.target}"]`);
+            if (!button) {
+                button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'tab-btn';
+                button.dataset.target = item.target;
+                button.innerHTML = `<i class="${item.icon}" aria-hidden="true"></i><span>${item.label}</span>`;
+            } else {
+                button.classList.remove('active');
+                const buttonsWithTarget = tabsContainer.querySelectorAll(`.tab-btn[data-target="${item.target}"]`);
+                buttonsWithTarget.forEach((duplicate, index) => {
+                    if (index > 0) duplicate.remove();
+                });
+            }
+            tabsContainer.appendChild(button);
         }
 
-        if (!document.querySelector('.tab-btn[data-target="#branches-tab"]')) {
-            const branchesBtn = document.createElement('button');
-            branchesBtn.className = 'tab-btn';
-            branchesBtn.dataset.target = '#branches-tab';
-            branchesBtn.innerHTML = '<i class="bi bi-signpost-split" aria-hidden="true"></i><span>Phân phái</span>';
-            const genealogyBtn = tabsContainer.querySelector('[data-target="#genealogy-tab"]');
-            if (genealogyBtn) genealogyBtn.after(branchesBtn);
-            else tabsContainer.appendChild(branchesBtn);
+        tabsContainer.querySelectorAll('.tab-btn').forEach(button => {
+            if (!menuItems.some(item => item.target === button.dataset.target)) {
+                button.remove();
+            }
+        });
 
-            const branchesContent = document.createElement('div');
-            branchesContent.id = 'branches-tab';
-            branchesContent.className = 'tab-content';
-            mainContent.appendChild(branchesContent);
+        const activeButton = tabsContainer.querySelector(`.tab-btn[data-target="${activeTabTarget}"]`)
+            || tabsContainer.querySelector('.tab-btn');
+        activeButton?.classList.add('active');
+        const activePane = document.querySelector(activeButton?.dataset.target || '#dashboard-tab');
+        if (activePane) {
+            document.querySelectorAll('.tab-content').forEach(pane => pane.classList.remove('active'));
+            activePane.classList.add('active');
         }
-    }
-
-    const memberDataTableButton = tabsContainer?.querySelector('[data-target="#member-data-table-tab"]');
-    const archiveButton = tabsContainer?.querySelector('[data-target="#archive-tab"]');
-    if (archiveButton && memberDataTableButton) {
-        archiveButton.before(memberDataTableButton);
     }
 
     if (tabsContainer && !tabsContainer.classList.contains('app-sidebar-nav')
@@ -8476,7 +8469,7 @@ function renderLineageMembers(generation) {
                     <div style="flex:1">
                         <h3 class="member-name-red" title="Nhấp đúp để sửa thông tin thành viên">${m.full_name}</h3>
                         <p class="meta-info">
-                            ${m.gender} • <span>${children.length} Con</span>${spouseSummary ? ` • <span class="lineage-spouse-summary">${spouseSummary}</span>` : ''}
+                            ${spouseSummary ? `<span class="lineage-spouse-summary">${spouseSummary}</span> • ` : ''}<span>${children.length} Con</span>
                             <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị thông tin vợ/chồng và con cái" title="Hiển thị thông tin vợ/chồng và con cái" onclick="toggleLineageDetails(this)">
                                 <i class="fas fa-chevron-down"></i>
                             </button>
@@ -8700,7 +8693,7 @@ function renderBranchMembers(branchName) {
                         <div style="flex:1">
                             <h3 class="member-name-blue" title="Nhấp đúp để sửa thông tin thành viên">${m.full_name}</h3>
                             <p class="meta-info">
-                                ${m.gender} • <span>${children.length} Con</span>${spouseSummary ? ` • <span class="branch-spouse-summary">${spouseSummary}</span>` : ''}
+                                ${spouseSummary ? `<span class="branch-spouse-summary">${spouseSummary}</span> • ` : ''}<span>${children.length} Con</span>
                                 <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị thông tin vợ/chồng và con cái" title="Hiển thị thông tin vợ/chồng và con cái" onclick="toggleLineageDetails(this)"><i class="fas fa-chevron-down"></i></button>
                             </p>
                         </div>
