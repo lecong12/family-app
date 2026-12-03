@@ -692,8 +692,7 @@ function initTabs() {
                     }
                     const generationSelect = document.getElementById('tree-gen-limit');
                     if (generationSelect) {
-                        generationSelect.value = Array.from(generationSelect.options)
-                            .some(option => option.value === '5') ? '5' : '0';
+                        generationSelect.value = '0';
                     }
                     loadScript('https://d3js.org/d3.v7.min.js')
                         .then(() => {
@@ -984,7 +983,7 @@ function renderTreeTab() {
     generationSelect.value = Array.from(generationSelect.options)
         .some(option => option.value === previousGeneration)
         ? previousGeneration
-        : (maxGen >= 5 ? '5' : '0');
+        : '0';
     generationSelect.onchange = () => {
         if (typeof window.prepareTreeFilterRender === 'function') {
             window.prepareTreeFilterRender();
@@ -1027,8 +1026,9 @@ function renderTreeTab() {
 
     if (typeof drawTree === 'function') {
         drawTree(dataToDraw);
-        if (selectedGen > 0 && typeof window.focusTreeGeneration === 'function') {
-            window.focusTreeGeneration(selectedGen);
+        const centerGeneration = selectedGen || (maxGen >= 5 ? 5 : 0);
+        if (centerGeneration > 0 && typeof window.focusTreeGeneration === 'function') {
+            window.focusTreeGeneration(centerGeneration);
         }
     }
 
