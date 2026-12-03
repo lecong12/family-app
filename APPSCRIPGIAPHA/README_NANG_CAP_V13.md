@@ -6,16 +6,17 @@ Bản này nâng cấp trên chính cấu trúc dự án hiện có, giữ nguy�
 
 ### Các thay đổi chính
 
-1. **Đọc/ghi theo tên tiêu đề cột**, không còn phụ thuộc cột cố định. Đã đối chiếu với tệp dữ liệu hiện tại: `Data` có 21 cột và `dData` có 19 cột. Tiêu đề `death_date ` có khoảng trắng cuối được chuẩn hóa tự động.
+1. **Đọc/ghi theo tên tiêu đề cột**, không phụ thuộc số lượng hay vị trí cố định. Cấu trúc đã đối chiếu ban đầu là `Data` 21 cột và `dData` 19 cột; sau khi xóa một cột, các chức năng tiếp tục ánh xạ theo header. Tiêu đề `death_date ` có khoảng trắng cuối được chuẩn hóa tự động.
 2. **Sửa lỗi cập nhật nhầm cột** trong `updateMember()`; các trường `branch`, `generation`, `pid` được ghi đúng sheet/cột theo header. `Data` không có cột `pid`, nên không còn ghi `pid` nhầm vào `timestamp`.
 3. **Bảo vệ thao tác ghi ở phía máy chủ**: thêm/sửa/xóa đều yêu cầu token phiên đăng nhập hợp lệ; không dựa riêng vào biến `isAdmin` phía trình duyệt.
 4. **Giới hạn dữ liệu nhạy cảm trên trang công khai**: người chưa đăng nhập không nhận `phone`, `address`, `biography`, `user`, `timestamp`; thành viên vẫn có thể xem thông tin phả hệ cơ bản.
 5. **Xóa an toàn hơn**: không cho xóa người đang được tham chiếu làm cha/mẹ/phối ngẫu; không cho sửa/xóa nếu ID bị trùng trong cùng sheet.
-6. **Kiểm toán toàn bộ**: tạo sheet `KIEM_TOAN`, phân loại `LỖI`, `CẢNH BÁO`, `CẦN XÁC MINH`, `THÔNG TIN`. Chỉ báo cáo, không tự sửa dữ liệu.
+6. **Kiểm toán toàn bộ**: tạo sheet `KIEM_TOAN`, phân loại `LỖI`, `CẢNH BÁO`, `CẦN XÁC MINH`, `THÔNG TIN`. Bao gồm kiểm tra giới tính theo vai trò `fid`/`mid`, chênh đời của cha mẹ và con, đối chiếu `Data.mid` với `dData.pid`, đời của `dData` với người tại `pid`, tên `check_pid`, số thứ tự con trùng và khoảng trống. Chỉ báo cáo, không tự sửa dữ liệu; khác biệt dấu tiếng Việt được chuẩn hóa khi so sánh tên.
+   - Chọn riêng **Tô màu dòng bất thường trên Data/dData** nếu muốn đánh dấu trực quan. Chức năng không mở hoặc sửa `KIEM_TOAN`, không ghi vào ô dữ liệu; mỗi lần chạy khôi phục màu nền ban đầu rồi chỉ tô lại dòng còn bất thường. Màu nền đồng nhất theo bảng màu kiểm toán cũ trên `Data`/`dData` được đưa về trắng trước khi đánh dấu lại.
 7. **Duyệt sửa có sao lưu**: tạo sheet `DUYET_SUA`; chỉ áp dụng dòng `APPROVED`, kiểm tra giá trị hiện tại trước khi ghi và sao lưu `Data`, `dData` trước khi áp dụng.
-8. **Khóa chức năng đánh lại ID** vì có nguy cơ làm đứt liên kết; không tự động đổi ID.
-9. **Sửa xuất GEDCOM/CSV/XML**: lấy giới tính từ trường `gender`, không suy luận giới tính theo ngưỡng ID; CSV giữ bộ cột bản chuẩn cũ; xuất theo header thực tế.
-10. **Không ghi đè `check_pid` tự động**. Trường này đang chứa nội dung tên gọi/ghi chép lịch sử; việc đồng bộ mù có thể làm mất dữ liệu.
+8. **Chuẩn hóa ID có duyệt và sao lưu**: tạo bảng `CHUAN_HOA_ID` để rà từng bản ghi; chỉ dòng đặt `APPROVED` mới được áp dụng. ID phải là số nguyên dương và duy nhất sau khi đổi. Hệ thống cập nhật các tham chiếu nội bộ `Data.fid`, `Data.mid`, `dData.pid`, đồng thời tạo bản sao đầy đủ của `Data` và `dData`. Nếu ID cũ bị trùng, dữ liệu nguồn thay đổi sau khi lập bảng, hoặc ID mới gây trùng, thao tác bị chặn. Tham chiếu nằm ngoài hai sheet không được tự cập nhật.
+9. **Xuất GEDCOM/CSV/XML**: lấy giới tính từ trường `gender`, không suy luận giới tính theo ngưỡng ID; CSV có header, ngoặc kép/escape dấu phẩy và dấu ngoặc kép; CSV chuẩn giữ bộ cột tương thích và lấy `pid` phối ngẫu từ `dData`.
+10. **Đồng bộ liên kết an toàn**: mục 5 điền tên phối ngẫu từ `dData` vào các ô trống của `Data.check_pid` và tô màu chữ theo giới tính phối ngẫu đầu tiên. Giá trị `check_pid` đã có sẵn và công thức được giữ nguyên; thao tác này không mở `KIEM_TOAN` và không sửa `dData.check_pid`.
 
 ## 2. Những file được thay đổi
 
@@ -58,6 +59,15 @@ Nếu muốn trang chỉ dành cho người được cấp quyền, cần đổi
 
 Bản V13 tiếp tục chấp nhận mật khẩu dạng văn bản thuần trong sheet `Users` để không làm mất khả năng đăng nhập hiện tại. Có thể chuyển từng mật khẩu sang dạng `sha256:<hash>`; chạy hàm `hashPasswordSha256ForMigration` trong Apps Script với mật khẩu cần chuyển để lấy chuỗi hash, sau đó cập nhật ô `Users.password`. Không gửi mật khẩu cho người khác và không đưa mật khẩu vào mã nguồn.
 
-## 6. Giới hạn kiểm thử
+## 6. Chuẩn hóa ID an toàn
+
+- Tạo bảng xem trước không ghi vào `Data` hoặc `dData`. Các ID thiếu/không hợp lệ có ID gợi ý; người dùng phải rà soát và tự đặt `APPROVED`.
+- Chỉ chấp nhận ID mới là số nguyên dương an toàn. ID nguồn phải duy nhất trong cả `Data` và `dData` nếu cần đổi; ID trùng sẽ bị chặn vì không thể suy đoán an toàn các tham chiếu.
+- Trước khi ghi, hệ thống xác nhận dòng nguồn chưa thay đổi, kiểm tra ID đích không trùng sau khi áp dụng, và phát hiện công thức ở các ô cần sửa để tránh ghi đè.
+- Tạo bản sao đầy đủ `Data` và `dData` trước khi ghi. Không xóa các bản sao lưu; hãy thử trên bản sao workbook trước khi chạy trên dữ liệu chính.
+- Chỉ cập nhật liên kết trong `Data.fid`, `Data.mid`, `dData.pid`. Các tham chiếu trong sheet khác, hình ảnh, GEDCOM đã xuất hoặc ứng dụng bên ngoài cần được rà soát riêng.
+- Bảng `CHUAN_HOA_ID` được giữ lại làm lịch sử sau khi áp dụng. Đổi tên hoặc xóa bảng này sau khi hoàn tất nếu muốn tạo một lượt xem trước mới.
+
+## 7. Giới hạn kiểm thử
 
 Mã nguồn đã được kiểm tra cú pháp JavaScript và đối chiếu tên cột với workbook được cung cấp. Các thao tác thực tế trên Google Apps Script (quyền Drive, tạo file xuất, Web App deployment, đăng nhập và ghi sheet) cần được chạy trên bản sao Google Sheets vì môi trường hiện tại không có quyền thực thi trực tiếp vào dự án Apps Script trực tuyến.

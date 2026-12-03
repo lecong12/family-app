@@ -52,11 +52,6 @@
       border-bottom: 1px solid #eee;
     }
 
-    [data-theme="dark"] .dataTables_wrapper .row:first-child {
-      background-color: var(--app-surface) !important;
-      border-bottom-color: var(--app-border);
-    }
-
     /* [FIX] Bố trí lại thanh tìm kiếm và nút Excel */
     .dataTables_filter {
       display: flex;
@@ -113,7 +108,6 @@
           <li class="nav-item"><a class="nav-link" href="javascript:void(0)" onclick="showSection('dashboard', this)">Thống kê</a></li>
           <li class="nav-item"><a class="nav-link active" href="javascript:void(0)" onclick="showSection('list', this)">Thành viên</a></li>
           <li class="nav-item"><a class="nav-link" href="javascript:void(0)" onclick="showSection('tree', this)">Sơ đồ</a></li>
-          <li class="nav-item ms-lg-3"><button id="themeToggleBtn" class="btn btn-outline-light btn-sm rounded-pill px-3" type="button" onclick="toggleTheme()" aria-label="Chuyển sang giao diện tối" title="Chuyển sang giao diện tối"><i class="fas fa-moon"></i><span class="d-lg-none ms-2">Giao diện tối</span></button></li>
           <li class="nav-item ms-lg-3"><button id="loginBtn" class="btn btn-warning btn-sm rounded-pill px-3 shadow" onclick="showLogin()">Đăng nhập</button></li>
         </ul>
       </div>

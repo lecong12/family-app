@@ -9,41 +9,11 @@
   var chartBranchInstance = null;
   var isAdmin = false; // Biến theo dõi trạng thái đăng nhập
   var currentEditId = null; // Lưu ID đang sửa
-
-  function applyTheme(theme) {
-    const isDark = theme === 'dark';
-    document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
-    localStorage.setItem('giapha-theme', isDark ? 'dark' : 'light');
-
-    const button = document.getElementById('themeToggleBtn');
-    if (button) {
-      button.innerHTML = isDark
-        ? '<i class="fas fa-sun"></i><span class="d-lg-none ms-2">Giao diện sáng</span>'
-        : '<i class="fas fa-moon"></i><span class="d-lg-none ms-2">Giao diện tối</span>';
-      button.setAttribute('aria-label', isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối');
-      button.setAttribute('title', isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối');
-      button.setAttribute('aria-pressed', String(isDark));
-    }
-
-    if (typeof Chart !== 'undefined') {
-      Chart.defaults.color = isDark ? '#d5dde6' : '#666';
-      [chartCompInstance, chartGenderInstance, chartGenInstance, chartStatusInstance, chartBranchInstance]
-        .filter(Boolean)
-        .forEach(chart => chart.update());
-    }
-  }
-
-  function initializeTheme() {
-    applyTheme(localStorage.getItem('giapha-theme') || 'light');
-  }
-
-  function toggleTheme() {
-    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-  }
+  var sessionToken = null; // Token phiên được xác thực ở máy chủ
+  var currentUserRole = "";
 
   // Chạy khi trang web tải xong
   $(document).ready(function() {
-    initializeTheme();
     loadData();
     
     // Map hàm mở modal sửa để D3 có thể gọi
@@ -145,7 +115,7 @@
         clearTimeout(safetyTimeout);
         $('#loading-screen').html('<div class="text-danger p-3 text-center"><h3>Lỗi tải dữ liệu</h3><p>' + e.message + '</p></div>');
       })
-      .getSheetData();
+      .getSheetData(sessionToken);
   }
 
   // Hàm hiển thị bảng dữ liệu
@@ -535,10 +505,7 @@
       },
       options: { 
         maintainAspectRatio: false,
-        scales: {
-          x: { ticks: { font: { size: 16 } } },
-          y: { beginAtZero: true }
-        }
+        scales: { y: { beginAtZero: true } }
       }
     });
   }
@@ -594,6 +561,9 @@
     
     google.script.run.withSuccessHandler(function(res){
       if(res.success) {
+        // Lưu phiên đăng nhập để máy chủ xác thực mọi thao tác ghi
+        sessionToken = res.token;
+        currentUserRole = res.role || '';
         // [FIX] Ẩn modal bằng instance chính xác
         if (loginModal) loginModal.hide();
         
@@ -603,7 +573,7 @@
         $toast.fadeIn(200).delay(1000).fadeOut(300, function(){ $(this).remove(); });
 
         $('.admin-only').removeClass('d-none'); // Hiện các nút admin
-        isAdmin = true; // Đánh dấu là admin
+        isAdmin = true; // Quyền chỉnh sửa được máy chủ kiểm tra lại ở từng yêu cầu
         loadData(); // Tải lại bảng để hiện cột Hành động
         $('#loginBtn').text('Đăng xuất (' + res.user + ')').attr('onclick', 'doLogout()').removeClass('btn-warning').addClass('btn-danger');
       } else {
@@ -618,7 +588,12 @@
 
   // Hàm đăng xuất (Không tải lại trang)
   function doLogout() {
+    if (sessionToken) google.script.run.logout(sessionToken);
+    sessionToken = null;
+    currentUserRole = '';
     isAdmin = false;
+    allMembers.forEach(function(m) { ['phone','address','biography','user','timestamp'].forEach(function(k) { if (Object.prototype.hasOwnProperty.call(m,k)) m[k] = ''; }); });
+    $('#profileModal').modal('hide');
     $('.admin-only').addClass('d-none'); // Ẩn các nút admin
     
     // Reset nút đăng nhập
@@ -774,7 +749,7 @@
             </div>
           </div>
           
-          ${member.notes ? `<div class="mt-3"><h6 class="fw-bold border-bottom pb-2 mb-2"><i class="fas fa-sticky-note text-secondary"></i> Ghi chú</h6><div class="p-2 bg-light rounded fst-italic">${member.notes}</div></div>` : ''}
+          ${(member.note || member.notes) ? `<div class="mt-3"><h6 class="fw-bold border-bottom pb-2 mb-2"><i class="fas fa-sticky-note text-secondary"></i> Ghi chú</h6><div class="p-2 bg-light rounded fst-italic">${member.note || member.notes}</div></div>` : ''}
         </div>
         <div class="modal-footer">
           <button class="btn btn-info text-white" onclick="viewBranch('${member.id}')" data-bs-dismiss="modal"><i class="fas fa-project-diagram"></i> Xem nhánh</button>
@@ -905,15 +880,15 @@
       item.id = currentEditId;
       item.data_source = oldMem.data_source || oldMem._sheet;
       
-      google.script.run.withSuccessHandler(onSaveSuccess).withFailureHandler(onSaveFail).updateMember(item);
+      google.script.run.withSuccessHandler(onSaveSuccess).withFailureHandler(onSaveFail).updateMember(item, sessionToken);
     } else {
       // Chế độ thêm mới
-      google.script.run.withSuccessHandler(onSaveSuccess).withFailureHandler(onSaveFail).saveMember(item);
+      google.script.run.withSuccessHandler(onSaveSuccess).withFailureHandler(onSaveFail).saveMember(item, sessionToken);
     }
   }
 
   function onSaveSuccess(res) {
-    alert(res);
+    alert(res && res.message ? res.message : String(res));
     $('#profileModal').modal('hide');
     loadData();
   }
@@ -927,13 +902,13 @@
     if (confirm("Bạn có chắc chắn muốn xóa thành viên ID: " + id + " không?\nHành động này không thể hoàn tác!")) {
       google.script.run
         .withSuccessHandler(function(res) {
-          alert(res);
+          alert(res && res.message ? res.message : String(res));
           loadData();
         })
         .withFailureHandler(function(e) {
           alert("Lỗi xóa: " + e.message);
         })
-        .deleteMember(id, sheetName);
+        .deleteMember(id, sheetName, sessionToken);
     }
   }
 
@@ -991,11 +966,27 @@
       if (['nam', 'male', 'm', 'trai', 'man'].includes(gRaw)) gender = 'Nam';
       if (['nữ', 'female', 'f', 'gái', 'woman', 'nu'].includes(gRaw)) gender = 'Nữ';
       
+      // [FIX] Tìm trường PID linh hoạt (quét tất cả các key để tránh lỗi tên cột tiếng Việt/ký tự đặc biệt như "Mã Vợ/Chồng")
+      let pid = null;
+      const pidKeys = ['pid', 'partner_id', 'ma_vo_chong', 'id_vo_chong', 'mã_vợ_chồng', 'id_vợ_chồng', 'partnerid'];
+      // 1. Thử các key chuẩn trước
+      for (let k of pidKeys) { if (m[k]) { pid = String(m[k]).trim(); break; } }
+      // 2. Nếu chưa thấy, quét toàn bộ key có chứa từ khóa (hỗ trợ trường hợp header lạ)
+      if (!pid) {
+          for (let k in m) {
+              const lowerK = k.toLowerCase();
+              if ((lowerK.includes('pid') || lowerK.includes('partner') || lowerK.includes('vo_chong') || lowerK.includes('vợ_chồng')) && m[k]) {
+                  pid = String(m[k]).trim();
+                  break;
+              }
+          }
+      }
+
       return {
         ...m,
         gender: gender,
         id: String(m.id).trim(), 
-        pid: getPartnerId(m),
+        pid: pid,
         fid: m.fid ? String(m.fid).trim() : null,
         mid: m.mid ? String(m.mid).trim() : null
       };
@@ -1335,58 +1326,43 @@
 
   // --- CÁC HÀM MỚI CHO TÍNH NĂNG XUẤT PDF & LỌC NHÁNH ---
 
-  function getPartnerId(member) {
-    const pidKeys = ['pid', 'partner_id', 'ma_vo_chong', 'id_vo_chong', 'mã_vợ_chồng', 'id_vợ_chồng', 'partnerid'];
-    for (const key of pidKeys) {
-      const value = member[key];
-      if (value === undefined || value === null) continue;
-      const partnerId = String(value).trim();
-      if (partnerId && partnerId !== '0') return partnerId;
-    }
-
-    for (const key in member) {
-      const normalizedKey = key.toLowerCase().replace(/[\s/]+/g, '_');
-      if (!normalizedKey.includes('pid') && !normalizedKey.includes('partner') &&
-          !normalizedKey.includes('vo_chong') && !normalizedKey.includes('vợ_chồng')) continue;
-      const value = member[key];
-      if (value === undefined || value === null) continue;
-      const partnerId = String(value).trim();
-      if (partnerId && partnerId !== '0') return partnerId;
-    }
-    return null;
-  }
-
   // Hàm lấy danh sách con cháu và vợ chồng của một nhánh
   function getFamilyBranch(rootId) {
-    let branchIds = new Set([String(rootId).trim()]);
+    let branchIds = new Set([String(rootId)]);
     let added = true;
     
     // Tìm tất cả con cháu (đệ quy)
     while(added) {
         added = false;
         allMembers.forEach(m => {
-            const memberId = String(m.id).trim();
-            if (branchIds.has(memberId)) return;
+            if (branchIds.has(String(m.id))) return;
             // Nếu cha hoặc mẹ nằm trong danh sách đã tìm thấy -> Đây là con -> Thêm vào
-            if (branchIds.has(String(m.fid).trim()) || branchIds.has(String(m.mid).trim())) {
-                branchIds.add(memberId);
+            if (branchIds.has(String(m.fid)) || branchIds.has(String(m.mid))) {
+                branchIds.add(String(m.id));
                 added = true;
             }
         });
     }
     
+    // Thêm vợ/chồng của những người trong nhánh
     let finalIds = new Set(branchIds);
+    allMembers.forEach(m => {
+        if (finalIds.has(String(m.id))) return;
+        // Nếu mình là vợ/chồng của người trong nhánh
+        if (branchIds.has(String(m.pid)) || branchIds.has(String(m.partner_id))) {
+            finalIds.add(String(m.id));
+        }
+    });
     
     // [MỚI] Thêm cha mẹ của chủ hộ (rootId) để hiển thị nguồn gốc
-    const rootMember = allMembers.find(m => String(m.id).trim() === String(rootId).trim());
+    const rootMember = allMembers.find(m => String(m.id) === String(rootId));
     if (rootMember) {
         // Helper thêm người và vợ/chồng của họ vào danh sách hiển thị
         const addParents = (pid) => {
-            const parentId = String(pid || "").trim();
-            if (!parentId || parentId === "0") return;
-            finalIds.add(parentId);
+            if (!pid || String(pid) === "0") return;
+            finalIds.add(String(pid));
             // Tìm vợ/chồng của người này để hiển thị đủ cặp (tránh hiển thị cha/mẹ đơn lẻ)
-            const p = allMembers.find(m => String(m.id).trim() === parentId);
+            const p = allMembers.find(m => String(m.id) === String(pid));
             if (p) {
                 if (p.pid) finalIds.add(String(p.pid));
                 if (p.partner_id) finalIds.add(String(p.partner_id));
@@ -1400,39 +1376,24 @@
         if (rootMember.fid && String(rootMember.fid) !== "0") {
             allMembers.forEach(m => {
                 // Nếu cùng cha và không phải chính mình
-                if (String(m.fid).trim() === String(rootMember.fid).trim() &&
-                    String(m.id).trim() !== String(rootId).trim()) {
-                    finalIds.add(String(m.id).trim());
+                if (String(m.fid) === String(rootMember.fid) && String(m.id) !== String(rootId)) {
+                    finalIds.add(String(m.id));
+                    // Thêm vợ/chồng của anh chị em (nếu có thông tin xuôi)
+                    if (m.pid) finalIds.add(String(m.pid));
+                    if (m.partner_id) finalIds.add(String(m.partner_id));
                 }
             });
         }
     }
 
-    // Include partners whether the relationship is recorded on the member or their partner.
-    const memberIds = new Set(allMembers.map(m => String(m.id).trim()));
-    const partnersById = new Map();
+    // Quét lại để đảm bảo vợ/chồng (dData) của những người vừa thêm (cha mẹ, anh em) được hiển thị
     allMembers.forEach(m => {
-        const memberId = String(m.id).trim();
-        const partnerId = getPartnerId(m);
-        if (!partnerId || !memberIds.has(partnerId)) return;
-
-        if (!partnersById.has(memberId)) partnersById.set(memberId, new Set());
-        if (!partnersById.has(partnerId)) partnersById.set(partnerId, new Set());
-        partnersById.get(memberId).add(partnerId);
-        partnersById.get(partnerId).add(memberId);
+        if (!finalIds.has(String(m.id)) && ((m.pid && finalIds.has(String(m.pid))) || (m.partner_id && finalIds.has(String(m.partner_id))))) {
+            finalIds.add(String(m.id));
+        }
     });
 
-    const partnerQueue = Array.from(finalIds);
-    for (let i = 0; i < partnerQueue.length; i++) {
-        const memberId = partnerQueue[i];
-        (partnersById.get(memberId) || []).forEach(partnerId => {
-            if (finalIds.has(partnerId)) return;
-            finalIds.add(partnerId);
-            partnerQueue.push(partnerId);
-        });
-    }
-
-    return allMembers.filter(m => finalIds.has(String(m.id).trim()));
+    return allMembers.filter(m => finalIds.has(String(m.id)));
   }
 
   // Hàm chuyển sang tab cây và vẽ nhánh
