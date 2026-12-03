@@ -1785,6 +1785,26 @@ body.member-edit-modal-open .genealogy-assistant {
     font-size: 13px;
 }
 
+#settings-content-wrapper > .settings-section > .settings-row > .settings-card {
+    padding: 16px;
+}
+
+#settings-content-wrapper > .settings-section > .settings-row > .settings-card i {
+    margin-bottom: 8px;
+    font-size: 28px;
+}
+
+#settings-content-wrapper > .settings-section > .settings-row > .settings-card h3 {
+    margin-bottom: 4px;
+    font-size: 15px;
+}
+
+#settings-content-wrapper > .settings-section > .settings-row > .settings-card p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
 .theme-switch-title,
 .theme-switch-desc {
     display: block;
