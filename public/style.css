@@ -4718,6 +4718,8 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 .avatar-circle-small { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gray-100); cursor: pointer; }
 .child-member-edit-target { touch-action: manipulation; }
 .meta-info { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--gray-600); margin: 2px 0 0 0; }
+.branch-spouse-summary { min-width: 0; color: #9a3412; font-weight: 600; }
+.lineage-spouse-summary { min-width: 0; color: #9a3412; font-weight: 600; }
 .expand-toggle { background: none; border: none; cursor: pointer; color: var(--gray-400); padding: 8px; transition: color 0.2s; }
 .expand-toggle:hover { color: var(--gray-600); }
 .meta-info .expand-toggle { padding: 2px 4px; line-height: 1; }

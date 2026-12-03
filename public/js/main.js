@@ -8460,6 +8460,9 @@ function renderLineageMembers(generation) {
         }
 
         const avatar = m.image || (m.gender === 'Nam' ? 'https://cdn-icons-png.flaticon.com/512/4128/4128176.png' : 'https://cdn-icons-png.flaticon.com/512/4128/4128349.png');
+        const spouseSummary = spouses.length
+            ? `${spouseLabel}: ${spouses.map(spouse => escapeManagedUserText(spouse.full_name || 'Chưa có tên')).join(', ')}`
+            : '';
 
         const card = document.createElement('div');
         card.className = 'member-card-red';
@@ -8473,7 +8476,7 @@ function renderLineageMembers(generation) {
                     <div style="flex:1">
                         <h3 class="member-name-red" title="Nhấp đúp để sửa thông tin thành viên">${m.full_name}</h3>
                         <p class="meta-info">
-                            ${m.gender} • <span>${children.length} Con</span>
+                            ${m.gender} • <span>${children.length} Con</span>${spouseSummary ? ` • <span class="lineage-spouse-summary">${spouseSummary}</span>` : ''}
                             <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị thông tin vợ/chồng và con cái" title="Hiển thị thông tin vợ/chồng và con cái" onclick="toggleLineageDetails(this)">
                                 <i class="fas fa-chevron-down"></i>
                             </button>
@@ -8663,6 +8666,9 @@ function renderBranchMembers(branchName) {
             }
 
             const avatar = m.image || (m.gender === 'Nam' ? 'https://cdn-icons-png.flaticon.com/512/4128/4128176.png' : 'https://cdn-icons-png.flaticon.com/512/4128/4128349.png');
+            const spouseSummary = spouses.length
+                ? `${spouseLabel}: ${spouses.map(spouse => escapeManagedUserText(spouse.full_name || 'Chưa có tên')).join(', ')}`
+                : '';
 
             // Xây dựng HTML chi tiết
             let detailsHtml = '';
@@ -8694,7 +8700,7 @@ function renderBranchMembers(branchName) {
                         <div style="flex:1">
                             <h3 class="member-name-blue" title="Nhấp đúp để sửa thông tin thành viên">${m.full_name}</h3>
                             <p class="meta-info">
-                                ${m.gender} • <span>${children.length} Con</span>
+                                ${m.gender} • <span>${children.length} Con</span>${spouseSummary ? ` • <span class="branch-spouse-summary">${spouseSummary}</span>` : ''}
                                 <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị thông tin vợ/chồng và con cái" title="Hiển thị thông tin vợ/chồng và con cái" onclick="toggleLineageDetails(this)"><i class="fas fa-chevron-down"></i></button>
                             </p>
                         </div>
