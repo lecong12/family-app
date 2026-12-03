@@ -4941,15 +4941,15 @@ function renderSettingsTab() {
                     </button>
                 ` : ''}
                 ${isAdmin() ? `
-                    <button id="managed-users-toggle" class="settings-card settings-card-toggle" type="button" aria-expanded="false" aria-controls="managed-users-panel" onclick="toggleManagedUsersCard()">
-                        <i class="fas fa-users-cog" style="color: #4b5563;" aria-hidden="true"></i>
-                        <h3>Quản lý Tài khoản</h3>
-                        <p>Thêm tài khoản và phân quyền nhập liệu.</p>
-                    </button>
                     <button id="clan-book-content-settings-toggle" class="settings-card settings-card-toggle" type="button" aria-expanded="false" aria-controls="clan-book-content-settings-panel" onclick="toggleClanBookContentSettings()">
                         <i class="bi bi-journal-text" style="color: #7a2230;" aria-hidden="true"></i>
                         <h3>Nội dung sổ gia phả</h3>
                         <p>Chỉnh sửa lời nói đầu, phả ký và thông tin dòng họ.</p>
+                    </button>
+                    <button id="managed-users-toggle" class="settings-card settings-card-toggle" type="button" aria-expanded="false" aria-controls="managed-users-panel" onclick="toggleManagedUsersCard()">
+                        <i class="fas fa-users-cog" style="color: #4b5563;" aria-hidden="true"></i>
+                        <h3>Quản lý Tài khoản</h3>
+                        <p>Thêm tài khoản và phân quyền nhập liệu.</p>
                     </button>
                 ` : ''}
             </div>

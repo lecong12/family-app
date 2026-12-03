@@ -2807,6 +2807,21 @@ body.dark-mode #settings-content-wrapper .managed-users-card-header p {
     color: var(--app-muted) !important;
 }
 
+body.dark-mode #settings-content-wrapper .managed-user-generated-password {
+    border-color: var(--app-border);
+    background: var(--app-surface-muted);
+    color: var(--app-text);
+}
+
+body.dark-mode #settings-content-wrapper .managed-user-generated-password code {
+    background: var(--app-surface);
+    color: var(--app-text);
+}
+
+body.dark-mode #settings-content-wrapper .managed-user-generated-password p {
+    color: var(--app-muted);
+}
+
 body.dark-mode #settings-content-wrapper .guide-details {
     border-color: var(--app-border) !important;
     background: var(--app-surface) !important;
