@@ -497,7 +497,7 @@ function apDungChuanHoaID_V13() {
   const ss = SpreadsheetApp.getActiveSpreadsheet(), ui = SpreadsheetApp.getUi();
   const review = ss.getSheetByName(GP_ID_REVIEW_SHEET_);
   if (!review || review.getLastRow() < 2) {
-    ui.alert('Chưa có bảng xem trước. Chạy “Chuẩn hóa ID: tạo bảng xem trước” trước.');
+    taoBangXemTruocChuanHoaID_V13();
     return;
   }
   let initialPlan;

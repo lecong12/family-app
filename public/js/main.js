@@ -8454,7 +8454,7 @@ function renderLineageMembers(generation) {
 
         const avatar = m.image || (m.gender === 'Nam' ? 'https://cdn-icons-png.flaticon.com/512/4128/4128176.png' : 'https://cdn-icons-png.flaticon.com/512/4128/4128349.png');
         const spouseSummary = spouses.length
-            ? `${spouseLabel}: ${spouses.map(spouse => escapeManagedUserText(spouse.full_name || 'Chưa có tên')).join(', ')}`
+            ? `${spouseLabel}: ${spouses.map(spouse => `<a href="javascript:void(0)" data-member-id="${escapeManagedUserText(spouse.id)}" data-jump-target="lineage" title="Nhấn để đến thẻ thành viên" class="jump-link child-member-edit-target">${escapeManagedUserText(spouse.full_name || 'Chưa có tên')}</a>`).join(', ')}`
             : '';
 
         const card = document.createElement('div');
@@ -8467,7 +8467,7 @@ function renderLineageMembers(generation) {
                 <div class="main-info">
                     <img src="${avatar}" class="avatar-circle-small" title="Nhấp đúp để sửa thông tin thành viên" onerror="this.src='https://via.placeholder.com/50'">
                     <div style="flex:1">
-                        <h3 class="member-name-red" title="Nhấp đúp để sửa thông tin thành viên">${m.full_name}</h3>
+                        <h3 class="member-name-red" title="Nhấp đúp để sửa thông tin thành viên"><i class="fas fa-user member-name-icon ${m.gender === 'Nam' ? 'male' : m.gender === 'Nữ' ? 'female' : ''}" aria-hidden="true"></i><span>${escapeManagedUserText(m.full_name || 'Chưa có tên')}</span></h3>
                         <p class="meta-info">
                             ${spouseSummary ? `<span class="lineage-spouse-summary">${spouseSummary}</span>` : '<span class="lineage-spouse-summary empty">Chưa ghi nhận vợ/chồng</span>'}
                             <span class="lineage-child-summary">${children.length} Con</span>
@@ -8654,7 +8654,7 @@ function renderBranchMembers(branchName) {
 
             const avatar = m.image || (m.gender === 'Nam' ? 'https://cdn-icons-png.flaticon.com/512/4128/4128176.png' : 'https://cdn-icons-png.flaticon.com/512/4128/4128349.png');
             const spouseSummary = spouses.length
-                ? `${spouseLabel}: ${spouses.map(spouse => escapeManagedUserText(spouse.full_name || 'Chưa có tên')).join(', ')}`
+                ? `${spouseLabel}: ${spouses.map(spouse => `<a href="javascript:void(0)" data-member-id="${escapeManagedUserText(spouse.id)}" data-jump-target="branch" title="Nhấn để đến thẻ thành viên" class="jump-link child-member-edit-target">${escapeManagedUserText(spouse.full_name || 'Chưa có tên')}</a>`).join(', ')}`
                 : '';
 
             const card = document.createElement('div');
@@ -8667,7 +8667,7 @@ function renderBranchMembers(branchName) {
                     <div class="main-info">
                         <img src="${avatar}" class="avatar-circle-small" title="Nhấp đúp để sửa thông tin thành viên" onerror="this.src='https://via.placeholder.com/50'">
                         <div style="flex:1">
-                            <h3 class="member-name-blue" title="Nhấp đúp để sửa thông tin thành viên">${m.full_name}</h3>
+                            <h3 class="member-name-blue" title="Nhấp đúp để sửa thông tin thành viên"><i class="fas fa-user member-name-icon ${m.gender === 'Nam' ? 'male' : m.gender === 'Nữ' ? 'female' : ''}" aria-hidden="true"></i><span>${escapeManagedUserText(m.full_name || 'Chưa có tên')}</span></h3>
                             <p class="meta-info">
                                 ${spouseSummary ? `<span class="branch-spouse-summary">${spouseSummary}</span>` : '<span class="branch-spouse-summary empty">Chưa ghi nhận vợ/chồng</span>'}
                                 <span class="branch-child-summary">${children.length} Con</span>

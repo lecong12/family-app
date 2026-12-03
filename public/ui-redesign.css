@@ -2624,6 +2624,16 @@ body.dark-mode .member-name-blue {
     color: #f8fafc !important;
 }
 
+body.dark-mode .branch-spouse-summary,
+body.dark-mode .lineage-spouse-summary {
+    color: #c4b5fd !important;
+}
+
+body.dark-mode .branch-spouse-summary .jump-link:hover,
+body.dark-mode .lineage-spouse-summary .jump-link:hover {
+    color: #ddd6fe !important;
+}
+
 body.dark-mode .avatar-circle-small {
     border-color: var(--app-border);
 }
