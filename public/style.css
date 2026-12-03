@@ -4149,6 +4149,39 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     margin-bottom: 10px;
 }
 
+.guide-card {
+    background: white;
+    border: 1px solid var(--gray-200);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.guide-card-body {
+    gap: 0;
+}
+
+.guide-card-body .guide-details {
+    margin: 0;
+    border: 0;
+    border-bottom: 1px solid var(--gray-200);
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.guide-card-body .guide-details:last-child {
+    border-bottom: 0;
+}
+
+.guide-card-body .guide-details[open] {
+    box-shadow: none;
+    border-color: var(--gray-200);
+}
+
+.guide-card-body .guide-summary::after {
+    display: none;
+}
+
 /* ===== PAGINATION STYLES ===== */
 .pagination-controls {
     grid-column: 1 / -1;

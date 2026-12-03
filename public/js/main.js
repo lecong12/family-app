@@ -4987,7 +4987,8 @@ function renderSettingsTab() {
         <!-- PHẦN DƯỚI: HƯỚNG DẪN CHI TIẾT (DỌC) -->
         <div class="settings-section" style="margin-top: 40px; border-top: 1px solid var(--gray-200); padding-top: 30px;">
             <h3 class="settings-section-title">Hướng dẫn sử dụng chi tiết</h3>
-            <div class="settings-col">
+            <article class="guide-card">
+            <div class="settings-col guide-card-body">
                 
                 <details class="guide-details" open>
                     <summary class="guide-summary">
@@ -5016,7 +5017,7 @@ function renderSettingsTab() {
                     </div>
                 </details>
 
-                <details class="guide-details">
+                <details class="guide-details" open>
                     <summary class="guide-summary">
                         <i class="fas fa-sitemap"></i>
                         <h3>2. Cây Gia Phả</h3>
@@ -5057,7 +5058,7 @@ function renderSettingsTab() {
                     </div>
                 </details>
                 
-                <details class="guide-details">
+                <details class="guide-details" open>
                     <summary class="guide-summary">
                         <i class="fas fa-users"></i>
                         <h3>3. Danh sách Thành viên</h3>
@@ -5084,7 +5085,7 @@ function renderSettingsTab() {
                     </div>
                 </details>
 
-                <details class="guide-details">
+                <details class="guide-details" open>
                     <summary class="guide-summary">
                         <i class="fas fa-book-open"></i>
                         <h3>4. Sổ Gia Phả Điện Tử</h3>
@@ -5100,7 +5101,7 @@ function renderSettingsTab() {
                     </div>
                 </details>
 
-                <details class="guide-details">
+                <details class="guide-details" open>
                     <summary class="guide-summary">
                         <i class="fas fa-newspaper"></i>
                         <h3>5. Tin tức & Sự kiện</h3>
@@ -5120,7 +5121,7 @@ function renderSettingsTab() {
                     </div>
                 </details>
 
-                <details class="guide-details">
+                <details class="guide-details" open>
                     <summary class="guide-summary">
                         <i class="fas fa-project-diagram"></i>
                         <h3>6. Phả hệ - Tra cứu quan hệ</h3>
@@ -5135,7 +5136,7 @@ function renderSettingsTab() {
                     </div>
                 </details>
 
-                <details class="guide-details">
+                <details class="guide-details" open>
                     <summary class="guide-summary">
                         <i class="fas fa-landmark"></i>
                         <h3>7. Kho tư liệu</h3>
@@ -5150,7 +5151,7 @@ function renderSettingsTab() {
                     </div>
                 </details>
 
-                <details class="guide-details">
+                <details class="guide-details" open>
                     <summary class="guide-summary">
                         <i class="fas fa-user-plus"></i>
                         <h3>8. Đóng góp gia phả</h3>
@@ -5165,7 +5166,7 @@ function renderSettingsTab() {
                     </div>
                 </details>
 
-                <details class="guide-details">
+                <details class="guide-details" open>
                     <summary class="guide-summary">
                         <i class="fas fa-print"></i>
                         <h3>9. In ấn</h3>
@@ -5180,7 +5181,7 @@ function renderSettingsTab() {
                     </div>
                 </details>
 
-                <details class="guide-details">
+                <details class="guide-details" open>
                     <summary class="guide-summary">
                         <i class="fas fa-cogs"></i>
                         <h3>10. Cài đặt & Dữ liệu</h3>
@@ -5201,7 +5202,7 @@ function renderSettingsTab() {
                     </div>
                 </details>
 
-                <details class="guide-details">
+                <details class="guide-details" open>
                     <summary class="guide-summary">
                         <i class="fas fa-user-shield"></i>
                         <h3>11. Phân quyền & Bảo mật</h3>
@@ -5217,7 +5218,7 @@ function renderSettingsTab() {
                     </div>
                 </details>
 
-                <details class="guide-details">
+                <details class="guide-details" open>
                     <summary class="guide-summary">
                         <i class="fas fa-comments"></i>
                         <h3>12. Trợ lý tra cứu gia phả</h3>
@@ -5233,6 +5234,7 @@ function renderSettingsTab() {
                 </details>
 
             </div>
+            </article>
         </div>
     `;
 

@@ -2722,6 +2722,16 @@ body.dark-mode #settings-content-wrapper .guide-details {
     box-shadow: var(--app-shadow);
 }
 
+body.dark-mode #settings-content-wrapper .guide-card {
+    border-color: var(--app-border) !important;
+    background: var(--app-surface) !important;
+    box-shadow: var(--app-shadow) !important;
+}
+
+body.dark-mode #settings-content-wrapper .guide-card-body .guide-details {
+    border-bottom-color: var(--app-border) !important;
+}
+
 body.dark-mode #settings-content-wrapper .guide-summary {
     border-bottom-color: var(--app-border) !important;
     background: var(--app-surface-muted) !important;
