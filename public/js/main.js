@@ -5550,23 +5550,23 @@ async function renderBookTab() {
 
     // 3. Tạo khung HTML cho sách
     container.innerHTML = `
-        <div class="book-controls" style="text-align:center; margin-bottom:10px; display:flex; justify-content:center; align-items:center; gap:4px; flex-wrap:wrap;">
+        <div class="book-controls">
             <!-- Search Box for Book -->
-            <div class="book-search-wrapper" style="position:relative; margin-right:2px;">
-                <input type="text" id="book-search-input" placeholder="🔍 Tìm..." style="padding:6px 8px; border-radius:8px; border:1px solid #ccc; width:110px; font-size:13px;">
+            <div class="book-search-wrapper">
+                <input type="search" id="book-search-input" placeholder="Tìm..." aria-label="Tìm trong sổ gia phả">
                 <div id="book-search-results" class="search-results" style="text-align:left; width:250px; left:50%; transform:translateX(-50%);"></div>
             </div>
 
-            <button class="btn-control" id="btn-book-prev" title="Trang trước" style="width:32px; height:32px; padding:0; min-width:32px; flex:0 0 auto;"><i class="fas fa-chevron-left"></i></button>
+            <button class="btn-control" id="btn-book-prev" type="button" title="Trang trước"><i class="fas fa-chevron-left"></i></button>
             
             <!-- Pagination Input (Phân trang) -->
-            <div class="book-pagination" style="display:flex; align-items:center; gap:2px; background:white; padding:2px 5px; border-radius:8px; border:1px solid #ddd;">
-                <input type="number" id="book-page-input" min="1" style="width:65px; text-align:center; padding:4px; border:1px solid #ccc; border-radius:4px; font-weight:normal;">
-                <span id="book-total-pages" style="font-size:13px; font-weight:normal; color:#555;">/..</span>
-                <button id="btn-book-goto" class="btn-control" style="padding:4px 8px; min-width:auto; height:28px; font-weight: 300 !important; border-color: #eee; box-shadow: none;" title="Đi đến trang"><i class="fas fa-arrow-right" style="font-weight: 300 !important; opacity: 0.7;"></i></button>
+            <div class="book-pagination">
+                <input type="number" id="book-page-input" min="1" aria-label="Số trang">
+                <span id="book-total-pages">/..</span>
+                <button id="btn-book-goto" class="btn-control" type="button" title="Đi đến trang"><i class="fas fa-arrow-right"></i></button>
             </div>
 
-            <button class="btn-control" id="btn-book-next" title="Trang sau" style="width:32px; height:32px; padding:0; min-width:32px; flex:0 0 auto;"><i class="fas fa-chevron-right"></i></button>
+            <button class="btn-control" id="btn-book-next" type="button" title="Trang sau"><i class="fas fa-chevron-right"></i></button>
             ${editModeControl}
             ${adminControls}
         </div>
@@ -5589,11 +5589,10 @@ async function renderBookTab() {
     pagesHTML += `
         <div class="page" data-density="hard">
             <div class="page-content cover-page">
-                <div style="border: 3px double #d7ccc8; padding: 20px; height: 100%; display:flex; flex-direction:column; justify-content:flex-start; align-items:center; padding-top: 80px;">
-                    <div style="transform: translateY(20px);">
-                        <h1 style="font-family: 'Times New Roman', serif; font-size: 2.5em; text-align: center; color: #d7ccc8; margin-bottom: 20px; text-shadow: 1px 1px 2px #000;">GIA PHẢ<br>HỌ LÊ CÔNG</h1>
-                        <div style="width: 50px; height: 2px; background: #5d4037; margin: 20px auto;"></div>
-                        <p style="font-size: 1.2em; color: #d7ccc8; text-align: center;">Thôn Linh An, xã Nam Cửa Việt<br>tỉnh Quảng Trị</p>
+                <div style="border: 3px double #d7ccc8; padding: 20px; height: 100%; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+                    <div>
+                        <h1 style="font-family: 'Times New Roman', serif; font-size: 2.5em; text-align: center; color: #d7ccc8; margin: 0 0 28px; text-shadow: 1px 1px 2px #000;">GIA PHẢ<br>HỌ LÊ CÔNG</h1>
+                        <p style="font-size: 1.2em; color: #d7ccc8; text-align: center; margin: 0;">Thôn Linh An, xã Nam Cửa Việt - Quảng Trị</p>
                     </div>
                     <p style="margin-top: auto; font-size: 0.9em; color: #a1887f;">Năm ${new Date().getFullYear()}</p>
                 </div>
@@ -6136,10 +6135,9 @@ async function printGenealogyBook() {
     htmlContent += `
         <div class="print-page cover-page">
             <div class="cover-border">
-                <div style="transform: translateY(20px);">
-                    <h1 style="font-family: 'Times New Roman', serif; font-size: 40pt; margin-bottom: 30px; text-shadow: 1px 1px 2px #000;">GIA PHẢ<br>HỌ LÊ CÔNG</h1>
-                    <div style="width: 150px; height: 3px; background: #d7ccc8; margin: 30px auto;"></div>
-                    <p style="font-size: 20pt; margin-top: 20px; font-family: 'Times New Roman', serif;">Thôn Linh An, Tỉnh Quảng Trị</p>
+                <div>
+                    <h1 style="font-family: 'Times New Roman', serif; font-size: 40pt; margin: 0 0 28px; text-shadow: 1px 1px 2px #000;">GIA PHẢ<br>HỌ LÊ CÔNG</h1>
+                    <p style="font-size: 20pt; margin: 0; font-family: 'Times New Roman', serif;">Thôn Linh An, xã Nam Cửa Việt - Quảng Trị</p>
                 </div>
                 <p style="margin-top: auto; font-size: 16pt; font-family: 'Times New Roman', serif;">Năm ${new Date().getFullYear()}</p>
             </div>

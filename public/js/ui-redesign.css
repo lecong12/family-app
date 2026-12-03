@@ -2901,6 +2901,93 @@ body.dark-mode #book-tab #book-total-pages {
     color: var(--app-muted) !important;
 }
 
+#book-tab .book-controls {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+#book-tab .book-search-wrapper {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+#book-tab #book-search-input,
+#book-tab .book-pagination,
+#book-tab .book-controls .btn-control {
+    box-sizing: border-box;
+    height: 40px;
+    border: 1px solid var(--app-border);
+    border-radius: 10px;
+    background: var(--app-surface);
+    color: var(--app-text);
+    box-shadow: none;
+}
+
+#book-tab #book-search-input {
+    width: 110px;
+    padding: 8px 10px;
+    font-size: 13px;
+}
+
+#book-tab .book-pagination {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+}
+
+#book-tab #book-page-input {
+    width: 58px;
+    min-height: 30px;
+    height: 30px;
+    padding: 3px 6px;
+    border: 1px solid var(--app-border);
+    border-radius: 7px;
+    background: var(--app-surface-muted);
+    color: var(--app-text);
+    text-align: center;
+}
+
+#book-tab #book-total-pages {
+    min-width: 54px;
+    color: var(--app-muted);
+    font-size: 13px;
+}
+
+#book-tab .book-controls .btn-control {
+    width: 40px;
+    min-width: 40px;
+    padding: 0;
+    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+#book-tab #btn-book-edit-mode,
+#book-tab #btn-book-print {
+    width: auto;
+    min-width: 40px;
+    padding: 0 12px;
+}
+
+#book-tab #btn-book-goto {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    border-radius: 7px;
+}
+
+#book-tab .book-controls .btn-control:hover,
+#book-tab .book-controls .btn-control:focus-visible,
+#book-tab #book-search-input:focus-visible,
+#book-tab #book-page-input:focus-visible {
+    border-color: var(--app-accent);
+    background: var(--app-surface-muted);
+}
+
 body.dark-mode #view-member-body {
     color: var(--app-text);
 }
