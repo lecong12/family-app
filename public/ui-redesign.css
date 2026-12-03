@@ -1,26 +1,26 @@
 :root {
-    --app-bg: #f3f6fb;
-    --app-surface: #ffffff;
-    --app-surface-muted: #f8fafc;
-    --app-border: #e6ebf2;
-    --app-text: #172b4d;
-    --app-muted: #708198;
-    --app-sidebar: #f8fafc;
-    --app-sidebar-text: #334155;
-    --app-sidebar-muted: #64748b;
-    --app-sidebar-border: #e2e8f0;
-    --app-sidebar-hover: rgba(15, 23, 42, 0.06);
-    --app-sidebar-active: linear-gradient(100deg, rgba(217, 119, 6, 0.14), rgba(217, 119, 6, 0.06));
-    --app-sidebar-active-hover: linear-gradient(100deg, rgba(217, 119, 6, 0.2), rgba(217, 119, 6, 0.09));
-    --app-sidebar-active-text: #7c2d12;
-    --app-sidebar-active-icon: #b45309;
-    --app-sidebar-indicator: #d97706;
-    --app-accent: #d97706;
-    --app-accent-soft: #fff3df;
+    --app-bg: #efede7;
+    --app-surface: #faf9f6;
+    --app-surface-muted: #f4f2ec;
+    --app-border: #e4e0d7;
+    --app-text: #29374a;
+    --app-muted: #778294;
+    --app-sidebar: #f5f3ed;
+    --app-sidebar-text: #3c4655;
+    --app-sidebar-muted: #727c8a;
+    --app-sidebar-border: #e1ddd5;
+    --app-sidebar-hover: rgba(56, 44, 24, 0.05);
+    --app-sidebar-active: linear-gradient(100deg, rgba(190, 122, 39, 0.12), rgba(190, 122, 39, 0.05));
+    --app-sidebar-active-hover: linear-gradient(100deg, rgba(190, 122, 39, 0.17), rgba(190, 122, 39, 0.07));
+    --app-sidebar-active-text: #70491f;
+    --app-sidebar-active-icon: #a76d2a;
+    --app-sidebar-indicator: #c48738;
+    --app-accent: #bd782c;
+    --app-accent-soft: #f4eadb;
     --app-shadow: 0 8px 24px rgba(27, 45, 75, 0.06);
     --app-control-height: 42px;
     --app-control-radius: 10px;
-    --app-focus-ring: 0 0 0 3px rgba(217, 119, 6, 0.16);
+    --app-focus-ring: 0 0 0 3px rgba(189, 120, 44, 0.15);
 }
 
 .app-main :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]), select, textarea),
@@ -3605,6 +3605,36 @@ body.dark-mode #add-member-modal .btn-cancel {
 
 body.dark-mode #add-member-modal .btn-cancel:hover {
     background: var(--app-surface-muted) !important;
+}
+
+body.dark-mode #add-member-modal .status-option {
+    border-color: var(--app-border);
+    background: var(--app-surface-muted);
+    color: var(--app-muted);
+}
+
+body.dark-mode #add-member-modal .status-option:hover {
+    border-color: #4b5c72;
+    background: #28364b;
+}
+
+body.dark-mode #add-member-modal input[type="radio"][value="1"]:checked + .option-alive {
+    border-color: #3c725f;
+    background: #18382f;
+    color: #b4e1ce;
+    box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.12);
+    text-shadow: none;
+}
+
+body.dark-mode #add-member-modal input[type="radio"][value="1"]:checked + .option-alive i {
+    color: #f28a91;
+}
+
+body.dark-mode #add-member-modal input[type="radio"][value="0"]:checked + .option-deceased {
+    border-color: #667080;
+    background: #303744;
+    color: #d2d8e2;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.16);
 }
 
 body.dark-mode #add-member-modal .member-modal-contribution-button {
