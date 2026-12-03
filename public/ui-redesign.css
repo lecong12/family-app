@@ -2571,7 +2571,6 @@ body.dark-mode .relationship-finder-heading h2 {
     color: var(--app-accent) !important;
 }
 
-body.dark-mode .relationship-finder-heading p,
 body.dark-mode .relationship-finder-controls label {
     color: var(--app-muted) !important;
 }

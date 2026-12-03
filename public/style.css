@@ -2476,7 +2476,7 @@ body.member-edit-modal-open .genealogy-assistant {
 
 .relationship-finder {
     margin-bottom: 20px;
-    padding: 20px;
+    padding: 14px;
     border: 1px solid #fed7aa;
     border-radius: 14px;
     background: linear-gradient(135deg, #fffaf5, #fff);
@@ -2487,12 +2487,6 @@ body.member-edit-modal-open .genealogy-assistant {
     margin: 0;
     color: #9a3412;
     font-size: 20px;
-}
-
-.relationship-finder-heading p {
-    margin: 6px 0 16px;
-    color: #64748b;
-    font-size: 14px;
 }
 
 .relationship-finder-controls {
@@ -6444,7 +6438,6 @@ body.dark-mode .relationship-branches h3 {
     color: #f8fafc !important;
 }
 
-body.dark-mode .relationship-finder-heading p,
 body.dark-mode .relationship-finder-controls label,
 body.dark-mode .relationship-common-ancestor span,
 body.dark-mode .relationship-common-ancestor small,

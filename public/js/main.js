@@ -8129,7 +8129,6 @@ function renderGenealogyView() {
                 <div class="relationship-finder-heading">
                     <div>
                         <h2 id="relationship-finder-title"><i class="fas fa-project-diagram" aria-hidden="true"></i> Tra cứu mối quan hệ</h2>
-                        <p>Tìm tổ tiên chung và các thế hệ trung gian theo dòng cha đã ghi nhận.</p>
                     </div>
                 </div>
                 <div class="relationship-finder-controls">
