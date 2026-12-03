@@ -458,6 +458,17 @@ body.navigation-open {
     text-shadow: 0 0 7px rgba(255, 235, 0, 0.75);
 }
 
+body:not(.dark-mode) #headerThemeToggle {
+    background: #1f2937;
+    border-color: #1f2937;
+    color: #f8fafc;
+}
+
+body:not(.dark-mode) #headerThemeToggle i {
+    color: #f8fafc;
+    text-shadow: none;
+}
+
 .app-topbar .btn-logout {
     display: inline-flex;
     align-items: center;

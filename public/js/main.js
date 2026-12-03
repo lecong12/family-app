@@ -458,7 +458,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const bookTabBtn = document.createElement('button');
         bookTabBtn.className = 'tab-btn';
         bookTabBtn.dataset.target = '#book-tab';
-        bookTabBtn.innerHTML = '<i class="bi bi-journal-bookmark" aria-hidden="true"></i><span>Sổ tay gia phả</span>';
+        bookTabBtn.innerHTML = '<i class="bi bi-journal-bookmark" aria-hidden="true"></i><span>Phục lục Phụ ý</span>';
         
         // FIX: Chèn vào sau tab Cây Gia Phả (Tree Tab)
         const treeTabBtn = tabsContainer.querySelector('[data-target="#tree-tab"]');
@@ -509,8 +509,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const memberDataTableButton = tabsContainer?.querySelector('[data-target="#member-data-table-tab"]');
-    if (membersBtn && memberDataTableButton) {
-        membersBtn.after(memberDataTableButton);
+    const archiveButton = tabsContainer?.querySelector('[data-target="#archive-tab"]');
+    if (archiveButton && memberDataTableButton) {
+        archiveButton.before(memberDataTableButton);
     }
 
     if (tabsContainer && !tabsContainer.classList.contains('app-sidebar-nav')

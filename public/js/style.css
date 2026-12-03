@@ -4283,7 +4283,7 @@ input[type="radio"][value="0"]:checked + .option-deceased {
   background-image:
       /* Vân giấy (Texture) mờ */
       url('https://www.transparenttextures.com/patterns/paper-fibers.png'),
-      /* Lề đỏ đặc trưng của sổ tay - Làm nhạt bớt (0.12) */
+      /* Lề đỏ đặc trưng của phụ lục - Làm nhạt bớt (0.12) */
       linear-gradient(to right, transparent 40px, rgba(229, 115, 115, 0.12) 40px, rgba(229, 115, 115, 0.12) 42px, transparent 42px),
       /* Đường kẻ ngang màu nâu sậm mờ */
       linear-gradient(rgba(139, 69, 19, 0.1) 1px, transparent 1px);
@@ -6196,7 +6196,7 @@ body.dark-mode .post-card-content p {
     color: #9ca3af !important;
 }
 
-/* Phả hệ & Phân phái & Sổ tay */
+/* Phả hệ & Phân phái & Phục lục Phụ ý */
 body.dark-mode .gen-btn {
     background: #111827 !important;
     border-color: #1f2937 !important;
