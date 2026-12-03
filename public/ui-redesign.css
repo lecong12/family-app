@@ -763,6 +763,51 @@ body:not(.dark-mode) #headerThemeToggle i {
 
 #tree-canvas {
     min-height: 520px;
+    isolation: isolate;
+    background-color: #fdfbf7;
+    background-image: radial-gradient(ellipse at center, transparent 55%, rgba(90, 50, 20, 0.10) 100%);
+}
+
+#tree-canvas::before,
+#tree-canvas::after {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    content: "";
+    pointer-events: none;
+}
+
+#tree-canvas::before {
+    background-image: url("/textures/pat-endless-clouds.svg");
+    background-repeat: repeat;
+    background-size: 56px 28px;
+    opacity: 0.2;
+}
+
+#tree-canvas::after {
+    background-repeat: no-repeat;
+    background-position: center;
+    opacity: 0.08;
+}
+
+#tree-canvas[data-tree-backdrop="phoenix"]::after {
+    background-image: url("/watermarks/phoenix.png");
+    background-size: auto 80%;
+}
+
+#tree-canvas[data-tree-backdrop="dragon"]::after {
+    background-image: url("/watermarks/dragon.png");
+    background-size: min(92%, 640px) auto;
+}
+
+#tree-canvas[data-tree-backdrop="none"]::before,
+#tree-canvas[data-tree-backdrop="none"]::after {
+    display: none;
+}
+
+#tree-canvas > svg {
+    position: relative;
+    z-index: 1;
 }
 
 #family-chart-canvas {
@@ -2430,7 +2475,18 @@ body.dark-mode #tree-tab > .tree-controls {
 }
 
 body.dark-mode #tree-canvas {
-    background: var(--app-bg) !important;
+    background-color: var(--app-bg) !important;
+    background-image: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.24) 100%);
+}
+
+body.dark-mode #tree-canvas::before {
+    filter: invert(1);
+    opacity: 0.06;
+}
+
+body.dark-mode #tree-canvas::after {
+    filter: invert(1);
+    opacity: 0.11;
 }
 
 body.dark-mode #tree-canvas svg {

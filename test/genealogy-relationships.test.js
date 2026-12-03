@@ -104,6 +104,36 @@ test('identifies paternal aunts by shared father and recorded birth order in bot
     assert.equal(auntToChild.secondToFirst, 'Cháu');
 });
 
+test('distinguishes Bác, Chú, Bác gái and O by sibling order', () => {
+    const cases = [
+        { gender: 'Nam', order: 1, expected: 'Bác' },
+        { gender: 'Nam', order: 3, expected: 'Chú' },
+        { gender: 'Nữ', order: 1, expected: 'Bác gái' },
+        { gender: 'Nữ', order: 3, expected: 'O' }
+    ];
+
+    for (const [index, item] of cases.entries()) {
+        const family = [
+            { id: 'grandfather', full_name: 'Ông nội', gender: 'Nam' },
+            { id: 'father', full_name: 'Cha', gender: 'Nam', fid: 'grandfather', order: 2 },
+            { id: `sibling-${index}`, full_name: 'Anh chị em của cha', gender: item.gender, fid: 'grandfather', order: item.order },
+            { id: 'child', full_name: 'Con', gender: 'Nam', fid: 'father' }
+        ];
+        assert.equal(
+            findRelationship('child', `sibling-${index}`, family).relationships[0].kinship,
+            item.expected
+        );
+    }
+
+    const missingOrder = [
+        { id: 'grandfather', full_name: 'Ông nội', gender: 'Nam' },
+        { id: 'father', full_name: 'Cha', gender: 'Nam', fid: 'grandfather' },
+        { id: 'sibling', full_name: 'Anh chị em của cha', gender: 'Nữ', fid: 'grandfather' },
+        { id: 'child', full_name: 'Con', gender: 'Nam', fid: 'father' }
+    ];
+    assert.equal(findRelationship('child', 'sibling', missingOrder).relationships[0].kinship, null);
+});
+
 test('uses the confirmed cousin term for either sex when the fathers are full brothers', () => {
     const family = [
         { id: 'grandfather', full_name: 'Ông nội', gender: 'Nam', mid: 'grandmother' },
@@ -154,7 +184,6 @@ test('identifies grandchildren of two full brothers as anh em thúc bá lại', 
     assert.equal(relationship.kinship, 'Anh em thúc bá lại');
     assert.equal(relationship.firstGenerations, 3);
     assert.equal(relationship.secondGenerations, 3);
-});
 });
 
 test('does not follow maternal links when finding a shared ancestor', () => {

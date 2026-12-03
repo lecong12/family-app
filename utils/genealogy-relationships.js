@@ -100,7 +100,7 @@ function getPaternalCousinKinship(relationship, membersById) {
 
         return {
             kinship: 'Anh em con chú con bác',
-            commonAncestorTitle: 'Ông nội',
+            commonAncestorTitle: getAncestorTitle(2, relationship.commonAncestor),
             relationshipType: 'paternal-cousins',
             firstToSecond: 'Anh em con chú con bác',
             secondToFirst: 'Anh em con chú con bác'
@@ -108,9 +108,9 @@ function getPaternalCousinKinship(relationship, membersById) {
     }
 
     if (relationship.firstGenerations === 3 && relationship.secondGenerations === 3) {
-        const firstFather = relationship.firstPath[2];
-        const secondFather = relationship.secondPath[2];
-        if (!areFullBrothers(firstFather, secondFather, membersById)) return null;
+        const firstBrother = relationship.firstPath[1];
+        const secondBrother = relationship.secondPath[1];
+        if (!areFullBrothers(firstBrother, secondBrother, membersById)) return null;
         return {
             kinship: 'Anh em thúc bá lại',
             commonAncestorTitle: 'Cố nội',

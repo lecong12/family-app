@@ -946,6 +946,21 @@ async function refreshBookTab() {
 function renderTreeTab() {
     const treeContainer = document.querySelector('#tree-tab #tree-canvas');
     if (!treeContainer) return;
+    const backdropSelect = document.getElementById('tree-backdrop-select');
+    const backdropOptions = ['phoenix', 'dragon', 'none'];
+    const savedBackdrop = localStorage.getItem('family-app:tree-backdrop');
+    const initialBackdrop = backdropOptions.includes(savedBackdrop) ? savedBackdrop : 'phoenix';
+    if (backdropSelect) {
+        backdropSelect.value = initialBackdrop;
+        treeContainer.dataset.treeBackdrop = initialBackdrop;
+        backdropSelect.onchange = () => {
+            const selectedBackdrop = backdropOptions.includes(backdropSelect.value)
+                ? backdropSelect.value
+                : 'phoenix';
+            treeContainer.dataset.treeBackdrop = selectedBackdrop;
+            localStorage.setItem('family-app:tree-backdrop', selectedBackdrop);
+        };
+    }
     
     // --- BỔ SUNG: Hiển thị thông báo nếu chưa có dữ liệu ---
     if (allMembers.length === 0) {
@@ -1048,7 +1063,10 @@ function renderTreeTab() {
 
     const searchBox = controls?.querySelector('.search-box');
     const photoToggle = controls?.querySelector('#tree-photos-toggle');
-    if (searchBox && photoToggle) controls.append(searchBox, photoToggle);
+    if (searchBox && photoToggle) {
+        controls.append(searchBox, photoToggle);
+        if (backdropSelect) controls.append(backdropSelect);
+    }
 
     document.querySelectorAll('#tree-tab > .tree-controls select').forEach(select => {
         const isObsoleteGenerationSelect = Array.from(select.options)
