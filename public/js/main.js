@@ -6471,8 +6471,8 @@ function renderDashboardTab() {
                             <tr><td>Người có đủ ngày-tháng-năm sinh</td><td id="membersWithFullBirthDateCount">—</td></tr>
                             <tr><td>Người có năm sinh</td><td id="membersWithBirthYearCount">—</td></tr>
                             <tr><td>Người có bất kỳ thông tin sinh</td><td id="membersWithBirthInfoCount">—</td></tr>
-                            <tr><td>Nam có đúng 2 vợ</td><td id="menWithTwoWivesCount">—</td></tr>
-                            <tr><td>Nam có đúng 3 vợ</td><td id="menWithThreeWivesCount">—</td></tr>
+                            <tr><td>Nam có 2 vợ</td><td id="menWithTwoWivesCount">—</td></tr>
+                            <tr><td>Nam có 3 vợ</td><td id="menWithThreeWivesCount">—</td></tr>
                             <tr><td>HVVD</td><td id="hvvdCount">—</td></tr>
                         </tbody>
                     </table>
