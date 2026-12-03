@@ -78388,7 +78388,7 @@ function s9({ document: A, view: B }) {
                 fill: aE.red,
                 textAnchor: "middle"
               },
-              children: "HỌ LÊ CÔNG"
+              children: "BỔN NGÀI ĐẦU HỌ"
             }
           ),
           /* @__PURE__ */ Xg.jsx(
@@ -78461,7 +78461,7 @@ function s9({ document: A, view: B }) {
                 fill: aE.red,
                 textAnchor: "middle"
               },
-              children: "HỌ LÊ CÔNG"
+              children: "BỔN NGÀI ĐẦU HỌ"
             }
           ),
           /* @__PURE__ */ Xg.jsx(

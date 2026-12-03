@@ -576,7 +576,7 @@ function TraditionalArtwork({ document, view }) {
                             textAnchor: 'middle'
                         }}
                     >
-                        HỌ LÊ CÔNG
+                        BỔN NGÀI ĐẦU HỌ
                     </Text>
                     <Text
                         x={centerX}
@@ -639,7 +639,7 @@ function TraditionalArtwork({ document, view }) {
                             textAnchor: 'middle'
                         }}
                     >
-                        HỌ LÊ CÔNG
+                        BỔN NGÀI ĐẦU HỌ
                     </Text>
                     <Text
                         x={centerX}

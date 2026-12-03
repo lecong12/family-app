@@ -7504,7 +7504,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261203-bold-member-names',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261203-bon-ngai-dau-ho',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);
