@@ -1876,6 +1876,7 @@ body.member-edit-modal-open .genealogy-assistant {
 
 .managed-user-generated-password {
     width: fit-content;
+    align-self: flex-start;
     max-width: 100%;
     margin: 0 0 12px;
     padding: 10px 12px;

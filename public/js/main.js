@@ -6393,7 +6393,7 @@ function renderDashboardTab() {
     wrapper.innerHTML = `
         <section class="dashboard-heading">
             <div>
-                <h2>Tổng quan</h2>
+                <h2>TỔNG QUAN GIA PHẢ</h2>
                 <p>Theo dõi thành viên, thế hệ và hoạt động của dòng họ.</p>
             </div>
         </section>
