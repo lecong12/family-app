@@ -2993,7 +2993,7 @@ body.dark-mode #book-tab #btn-book-edit-mode[aria-pressed="true"] {
 }
 
 body.dark-mode #book-tab #btn-book-print {
-    color: #f87171 !important;
+    color: var(--app-text) !important;
 }
 
 body.dark-mode #book-tab .book-pagination {
