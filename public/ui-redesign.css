@@ -2493,13 +2493,15 @@ body.dark-mode #tree-canvas svg {
     background: transparent !important;
 }
 
+body.dark-mode #tree-canvas .tree-member-box .m-rect {
+    fill: transparent !important;
+}
+
 body.dark-mode #tree-canvas .tree-member-box.male .m-rect {
-    fill: #172554 !important;
     stroke: #60a5fa;
 }
 
 body.dark-mode #tree-canvas .tree-member-box.female .m-rect {
-    fill: #4a1d35 !important;
     stroke: #f472b6;
 }
 

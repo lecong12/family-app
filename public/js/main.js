@@ -7474,6 +7474,31 @@ function renderFamilyPrintTab() {
                     </select>
                 </label>
             </div>
+            <fieldset style="border:1px solid #d6b66f; border-radius:10px; padding:14px; margin:0 0 18px;">
+                <legend style="padding:0 8px; color:#7c2d12; font-weight:700;">TRANG TRÍ TRUYỀN THỐNG</legend>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px;">
+                    <label style="display:flex; align-items:center; gap:7px;">
+                        <input type="checkbox" id="traditional-genealogy-dong-son" checked>
+                        Hoa văn trống đồng
+                    </label>
+                    <label style="display:grid; gap:6px; color:#374151; font-weight:600;">
+                        Trang trí chân tranh
+                        <select id="traditional-genealogy-footer" class="form-control">
+                            <option value="lotus-crane">Hoa sen và chim hạc</option>
+                            <option value="lotus">Hoa sen</option>
+                            <option value="none">Không dùng</option>
+                        </select>
+                    </label>
+                    <label style="display:flex; align-items:center; gap:7px;">
+                        <input type="checkbox" id="traditional-genealogy-scroll-frame">
+                        Khung cuộn thư truyền thống
+                    </label>
+                    <label style="display:grid; gap:6px; color:#374151; font-weight:600;">
+                        Độ mờ trống đồng
+                        <input type="range" id="traditional-genealogy-dong-son-opacity" min="2" max="10" value="5">
+                    </label>
+                </div>
+            </fieldset>
             <div style="display:flex; flex-wrap:wrap; gap:10px;">
                 <button type="button" id="btn-prepare-traditional-genealogy" class="btn-control" style="color:#0f766e;">
                     <i class="fas fa-search"></i> Kiểm tra bố cục
@@ -7495,7 +7520,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261203-corner-decorations',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261203-traditional-ornaments',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);
@@ -7534,6 +7559,10 @@ function initializeTraditionalGenealogyControls() {
     const backgroundPreset = document.getElementById('traditional-genealogy-background-preset');
     const nameFont = document.getElementById('traditional-genealogy-name-font');
     const pattern = document.getElementById('traditional-genealogy-pattern');
+    const dongSon = document.getElementById('traditional-genealogy-dong-son');
+    const footerOrnament = document.getElementById('traditional-genealogy-footer');
+    const scrollNameFrame = document.getElementById('traditional-genealogy-scroll-frame');
+    const dongSonOpacity = document.getElementById('traditional-genealogy-dong-son-opacity');
     const prepareButton = document.getElementById('btn-prepare-traditional-genealogy');
     const exportButton = document.getElementById('btn-export-traditional-genealogy');
     const summary = document.getElementById('traditional-genealogy-summary');
@@ -7541,7 +7570,8 @@ function initializeTraditionalGenealogyControls() {
     const optionControls = [
         scopeSelect, branchSelect, generationSelect,
         mode, years, generations, frame, background, dragon, hoanhPhi, watermark,
-        backgroundPreset, nameFont, pattern
+        backgroundPreset, nameFont, pattern, dongSon, footerOrnament,
+        scrollNameFrame, dongSonOpacity
     ];
     if (!scopeSelect || !branchSelect || !generationSelect || !mode
         || !prepareButton || !exportButton || !summary || !warningList) return;
@@ -7618,6 +7648,17 @@ function initializeTraditionalGenealogyControls() {
         if (['clouds', 'temple', 'stars', 'none'].includes(saved.pattern)) {
             pattern.value = saved.pattern;
         }
+        if (typeof saved.dongSon === 'boolean') dongSon.checked = saved.dongSon;
+        if (['none', 'lotus', 'lotus-crane'].includes(saved.footerOrnament)) {
+            footerOrnament.value = saved.footerOrnament;
+        }
+        if (typeof saved.scrollNameFrame === 'boolean') {
+            scrollNameFrame.checked = saved.scrollNameFrame;
+        }
+        if (Number.isFinite(Number(saved.dongSonOpacity))) {
+            const opacityPercent = Math.max(2, Math.min(10, Number(saved.dongSonOpacity)));
+            dongSonOpacity.value = String(opacityPercent);
+        }
     } catch (error) {
         console.warn('Không thể đọc tùy chọn phả đồ đã lưu:', error);
     }
@@ -7637,7 +7678,11 @@ function initializeTraditionalGenealogyControls() {
         watermark: watermark.value,
         backgroundPreset: backgroundPreset.value,
         nameFont: nameFont.value,
-        pattern: pattern.value
+        pattern: pattern.value,
+        dongSon: dongSon.checked,
+        footerOrnament: footerOrnament.value,
+        scrollNameFrame: scrollNameFrame.checked,
+        dongSonOpacity: Number(dongSonOpacity.value)
     });
     const saveOptions = options => {
         try {
@@ -7670,7 +7715,7 @@ function initializeTraditionalGenealogyControls() {
                 throw new Error('Chưa có dữ liệu thành viên để tạo phả đồ.');
             }
             const engineUrl = new URL(
-                '/js/traditional-genealogy-v2/index.mjs?v=20261203-corner-decorations',
+                '/js/traditional-genealogy-v2/index.mjs?v=20261203-traditional-ornaments',
                 window.location.origin
             );
             const engine = await import(engineUrl.href);
@@ -7695,7 +7740,11 @@ function initializeTraditionalGenealogyControls() {
                     watermark: options.watermark,
                     backgroundPreset: options.backgroundPreset,
                     nameFont: options.nameFont,
-                    pattern: options.pattern
+                    pattern: options.pattern,
+                    dongSonDrum: options.dongSon,
+                    dongSonOpacity: options.dongSonOpacity / 100,
+                    footerOrnament: options.footerOrnament,
+                    scrollNameFrame: options.scrollNameFrame
                 }
             });
             const integrity = document.integrity;

@@ -79,7 +79,7 @@ window.showTreePhotosByDefault = () => setTreePhotosVisible(true);
 window.prepareDefaultTreeView = () => {
     showTreePhotos = true;
     currentLayout = 'horizontal';
-    currentTreeBranch = '4';
+    currentTreeBranch = '';
     treeFocusMemberId = null;
     defaultHorizontalFocusApplied = false;
     updateTreePhotoToggle();
