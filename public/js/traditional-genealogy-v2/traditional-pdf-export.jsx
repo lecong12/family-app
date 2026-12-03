@@ -305,6 +305,7 @@ function memberCard(card, config, index) {
     const nameFontSize = (nameLength > 18 ? 2.4
         : nameLength > 14 ? 2.8
             : 3.2) + NAME_SIZE_INCREASE;
+    const nameColor = memberNameColor(card);
     const nameCenterX = card.x + card.width / 2;
     const nameCenterY = card.y + card.height / 2 + (member.years ? 1 : 0);
     const yearsY = card.y + card.height - 3.8;
@@ -358,7 +359,9 @@ function memberCard(card, config, index) {
                         fontFamily: memberNameFont(config),
                         fontSize: nameFontSize,
                         fontWeight: 700,
-                        fill: memberNameColor(card),
+                        fill: nameColor,
+                        stroke: nameColor,
+                        strokeWidth: 0.12,
                         textAnchor: 'middle'
                     }}
                 >
@@ -373,7 +376,9 @@ function memberCard(card, config, index) {
                         fontFamily: memberNameFont(config),
                         fontSize: 3.2 + NAME_SIZE_INCREASE,
                         fontWeight: 700,
-                        fill: memberNameColor(card),
+                        fill: nameColor,
+                        stroke: nameColor,
+                        strokeWidth: 0.12,
                         textAnchor: 'middle'
                     }}
                 >

@@ -7504,7 +7504,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261203-corner-decorations',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261203-bold-member-names',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);
