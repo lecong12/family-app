@@ -3519,6 +3519,100 @@ body.dark-mode .modal-content [style*="background-color:#f3f4f6"] {
     color: #f3f4f6;
 }
 
+body.dark-mode #add-member-modal .modal-content {
+    border-color: var(--app-border) !important;
+    background: var(--app-surface) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #add-member-modal .modal-header,
+body.dark-mode #add-member-modal .member-modal-contribution-actions,
+body.dark-mode #add-member-modal .modal-footer {
+    border-color: var(--app-border) !important;
+    background: var(--app-surface-muted) !important;
+}
+
+body.dark-mode #add-member-modal .modal-body {
+    background: var(--app-surface) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #add-member-modal .modal-header h2,
+body.dark-mode #add-member-modal .form-group label {
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #add-member-modal .form-group small {
+    color: var(--app-muted) !important;
+}
+
+body.dark-mode #add-member-modal .form-group :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+    border-color: var(--app-border) !important;
+    background: var(--app-surface-muted) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #add-member-modal .form-group :is(input, textarea)::placeholder {
+    color: var(--app-muted) !important;
+    opacity: 1;
+}
+
+body.dark-mode #add-member-modal .member-relationship-readonly,
+body.dark-mode #add-member-modal .smart-select-results {
+    border-color: var(--app-border);
+    background: var(--app-surface-muted);
+    color: var(--app-text);
+}
+
+body.dark-mode #add-member-modal .smart-select-results div {
+    border-color: var(--app-border);
+    color: var(--app-text);
+}
+
+body.dark-mode #add-member-modal .smart-select-results div:hover {
+    background: var(--app-surface);
+    color: var(--app-accent);
+}
+
+body.dark-mode #add-member-modal #children-list-container {
+    border-color: var(--app-border) !important;
+    background: var(--app-surface-muted) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #add-member-modal #children-list-container li {
+    border-color: var(--app-border) !important;
+}
+
+body.dark-mode #add-member-modal #children-list-container a {
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #add-member-modal #children-list-container span {
+    color: var(--app-muted) !important;
+}
+
+body.dark-mode #add-member-modal .form-group[style*="border-top"] {
+    border-top-color: var(--app-border) !important;
+}
+
+body.dark-mode #add-member-modal .close-btn,
+body.dark-mode #add-member-modal .btn-cancel {
+    border-color: var(--app-border) !important;
+    background: var(--app-surface) !important;
+    color: var(--app-text) !important;
+}
+
+body.dark-mode #add-member-modal .btn-cancel:hover {
+    background: var(--app-surface-muted) !important;
+}
+
+body.dark-mode #add-member-modal .member-modal-contribution-button {
+    border-color: rgba(241, 173, 67, 0.45);
+    background: var(--app-accent-soft);
+    color: #ffd28a;
+}
+
 @media (max-width: 620px) {
     .clan-book-content-section {
         padding: 16px;
