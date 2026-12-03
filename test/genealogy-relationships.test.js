@@ -23,6 +23,51 @@ test('finds the common ancestor and both intermediate lineages', () => {
     assert.equal(result.relationships[0].secondGenerations, 1);
 });
 
+test('uses actual father-link distance for the confirmed paternal ancestor titles in both directions', () => {
+    const titlesByDistance = {
+        1: 'Cha',
+        2: 'Bà nội',
+        3: 'Cố nội',
+        4: 'Vãi',
+        5: 'Cao',
+        6: 'Ngài'
+    };
+
+    for (const [distanceText, title] of Object.entries(titlesByDistance)) {
+        const distance = Number(distanceText);
+        const family = [{ id: 'ancestor', full_name: 'Tổ tiên', gender: 'Nữ', generation: 1 }];
+        let parentId = 'ancestor';
+        for (let generation = 1; generation <= distance; generation += 1) {
+            const id = `descendant-${generation}`;
+            family.push({
+                id,
+                full_name: `Hậu duệ ${generation}`,
+                gender: 'Nam',
+                generation: 99 - generation,
+                fid: parentId
+            });
+            parentId = id;
+        }
+
+        const result = findRelationship(parentId, 'ancestor', family);
+        const relationship = result.relationships[0];
+        assert.equal(relationship.firstGenerations, distance);
+        assert.equal(relationship.kinship, title);
+        assert.equal(relationship.firstToSecond, `Hậu duệ đời thứ ${distance}`);
+        assert.equal(relationship.secondToFirst, title);
+    }
+
+    const grandfatherLine = [
+        { id: 'grandfather', full_name: 'Ông nội', gender: 'Nam' },
+        { id: 'child', full_name: 'Con', gender: 'Nam', fid: 'grandfather' },
+        { id: 'grandchild', full_name: 'Cháu', gender: 'Nam', fid: 'child' }
+    ];
+    assert.equal(
+        findRelationship('grandchild', 'grandfather', grandfatherLine).relationships[0].kinship,
+        'Ông nội'
+    );
+});
+
 test('identifies paternal first cousins as anh em con chú con bác with their shared ông nội', () => {
     const family = [
         { id: 'grandfather', full_name: 'Ông nội', gender: 'Nam', mid: 'grandmother' },
@@ -36,11 +81,11 @@ test('identifies paternal first cousins as anh em con chú con bác with their s
     ];
 
     const result = findRelationship('cousin-a', 'cousin-b', family);
-    assert.equal(result.relationships[0].kinship, 'anh em con chú con bác');
+    assert.equal(result.relationships[0].kinship, 'Anh em con chú con bác');
     assert.equal(result.relationships[0].commonAncestorTitle, 'Ông nội');
 });
 
-test('identifies a paternal aunt by birth order in both directions', () => {
+test('identifies paternal aunts by shared father and recorded birth order in both directions', () => {
     const family = [
         { id: 'grandfather', full_name: 'Ông nội', gender: 'Nam' },
         { id: 'grandmother', full_name: 'Bà nội', gender: 'Nữ' },
@@ -59,7 +104,7 @@ test('identifies a paternal aunt by birth order in both directions', () => {
     assert.equal(auntToChild.secondToFirst, 'Cháu');
 });
 
-test('uses gender-appropriate cousin terms for women and mixed-gender cousins', () => {
+test('uses the confirmed cousin term for either sex when the fathers are full brothers', () => {
     const family = [
         { id: 'grandfather', full_name: 'Ông nội', gender: 'Nam', mid: 'grandmother' },
         { id: 'grandmother', full_name: 'Bà nội', gender: 'Nữ' },
@@ -72,12 +117,44 @@ test('uses gender-appropriate cousin terms for women and mixed-gender cousins', 
 
     assert.equal(
         findRelationship('woman-a', 'woman-b', family).relationships[0].kinship,
-        'chị em con chú con bác'
+        'Anh em con chú con bác'
     );
     assert.equal(
         findRelationship('woman-a', 'man-b', family).relationships[0].kinship,
-        'anh chị em con chú con bác'
+        'Anh em con chú con bác'
     );
+
+    const paternalHalfBrotherBranches = [
+        { id: 'grandfather', full_name: 'Ông', gender: 'Nam' },
+        { id: 'grandmother-a', full_name: 'Bà A', gender: 'Nữ' },
+        { id: 'grandmother-b', full_name: 'Bà B', gender: 'Nữ' },
+        { id: 'father-a', full_name: 'Cha A', gender: 'Nam', fid: 'grandfather', mid: 'grandmother-a' },
+        { id: 'father-b', full_name: 'Cha B', gender: 'Nam', fid: 'grandfather', mid: 'grandmother-b' },
+        { id: 'mother-a', full_name: 'Mẹ A', gender: 'Nữ' },
+        { id: 'mother-b', full_name: 'Mẹ B', gender: 'Nữ' },
+        { id: 'a', full_name: 'A', gender: 'Nam', fid: 'father-a', mid: 'mother-a' },
+        { id: 'b', full_name: 'B', gender: 'Nam', fid: 'father-b', mid: 'mother-b' }
+    ];
+    assert.equal(findRelationship('a', 'b', paternalHalfBrotherBranches).relationships[0].kinship, null);
+});
+
+test('identifies grandchildren of two full brothers as anh em thúc bá lại', () => {
+    const family = [
+        { id: 'ancestor', full_name: 'Cố', gender: 'Nam' },
+        { id: 'grandmother', full_name: 'Bà', gender: 'Nữ' },
+        { id: 'brother-a', full_name: 'Anh', gender: 'Nam', fid: 'ancestor', mid: 'grandmother' },
+        { id: 'brother-b', full_name: 'Em', gender: 'Nam', fid: 'ancestor', mid: 'grandmother' },
+        { id: 'parent-a', full_name: 'Cha A', gender: 'Nam', fid: 'brother-a' },
+        { id: 'parent-b', full_name: 'Cha B', gender: 'Nam', fid: 'brother-b' },
+        { id: 'grandchild-a', full_name: 'Cháu A', gender: 'Nam', fid: 'parent-a' },
+        { id: 'grandchild-b', full_name: 'Cháu B', gender: 'Nữ', fid: 'parent-b' }
+    ];
+
+    const relationship = findRelationship('grandchild-a', 'grandchild-b', family).relationships[0];
+    assert.equal(relationship.kinship, 'Anh em thúc bá lại');
+    assert.equal(relationship.firstGenerations, 3);
+    assert.equal(relationship.secondGenerations, 3);
+});
 });
 
 test('does not follow maternal links when finding a shared ancestor', () => {

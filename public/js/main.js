@@ -2015,7 +2015,9 @@ function renderPagination() {
 
         const memberNameButton = relatedMember =>
             `<button type="button" class="member-card-related-link" data-member-id="${escapeManagedUserText(relatedMember.id)}" title="Nhấn để đến thẻ thành viên">${escapeManagedUserText(relatedMember.full_name || 'Chưa có tên')}</button>`;
-        const spouseNamesHtml = spouseList.map(memberNameButton).join(', ');
+        const spouseNamesHtml = spouseList.map(spouse =>
+            `<span class="spouse-name-with-icon">${renderMemberPersonIcon(spouse, 'member-spouse-icon')}${memberNameButton(spouse)}</span>`
+        ).join(', ');
         const spouseLabel = m.gender === 'Nam' ? 'Vợ' : m.gender === 'Nữ' ? 'Chồng' : 'Vợ/Chồng';
         const children = allMembers.filter(child =>
             String(child.fid) === String(m.id) || String(child.mid) === String(m.id)
@@ -8154,6 +8156,11 @@ function getSpousesForMember(member, members = allMembers) {
     );
 }
 
+function renderMemberPersonIcon(member, iconClass) {
+    const genderClass = member.gender === 'Nam' ? 'male' : member.gender === 'Nữ' ? 'female' : '';
+    return `<i class="fas fa-user ${iconClass} ${genderClass}" aria-hidden="true"></i>`;
+}
+
 function updateRelationshipMemberOptions() {
     const inputs = [
         document.getElementById('relationship-first-member'),
@@ -8227,29 +8234,20 @@ function initializeRelationshipFinder() {
 }
 
 function getRelationshipSummary(relationship, first, second) {
-    const { commonAncestor, firstGenerations, secondGenerations } = relationship;
-    if (relationship.kinship) {
-        return `${first.full_name} và ${second.full_name} là ${relationship.kinship}, có chung ${relationship.commonAncestorTitle} là ${commonAncestor.full_name}.`;
+    const firstLabel = relationship.firstToSecond || 'Chưa đủ dữ liệu để kết luận danh xưng';
+    const secondLabel = relationship.secondToFirst || 'Chưa đủ dữ liệu để kết luận danh xưng';
+    if (relationship.firstGenerations === 0) {
+        return `${first.full_name} là ${firstLabel} của ${second.full_name}. Quan hệ ngược lại: ${second.full_name} là ${secondLabel} của ${first.full_name}.`;
     }
-    if (firstGenerations === 0 || secondGenerations === 0) {
-        const ancestor = firstGenerations === 0 ? first : second;
-        const descendant = firstGenerations === 0 ? second : first;
-        const distance = Math.max(firstGenerations, secondGenerations);
-        const kinship = distance === 1
-            ? ancestor.gender === 'Nữ' ? 'mẹ' : ancestor.gender === 'Nam' ? 'cha' : 'cha/mẹ'
-            : distance === 2
-                ? ancestor.gender === 'Nữ' ? 'bà' : ancestor.gender === 'Nam' ? 'ông' : 'ông/bà'
-                : distance === 3 ? 'cụ' : distance === 4 ? 'kỵ' : `tổ tiên cách ${distance} đời`;
-        return `${ancestor.full_name} là ${kinship} / tổ tiên của ${descendant.full_name} theo ${distance} liên kết cha/mẹ.`;
+    if (relationship.secondGenerations === 0) {
+        return `${second.full_name} là ${secondLabel} của ${first.full_name}. Quan hệ ngược lại: ${first.full_name} là ${firstLabel} của ${second.full_name}.`;
     }
-    if (firstGenerations === 1 && secondGenerations === 1) {
-        return `${first.full_name} và ${second.full_name} là anh/chị/em cùng cha: ${commonAncestor.full_name}.`;
-    }
-    if (firstGenerations === secondGenerations) {
-        const degree = firstGenerations - 1;
-        return `${first.full_name} và ${second.full_name} cùng thế hệ, có quan hệ họ hàng qua tổ tiên chung ${commonAncestor.full_name} (cách ${degree} đời theo dòng cha ở mỗi nhánh).`;
-    }
-    return `${first.full_name} và ${second.full_name} có quan hệ huyết thống theo dòng cha, qua tổ tiên chung ${commonAncestor.full_name}; hai nhánh cách tổ tiên lần lượt ${firstGenerations} và ${secondGenerations} thế hệ.`;
+    return `${first.full_name} đối với ${second.full_name}: ${firstLabel}. Quan hệ ngược lại, ${second.full_name} đối với ${first.full_name}: ${secondLabel}.`;
+}
+
+function getRelationshipEvidence(relationship, first, second) {
+    const linkCount = count => `${count} liên kết cha (fid)`;
+    return `Căn cứ: đường huyết thống bên nội qua tổ tiên chung ${relationship.commonAncestor.full_name}; ${first.full_name} cách ${linkCount(relationship.firstGenerations)}, ${second.full_name} cách ${linkCount(relationship.secondGenerations)}. Khoảng cách tính theo liên kết fid thực tế, không dựa vào trường đời.`;
 }
 
 function renderRelationshipPath(path, selectedMember) {
@@ -8292,10 +8290,11 @@ function renderRelationshipResults(result) {
     container.innerHTML = result.relationships.map((relationship, index) => `
         <article class="relationship-connection">
             <p class="relationship-summary">${escapeManagedUserText(getRelationshipSummary(relationship, first, second))}</p>
+            <p class="relationship-evidence">${escapeManagedUserText(getRelationshipEvidence(relationship, first, second))}</p>
             <div class="relationship-common-ancestor">
                 <span>Tổ tiên chung${index === 0 ? ' gần nhất' : ''}</span>
                 <strong>${escapeManagedUserText(relationship.commonAncestor.full_name || 'Chưa có tên')}</strong>
-                <small>${relationship.commonAncestor.generation ? `Đời thứ ${escapeManagedUserText(relationship.commonAncestor.generation)} · ` : ''}Mã ${escapeManagedUserText(relationship.commonAncestor.id)}</small>
+                <small>${relationship.commonAncestorTitle ? `${escapeManagedUserText(relationship.commonAncestorTitle)} · ` : ''}${relationship.commonAncestor.generation ? `Đời thứ ${escapeManagedUserText(relationship.commonAncestor.generation)} · ` : ''}Mã ${escapeManagedUserText(relationship.commonAncestor.id)}</small>
             </div>
             <div class="relationship-branches">
                 <section>
@@ -8463,7 +8462,7 @@ function renderLineageMembers(generation) {
 
         const avatar = m.image || (m.gender === 'Nam' ? 'https://cdn-icons-png.flaticon.com/512/4128/4128176.png' : 'https://cdn-icons-png.flaticon.com/512/4128/4128349.png');
         const spouseSummary = spouses.length
-            ? `${spouseLabel}: ${spouses.map(spouse => `<a href="javascript:void(0)" data-member-id="${escapeManagedUserText(spouse.id)}" data-jump-target="lineage" title="Nhấn để đến thẻ thành viên" class="jump-link child-member-edit-target">${escapeManagedUserText(spouse.full_name || 'Chưa có tên')}</a>`).join(', ')}`
+            ? `${spouseLabel}: ${spouses.map(spouse => `<span class="spouse-name-with-icon">${renderMemberPersonIcon(spouse, 'member-spouse-icon')}<a href="javascript:void(0)" data-member-id="${escapeManagedUserText(spouse.id)}" data-jump-target="lineage" title="Nhấn để đến thẻ thành viên" class="jump-link child-member-edit-target">${escapeManagedUserText(spouse.full_name || 'Chưa có tên')}</a></span>`).join(', ')}`
             : '';
 
         const card = document.createElement('div');
@@ -8476,7 +8475,7 @@ function renderLineageMembers(generation) {
                 <div class="main-info">
                     <img src="${avatar}" class="avatar-circle-small" title="Nhấp đúp để sửa thông tin thành viên" onerror="this.src='https://via.placeholder.com/50'">
                     <div style="flex:1">
-                        <h3 class="member-name-red" title="Nhấp đúp để sửa thông tin thành viên"><i class="fas fa-user member-name-icon ${m.gender === 'Nam' ? 'male' : m.gender === 'Nữ' ? 'female' : ''}" aria-hidden="true"></i><span>${escapeManagedUserText(m.full_name || 'Chưa có tên')}</span></h3>
+                        <h3 class="member-name-red" title="Nhấp đúp để sửa thông tin thành viên">${renderMemberPersonIcon(m, 'member-name-icon')}<span>${escapeManagedUserText(m.full_name || 'Chưa có tên')}</span></h3>
                         <p class="meta-info">
                             ${spouseSummary ? `<span class="lineage-spouse-summary">${spouseSummary}</span>` : '<span class="lineage-spouse-summary empty">Chưa ghi nhận vợ/chồng</span>'}
                             <span class="lineage-child-summary">${children.length} Con</span>
@@ -8663,7 +8662,7 @@ function renderBranchMembers(branchName) {
 
             const avatar = m.image || (m.gender === 'Nam' ? 'https://cdn-icons-png.flaticon.com/512/4128/4128176.png' : 'https://cdn-icons-png.flaticon.com/512/4128/4128349.png');
             const spouseSummary = spouses.length
-                ? `${spouseLabel}: ${spouses.map(spouse => `<a href="javascript:void(0)" data-member-id="${escapeManagedUserText(spouse.id)}" data-jump-target="branch" title="Nhấn để đến thẻ thành viên" class="jump-link child-member-edit-target">${escapeManagedUserText(spouse.full_name || 'Chưa có tên')}</a>`).join(', ')}`
+                ? `${spouseLabel}: ${spouses.map(spouse => `<span class="spouse-name-with-icon">${renderMemberPersonIcon(spouse, 'member-spouse-icon')}<a href="javascript:void(0)" data-member-id="${escapeManagedUserText(spouse.id)}" data-jump-target="branch" title="Nhấn để đến thẻ thành viên" class="jump-link child-member-edit-target">${escapeManagedUserText(spouse.full_name || 'Chưa có tên')}</a></span>`).join(', ')}`
                 : '';
 
             const card = document.createElement('div');
@@ -8676,7 +8675,7 @@ function renderBranchMembers(branchName) {
                     <div class="main-info">
                         <img src="${avatar}" class="avatar-circle-small" title="Nhấp đúp để sửa thông tin thành viên" onerror="this.src='https://via.placeholder.com/50'">
                         <div style="flex:1">
-                            <h3 class="member-name-blue" title="Nhấp đúp để sửa thông tin thành viên"><i class="fas fa-user member-name-icon ${m.gender === 'Nam' ? 'male' : m.gender === 'Nữ' ? 'female' : ''}" aria-hidden="true"></i><span>${escapeManagedUserText(m.full_name || 'Chưa có tên')}</span></h3>
+                            <h3 class="member-name-blue" title="Nhấp đúp để sửa thông tin thành viên">${renderMemberPersonIcon(m, 'member-name-icon')}<span>${escapeManagedUserText(m.full_name || 'Chưa có tên')}</span></h3>
                             <p class="meta-info">
                                 ${spouseSummary ? `<span class="branch-spouse-summary">${spouseSummary}</span>` : '<span class="branch-spouse-summary empty">Chưa ghi nhận vợ/chồng</span>'}
                                 <span class="branch-child-summary">${children.length} Con</span>

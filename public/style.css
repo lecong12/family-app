@@ -2550,6 +2550,13 @@ body.member-edit-modal-open .genealogy-assistant {
     line-height: 1.6;
 }
 
+.relationship-evidence {
+    margin: -6px 0 14px;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
 .relationship-common-ancestor {
     display: flex;
     flex-direction: column;
@@ -4725,6 +4732,10 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 .member-name-icon { color: #64748b; font-size: 14px; }
 .member-name-icon.male { color: #2563eb; }
 .member-name-icon.female { color: #be185d; }
+.spouse-name-with-icon { display: inline-flex; align-items: baseline; gap: 4px; }
+.member-spouse-icon { color: #64748b; font-size: 12px; }
+.member-spouse-icon.male { color: #2563eb; }
+.member-spouse-icon.female { color: #be185d; }
 .child-member-edit-target { touch-action: manipulation; }
 .meta-info { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--gray-600); margin: 2px 0 0 0; }
 .branch-spouse-summary { min-width: 0; color: #6d28d9; font-weight: 600; }

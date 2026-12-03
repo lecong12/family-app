@@ -39,9 +39,19 @@ function areFullSiblings(first, second, membersById) {
     return Boolean(membersById?.get(firstFather) && membersById?.get(firstMother));
 }
 
+function areFullBrothers(first, second, membersById) {
+    return first?.gender === 'Nam'
+        && second?.gender === 'Nam'
+        && areFullSiblings(first, second, membersById);
+}
+
 function getAncestorTitle(distance, ancestor) {
     if (distance === 1) return 'Cha';
-    if (distance === 2) return ancestor?.gender === 'Nữ' ? 'Bà nội' : 'Ông nội';
+    if (distance === 2) {
+        if (ancestor?.gender === 'Nữ') return 'Bà nội';
+        if (ancestor?.gender === 'Nam') return 'Ông nội';
+        return '';
+    }
     if (distance === 3) return 'Cố nội';
     if (distance === 4) return 'Vãi';
     if (distance === 5) return 'Cao';
@@ -49,56 +59,64 @@ function getAncestorTitle(distance, ancestor) {
     return '';
 }
 
-function getDirectOrBranchLabel(first, second, relationship) {
+function getDirectOrBranchLabel(relationship) {
+    if (relationship.firstGenerations === 1 && relationship.secondGenerations === 1) {
+        return 'Anh/chị/em cùng cha';
+    }
+    return 'Chưa đủ dữ liệu để kết luận danh xưng';
+}
+
+function getDirectLineKinship(first, second, relationship) {
     if (relationship.firstGenerations === 0) {
-        return getAncestorTitle(relationship.secondGenerations, first);
+        const title = getAncestorTitle(relationship.secondGenerations, first);
+        if (!title) return null;
+        return {
+            kinship: title,
+            commonAncestorTitle: title,
+            relationshipType: 'paternal-ancestor',
+            firstToSecond: title,
+            secondToFirst: `Hậu duệ đời thứ ${relationship.secondGenerations}`
+        };
     }
     if (relationship.secondGenerations === 0) {
-        return getDescendantLabel(relationship.firstGenerations);
+        const title = getAncestorTitle(relationship.firstGenerations, second);
+        if (!title) return null;
+        return {
+            kinship: title,
+            commonAncestorTitle: title,
+            relationshipType: 'paternal-ancestor',
+            firstToSecond: `Hậu duệ đời thứ ${relationship.firstGenerations}`,
+            secondToFirst: title
+        };
     }
-    if (relationship.firstGenerations === relationship.secondGenerations) {
-        return 'Anh/chị/em cùng dòng cha';
-    }
-    return 'Quan hệ cùng dòng cha';
+    return null;
 }
 
-function getDescendantLabel(distance) {
-    if (distance === 1) return 'Con';
-    if (distance === 2) return 'Cháu';
-    if (distance === 3) return 'Chắt';
-    if (distance === 4) return 'Chút';
-    if (distance === 5) return 'Chít';
-    return 'Hậu duệ';
-}
-
-function getPaternalCousinKinship(first, second, relationship, membersById) {
+function getPaternalCousinKinship(relationship, membersById) {
     if (relationship.firstGenerations === 2 && relationship.secondGenerations === 2) {
         const firstFather = relationship.firstPath[1];
         const secondFather = relationship.secondPath[1];
-        if (!areFullSiblings(firstFather, secondFather, membersById)) return null;
+        if (!areFullBrothers(firstFather, secondFather, membersById)) return null;
 
-        const bothMen = first.gender === 'Nam' && second.gender === 'Nam';
-        const bothWomen = first.gender === 'Nữ' && second.gender === 'Nữ';
-        const siblings = bothMen ? 'anh em' : bothWomen ? 'chị em' : 'anh chị em';
         return {
-            kinship: `${siblings} con chú con bác`,
+            kinship: 'Anh em con chú con bác',
             commonAncestorTitle: 'Ông nội',
             relationshipType: 'paternal-cousins',
-            firstToSecond: `${siblings} con chú con bác`,
-            secondToFirst: `${siblings} con chú con bác`
+            firstToSecond: 'Anh em con chú con bác',
+            secondToFirst: 'Anh em con chú con bác'
         };
     }
 
     if (relationship.firstGenerations === 3 && relationship.secondGenerations === 3) {
         const firstFather = relationship.firstPath[2];
         const secondFather = relationship.secondPath[2];
-        if (!areFullSiblings(firstFather, secondFather, membersById)) return null;
+        if (!areFullBrothers(firstFather, secondFather, membersById)) return null;
         return {
-            kinship: 'anh em thúc bá lại',
+            kinship: 'Anh em thúc bá lại',
             commonAncestorTitle: 'Cố nội',
             relationshipType: 'paternal-cousins',
-            firstToSecond: 'anh em thúc bá lại',
-            secondToFirst: 'anh em thúc bá lại'
+            firstToSecond: 'Anh em thúc bá lại',
+            secondToFirst: 'Anh em thúc bá lại'
         };
     }
 
@@ -110,9 +128,7 @@ function getPaternalAuntOrUncle(first, second, relationship) {
     const secondCandidate = relationship.secondGenerations === 1 ? relationship.secondPath[1] : null;
     if (firstFather && secondCandidate
         && normalizeId(firstFather.fid)
-        && normalizeId(firstFather.fid) === normalizeId(secondCandidate.fid)
-        && normalizeId(firstFather.mid)
-        && normalizeId(firstFather.mid) === normalizeId(secondCandidate.mid)) {
+        && normalizeId(firstFather.fid) === normalizeId(secondCandidate.fid)) {
         const label = getAuntOrUncleLabel(firstFather, secondCandidate);
         return label ? {
             kinship: label,
@@ -126,9 +142,7 @@ function getPaternalAuntOrUncle(first, second, relationship) {
     const firstCandidate = relationship.firstGenerations === 1 ? relationship.firstPath[1] : null;
     if (secondFather && firstCandidate
         && normalizeId(secondFather.fid)
-        && normalizeId(secondFather.fid) === normalizeId(firstCandidate.fid)
-        && normalizeId(secondFather.mid)
-        && normalizeId(secondFather.mid) === normalizeId(firstCandidate.mid)) {
+        && normalizeId(secondFather.fid) === normalizeId(firstCandidate.fid)) {
         const label = getAuntOrUncleLabel(secondFather, firstCandidate);
         return label ? {
             kinship: label,
@@ -187,15 +201,16 @@ function findRelationship(firstId, secondId, members) {
             secondGenerations: secondLineage.length - 1,
             totalGenerations: firstLineage.length + secondLineage.length - 2
         };
-        const kinship = getPaternalCousinKinship(first, second, relationship, membersById)
+        const kinship = getDirectLineKinship(first, second, relationship)
+            || getPaternalCousinKinship(relationship, membersById)
             || getPaternalAuntOrUncle(first, second, relationship);
         relationship.kinship = kinship?.kinship || null;
         relationship.commonAncestorTitle = kinship?.commonAncestorTitle || null;
-        relationship.relationshipType = kinship?.relationshipType || null;
+        relationship.relationshipType = kinship?.relationshipType || 'unclassified-paternal-connection';
         relationship.firstToSecond = kinship?.firstToSecond
-            || getDirectOrBranchLabel(first, second, relationship);
+            || getDirectOrBranchLabel(relationship);
         relationship.secondToFirst = kinship?.secondToFirst
-            || getDirectOrBranchLabel(second, first, {
+            || getDirectOrBranchLabel({
                 ...relationship,
                 firstGenerations: relationship.secondGenerations,
                 secondGenerations: relationship.firstGenerations,
