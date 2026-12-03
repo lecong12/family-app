@@ -16,7 +16,6 @@ function onOpen() {
     .addItem('8. Xuất CSV bản chuẩn', 'exportCSV_Banchuan')
     .addItem('9. Xuất XML', 'generateFullGiaPhaXML')
     .addSeparator()
-    .addItem('Chuẩn hóa ID: tạo bảng xem trước', 'taoBangXemTruocChuanHoaID_V13')
     .addItem('Chuẩn hóa ID: áp dụng mapping đã duyệt', 'apDungChuanHoaID_V13')
     .addToUi();
 }
