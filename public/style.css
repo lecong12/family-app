@@ -664,6 +664,7 @@ body {
     flex-wrap: nowrap;
     width: fit-content;
     max-width: 100%;
+    margin-top: 12px;
     margin-bottom: 6px;
     padding: 3px 6px;
     overflow-x: auto;

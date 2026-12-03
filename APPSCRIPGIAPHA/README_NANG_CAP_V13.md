@@ -16,7 +16,7 @@ Bản này nâng cấp trên chính cấu trúc dự án hiện có, giữ nguy�
 7. **Duyệt sửa có sao lưu**: tạo sheet `DUYET_SUA`; chỉ áp dụng dòng `APPROVED`, kiểm tra giá trị hiện tại trước khi ghi và sao lưu `Data`, `dData` trước khi áp dụng.
 8. **Chuẩn hóa ID có duyệt và sao lưu**: tạo bảng `CHUAN_HOA_ID` để rà từng bản ghi; chỉ dòng đặt `APPROVED` mới được áp dụng. ID phải là số nguyên dương và duy nhất sau khi đổi. Hệ thống cập nhật các tham chiếu nội bộ `Data.fid`, `Data.mid`, `dData.pid`, đồng thời tạo bản sao đầy đủ của `Data` và `dData`. Nếu ID cũ bị trùng, dữ liệu nguồn thay đổi sau khi lập bảng, hoặc ID mới gây trùng, thao tác bị chặn. Tham chiếu nằm ngoài hai sheet không được tự cập nhật.
 9. **Xuất GEDCOM/CSV/XML**: lấy giới tính từ trường `gender`, không suy luận giới tính theo ngưỡng ID; CSV có header, ngoặc kép/escape dấu phẩy và dấu ngoặc kép; CSV chuẩn giữ bộ cột tương thích và lấy `pid` phối ngẫu từ `dData`.
-10. **Đồng bộ liên kết an toàn**: mục 5 điền tên phối ngẫu từ `dData` vào các ô trống của `Data.check_pid` và tô màu chữ theo giới tính phối ngẫu đầu tiên. Giá trị `check_pid` đã có sẵn và công thức được giữ nguyên; thao tác này không mở `KIEM_TOAN` và không sửa `dData.check_pid`.
+10. **Đồng bộ liên kết an toàn**: mục 5 điền tên phối ngẫu từ `dData` vào ô trống `Data.check_pid`, và điền tên người tại `dData.pid` vào ô trống `dData.check_pid`. Các giá trị đã có và công thức được giữ nguyên; ô `Data.check_pid` mới điền được tô màu chữ theo giới tính phối ngẫu đầu tiên. Thao tác này không mở `KIEM_TOAN`.
 
 ## 2. Những file được thay đổi
 
@@ -61,12 +61,9 @@ Bản V13 tiếp tục chấp nhận mật khẩu dạng văn bản thuần tron
 
 ## 6. Chuẩn hóa ID an toàn
 
-- Tạo bảng xem trước không ghi vào `Data` hoặc `dData`. Các ID thiếu/không hợp lệ có ID gợi ý; người dùng phải rà soát và tự đặt `APPROVED`.
-- Chỉ chấp nhận ID mới là số nguyên dương an toàn. ID nguồn phải duy nhất trong cả `Data` và `dData` nếu cần đổi; ID trùng sẽ bị chặn vì không thể suy đoán an toàn các tham chiếu.
-- Trước khi ghi, hệ thống xác nhận dòng nguồn chưa thay đổi, kiểm tra ID đích không trùng sau khi áp dụng, và phát hiện công thức ở các ô cần sửa để tránh ghi đè.
-- Tạo bản sao đầy đủ `Data` và `dData` trước khi ghi. Không xóa các bản sao lưu; hãy thử trên bản sao workbook trước khi chạy trên dữ liệu chính.
-- Chỉ cập nhật liên kết trong `Data.fid`, `Data.mid`, `dData.pid`. Các tham chiếu trong sheet khác, hình ảnh, GEDCOM đã xuất hoặc ứng dụng bên ngoài cần được rà soát riêng.
-- Bảng `CHUAN_HOA_ID` được giữ lại làm lịch sử sau khi áp dụng. Đổi tên hoặc xóa bảng này sau khi hoàn tất nếu muốn tạo một lượt xem trước mới.
+- Chọn **Chuẩn hóa ID tự động (như bản gốc)** để sắp xếp `Data` theo `generation` tăng dần (thiếu đời xuống cuối), thứ tự phái `Đầu họ`, `Phái Nhất`, `Phái Nhì`, `Phái Ba`, `Phái Bốn` (phái khác theo ABC), `order` tăng dần (thiếu thứ tự xuống cuối), rồi ID cũ tăng dần để phá hòa. ID được đánh lại theo thứ tự này; `dData` bắt đầu từ 5001 theo thứ tự hiện tại.
+- Thao tác không tạo sheet sao lưu và không hỏi xác nhận. ID nguồn bị trùng sẽ chặn việc chạy để tránh cập nhật liên kết sai.
+- Các liên kết được cập nhật là `Data.fid`, `Data.mid`, `dData.pid`. Tham chiếu nằm ngoài hai sheet, hình ảnh, GEDCOM đã xuất hoặc ứng dụng bên ngoài cần được rà soát riêng.
 
 ## 7. Giới hạn kiểm thử
 

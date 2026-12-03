@@ -9,14 +9,14 @@ function onOpen() {
     .addItem('3. Áp dụng các dòng APPROVED', 'apDungDuyetSua_V13')
     .addSeparator()
     .addItem('4. Tô màu dòng bất thường trên Data/dData', 'toMauBatThuongGiaPha_V13')
-    .addItem('5. Kiểm tra liên kết (điền ô trống Data.check_pid)', 'dongBoToanBoHeThong_V11')
+    .addItem('5. Kiểm tra liên kết (điền ô trống Data/dData.check_pid)', 'dongBoToanBoHeThong_V11')
     .addSeparator()
     .addItem('6. Xuất GEDCOM', 'exportGedcomUniversal')
     .addItem('7. Xuất CSV Balkan', 'exportForBalkan_FullNames')
     .addItem('8. Xuất CSV bản chuẩn', 'exportCSV_Banchuan')
     .addItem('9. Xuất XML', 'generateFullGiaPhaXML')
     .addSeparator()
-    .addItem('Chuẩn hóa ID: áp dụng mapping đã duyệt', 'apDungChuanHoaID_V13')
+    .addItem('Chuẩn hóa ID tự động (như bản gốc)', 'resetID_ToanBo_V11')
     .addToUi();
 }
 
@@ -227,8 +227,13 @@ function dongBoToanBoHeThong_V11() {
   const data = readSheetObjects_('Data'), spouses = readSheetObjects_('dData');
   if (data.map.check_pid === undefined) throw new Error('Sheet Data không có cột check_pid.');
   if (spouses.map.pid === undefined) throw new Error('Sheet dData không có cột pid.');
+  if (spouses.map.check_pid === undefined) throw new Error('Sheet dData không có cột check_pid.');
 
-  const spouseByMember = {};
+  const spouseByMember = {}, dataById = Object.create(null);
+  data.rows.forEach(function(member) {
+    const id = cleanId(member.id);
+    if (id && !Object.prototype.hasOwnProperty.call(dataById, id)) dataById[id] = member;
+  });
   spouses.rows.forEach(function(spouse) {
     const pid = cleanId(spouse.pid), name = cleanText(spouse.full_name);
     if (!pid || !name) return;
@@ -240,6 +245,7 @@ function dongBoToanBoHeThong_V11() {
 
   const checkPidColumn = data.map.check_pid;
   const dataIdColumn = data.map.id;
+  const ddataCheckPidColumn = spouses.map.check_pid, ddataPidColumn = spouses.map.pid;
   const sheetRows = data.values.length - 1;
   if (sheetRows < 1) {
     ss.toast('Sheet Data chưa có thành viên để đồng bộ.');
@@ -272,8 +278,38 @@ function dongBoToanBoHeThong_V11() {
     filled++;
   }
   flushBatch();
-  ss.toast('Đã điền ' + filled + ' ô Data.check_pid còn trống; giữ nguyên ' + preserved + ' ô đã có giá trị. Không mở KIEM_TOAN.');
-  return { filled: filled, preserved: preserved };
+
+  const ddataSheetRows = spouses.values.length - 1;
+  const ddataFormulas = ddataSheetRows > 0
+    ? spouses.sheet.getRange(2, ddataCheckPidColumn + 1, ddataSheetRows, 1).getFormulas()
+    : [];
+  let ddataBatchStart = 0, ddataBatchValues = [], ddataFilled = 0;
+  function flushDdataBatch() {
+    if (!ddataBatchValues.length) return;
+    spouses.sheet.getRange(ddataBatchStart, ddataCheckPidColumn + 1, ddataBatchValues.length, 1).setValues(ddataBatchValues);
+    ddataBatchStart = 0;
+    ddataBatchValues = [];
+  }
+  for (let i = 1; i < spouses.values.length; i++) {
+    const sheetRow = i + 1, pid = cleanId(spouses.values[i][ddataPidColumn]);
+    const linkedMember = pid ? dataById[pid] : null;
+    const expectedName = linkedMember ? cleanText(linkedMember.full_name) : '';
+    const existing = spouses.values[i][ddataCheckPidColumn];
+    const isFormula = ddataFormulas[i - 1] && ddataFormulas[i - 1][0];
+    if (!expectedName || cleanText(existing) || isFormula) {
+      flushDdataBatch();
+      continue;
+    }
+    if (ddataBatchValues.length && sheetRow !== ddataBatchStart + ddataBatchValues.length) flushDdataBatch();
+    if (!ddataBatchValues.length) ddataBatchStart = sheetRow;
+    ddataBatchValues.push([expectedName]);
+    ddataFilled++;
+  }
+  flushDdataBatch();
+
+  ss.toast('Đã điền ' + filled + ' ô Data.check_pid và ' + ddataFilled +
+    ' ô dData.check_pid còn trống; giữ nguyên ô đã có giá trị hoặc công thức. Không mở KIEM_TOAN.');
+  return { filled: filled, preserved: preserved, ddataFilled: ddataFilled };
 }
 
 function taoBangDuyetSua_V13() {
@@ -493,6 +529,120 @@ function createIdNormalizationBackups_(ss, stamp) {
   return names;
 }
 
+function resetID_ToanBo_V11() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), ui = SpreadsheetApp.getUi();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sources = getIdNormalizationSources_();
+    const data = sources[0];
+    ['generation','branch','order'].forEach(function(field) {
+      if (data.map[field] === undefined) throw new Error('Sheet Data thiếu cột ' + field + '.');
+    });
+
+    const oldIdCounts = Object.create(null);
+    sources.forEach(function(info) {
+      info.rows.forEach(function(member) {
+        const id = cleanId(member.id);
+        if (id) oldIdCounts[id] = (oldIdCounts[id] || 0) + 1;
+      });
+    });
+    Object.keys(oldIdCounts).forEach(function(id) {
+      if (oldIdCounts[id] > 1) throw new Error('ID hiện tại ' + id + ' bị trùng; cần xử lý trùng trước khi chuẩn hóa.');
+    });
+
+    const branchOrder = ['Đầu họ','Phái Nhất','Phái Nhì','Phái Ba','Phái Bốn'];
+    function numberOrLast(value) {
+      const number = parseInt(value, 10);
+      return Number.isNaN(number) ? 9999 : number;
+    }
+    function compareMembers(a, b) {
+      const generationA = numberOrLast(a.generation || a.doi);
+      const generationB = numberOrLast(b.generation || b.doi);
+      if (generationA !== generationB) return generationA - generationB;
+
+      const branchA = String(a.branch || a.phai || a.chi || 'Đầu họ').trim();
+      const branchB = String(b.branch || b.phai || b.chi || 'Đầu họ').trim();
+      if (branchA !== branchB) {
+        const indexA = branchOrder.indexOf(branchA), indexB = branchOrder.indexOf(branchB);
+        if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+        if (indexA !== -1) return -1;
+        if (indexB !== -1) return 1;
+        return branchA.localeCompare(branchB);
+      }
+
+      const orderA = numberOrLast(a.order || a.stt || a.thu_tu || a.sap_xep || 9999);
+      const orderB = numberOrLast(b.order || b.stt || b.thu_tu || b.sap_xep || 9999);
+      if (orderA !== orderB) return orderA - orderB;
+      return (parseInt(a.id || a.ma_thanh_vien, 10) || 0) -
+        (parseInt(b.id || b.ma_thanh_vien, 10) || 0);
+    }
+
+    const dataRows = data.rows.filter(function(member) { return cleanText(member.full_name); });
+    const unnamedDataRows = data.rows.filter(function(member) { return !cleanText(member.full_name); });
+    dataRows.sort(compareMembers);
+    const orderedDataRows = dataRows.concat(unnamedDataRows);
+    const ddata = sources[1], ddataRows = ddata.rows.filter(function(member) { return cleanText(member.full_name); });
+    const unnamedDdataRows = ddata.rows.filter(function(member) { return !cleanText(member.full_name); });
+    const orderedDdataRows = ddataRows.concat(unnamedDdataRows);
+    const mapping = Object.create(null);
+
+    function copyRow(info, member) {
+      const rowIndex = member._row - 1, row = info.values[rowIndex].slice();
+      info.formulas[rowIndex].forEach(function(formula, column) {
+        if (formula) row[column] = formula;
+      });
+      return row;
+    }
+
+    let dataIndex = 0;
+    const dataValues = orderedDataRows.map(function(member) {
+      const row = copyRow(data, member);
+      if (!cleanText(member.full_name)) return row;
+      const oldId = cleanId(member.id), newId = String(++dataIndex);
+      if (oldId) {
+        mapping[oldId] = newId;
+        row[data.map.id] = Number(newId);
+      }
+      return row;
+    });
+    let ddataIndex = 0;
+    const ddataValues = orderedDdataRows.map(function(member) {
+      const row = copyRow(ddata, member);
+      if (!cleanText(member.full_name)) return row;
+      const oldId = cleanId(member.id), newId = String(5001 + ddataIndex++);
+      if (oldId) {
+        mapping[oldId] = newId;
+        row[ddata.map.id] = Number(newId);
+      }
+      return row;
+    });
+
+    const output = [{info: data, rows: dataValues}, {info: ddata, rows: ddataValues}];
+    output.forEach(function(item) {
+      const info = item.info;
+      const fields = info.sheet.getName() === 'Data' ? ['fid','mid'] : ['pid'];
+      fields.forEach(function(field) {
+        const column = info.map[field];
+        item.rows.forEach(function(row) {
+          const oldId = cleanId(row[column]);
+          if (!oldId || !Object.prototype.hasOwnProperty.call(mapping, oldId) || mapping[oldId] === oldId) return;
+          row[column] = Number(mapping[oldId]);
+        });
+      });
+    });
+
+    if (dataValues.length) data.sheet.getRange(2, 1, dataValues.length, dataValues[0].length).setValues(dataValues);
+    if (ddataValues.length) ddata.sheet.getRange(2, 1, ddataValues.length, ddataValues[0].length).setValues(ddataValues);
+    ss.toast('Đã sắp xếp theo đời, phái, thứ tự và chuẩn hóa ID.');
+  } catch (e) {
+    ui.alert('Không thể chuẩn hóa ID: ' + e.message);
+    throw e;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function apDungChuanHoaID_V13() {
   const ss = SpreadsheetApp.getActiveSpreadsheet(), ui = SpreadsheetApp.getUi();
   const review = ss.getSheetByName(GP_ID_REVIEW_SHEET_);
@@ -614,4 +764,3 @@ function createExportFile_(name, content, mime) { const file=DriveApp.createFile
 
 // Tên hàm cũ được giữ để các macro/menu cũ không bị lỗi.
 function kiemTraToanBoGiaPha_V11() { return kiemTraToanBoGiaPha_V13(); }
-function resetID_ToanBo_V11() { return taoBangXemTruocChuanHoaID_V13(); }

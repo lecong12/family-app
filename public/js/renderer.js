@@ -49,7 +49,7 @@ function getOptimizedTreePhotoUrl(imageUrl) {
         && !/\/s--[^/]+--\//i.test(originalUrl)) {
         optimizedUrl = originalUrl.replace(
             '/image/upload/',
-            '/image/upload/f_auto,q_auto:eco,dpr_auto,w_180,h_120,c_fill,g_auto/'
+            '/image/upload/f_auto,q_auto:eco,dpr_auto,w_180,h_120,c_fit/'
         );
     }
 
@@ -791,7 +791,7 @@ function drawTree(sourceData, options = {}) {
                         .attr("y", photoY)
                         .attr("width", photoWidth)
                         .attr("height", photoHeight)
-                        .attr("preserveAspectRatio", "xMidYMid slice")
+                        .attr("preserveAspectRatio", "xMidYMid meet")
                         .attr("clip-path", `url(#${photoClipId})`)
                         .on("error", function() { d3.select(this).remove(); });
                 }
