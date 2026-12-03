@@ -13,7 +13,8 @@ const {
     formatDeploymentVersion,
     getLatestProductionDeployment,
     getVercelDeployments,
-    countSuccessfulDeploymentsSince
+    countSuccessfulDeploymentsSince,
+    countObservedDeployments
 } = require('../utils/vercel-deployment-version');
 const {
     getMemberSheetName,
@@ -451,9 +452,35 @@ router.get('/version', auth, async (req, res) => {
         return res.json({ success: true, version: formatDeploymentVersion(0) });
     }
 
+    const deploymentId = process.env.VERCEL_DEPLOYMENT_ID
+        || process.env.VERCEL_URL
+        || process.env.VERCEL_GIT_COMMIT_SHA;
+    const getObservedVersion = async warning => {
+        const patch = await countObservedDeployments({ DeploymentVersion, deploymentId });
+        return {
+            success: true,
+            version: formatDeploymentVersion(patch),
+            source: 'observed',
+            warning
+        };
+    };
+    const accessToken = process.env.VERCEL_ACCESS_TOKEN;
+    const projectId = process.env.VERCEL_PROJECT_ID;
+    if (!accessToken || !projectId) {
+        try {
+            return res.json(await getObservedVersion(
+                'Số phiên bản dựa trên các bản production đã được truy cập; bản chưa có lượt truy cập có thể chưa được tính.'
+            ));
+        } catch (error) {
+            console.error('Lỗi ghi nhận phiên bản production đã truy cập:', error);
+            return res.status(503).json({
+                success: false,
+                message: 'Không thể xác định phiên bản deploy. Vui lòng kiểm tra mã triển khai production.'
+            });
+        }
+    }
+
     try {
-        const accessToken = process.env.VERCEL_ACCESS_TOKEN;
-        const projectId = process.env.VERCEL_PROJECT_ID;
         const teamId = process.env.VERCEL_TEAM_ID;
         let baseline = await DeploymentVersion.findById('site').lean();
 
@@ -495,13 +522,20 @@ router.get('/version', auth, async (req, res) => {
             createdAt: baseline.baselineCreatedAt
         });
 
-        res.json({ success: true, version: formatDeploymentVersion(patch) });
+        res.json({ success: true, version: formatDeploymentVersion(patch), source: 'vercel' });
     } catch (error) {
         console.error('Lỗi xác định phiên bản từ lịch sử deploy Vercel:', error);
-        res.status(503).json({
-            success: false,
-            message: 'Không thể xác định phiên bản deploy. Vui lòng kiểm tra cấu hình Vercel API.'
-        });
+        try {
+            return res.json(await getObservedVersion(
+                'Bộ đếm Vercel API không khả dụng; số phiên bản dựa trên các bản production đã được truy cập và có thể chưa gồm bản chưa được mở.'
+            ));
+        } catch (fallbackError) {
+            console.error('Lỗi ghi nhận phiên bản production dự phòng:', fallbackError);
+            return res.status(503).json({
+                success: false,
+                message: 'Không thể xác định phiên bản deploy. Vui lòng kiểm tra cấu hình Vercel API và mã triển khai production.'
+            });
+        }
     }
 });
 

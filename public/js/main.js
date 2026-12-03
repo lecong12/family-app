@@ -7013,10 +7013,19 @@ function loadAppVersion() {
             if (!response.ok || !data.success || typeof data.version !== 'string') {
                 throw new Error(data.message || `HTTP ${response.status}`);
             }
-            el.textContent = data.version;
+            const isObservedVersion = data.source === 'observed';
+            el.textContent = `${data.version}${isObservedVersion ? '*' : ''}`;
+            el.title = data.warning || '';
+            if (isObservedVersion && data.warning) {
+                el.setAttribute('aria-label', `${data.version}. ${data.warning}`);
+            } else {
+                el.removeAttribute('aria-label');
+            }
         } catch (error) {
             console.error('Lỗi tải phiên bản ứng dụng:', error);
             el.textContent = 'Không khả dụng';
+            el.removeAttribute('title');
+            el.removeAttribute('aria-label');
         }
     })();
 

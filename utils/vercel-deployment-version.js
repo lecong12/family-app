@@ -104,6 +104,35 @@ function countSuccessfulDeploymentsSince(deployments, baseline) {
     ).length;
 }
 
+async function countObservedDeployments({ DeploymentVersion, deploymentId, now = new Date() }) {
+    const observedDeploymentId = String(deploymentId || '').trim();
+    if (!DeploymentVersion || !observedDeploymentId) {
+        throw new Error('A deployment model and deployment ID are required.');
+    }
+
+    const state = await DeploymentVersion.findOneAndUpdate(
+        { _id: 'site' },
+        {
+            $setOnInsert: {
+                baselineDeployId: observedDeploymentId,
+                baselineCreatedAt: now
+            },
+            $addToSet: { observedDeploymentIds: observedDeploymentId }
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+    ).lean();
+
+    if (!state?.baselineDeployId) {
+        throw new Error('The deployment version state is missing its baseline.');
+    }
+
+    const deploymentIds = new Set([
+        state.baselineDeployId,
+        ...(Array.isArray(state.observedDeploymentIds) ? state.observedDeploymentIds : [])
+    ]);
+    return deploymentIds.size - 1;
+}
+
 function formatDeploymentVersion(patch) {
     if (!Number.isSafeInteger(patch) || patch < 0) {
         throw new Error('The deployment version counter is invalid.');
@@ -129,5 +158,6 @@ module.exports = {
     getVercelDeployments,
     getLatestProductionDeployment,
     countSuccessfulDeploymentsSince,
+    countObservedDeployments,
     formatDeploymentVersion
 };

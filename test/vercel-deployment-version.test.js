@@ -4,6 +4,7 @@ const {
     getVercelDeployments,
     getLatestProductionDeployment,
     countSuccessfulDeploymentsSince,
+    countObservedDeployments,
     formatDeploymentVersion
 } = require('../utils/vercel-deployment-version');
 
@@ -27,6 +28,35 @@ test('counts successful production deploys after the baseline only', () => {
     ];
 
     assert.equal(countSuccessfulDeploymentsSince(deployments, baseline), 2);
+});
+
+test('counts each observed production deployment once without requiring Vercel API access', async () => {
+    let state = null;
+    const DeploymentVersion = {
+        findOneAndUpdate: (filter, update) => {
+            assert.deepEqual(filter, { _id: 'site' });
+            if (!state) {
+                state = {
+                    ...update.$setOnInsert,
+                    observedDeploymentIds: []
+                };
+            }
+            if (!state.observedDeploymentIds.includes(update.$addToSet.observedDeploymentIds)) {
+                state.observedDeploymentIds.push(update.$addToSet.observedDeploymentIds);
+            }
+            return {
+                lean: async () => ({
+                    ...state,
+                    observedDeploymentIds: [...state.observedDeploymentIds]
+                })
+            };
+        }
+    };
+
+    assert.equal(await countObservedDeployments({ DeploymentVersion, deploymentId: 'deploy-a' }), 0);
+    assert.equal(await countObservedDeployments({ DeploymentVersion, deploymentId: 'deploy-a' }), 0);
+    assert.equal(await countObservedDeployments({ DeploymentVersion, deploymentId: 'deploy-b' }), 1);
+    assert.equal(await countObservedDeployments({ DeploymentVersion, deploymentId: 'deploy-c' }), 2);
 });
 
 test('selects the latest ready production deployment as the initial baseline', () => {
