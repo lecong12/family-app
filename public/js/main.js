@@ -4934,11 +4934,6 @@ function renderSettingsTab() {
                         <p>Chỉnh sửa lời nói đầu, phả ký và thông tin dòng họ.</p>
                     </button>
                 ` : ''}
-                <div class="settings-card" onclick="alert('Gia Phả Họ Lê Công v2.5\\n\\nỨng dụng quản lý gia phả dòng họ.\\nPhát triển bởi: Lê Công Kỷ\\nLiên hệ: lecong12@gmail.com')">
-                    <i class="fas fa-info-circle" style="color: #8e44ad;"></i>
-                    <h3>Thông tin App</h3>
-                    <p>Phiên bản V 2.5.</p>
-                </div>
             </div>
         </div>
 
@@ -5196,7 +5191,6 @@ function renderSettingsTab() {
                             <li><strong>Sao lưu lên Google Sheet:</strong> Ghi dữ liệu hiện tại từ website lên Sheet và có thể ghi đè nội dung ở đó. Kiểm tra đúng tệp đích trước khi xác nhận.</li>
                             <li><strong>Kiểm tra dữ liệu gia phả:</strong> Xem báo cáo lỗi và cảnh báo về liên kết hoặc thông tin không nhất quán; báo cáo chỉ đọc, không tự sửa dữ liệu. Có thể tải báo cáo đầy đủ dạng CSV.</li>
                             <li><strong>Quản lý Tài khoản:</strong> Tạo tài khoản, phân quyền xem hoặc nhập liệu theo phái, cập nhật quyền và đặt lại mật khẩu. Mật khẩu mới chỉ hiển thị một lần; hãy gửi riêng cho đúng người dùng.</li>
-                            <li><strong>Thông tin App:</strong> Xem phiên bản và thông tin liên hệ của ứng dụng.</li>
                         </ul>
                         <p>Sau khi nhập hoặc đồng bộ, kiểm tra lại dữ liệu trên website. Nếu bật đồng bộ Google Sheets, xem mục <strong>Hoạt động gần đây</strong> hoặc nhật ký máy chủ khi cần kiểm tra trạng thái.</p>
                     </div>

@@ -520,6 +520,16 @@ body.navigation-open {
     font-weight: 700;
 }
 
+.app-footer-contact {
+    color: var(--app-muted);
+    text-decoration: none;
+}
+
+.app-footer-contact:hover {
+    color: var(--app-accent);
+    text-decoration: underline;
+}
+
 .dashboard-heading {
     display: flex;
     align-items: flex-end;
