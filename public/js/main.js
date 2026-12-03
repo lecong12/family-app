@@ -8469,15 +8469,17 @@ function renderLineageMembers(generation) {
                     <div style="flex:1">
                         <h3 class="member-name-red" title="Nhấp đúp để sửa thông tin thành viên">${m.full_name}</h3>
                         <p class="meta-info">
-                            ${spouseSummary ? `<span class="lineage-spouse-summary">${spouseSummary}</span> • ` : ''}<span>${children.length} Con</span>
-                            <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị thông tin vợ/chồng và con cái" title="Hiển thị thông tin vợ/chồng và con cái" onclick="toggleLineageDetails(this)">
+                            ${spouseSummary ? `<span class="lineage-spouse-summary">${spouseSummary}</span>` : '<span class="lineage-spouse-summary empty">Chưa ghi nhận vợ/chồng</span>'}
+                            <span class="lineage-child-summary">${children.length} Con</span>
+                            <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị danh sách vợ/chồng và con cái" title="Hiển thị danh sách vợ/chồng và con cái" onclick="toggleLineageDetails(this)">
+                                <span>Danh sách</span>
                                 <i class="fas fa-chevron-down"></i>
                             </button>
                         </p>
                     </div>
                 </div>
             </div>
-            <div class="card-details">
+            <div class="card-details" aria-label="Danh sách vợ/chồng và con cái">
                 ${spouses.map(spouse => `<div class="sub-row"><span class="label-gold">${spouseLabel}</span> <span class="sub-name"><a href="javascript:void(0)" onclick="jumpToLineageMember('${escapeManagedUserText(spouse.id)}')" class="jump-link">${escapeManagedUserText(spouse.full_name || 'Chưa có tên')}</a></span></div>`).join('')}
                 ${children.map((c, idx) => `<div class="sub-row"><span class="label-gold">Con ${idx+1}</span> <span class="sub-name"><a href="javascript:void(0)" data-member-id="${escapeManagedUserText(c.id)}" data-jump-target="lineage" title="Nhấp đúp để sửa thông tin thành viên" class="jump-link child-member-edit-target">${c.full_name}</a></span></div>`).join('')}
                 ${spouses.length === 0 && children.length === 0 ? '<div style="color:#999; font-size:13px; font-style:italic;">Chưa có thông tin vợ/chồng hoặc con cái.</div>' : ''}
@@ -8491,20 +8493,13 @@ function toggleLineageDetails(btn) {
     const card = btn.closest('.member-card-red') || btn.closest('.member-card-blue');
     const details = card.querySelector('.card-details');
     const icon = btn.querySelector('i');
-    
-    if (details.style.display === 'block') {
-        details.style.display = 'none';
-        icon.style.transform = 'rotate(0deg)';
-        btn.setAttribute('aria-expanded', 'false');
-        btn.setAttribute('aria-label', 'Hiển thị thông tin vợ/chồng và con cái');
-        btn.title = 'Hiển thị thông tin vợ/chồng và con cái';
-    } else {
-        details.style.display = 'block';
-        icon.style.transform = 'rotate(180deg)';
-        btn.setAttribute('aria-expanded', 'true');
-        btn.setAttribute('aria-label', 'Ẩn thông tin vợ/chồng và con cái');
-        btn.title = 'Ẩn thông tin vợ/chồng và con cái';
-    }
+    const isOpen = details.classList.toggle('open');
+    if (icon) icon.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+    btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    btn.setAttribute('aria-label', isOpen ? 'Ẩn danh sách vợ/chồng và con cái' : 'Hiển thị danh sách vợ/chồng và con cái');
+    btn.title = isOpen ? 'Ẩn danh sách vợ/chồng và con cái' : 'Hiển thị danh sách vợ/chồng và con cái';
+    const label = btn.querySelector('span');
+    if (label) label.textContent = isOpen ? 'Thu gọn' : 'Danh sách';
 }
 // Expose global
 window.toggleLineageDetails = toggleLineageDetails;
@@ -8693,8 +8688,12 @@ function renderBranchMembers(branchName) {
                         <div style="flex:1">
                             <h3 class="member-name-blue" title="Nhấp đúp để sửa thông tin thành viên">${m.full_name}</h3>
                             <p class="meta-info">
-                                ${spouseSummary ? `<span class="branch-spouse-summary">${spouseSummary}</span> • ` : ''}<span>${children.length} Con</span>
-                                <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị thông tin vợ/chồng và con cái" title="Hiển thị thông tin vợ/chồng và con cái" onclick="toggleLineageDetails(this)"><i class="fas fa-chevron-down"></i></button>
+                                ${spouseSummary ? `<span class="branch-spouse-summary">${spouseSummary}</span>` : '<span class="branch-spouse-summary empty">Chưa ghi nhận vợ/chồng</span>'}
+                                <span class="branch-child-summary">${children.length} Con</span>
+                                <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị danh sách vợ/chồng và con cái" title="Hiển thị danh sách vợ/chồng và con cái" onclick="toggleLineageDetails(this)">
+                                    <span>Danh sách</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
                             </p>
                         </div>
                     </div>
