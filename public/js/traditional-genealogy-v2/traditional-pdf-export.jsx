@@ -420,6 +420,7 @@ function TraditionalArtwork({ document, view }) {
     const headerHeightMm = headerWidthMm *
         TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width;
     const headerScale = headerWidthMm / TRADITIONAL_HEADER_ARTWORK.width;
+    const headerYOffsetMm = 24;
     const firstCardY = layout.cards.reduce(
         (top, card) => Math.min(top, card.y),
         Infinity
@@ -428,7 +429,7 @@ function TraditionalArtwork({ document, view }) {
         && config.decoration.dragon
         && document.printAssets?.headerPng;
     const visibleHeaderBottomMm = hasHeaderArtwork
-        ? headerHeightMm
+        ? headerYOffsetMm + headerHeightMm
         : config.decoration.hoanhPhi || config.decoration.dragon
             ? titleY + 20
             : config.layout.headerMm;
@@ -554,13 +555,13 @@ function TraditionalArtwork({ document, view }) {
                     <Image
                         src={document.printAssets.headerPng}
                         x={headerX}
-                        y={0}
+                        y={headerYOffsetMm}
                         width={headerWidthMm}
                         height={headerHeightMm}
                     />
                     <Text
                         x={centerX}
-                        y={181 * headerScale}
+                        y={headerYOffsetMm + 181 * headerScale}
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
                             fontSize: 16 * headerScale,
@@ -572,7 +573,7 @@ function TraditionalArtwork({ document, view }) {
                     </Text>
                     <Text
                         x={centerX}
-                        y={207 * headerScale}
+                        y={headerYOffsetMm + 207 * headerScale}
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
                             fontSize: 30 * headerScale,
