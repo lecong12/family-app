@@ -338,8 +338,9 @@ export function calculateLayout(graph, inputConfig) {
         Math.max(1, canvasWidthMm - layoutConfig.marginMm * 2)
     );
     const artworkHeightMm = artworkWidthMm *
-        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width;
-    const headerYOffsetMm = 8;
+        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width
+        * TRADITIONAL_HEADER_ARTWORK.displayHeightScale;
+    const headerYOffsetMm = TRADITIONAL_HEADER_ARTWORK.topOffsetMm;
     const headerMm = config.decoration.hoanhPhi
         ? Math.max(layoutConfig.headerMm, headerYOffsetMm + artworkHeightMm)
         : layoutConfig.headerMm;

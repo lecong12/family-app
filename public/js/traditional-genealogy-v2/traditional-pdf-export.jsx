@@ -418,9 +418,10 @@ function TraditionalArtwork({ document, view }) {
     );
     const headerX = (canvas.widthMm - headerWidthMm) / 2;
     const headerHeightMm = headerWidthMm *
-        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width;
+        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width
+        * TRADITIONAL_HEADER_ARTWORK.displayHeightScale;
     const headerScale = headerWidthMm / TRADITIONAL_HEADER_ARTWORK.width;
-    const headerYOffsetMm = 8;
+    const headerYOffsetMm = TRADITIONAL_HEADER_ARTWORK.topOffsetMm;
     const firstCardY = layout.cards.reduce(
         (top, card) => Math.min(top, card.y),
         Infinity
@@ -444,7 +445,7 @@ function TraditionalArtwork({ document, view }) {
     );
     const watermarkHeightMm = watermarkWidthMm / watermarkRatio;
     const watermarkOpacity = config.decoration.watermark === 'phoenix' ? 0.06 : 0.11;
-    const watermarkYOffsetMm = config.decoration.watermark === 'phoenix' ? 55 : 0;
+    const watermarkYOffsetMm = config.decoration.watermark === 'phoenix' ? 80 : 0;
     const watermarkY = Math.min(
         canvas.heightMm - watermarkHeightMm - 24,
         (canvas.heightMm - watermarkHeightMm) / 2 + watermarkYOffsetMm

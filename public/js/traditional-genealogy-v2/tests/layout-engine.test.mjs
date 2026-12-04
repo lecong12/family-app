@@ -32,9 +32,11 @@ test('reserves vertical space for the traditional header artwork', () => {
         document.layout.canvas.widthMm - document.config.layout.marginMm * 2
     );
     const artworkHeightMm = artworkWidthMm *
-        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width;
+        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width
+        * TRADITIONAL_HEADER_ARTWORK.displayHeightScale;
 
-    assert.ok(firstCard.y >= artworkHeightMm + document.config.layout.marginMm);
+    assert.ok(firstCard.y >= TRADITIONAL_HEADER_ARTWORK.topOffsetMm
+        + artworkHeightMm + document.config.layout.marginMm);
 });
 
 test('reserves traditional header artwork space when only hoành phi is enabled', () => {
@@ -48,9 +50,11 @@ test('reserves traditional header artwork space when only hoành phi is enabled'
         document.layout.canvas.widthMm - document.config.layout.marginMm * 2
     );
     const artworkHeightMm = artworkWidthMm *
-        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width;
+        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width
+        * TRADITIONAL_HEADER_ARTWORK.displayHeightScale;
 
-    assert.ok(firstCard.y >= artworkHeightMm + document.config.layout.marginMm);
+    assert.ok(firstCard.y >= TRADITIONAL_HEADER_ARTWORK.topOffsetMm
+        + artworkHeightMm + document.config.layout.marginMm);
 });
 
 test('centers all visible tree cards and branch labels on the header axis', () => {

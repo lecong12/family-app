@@ -5592,7 +5592,7 @@ async function renderBookTab() {
     // --- TRANG BÌA ---
     pagesHTML += `
         <div class="page" data-density="hard">
-            <div class="page-content cover-page">
+            <div class="page-content cover-page" data-book-print-role="cover">
                 <div style="border: 3px double #d7ccc8; padding: 20px; height: 100%; display:flex; flex-direction:column; align-items:center;">
                     <div style="width:100%; flex:1; display:flex; flex-direction:column; justify-content:center;">
                         <h1 style="font-family: 'Times New Roman', serif; font-size: 2.5em; line-height: 1.3; text-align: center; color: #d7ccc8; margin: 0 0 28px; text-shadow: 1px 1px 2px #000;">GIA PHẢ<br>HỌ LÊ CÔNG</h1>
@@ -5608,7 +5608,7 @@ async function renderBookTab() {
     if (!isMobile) {
         pagesHTML += `
             <div class="page" data-density="hard">
-                <div class="page-content cover-page" style="background-color: #5d4037; border-left: 1px solid #3e2723;"></div>
+                <div class="page-content cover-page" data-book-print-role="cover-lining" style="background-color: #5d4037; border-left: 1px solid #3e2723;"></div>
             </div>
         `;
     }
@@ -5620,7 +5620,7 @@ async function renderBookTab() {
         // 1. Trang nội dung (Mặt phải)
         pagesHTML += `
             <div class="page">
-                <div class="page-content notebook-page">
+                <div class="page-content notebook-page" data-book-print-role="content">
                     <div class="page-number">${index + 1}</div>
                     ${content}
                 </div>
@@ -5631,7 +5631,7 @@ async function renderBookTab() {
         if (!isMobile) {
             pagesHTML += `
                 <div class="page">
-                    <div class="page-content" style="
+                    <div class="page-content" data-book-print-role="blank" style="
                         background-color: #f4efe3;
                         height: 100%;
                         opacity: 1;
@@ -5650,7 +5650,7 @@ async function renderBookTab() {
     // --- TRANG BÌA SAU ---
     pagesHTML += `
         <div class="page" data-density="hard">
-            <div class="page-content cover-page" style="background-color:#5d4037;"></div>
+            <div class="page-content cover-page" data-book-print-role="back-cover" style="background-color:#5d4037;"></div>
         </div>
     `;
 
@@ -7504,7 +7504,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261204-dragon-moon-less-top-gap',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261204-dragon-moon-shorter-phoenix-lower',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);
@@ -7679,7 +7679,7 @@ function initializeTraditionalGenealogyControls() {
                 throw new Error('Chưa có dữ liệu thành viên để tạo phả đồ.');
             }
             const engineUrl = new URL(
-                '/js/traditional-genealogy-v2/index.mjs?v=20261204-dragon-moon-less-top-gap',
+                '/js/traditional-genealogy-v2/index.mjs?v=20261204-dragon-moon-shorter-phoenix-lower',
                 window.location.origin
             );
             const engine = await import(engineUrl.href);
@@ -7926,7 +7926,9 @@ async function openGenealogyPdfOptionsModal() {
 function printRenderedGenealogyBook() {
     if (!isAdmin()) return;
     const book = document.getElementById('book-tab');
-    const pages = Array.from(book?.querySelectorAll('.page-content') || []);
+    const printableRoles = new Set(['cover', 'cover-lining', 'content']);
+    const pages = Array.from(book?.querySelectorAll('.page-content') || [])
+        .filter(page => printableRoles.has(page.dataset.bookPrintRole));
     if (!pages.length) {
         alert('Chưa có trang Sổ gia phả để in. Hãy mở lại tab Sổ gia phả rồi thử lại.');
         return;
