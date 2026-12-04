@@ -72,21 +72,7 @@ async function loadHeaderArtworkImageDataUrl() {
     if (typeof window === 'undefined') return null;
     const response = await fetch(TRADITIONAL_HEADER_ARTWORK.src, { cache: 'no-store' });
     if (!response.ok) throw new Error(`Không tải được họa tiết hoành phi: ${response.status}`);
-    const svgText = await response.text();
-    const parser = new DOMParser();
-    const svgDocument = parser.parseFromString(svgText, 'image/svg+xml');
-    if (svgDocument.querySelector('parsererror')) {
-        throw new Error('Tệp cuonthu.svg không hợp lệ.');
-    }
-    const svgElement = svgDocument.documentElement;
-    svgElement.setAttribute('width', String(TRADITIONAL_HEADER_ARTWORK.width));
-    svgElement.setAttribute('height', String(TRADITIONAL_HEADER_ARTWORK.height));
-    svgElement.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-    return rasterizeSvgDataUrl(
-        new XMLSerializer().serializeToString(svgDocument),
-        TRADITIONAL_HEADER_ARTWORK.rasterWidth,
-        TRADITIONAL_HEADER_ARTWORK.rasterHeight
-    );
+    return loadPngWatermarkDataUrl(TRADITIONAL_HEADER_ARTWORK.src);
 }
 
 function loadSvgDragonDataUrl() {

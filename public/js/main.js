@@ -7504,7 +7504,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                    '/js/traditional-genealogy-v2.bundle.js?v=20261204-hoanhphi-fixed',
+                    '/js/traditional-genealogy-v2.bundle.js?v=20261204-hoanhphi-png',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);
@@ -7616,7 +7616,7 @@ function initializeTraditionalGenealogyControls() {
         if (typeof saved.frame === 'boolean') frame.checked = saved.frame;
         if (typeof saved.background === 'boolean') background.checked = saved.background;
         if (typeof saved.dragon === 'boolean') dragon.checked = saved.dragon;
-        if (typeof saved.hoanhPhi === 'boolean') hoanhPhi.checked = saved.hoanhPhi;
+        hoanhPhi.checked = true;
         if (['phoenix', 'dragon', 'none'].includes(saved.watermark)) watermark.value = saved.watermark;
         if (['son-thuy-light', 'mai-light', 'sen-light', 'truc-light', 'tung-nui-light', 'nui-suong-light'].includes(saved.backgroundPreset)) {
             backgroundPreset.value = saved.backgroundPreset;
@@ -7679,7 +7679,7 @@ function initializeTraditionalGenealogyControls() {
                 throw new Error('Chưa có dữ liệu thành viên để tạo phả đồ.');
             }
             const engineUrl = new URL(
-                '/js/traditional-genealogy-v2/index.mjs?v=20261204-hoanhphi-fixed',
+                '/js/traditional-genealogy-v2/index.mjs?v=20261204-hoanhphi-png',
                 window.location.origin
             );
             const engine = await import(engineUrl.href);
