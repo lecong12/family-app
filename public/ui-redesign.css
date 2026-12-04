@@ -1,11 +1,11 @@
 :root {
     --app-bg: #efede7;
-    --app-surface: #faf9f6;
-    --app-surface-muted: #f4f2ec;
-    --app-border: #e4e0d7;
+    --app-surface: #f3f2ee;
+    --app-surface-muted: #eae8e2;
+    --app-border: #d8d4ca;
     --app-text: #29374a;
     --app-muted: #778294;
-    --app-sidebar: #f5f3ed;
+    --app-sidebar: #efede7;
     --app-sidebar-text: #3c4655;
     --app-sidebar-muted: #727c8a;
     --app-sidebar-border: #e1ddd5;
@@ -3713,4 +3713,62 @@ body.dark-mode #add-member-modal input[type="radio"][value="0"]:checked + .optio
     .clan-book-content-grid {
         grid-template-columns: 1fr;
     }
+}
+
+body:not(.dark-mode) :is(
+    .auth-card,
+    .stat-card,
+    .tree-section,
+    .settings-card,
+    .archive-section,
+    .archive-card,
+    .viewer-card,
+    .dashboard-col,
+    .post-card,
+    .modal-content,
+    .modal-header,
+    .modal-footer,
+    .guide-details,
+    .guide-card,
+    .btn-control,
+    .expand-toggle
+) {
+    background-color: var(--app-surface);
+}
+
+body:not(.dark-mode) #members-tab .member-card:not(.deceased),
+body:not(.dark-mode) .member-card-red,
+body:not(.dark-mode) .member-card-blue {
+    background: var(--app-surface);
+}
+
+body:not(.dark-mode) .app-main :is(
+    [style*="background:#fff;"],
+    [style*="background: #fff;"],
+    [style*="background:#ffffff;"],
+    [style*="background: #ffffff;"],
+    [style*="background:white;"],
+    [style*="background: white;"],
+    [style*="background-color:#fff;"],
+    [style*="background-color: #fff;"],
+    [style*="background-color:#ffffff;"],
+    [style*="background-color: #ffffff;"],
+    [style*="background-color:white;"],
+    [style*="background-color: white;"]
+),
+body:not(.dark-mode) .modal-content :is(
+    [style*="background:#fff;"],
+    [style*="background: #fff;"],
+    [style*="background:#ffffff;"],
+    [style*="background: #ffffff;"],
+    [style*="background:white;"],
+    [style*="background: white;"],
+    [style*="background-color:#fff;"],
+    [style*="background-color: #fff;"],
+    [style*="background-color:#ffffff;"],
+    [style*="background-color: #ffffff;"],
+    [style*="background-color:white;"],
+    [style*="background-color: white;"]
+) {
+    background-color: var(--app-surface) !important;
 }
