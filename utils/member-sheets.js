@@ -1,13 +1,46 @@
 const DATA_SHEET = 'Data';
 const SPOUSE_DATA_SHEET = 'dData';
+const MEMBER_SHEET_ID_BOUNDARY = 5000;
+
+function isSpouseMember(member) {
+    return Boolean(
+        String(member?.pid ?? '').trim()
+        && !String(member?.fid ?? '').trim()
+        && !String(member?.mid ?? '').trim()
+    );
+}
+
+function getNewMemberSheetName(member) {
+    const rawId = String(member?.id ?? '').trim();
+    const id = /^\d+$/.test(rawId) ? Number(rawId) : NaN;
+    return isSpouseMember(member) && Number.isSafeInteger(id) && id > MEMBER_SHEET_ID_BOUNDARY
+        ? SPOUSE_DATA_SHEET
+        : DATA_SHEET;
+}
+
+function getMemberSequenceFloor(members, sheetName) {
+    const spouseSheet = sheetName === SPOUSE_DATA_SHEET;
+    return members.reduce((maximum, member) => {
+        const id = String(member.id ?? '');
+        if (!/^\d+$/.test(id)) return maximum;
+        const numericId = Number(id);
+        const belongsToSequence = spouseSheet
+            ? numericId > MEMBER_SHEET_ID_BOUNDARY
+            : numericId <= MEMBER_SHEET_ID_BOUNDARY;
+        return belongsToSequence ? Math.max(maximum, numericId) : maximum;
+    }, spouseSheet ? MEMBER_SHEET_ID_BOUNDARY : 0);
+}
 
 function getMemberSheetName(member) {
+    const id = String(member?.id ?? '').trim();
+    if (/^\d+$/.test(id)) {
+        return getNewMemberSheetName(member);
+    }
     if (member.sheet_source === DATA_SHEET || member.sheet_source === SPOUSE_DATA_SHEET) {
         return member.sheet_source;
     }
 
-    const id = Number.parseInt(String(member.id), 10);
-    return Number.isSafeInteger(id) && id >= 5001 ? SPOUSE_DATA_SHEET : DATA_SHEET;
+    return DATA_SHEET;
 }
 
 function findMemberSheetRows(rows, memberId) {
@@ -89,7 +122,10 @@ function classifyMembersBySheetIds(members, dataIds, dDataIds) {
         const memberName = normalizeMemberName(member.full_name);
         const matchedSheetName = sheetById.get(id);
         let sheetName;
-        if (member.sheet_source === DATA_SHEET || member.sheet_source === SPOUSE_DATA_SHEET) {
+        if (/^\d+$/.test(id)) {
+            sheetName = getNewMemberSheetName(member);
+        } else if ((matchedSheetName || sheetByName.has(memberName))
+            && (member.sheet_source === DATA_SHEET || member.sheet_source === SPOUSE_DATA_SHEET)) {
             sheetName = member.sheet_source;
         } else if (matchedSheetName) {
             const matchedName = normalizeMemberName(
@@ -108,7 +144,7 @@ function classifyMembersBySheetIds(members, dataIds, dDataIds) {
         } else if (sheetById.size) {
             throw new Error(`Không xác định được sheet nguồn cho thành viên "${member.full_name || id}".`);
         } else {
-            sheetName = getMemberSheetName({ id });
+            sheetName = DATA_SHEET;
         }
         groups[sheetName].push({ ...member, sheet_source: sheetName });
     }
@@ -121,6 +157,10 @@ function normalizeMemberName(name) {
 }
 
 module.exports = {
+    MEMBER_SHEET_ID_BOUNDARY,
+    isSpouseMember,
+    getNewMemberSheetName,
+    getMemberSequenceFloor,
     getMemberSheetName,
     findMemberSheetRows,
     orderMembersBySheetRows,

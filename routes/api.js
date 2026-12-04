@@ -17,7 +17,10 @@ const {
     countObservedDeployments
 } = require('../utils/vercel-deployment-version');
 const {
+    MEMBER_SHEET_ID_BOUNDARY,
     getMemberSheetName,
+    isSpouseMember,
+    getMemberSequenceFloor,
     findMemberSheetRows,
     orderMembersBySheetRows,
     classifyMembersBySheetIds
@@ -947,32 +950,42 @@ const exportGenealogyDiagnostics = async (req, res) => {
 
 const createMember = async (req, res) => {
     try {
+        const newPid = req.body.pid || null;
+        const newMemberData = { ...req.body, pid: newPid };
+        const isSpouse = isSpouseMember(newMemberData);
+        const newSheetName = isSpouse ? 'dData' : 'Data';
+        const sequenceId = `member-${newSheetName}`;
         const existingIds = await Member.find().select('id').lean();
-        const maximumNumericId = existingIds.reduce((maximum, member) => {
-            const id = String(member.id || '');
-            return /^\d+$/.test(id) ? Math.max(maximum, Number(id)) : maximum;
-        }, 0);
-        const sequenceFloor = Math.max(existingIds.length, maximumNumericId);
+        const sequenceFloor = getMemberSequenceFloor(existingIds, newSheetName);
+        if (newSheetName === 'Data' && sequenceFloor >= MEMBER_SHEET_ID_BOUNDARY) {
+            return res.status(409).json({
+                message: 'Đã hết mã thành viên dành cho sheet Data (ID phải nhỏ hơn 5001).'
+            });
+        }
         await MemberSequence.findOneAndUpdate(
-            { _id: 'member' },
+            { _id: sequenceId },
             { $max: { value: sequenceFloor } },
             { upsert: true, new: true, setDefaultsOnInsert: false }
         );
         let sequence = await MemberSequence.findOneAndUpdate(
-            { _id: 'member' },
+            { _id: sequenceId },
             { $inc: { value: 1 } },
             { new: true }
         );
         let newId = String(sequence.value);
         while (await Member.exists({ id: newId })) {
             sequence = await MemberSequence.findOneAndUpdate(
-                { _id: 'member' },
+                { _id: sequenceId },
                 { $inc: { value: 1 } },
                 { new: true }
             );
             newId = String(sequence.value);
         }
-        const newPid = req.body.pid || null;
+        if (newSheetName === 'Data' && Number(newId) > MEMBER_SHEET_ID_BOUNDARY) {
+            return res.status(409).json({
+                message: 'Đã hết mã thành viên dành cho sheet Data (ID phải nhỏ hơn 5001).'
+            });
+        }
         const allowMultipleWives = (req.body.allow_multiple_wives === true
             || req.body.allow_multiple_wives === 'true')
             && req.body.gender === 'Nữ';
@@ -988,7 +1001,7 @@ const createMember = async (req, res) => {
 
         const newMember = new Member({
             ...memberData,
-            sheet_source: getMemberSheetName({ id: newId }),
+            sheet_source: newSheetName,
             image: imagePath, // Lưu đường dẫn ảnh
             id: newId
         });
