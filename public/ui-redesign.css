@@ -3772,3 +3772,96 @@ body:not(.dark-mode) .modal-content :is(
 ) {
     background-color: var(--app-surface) !important;
 }
+
+
+/* Mobile bottom navigation */
+#mobileBottomNav {
+    display: none;
+}
+
+@media (max-width: 960px) {
+    body.dashboard-page {
+        padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    }
+
+    #mobileBottomNav {
+        position: fixed;
+        z-index: 950;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 2px;
+        min-height: 64px;
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--app-border);
+        background: rgba(250, 249, 246, 0.97);
+        box-shadow: 0 -5px 20px rgba(27, 45, 75, 0.10);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+    }
+
+    body.dark-mode #mobileBottomNav {
+        border-top-color: var(--app-border);
+        background: rgba(24, 29, 39, 0.97);
+        box-shadow: 0 -5px 22px rgba(0, 0, 0, 0.28);
+    }
+
+    #mobileBottomNav .mobile-bottom-nav-item {
+        display: flex;
+        min-width: 0;
+        min-height: 48px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        padding: 4px 2px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--app-muted);
+        font: inherit;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    #mobileBottomNav .mobile-bottom-nav-item i {
+        font-size: 19px;
+        line-height: 1;
+    }
+
+    #mobileBottomNav .mobile-bottom-nav-item span {
+        max-width: 100%;
+        overflow: hidden;
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1.2;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    #mobileBottomNav .mobile-bottom-nav-item.active {
+        background: var(--app-accent-soft);
+        color: var(--app-sidebar-active-text);
+    }
+
+    #mobileBottomNav .mobile-bottom-nav-item.active i {
+        color: var(--app-accent);
+    }
+
+    #mobileBottomNav .mobile-bottom-nav-item:focus-visible {
+        outline: 2px solid var(--app-accent);
+        outline-offset: -2px;
+    }
+
+    body.navigation-open #mobileBottomNav {
+        pointer-events: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #mobileBottomNav .mobile-bottom-nav-item {
+        transition: none;
+    }
+}
