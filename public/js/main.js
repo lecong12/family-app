@@ -5543,7 +5543,7 @@ async function renderBookTab() {
     // Nút in ấn cho Admin
     let adminControls = '';
     if (isAdmin()) {
-        adminControls = `<button class="btn-control" id="btn-book-print" type="button" title="In hoặc lưu PDF đúng các trang sổ đang hiển thị" aria-label="In hoặc lưu PDF các trang sổ gia phả"><i class="fas fa-file-pdf"></i> In / PDF</button>`;
+        adminControls = `<button class="btn-control" id="btn-book-print" type="button" title="In sổ gia phả" aria-label="In sổ gia phả"><i class="fas fa-file-pdf"></i> In sổ</button>`;
     }
     const canEditBook = allMembers.some(member =>
         typeof window.canEditTreeMember === 'function' && window.canEditTreeMember(member.id)
@@ -5863,8 +5863,6 @@ function getBookMemberOrder(member) {
 
 // --- BỔ SUNG: Hàm lấy danh sách các trang sách theo thứ tự tuyến tính ---
 function getSortedBookPages() {
-    // Lọc ra những người là "Chủ hộ" (Thường là Nam giới thuộc dòng huyết thống)
-    // Điều kiện: Là Nam VÀ (Có cha/mẹ HOẶC là Thủy tổ id=1)
     let pages = allMembers.filter(m => {
         const isBloodline = String(m.id) === '1' || m.fid || m.mid;
         return isBloodline && m.gender === 'Nam';
@@ -7926,9 +7924,9 @@ async function openGenealogyPdfOptionsModal() {
 function printRenderedGenealogyBook() {
     if (!isAdmin()) return;
     const book = document.getElementById('book-tab');
-    const printableRoles = new Set(['cover', 'cover-lining', 'content']);
-    const pages = Array.from(book?.querySelectorAll('.page-content') || [])
-        .filter(page => printableRoles.has(page.dataset.bookPrintRole));
+    const pages = Array.from(book?.querySelectorAll(
+        '[data-book-print-role="cover"], [data-book-print-role="cover-lining"], [data-book-print-role="content"]'
+    ) || []);
     if (!pages.length) {
         alert('Chưa có trang Sổ gia phả để in. Hãy mở lại tab Sổ gia phả rồi thử lại.');
         return;
@@ -7988,7 +7986,7 @@ function printRenderedGenealogyBook() {
             <title>Sổ gia phả</title>
             <link rel="stylesheet" href="${window.location.origin}/style.css">
             <style>
-                @page { size: ${pageWidth}px ${pageHeight}px; margin: 0; }
+                @page { size: ${pageWidth}px ${pageHeight + 4}px; margin: 0; }
                 html, body { width: ${pageWidth}px; margin: 0; padding: 0; }
                 body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
                 #book-tab { width: ${pageWidth}px; margin: 0; padding: 0; background: transparent; }
@@ -7996,13 +7994,14 @@ function printRenderedGenealogyBook() {
                     position: relative;
                     width: ${pageWidth}px;
                     height: ${pageHeight}px;
+                    box-sizing: border-box;
                     margin: 0;
                     overflow: hidden;
-                    page-break-after: always;
+                    break-inside: avoid;
                     break-after: page;
                     background: #f4ecd8;
                 }
-                .book-pdf-sheet:last-child { page-break-after: auto; break-after: auto; }
+                .book-pdf-sheet:last-child { break-after: auto; }
                 .book-pdf-sheet > .page-content {
                     width: ${pageWidth}px !important;
                     height: ${pageHeight}px !important;

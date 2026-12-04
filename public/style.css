@@ -4252,6 +4252,14 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     font-weight: normal !important;
 }
 
+#book-tab .book-controls #btn-book-print {
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    min-width: 96px;
+    padding: 0 12px;
+    white-space: nowrap;
+}
+
 /* Style cho trang đang chọn */
 .btn-pagination.active {
     background: var(--primary);
