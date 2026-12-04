@@ -444,6 +444,11 @@ function TraditionalArtwork({ document, view }) {
     );
     const watermarkHeightMm = watermarkWidthMm / watermarkRatio;
     const watermarkOpacity = config.decoration.watermark === 'phoenix' ? 0.06 : 0.11;
+    const watermarkYOffsetMm = config.decoration.watermark === 'phoenix' ? 55 : 0;
+    const watermarkY = Math.min(
+        canvas.heightMm - watermarkHeightMm - 24,
+        (canvas.heightMm - watermarkHeightMm) / 2 + watermarkYOffsetMm
+    );
 
     return (
         <Svg
@@ -496,7 +501,7 @@ function TraditionalArtwork({ document, view }) {
                 <Image
                     src={document.printAssets.watermarkPng}
                     x={(canvas.widthMm - watermarkWidthMm) / 2}
-                    y={(canvas.heightMm - watermarkHeightMm) / 2}
+                    y={watermarkY}
                     width={watermarkWidthMm}
                     height={watermarkHeightMm}
                     opacity={watermarkOpacity}
