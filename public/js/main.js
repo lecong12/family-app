@@ -8738,8 +8738,8 @@ function renderBranchMembers(branchName) {
                 <div class="card-details open" aria-label="Danh sách con cái">
                     ${children.length
                         ? children.map((child, cIdx) => `
-                            <div class="sub-row" style="padding-left: 20px; border-bottom: 1px dashed #eee;">
-                                <span class="label-gold" style="font-weight:normal; font-size:12px; width:auto; margin-right:8px;">Con thứ ${childOrderNumber(child, cIdx)}</span>
+                            <div class="sub-row branch-child-row">
+                                <span class="label-gold child-order-label">Con thứ ${childOrderNumber(child, cIdx)}</span>
                                 <span class="sub-name"><a href="javascript:void(0)" data-member-id="${escapeManagedUserText(child.id)}" data-jump-target="branch" title="Nhấp đúp để sửa thông tin thành viên" class="jump-link child-member-edit-target">${escapeManagedUserText(child.full_name || 'Chưa có tên')}</a></span>
                             </div>
                         `).join('')

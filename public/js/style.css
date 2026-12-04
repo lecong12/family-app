@@ -4731,10 +4731,14 @@ input[type="radio"][value="0"]:checked + .option-deceased {
 .expand-toggle:hover { color: var(--gray-600); }
 .meta-info .expand-toggle { padding: 2px 4px; line-height: 1; }
 .meta-info .expand-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
-.card-details { display: none; background: var(--gray-50); border-top: 1px solid var(--gray-100); padding: 12px 16px; }
+.card-details { display: none; background: var(--gray-50); border-top: 1px solid var(--gray-100); padding: 6px 12px; }
 .card-details.open { display: block; }
 .sub-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; }
+.card-details .sub-row { gap: 8px; padding: 3px 0; font-size: 12px; line-height: 1.25; }
 .label-gold { background: #fef9c3; color: #854d0e; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; min-width: 70px; text-align: center; }
+.card-details .label-gold { min-width: 64px; padding: 1px 6px; font-size: 10px; }
+.card-details .branch-child-row { border-bottom: 1px dashed #eee; }
+.card-details .child-order-label { width: auto; margin-right: 4px; font-weight: 600; }
 .sub-name { color: var(--gray-800); font-weight: 500; }
 
 /* ===== HIGHLIGHT & NAVIGATION STYLES ===== */
