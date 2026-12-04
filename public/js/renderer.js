@@ -1001,7 +1001,7 @@ function drawTree(sourceData, options = {}) {
         );
         if (defaultFocusMember) {
             defaultHorizontalFocusApplied = true;
-            focusOnMember(String(defaultFocusMember.id), 0.85, 0.5);
+            focusOnMember(String(defaultFocusMember.id), 0.7, 0.5);
         }
     }
 }
