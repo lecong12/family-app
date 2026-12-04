@@ -246,9 +246,12 @@ function toggleDarkMode() {
 window.toggleDarkMode = toggleDarkMode;
 
 function initTheme() {
-    let savedTheme = 'light';
+    let savedTheme = 'dark';
     try {
-        savedTheme = localStorage.getItem('theme') || 'light';
+        const storedTheme = localStorage.getItem('theme');
+        if (storedTheme === 'light' || storedTheme === 'dark') {
+            savedTheme = storedTheme;
+        }
     } catch (e) {}
     applyTheme(savedTheme);
 }
@@ -981,7 +984,7 @@ function renderTreeTab() {
 
     if (typeof drawTree === 'function') {
         drawTree(dataToDraw);
-        const centerGeneration = selectedGen || (maxGen >= 5 ? 5 : 0);
+        const centerGeneration = selectedGen;
         if (centerGeneration > 0 && typeof window.focusTreeGeneration === 'function') {
             window.focusTreeGeneration(centerGeneration);
         }
@@ -1983,7 +1986,7 @@ function renderPagination() {
         spouseList.sort((a, b) => (parseInt(a.order) || 0) - (parseInt(b.order) || 0));
 
         const memberNameButton = relatedMember =>
-            `<button type="button" class="member-card-related-link" data-member-id="${escapeManagedUserText(relatedMember.id)}" title="Nhấn để đến thẻ thành viên">${escapeManagedUserText(relatedMember.full_name || 'Chưa có tên')}</button>`;
+            `<button type="button" class="member-card-related-link" data-member-id="${escapeManagedUserText(relatedMember.id)}" title="Nhấn để đến thẻ thành viên">${escapeManagedUserText(window.getMemberCardDisplayName(relatedMember))}</button>`;
         const spouseNamesHtml = spouseList.map(spouse =>
             `<span class="spouse-name-with-icon">${renderMemberPersonIcon(spouse, 'member-spouse-icon')}${memberNameButton(spouse)}</span>`
         ).join(', ');
@@ -2028,7 +2031,7 @@ function renderPagination() {
                 <div class="member-card-info">
                     <div class="member-card-title-row">
                         <h4 class="member-card-name">
-                            <a href="javascript:void(0)" class="jump-link" onclick="jumpToMemberCard('${m.id}', event)" title="Nhấn để đến thẻ thành viên">${escapeManagedUserText(m.full_name || 'Chưa có tên')}</a>
+                            <a href="javascript:void(0)" class="jump-link" onclick="jumpToMemberCard('${m.id}', event)" title="Nhấn để đến thẻ thành viên">${escapeManagedUserText(window.getMemberCardDisplayName(m))}</a>
                         </h4>
                         <span class="member-card-id">${escapeManagedUserText(m.id)}</span>
                     </div>

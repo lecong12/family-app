@@ -1,4 +1,17 @@
 (function(root) {
+    function getMemberCardDisplayName(member) {
+        const fullName = String(member?.full_name || 'Chưa có họ tên').trim();
+        const generation = Number(member?.generation);
+        if (!(generation > 0 && generation <= 5)) return fullName;
+
+        const name = fullName.replace(
+            /^(?:hiển\s+(?:(?:tằng|cao)\s+)?(?:tổ\s+)?(?:khảo|tỷ|tỉ)|(?:(?:tằng|cao)\s+)?tổ\s+(?:khảo|tỷ|tỉ)|hiển\s+(?:tằng|cao))\s+/i,
+            ''
+        ).trim();
+        const words = name.split(/\s+/).filter(Boolean);
+        return words.length > 3 ? words.slice(-3).join(' ') : words.join(' ');
+    }
+
     function sortFamilyMembersByGender(members) {
         const family = [...(Array.isArray(members) ? members : [])];
         const husbands = family.filter(member => member.gender === 'Nam');
@@ -120,6 +133,7 @@
     }
 
     const api = {
+        getMemberCardDisplayName,
         sortFamilyMembersByGender,
         sortMembersByCardOrder,
         sortCardIdsByVisualOrder
@@ -129,6 +143,7 @@
         module.exports = api;
     }
     if (root) {
+        root.getMemberCardDisplayName = getMemberCardDisplayName;
         root.sortFamilyMembersByGender = sortFamilyMembersByGender;
         root.sortMembersByCardOrder = sortMembersByCardOrder;
         root.sortCardIdsByVisualOrder = sortCardIdsByVisualOrder;

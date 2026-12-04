@@ -1,10 +1,36 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+    getMemberCardDisplayName,
     sortFamilyMembersByGender,
     sortMembersByCardOrder,
     sortCardIdsByVisualOrder
 } = require('../public/js/member-card-order');
+
+test('shows only three name words through generation five without honorific prefixes', () => {
+    assert.equal(
+        getMemberCardDisplayName({
+            full_name: 'Hiển tằng tổ khảo Lê Công Minh',
+            generation: 5
+        }),
+        'Lê Công Minh'
+    );
+    assert.equal(
+        getMemberCardDisplayName({ full_name: 'Lê Công Thị Minh Anh', generation: 3 }),
+        'Thị Minh Anh'
+    );
+});
+
+test('preserves short names and full names after generation five', () => {
+    assert.equal(
+        getMemberCardDisplayName({ full_name: 'Hiển tằng Lê Công', generation: 5 }),
+        'Lê Công'
+    );
+    assert.equal(
+        getMemberCardDisplayName({ full_name: 'Lê Công Thị Minh Anh', generation: 6 }),
+        'Lê Công Thị Minh Anh'
+    );
+});
 
 test('places a husband left of one wife', () => {
     const members = [
