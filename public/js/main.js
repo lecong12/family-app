@@ -1102,12 +1102,16 @@ function openContributionModal(memberId = null, memberName = '') {
     if (evidenceInput) evidenceInput.value = '';
     if (typeInput) typeInput.value = 'edit';
 
-    modal.style.display = 'block';
+    modal.classList.add('active');
+    modal.style.display = 'flex';
 }
 
 function closeContributionModal() {
     const modal = document.getElementById('contribution-modal');
-    if (modal) modal.style.display = 'none';
+    if (modal) {
+        modal.classList.remove('active');
+        modal.style.display = 'none';
+    }
     currentContributionMember = null;
 }
 
