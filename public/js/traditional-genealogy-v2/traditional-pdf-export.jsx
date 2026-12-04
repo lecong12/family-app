@@ -420,7 +420,7 @@ function TraditionalArtwork({ document, view }) {
     const headerHeightMm = headerWidthMm *
         TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width;
     const headerScale = headerWidthMm / TRADITIONAL_HEADER_ARTWORK.width;
-    const headerYOffsetMm = 24;
+    const headerYOffsetMm = 16;
     const firstCardY = layout.cards.reduce(
         (top, card) => Math.min(top, card.y),
         Infinity

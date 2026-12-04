@@ -1,6 +1,6 @@
 export const TRADITIONAL_HEADER_ARTWORK = Object.freeze({
-    src: '/backgrounds/hcm.png',
+    src: '/backgrounds/dragon-moon',
     width: 800,
     height: 500,
-    maxWidthMm: 700
+    maxWidthMm: 620
 });
