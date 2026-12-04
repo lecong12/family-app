@@ -3149,7 +3149,7 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
             String(member.id) === query.trim()
         ) : [];
         
-        matched.slice(0, 10).forEach(member => {
+        matched.forEach(member => {
             const item = document.createElement('div');
             item.textContent = `${member.full_name} (ID ${member.id}, Đời ${member.generation})`;
             item.onclick = () => {
@@ -3170,13 +3170,29 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
                     branchInput.value = member.branch || '';
                 }
 
-                // Tự điền cha/mẹ còn thiếu khi người kia có đúng một vợ/chồng đã biết.
+                // Tự điền cha/mẹ còn thiếu dựa trên liên kết vợ/chồng đã biết.
                 if (hiddenId === 'm-fid') {
                     const mothers = allMembers.filter(person =>
                         person.gender === 'Nữ' &&
                         (String(person.pid) === String(member.id) || String(member.pid) === String(person.id))
                     );
-                    const mother = mothers.length === 1 ? mothers[0] : null;
+                    const motherLinkedDirectly = allMembers.find(person =>
+                        person.gender === 'Nữ' && String(person.id) === String(member.pid)
+                    );
+                    const existingChildMotherIds = new Set(allMembers
+                        .filter(child => String(child.fid) === String(member.id) && child.mid)
+                        .map(child => String(child.mid)));
+                    const existingChildMotherId = existingChildMotherIds.size === 1
+                        ? existingChildMotherIds.values().next().value
+                        : null;
+                    const motherFromChildren = existingChildMotherId
+                        ? allMembers.find(person =>
+                            person.gender === 'Nữ' && String(person.id) === existingChildMotherId
+                        )
+                        : null;
+                    const mother = motherLinkedDirectly
+                        || motherFromChildren
+                        || (mothers.length === 1 ? mothers[0] : null);
                     if (mother && !document.getElementById('m-mid').value) {
                         document.getElementById('m-mid-search').value = mother.full_name;
                         document.getElementById('m-mid').value = mother.id;
