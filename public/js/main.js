@@ -421,7 +421,7 @@ document.addEventListener('DOMContentLoaded', () => {
             { target: '#members-tab', icon: 'bi bi-people', label: 'Thành viên' },
             { target: '#tree-tab', icon: 'bi bi-diagram-3', label: 'Phả đồ' },
             { target: '#genealogy-tab', icon: 'bi bi-diagram-2', label: 'Phả hệ' },
-            { target: '#branches-tab', icon: 'bi bi-signpost-split', label: 'Phân phái' },
+            { target: '#branches-tab', icon: 'bi bi-signpost-split', label: 'Chi phái' },
             { target: '#member-data-table-tab', icon: 'bi bi-table', label: 'Dữ liệu' },
             { target: '#posts-tab', icon: 'bi bi-megaphone', label: 'Bản tin' },
             { target: '#archive-tab', icon: 'bi bi-archive', label: 'Tư liệu' },
