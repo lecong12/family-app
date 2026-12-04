@@ -7406,114 +7406,94 @@ function renderFamilyPrintTab() {
             <p style="margin:0 0 18px; color:#4b5563; line-height:1.6;">
                 Xuất riêng sơ đồ phả hệ dạng poster: chọn tất cả thành viên, theo phái hoặc theo đời; dùng một trang liên tục hoặc ghép nhiều tờ A0 ngang.
             </p>
-            <button type="button" id="btn-open-traditional-genealogy-options" class="btn-control" aria-haspopup="dialog" aria-controls="traditional-genealogy-options-modal" aria-expanded="false">
-                <i class="fas fa-sliders-h"></i> Tùy chọn phả đồ và Hoành phi
-            </button>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:16px;">
+                <label style="display:grid; gap:6px; color:#374151; font-weight:600;">
+                    Phạm vi thành viên
+                    <select id="traditional-genealogy-scope" class="form-control">
+                        <option value="all">In tất cả</option>
+                        <option value="branch">In theo phái</option>
+                        <option value="generation">In theo đời</option>
+                    </select>
+                </label>
+                <label id="traditional-genealogy-branch-control" hidden style="display:grid; gap:6px; color:#374151; font-weight:600;">
+                    Chọn phái
+                    <select id="traditional-genealogy-branch" class="form-control"></select>
+                </label>
+                <label id="traditional-genealogy-generation-control" hidden style="display:grid; gap:6px; color:#374151; font-weight:600;">
+                    Chọn đời
+                    <select id="traditional-genealogy-generation" class="form-control"></select>
+                </label>
+                <label style="display:grid; gap:6px; color:#374151; font-weight:600;">
+                    Kiểu poster
+                    <select id="traditional-genealogy-mode" class="form-control">
+                        <option value="continuous">Một poster liên tục</option>
+                        <option value="tiles">Ghép nhiều tờ A0 ngang</option>
+                    </select>
+                </label>
+                <label style="display:grid; gap:6px; color:#374151; font-weight:600;">
+                    Font họ tên
+                    <select id="traditional-genealogy-name-font" class="form-control">
+                        <option value="serif">Noto Serif</option>
+                        <option value="charm">Charm</option>
+                        <option value="cormorant">Cormorant</option>
+                        <option value="dancing">Dancing Script</option>
+                        <option value="playfair">Playfair</option>
+                    </select>
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; color:#374151;">
+                    <input type="checkbox" id="traditional-genealogy-years" checked>
+                    Hiển thị năm sinh/mất
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; color:#374151;">
+                    <input type="checkbox" id="traditional-genealogy-generations" checked>
+                    Hiển thị đời
+                </label>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:18px;">
+                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-frame" checked> Viền trang</label>
+                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-background" checked> Nền hoa văn</label>
+                <label style="display:flex; align-items:center; gap:7px;">
+                    Nền trang
+                    <select id="traditional-genealogy-background-preset" class="form-control" style="width:auto;">
+                        <option value="son-thuy-light">Sơn thủy sáng</option>
+                        <option value="mai-light">Mai sáng</option>
+                        <option value="sen-light">Sen sáng</option>
+                        <option value="truc-light">Trúc sáng</option>
+                        <option value="tung-nui-light">Tùng núi sáng</option>
+                        <option value="nui-suong-light">Núi sương sáng</option>
+                    </select>
+                </label>
+                <label style="display:flex; align-items:center; gap:7px;">
+                    Họa tiết trang
+                    <select id="traditional-genealogy-pattern" class="form-control" style="width:auto;">
+                        <option value="clouds">Mây truyền thống</option>
+                        <option value="temple">Đền miếu</option>
+                        <option value="stars">Sao cổ</option>
+                        <option value="none">Không dùng</option>
+                    </select>
+                </label>
+                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-dragon" checked> Họa tiết rồng</label>
+                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-hoanh-phi" checked> Hoành phi</label>
+                <label style="display:flex; align-items:center; gap:7px;">
+                    Hình nền chìm
+                    <select id="traditional-genealogy-watermark" class="form-control" style="width:auto;">
+                        <option value="phoenix">Phượng</option>
+                        <option value="dragon">Rồng</option>
+                        <option value="none">Không dùng</option>
+                    </select>
+                </label>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                <button type="button" id="btn-prepare-traditional-genealogy" class="btn-control" style="color:#0f766e;">
+                    <i class="fas fa-search"></i> Kiểm tra phả đồ
+                </button>
+                <button type="button" id="btn-export-traditional-genealogy" class="btn-control" style="color:#b91c1c;" aria-label="Xuất Phả đồ truyền thống thành PDF">
+                    <i class="fas fa-file-pdf"></i> Xuất Phả đồ PDF
+                </button>
+            </div>
+            <div id="traditional-genealogy-summary" role="status" aria-live="polite" style="margin-top:16px; color:#4b5563; white-space:pre-line;"></div>
+            <ul id="traditional-genealogy-warnings" style="margin:8px 0 0; padding-left:22px; color:#92400e;"></ul>
         </section>
-        <div id="traditional-genealogy-options-modal" class="modal" aria-hidden="true">
-            <section class="modal-content" role="dialog" aria-modal="true" aria-labelledby="traditional-genealogy-options-title" style="max-width:1000px;">
-                <header class="modal-header">
-                    <div>
-                        <h2 id="traditional-genealogy-options-title">Tùy chọn Phả đồ truyền thống</h2>
-                        <p style="margin:6px 0 0; color:#64748b;">Bật hoặc tắt Hoành phi cùng các tùy chọn in trước khi xuất PDF.</p>
-                    </div>
-                    <button type="button" class="btn-control" data-close-options aria-label="Đóng tùy chọn">×</button>
-                </header>
-                <div style="padding:24px 30px;">
-                    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:16px;">
-                        <label style="display:grid; gap:6px; color:#374151; font-weight:600;">
-                            Phạm vi thành viên
-                            <select id="traditional-genealogy-scope" class="form-control">
-                                <option value="all">In tất cả</option>
-                                <option value="branch">In theo phái</option>
-                                <option value="generation">In theo đời</option>
-                            </select>
-                        </label>
-                        <label id="traditional-genealogy-branch-control" hidden style="display:grid; gap:6px; color:#374151; font-weight:600;">
-                            Chọn phái
-                            <select id="traditional-genealogy-branch" class="form-control"></select>
-                        </label>
-                        <label id="traditional-genealogy-generation-control" hidden style="display:grid; gap:6px; color:#374151; font-weight:600;">
-                            Chọn đời
-                            <select id="traditional-genealogy-generation" class="form-control"></select>
-                        </label>
-                        <label style="display:grid; gap:6px; color:#374151; font-weight:600;">
-                            Kiểu poster
-                            <select id="traditional-genealogy-mode" class="form-control">
-                                <option value="continuous">Một poster liên tục</option>
-                                <option value="tiles">Ghép nhiều tờ A0 ngang</option>
-                            </select>
-                        </label>
-                        <label style="display:grid; gap:6px; color:#374151; font-weight:600;">
-                            Font họ tên
-                            <select id="traditional-genealogy-name-font" class="form-control">
-                                <option value="serif">Noto Serif</option>
-                                <option value="charm">Charm</option>
-                                <option value="cormorant">Cormorant</option>
-                                <option value="dancing">Dancing Script</option>
-                                <option value="playfair">Playfair</option>
-                            </select>
-                        </label>
-                        <label style="display:flex; align-items:center; gap:8px; color:#374151;">
-                            <input type="checkbox" id="traditional-genealogy-years" checked>
-                            Hiển thị năm sinh/mất
-                        </label>
-                        <label style="display:flex; align-items:center; gap:8px; color:#374151;">
-                            <input type="checkbox" id="traditional-genealogy-generations" checked>
-                            Hiển thị đời
-                        </label>
-                    </div>
-                    <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:18px;">
-                        <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-frame" checked> Viền trang</label>
-                        <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-background" checked> Nền hoa văn</label>
-                        <label style="display:flex; align-items:center; gap:7px;">
-                            Nền trang
-                            <select id="traditional-genealogy-background-preset" class="form-control" style="width:auto;">
-                                <option value="son-thuy-light">Sơn thủy sáng</option>
-                                <option value="mai-light">Mai sáng</option>
-                                <option value="sen-light">Sen sáng</option>
-                                <option value="truc-light">Trúc sáng</option>
-                                <option value="tung-nui-light">Tùng núi sáng</option>
-                                <option value="nui-suong-light">Núi sương sáng</option>
-                            </select>
-                        </label>
-                        <label style="display:flex; align-items:center; gap:7px;">
-                            Họa tiết trang
-                            <select id="traditional-genealogy-pattern" class="form-control" style="width:auto;">
-                                <option value="clouds">Mây truyền thống</option>
-                                <option value="temple">Đền miếu</option>
-                                <option value="stars">Sao cổ</option>
-                                <option value="none">Không dùng</option>
-                            </select>
-                        </label>
-                        <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-dragon" checked> Họa tiết rồng</label>
-                        <label style="display:flex; align-items:center; gap:7px; padding:8px 12px; border:1px solid #d6bd8b; border-radius:8px; background:#fffaf0;">
-                            <input type="checkbox" id="traditional-genealogy-hoanh-phi" checked>
-                            <span><strong>Hiển thị Hoành phi</strong><br><small>Đưa họa tiết cuốn thư vào đầu PDF.</small></span>
-                        </label>
-                        <label style="display:flex; align-items:center; gap:7px;">
-                            Hình nền chìm
-                            <select id="traditional-genealogy-watermark" class="form-control" style="width:auto;">
-                                <option value="phoenix">Phượng</option>
-                                <option value="dragon">Rồng</option>
-                                <option value="none">Không dùng</option>
-                            </select>
-                        </label>
-                    </div>
-                    <div style="display:flex; flex-wrap:wrap; gap:10px;">
-                        <button type="button" id="btn-prepare-traditional-genealogy" class="btn-control" style="color:#0f766e;">
-                            <i class="fas fa-search"></i> Kiểm tra phả đồ
-                        </button>
-                        <button type="button" id="btn-export-traditional-genealogy" class="btn-control" style="color:#b91c1c;" aria-label="Xuất Phả đồ truyền thống thành PDF">
-                            <i class="fas fa-file-pdf"></i> Xuất Phả đồ PDF
-                        </button>
-                        <button type="button" class="btn-control" data-close-options>Đóng</button>
-                    </div>
-                    <div id="traditional-genealogy-summary" role="status" aria-live="polite" style="margin-top:16px; color:#4b5563; white-space:pre-line;"></div>
-                    <ul id="traditional-genealogy-warnings" style="margin:8px 0 0; padding-left:22px; color:#92400e;"></ul>
-                </div>
-            </section>
-        </div>
     `;
     initializeTraditionalGenealogyControls();
 }
@@ -7524,7 +7504,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261204-cuonthu-dialog',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261204-cuonthu-hoanhphi',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);
@@ -7565,8 +7545,6 @@ function initializeTraditionalGenealogyControls() {
     const pattern = document.getElementById('traditional-genealogy-pattern');
     const prepareButton = document.getElementById('btn-prepare-traditional-genealogy');
     const exportButton = document.getElementById('btn-export-traditional-genealogy');
-    const optionsModal = document.getElementById('traditional-genealogy-options-modal');
-    const openOptionsButton = document.getElementById('btn-open-traditional-genealogy-options');
     const summary = document.getElementById('traditional-genealogy-summary');
     const warningList = document.getElementById('traditional-genealogy-warnings');
     const optionControls = [
@@ -7575,30 +7553,7 @@ function initializeTraditionalGenealogyControls() {
         backgroundPreset, nameFont, pattern
     ];
     if (!scopeSelect || !branchSelect || !generationSelect || !mode
-        || !prepareButton || !exportButton || !optionsModal || !openOptionsButton
-        || !summary || !warningList) return;
-
-    const closeOptionsModal = () => {
-        optionsModal.classList.remove('active');
-        optionsModal.setAttribute('aria-hidden', 'true');
-        openOptionsButton.setAttribute('aria-expanded', 'false');
-        openOptionsButton.focus();
-    };
-    openOptionsButton.addEventListener('click', () => {
-        optionsModal.classList.add('active');
-        optionsModal.setAttribute('aria-hidden', 'false');
-        openOptionsButton.setAttribute('aria-expanded', 'true');
-        optionsModal.querySelector('[data-close-options]')?.focus();
-    });
-    optionsModal.querySelectorAll('[data-close-options]').forEach(button => {
-        button.addEventListener('click', closeOptionsModal);
-    });
-    optionsModal.addEventListener('click', event => {
-        if (event.target === optionsModal) closeOptionsModal();
-    });
-    optionsModal.addEventListener('keydown', event => {
-        if (event.key === 'Escape') closeOptionsModal();
-    });
+        || !prepareButton || !exportButton || !summary || !warningList) return;
 
     let prepared = null;
     const normalizeBranch = value => {
@@ -7724,7 +7679,7 @@ function initializeTraditionalGenealogyControls() {
                 throw new Error('Chưa có dữ liệu thành viên để tạo phả đồ.');
             }
             const engineUrl = new URL(
-                '/js/traditional-genealogy-v2/index.mjs?v=20261204-cuonthu-dialog',
+                '/js/traditional-genealogy-v2/index.mjs?v=20261204-cuonthu-hoanhphi',
                 window.location.origin
             );
             const engine = await import(engineUrl.href);
