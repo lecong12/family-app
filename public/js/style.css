@@ -1538,13 +1538,13 @@ body.member-edit-modal-open .genealogy-assistant {
 .member-card-header {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 12px 16px;
+    gap: 8px;
+    padding: 8px 12px;
     border-bottom: 1px solid var(--gray-100);
 }
 .member-card-avatar {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     color: white;
     display: flex;
@@ -1613,9 +1613,9 @@ body.member-edit-modal-open .genealogy-assistant {
 }
 
 .member-card-tags {
-    padding: 6px 16px; /* Giảm padding dọc */
+    padding: 3px 12px;
     display: flex;
-    gap: 8px;
+    gap: 6px;
     flex-wrap: wrap;
     background: #dcfce7; /* Nền xanh lá cây nhạt cho tags người còn sống */
 }
@@ -1623,6 +1623,11 @@ body.member-edit-modal-open .genealogy-assistant {
     padding: 4px 10px;
     border-radius: 20px;
     font-weight: 600;
+}
+.member-card-tags .tag {
+    padding: 2px 7px;
+    font-size: 12px;
+    line-height: 1.2;
 }
 .tag-gen { background: #e0f2fe; color: #0369a1; }
 .tag-branch { background: #f3f4f6; color: #4b5563; }
