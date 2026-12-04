@@ -77972,7 +77972,7 @@ function BgA(A, B, g) {
   };
 }
 const qY = Object.freeze({
-  src: "/backgrounds/dragon-moon.png",
+  src: "/backgrounds/hcm.png",
   width: 800,
   height: 500,
   maxWidthMm: 540
