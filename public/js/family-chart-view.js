@@ -115,7 +115,7 @@
                 // Giữ nguyên vị trí nhân vật trung tâm mặc định của thư viện.
                 chart.updateTree({ initial: true });
                 // Chỉ giảm tỷ lệ zoom sau khi cây đã được định vị, không tự fit toàn bộ sơ đồ.
-                chart.updateTree({ initial: false, tree_position: 'main_to_middle', scale: 0.8 });
+                chart.updateTree({ initial: false, tree_position: 'main_to_middle', scale: 0.75 });
                 lastRenderedData = dataSignature;
                 return chart;
             } catch (error) {
