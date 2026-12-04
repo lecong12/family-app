@@ -112,9 +112,10 @@
                 const chart = familyChart.createChart('#family-chart-canvas', data);
                 chart.setCardHtml()
                     .setCardDisplay([['name'], ['generation', 'branch'], ['birth_date']]);
-                // Mở đầu ở chế độ vừa khung nhìn để giảm mức zoom mặc định.
-                // Người dùng vẫn có thể tự phóng to/thu nhỏ và kéo phả đồ như bình thường.
-                chart.updateTree({ initial: true, tree_position: 'fit' });
+                // Giữ nguyên vị trí nhân vật trung tâm mặc định của thư viện.
+                chart.updateTree({ initial: true });
+                // Chỉ giảm tỷ lệ zoom sau khi cây đã được định vị, không tự fit toàn bộ sơ đồ.
+                chart.updateTree({ initial: false, tree_position: 'main_to_middle', scale: 0.8 });
                 lastRenderedData = dataSignature;
                 return chart;
             } catch (error) {
