@@ -1987,13 +1987,12 @@ function renderPagination() {
 
         const memberNameButton = relatedMember =>
             `<button type="button" class="member-card-related-link" data-member-id="${escapeManagedUserText(relatedMember.id)}" title="Nhấn để đến thẻ thành viên">${escapeManagedUserText(window.getMemberCardDisplayName(relatedMember))}</button>`;
-        const spouseNamesHtml = spouseList.map(spouse =>
-            `<span class="spouse-name-with-icon">${renderMemberPersonIcon(spouse, 'member-spouse-icon')}${memberNameButton(spouse)}</span>`
-        ).join(', ');
+        const spouseNamesHtml = spouseList.map(memberNameButton).join(', ');
         const spouseLabel = m.gender === 'Nam' ? 'Vợ' : m.gender === 'Nữ' ? 'Chồng' : 'Vợ/Chồng';
         const children = allMembers.filter(child =>
             String(child.fid) === String(m.id) || String(child.mid) === String(m.id)
         );
+        const childrenIcon = children.length > 1 ? 'fa-users' : 'fa-child';
         const childNamesHtml = children.map(memberNameButton);
 
         // Tạo thẻ div thay vì chuỗi HTML để dễ gắn sự kiện onclick
@@ -2048,7 +2047,7 @@ function renderPagination() {
                 ${father ? `<p><i class="fas fa-male" aria-hidden="true"></i><span><strong>Cha:</strong> ${memberNameButton(father)}</span></p>` : ''}
                 ${mother ? `<p><i class="fas fa-female" aria-hidden="true"></i><span><strong>Mẹ:</strong> ${memberNameButton(mother)}</span></p>` : ''}
                 ${spouseList.length ? `<p><i class="fas fa-ring icon-spouse" aria-hidden="true"></i><span><strong>${spouseLabel}:</strong> ${spouseNamesHtml}</span></p>` : ''}
-                ${children.length ? `<p><i class="fas fa-child" aria-hidden="true"></i><span><strong>Con (${children.length}):</strong> ${childNamesHtml.join(', ')}</span></p>` : ''}
+                ${children.length ? `<p><i class="fas ${childrenIcon}" aria-hidden="true"></i><span><strong>Con (${children.length}):</strong> ${childNamesHtml.join(', ')}</span></p>` : ''}
                 ${!father && !mother && !spouseList.length && !children.length ? '<p class="member-card-no-relations">Chưa ghi nhận quan hệ gia đình.</p>' : ''}
                 <p><i class="fas fa-birthday-cake icon-birth"></i> <span>${escapeManagedUserText(m.birth_date || 'Không rõ')}</span></p>
                 ${isDeceased ? `<p><i class="fas fa-star-of-life icon-death"></i> <span>Mất (âm lịch): ${escapeManagedUserText(m.death_date || 'Không rõ')}</span></p>` : ''}
