@@ -5810,41 +5810,6 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     }
 }
 
-#add-member-modal .member-modal-contribution-actions {
-    display: flex;
-    justify-content: flex-end;
-    padding: 10px 24px;
-    border-top: 1px solid #f1f5f9;
-    background: #fff;
-    flex-shrink: 0;
-}
-
-#add-member-modal .member-modal-contribution-button {
-    min-height: 40px;
-    padding: 8px 14px;
-    border: 1px solid #fdba74;
-    border-radius: 10px;
-    background: #fff7ed;
-    color: #9a5b1d;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-#add-member-modal .member-modal-contribution-button:hover {
-    background: #ffedd5;
-}
-
-#add-member-modal .member-modal-footer-actions #btn-delete-member {
-    margin-right: auto;
-}
-
-#add-member-modal .member-modal-primary-actions {
-    display: flex;
-    gap: 10px;
-}
-
 @media (max-width: 768px) {
     #add-member-modal .modal-content {
         width: calc(100vw - 20px);
@@ -5871,36 +5836,8 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     #add-member-modal .member-id-row label {
         flex-basis: 110px;
     }
+}
 
-    #add-member-modal .member-modal-contribution-actions {
-        padding: 8px 12px;
-    }
-
-    #add-member-modal .member-modal-contribution-button {
-        width: 100%;
-    }
-
-    #add-member-modal .modal-footer.member-modal-footer-actions {
-        flex-wrap: wrap;
-        gap: 8px;
-        padding: 10px 12px;
-    }
-
-    #add-member-modal .member-modal-footer-actions #btn-delete-member {
-        min-width: 0;
-        padding: 0 12px;
-    }
-
-    #add-member-modal .member-modal-primary-actions {
-        flex: 1;
-    }
-
-    #add-member-modal .member-modal-primary-actions .btn-cancel,
-    #add-member-modal .member-modal-primary-actions .btn-save {
-        flex: 1;
-        min-width: 0;
-        padding: 0 10px;
-    }
 /* ===== THEME TOGGLE BUTTON & BADGE ===== */
 .theme-toggle-btn {
     background: rgba(255, 255, 255, 0.18);

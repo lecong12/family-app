@@ -329,12 +329,6 @@ document.addEventListener('DOMContentLoaded', () => {
             logout();
         }
 
-        const contributionButton = e.target.closest('#btn-contribution-from-member');
-        if (contributionButton) {
-            e.preventDefault();
-            openContributionModalFromMember();
-        }
-
         const childMemberLink = e.target.closest('.child-member-edit-target');
         if (childMemberLink) {
             e.preventDefault();
@@ -379,40 +373,10 @@ document.addEventListener('DOMContentLoaded', () => {
         window.openEditModal(memberId, e);
     });
 
-    const syncContributionButtonInMemberModal = () => {
-        const modal = document.getElementById('add-member-modal');
-        if (!modal) return;
-        const footer = modal.querySelector('.modal-footer');
-        if (!footer) return;
-        if (modal.querySelector('#btn-contribution-from-member')) return;
-
-        const requestActions = document.createElement('div');
-        requestActions.className = 'member-modal-contribution-actions';
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.id = 'btn-contribution-from-member';
-        btn.className = 'member-modal-contribution-button';
-        btn.innerHTML = '<i class="fas fa-user-plus"></i> Gửi đề nghị cập nhật thông tin';
-        requestActions.appendChild(btn);
-        footer.parentNode.insertBefore(requestActions, footer);
-
-        footer.classList.add('member-modal-footer-actions');
-        const primaryActions = document.createElement('div');
-        primaryActions.className = 'member-modal-primary-actions';
-        const cancelButton = footer.querySelector('.btn-cancel');
-        const saveButton = footer.querySelector('.btn-save');
-        if (cancelButton) primaryActions.appendChild(cancelButton);
-        if (saveButton) primaryActions.appendChild(saveButton);
-        footer.appendChild(primaryActions);
-    };
-
     const memberModalObserver = new MutationObserver(() => {
         const modal = document.getElementById('add-member-modal');
         const isOpen = Boolean(modal && modal.style.display !== 'none');
         document.body.classList.toggle('member-edit-modal-open', isOpen);
-        if (isOpen) {
-            syncContributionButtonInMemberModal();
-        }
     });
     const memberModalTarget = document.getElementById('add-member-modal');
     if (memberModalTarget) {
@@ -1117,13 +1081,6 @@ function closeContributionModal() {
     currentContributionMember = null;
 }
 
-function openContributionModalFromMember() {
-    const memberNameInput = document.getElementById('m-name');
-    const memberName = memberNameInput ? memberNameInput.value.trim() : '';
-    const memberId = currentEditingId || null;
-    openContributionModal(memberId, memberName);
-}
-
 async function submitContributionRequest() {
     const title = document.getElementById('contribution-title')?.value?.trim();
     const type = document.getElementById('contribution-type')?.value || 'edit';
@@ -1311,8 +1268,6 @@ window.closeContributionModal = closeContributionModal;
 window.submitContributionRequest = submitContributionRequest;
 window.updateContributionStatus = updateContributionStatus;
 window.deleteContributionRequest = deleteContributionRequest;
-window.openContributionModalFromMember = openContributionModalFromMember;
-
 function showGenerationMembers(generation) {
     currentGenerationFilter = String(generation);
     const membersTabBtn = document.querySelector('.tab-btn[data-target="#members-tab"]');
