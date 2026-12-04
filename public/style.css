@@ -4795,12 +4795,6 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     gap: 8px;
     width: 100%;
 }
-.branch-child-summary,
-.lineage-child-summary {
-    color: #3b82f6;
-    font-weight: 600;
-    white-space: nowrap;
-}
 .meta-info .expand-toggle {
     margin: 0;
     justify-self: end;

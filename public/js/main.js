@@ -8521,17 +8521,16 @@ function renderLineageMembers(generation) {
                         <h3 class="member-name-red" title="Nhấp đúp để sửa thông tin thành viên">${renderMemberPersonIcon(m, 'member-name-icon')}<span>${escapeManagedUserText(m.full_name || 'Chưa có tên')}</span></h3>
                         <p class="meta-info">
                             ${spouseSummary ? `<span class="lineage-spouse-summary">${spouseSummary}</span>` : '<span class="lineage-spouse-summary empty">Chưa ghi nhận vợ/chồng</span>'}
-                            <span class="lineage-child-summary">${children.length} Con</span>
-                            <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị danh sách con cái" title="Hiển thị danh sách con cái" onclick="toggleLineageDetails(this)">
-                                <span>Danh sách</span>
-                                <i class="fas fa-chevron-down"></i>
+                            <button class="expand-toggle" type="button" aria-expanded="true" aria-label="Ẩn danh sách con cái" title="Ẩn danh sách con cái" onclick="toggleLineageDetails(this)">
+                                <span>Thu gọn</span>
+                                <i class="fas fa-chevron-down" style="transform:rotate(180deg)"></i>
                             </button>
                         </p>
                     </div>
                 </div>
             </div>
-            <div class="card-details" aria-label="Danh sách con cái">
-                ${children.map((c, idx) => `<div class="sub-row"><span class="label-gold">Con ${idx+1}</span> <span class="sub-name"><a href="javascript:void(0)" data-member-id="${escapeManagedUserText(c.id)}" data-jump-target="lineage" title="Nhấp đúp để sửa thông tin thành viên" class="jump-link child-member-edit-target">${c.full_name}</a></span></div>`).join('')}
+            <div class="card-details open" aria-label="Danh sách con cái">
+                ${children.map((c, idx) => `<div class="sub-row"><span class="label-gold">Con thứ ${childOrderNumber(c, idx)}</span> <span class="sub-name"><a href="javascript:void(0)" data-member-id="${escapeManagedUserText(c.id)}" data-jump-target="lineage" title="Nhấp đúp để sửa thông tin thành viên" class="jump-link child-member-edit-target">${c.full_name}</a></span></div>`).join('')}
                 ${children.length === 0 ? '<div style="color:#999; font-size:13px; font-style:italic;">Chưa có thông tin con cái.</div>' : ''}
             </div>
         `;
@@ -8553,6 +8552,13 @@ function toggleLineageDetails(btn) {
 }
 // Expose global
 window.toggleLineageDetails = toggleLineageDetails;
+
+function childOrderNumber(child, index) {
+    const recordedOrder = Number.parseInt(child?.order, 10);
+    return Number.isInteger(recordedOrder) && recordedOrder > 0
+        ? recordedOrder
+        : index + 1;
+}
 
 /* ==========================================================
    9. LOGIC TAB PHÂN PHÁI (BRANCHES)
@@ -8721,20 +8727,19 @@ function renderBranchMembers(branchName) {
                             <h3 class="member-name-blue" title="Nhấp đúp để sửa thông tin thành viên">${renderMemberPersonIcon(m, 'member-name-icon')}<span>${escapeManagedUserText(m.full_name || 'Chưa có tên')}</span></h3>
                             <p class="meta-info">
                                 ${spouseSummary ? `<span class="branch-spouse-summary">${spouseSummary}</span>` : '<span class="branch-spouse-summary empty">Chưa ghi nhận vợ/chồng</span>'}
-                                <span class="branch-child-summary">${children.length} Con</span>
-                                <button class="expand-toggle" type="button" aria-expanded="false" aria-label="Hiển thị danh sách con cái" title="Hiển thị danh sách con cái" onclick="toggleLineageDetails(this)">
-                                    <span>Danh sách</span>
-                                    <i class="fas fa-chevron-down"></i>
+                                <button class="expand-toggle" type="button" aria-expanded="true" aria-label="Ẩn danh sách con cái" title="Ẩn danh sách con cái" onclick="toggleLineageDetails(this)">
+                                    <span>Thu gọn</span>
+                                    <i class="fas fa-chevron-down" style="transform:rotate(180deg)"></i>
                                 </button>
                             </p>
                         </div>
                     </div>
                 </div>
-                <div class="card-details" aria-label="Danh sách con cái">
+                <div class="card-details open" aria-label="Danh sách con cái">
                     ${children.length
                         ? children.map((child, cIdx) => `
                             <div class="sub-row" style="padding-left: 20px; border-bottom: 1px dashed #eee;">
-                                <span class="label-gold" style="font-weight:normal; font-size:12px; width:auto; margin-right:8px;">Con ${cIdx + 1}</span>
+                                <span class="label-gold" style="font-weight:normal; font-size:12px; width:auto; margin-right:8px;">Con thứ ${childOrderNumber(child, cIdx)}</span>
                                 <span class="sub-name"><a href="javascript:void(0)" data-member-id="${escapeManagedUserText(child.id)}" data-jump-target="branch" title="Nhấp đúp để sửa thông tin thành viên" class="jump-link child-member-edit-target">${escapeManagedUserText(child.full_name || 'Chưa có tên')}</a></span>
                             </div>
                         `).join('')
