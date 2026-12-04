@@ -530,52 +530,13 @@ function TraditionalArtwork({ document, view }) {
                 </>
             )}
             {config.decoration.hoanhPhi && document.printAssets?.headerPng && (
-                <>
-                    <Image
-                        src={document.printAssets.headerPng}
-                        x={headerX}
-                        y={0}
-                        width={headerWidthMm}
-                        height={headerHeightMm}
-                    />
-                    <Text
-                        x={centerX}
-                        y={181 * headerScale}
-                        style={{
-                            fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 16 * headerScale,
-                            fill: COLORS.red,
-                            textAnchor: 'middle'
-                        }}
-                    >
-                        GIA PHẢ
-                    </Text>
-                    <Text
-                        x={centerX}
-                        y={207 * headerScale}
-                        style={{
-                            fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 30 * headerScale,
-                            fontWeight: 700,
-                            fill: COLORS.red,
-                            textAnchor: 'middle'
-                        }}
-                    >
-                        BỔN NGÀI ĐẦU HỌ
-                    </Text>
-                    <Text
-                        x={centerX}
-                        y={232 * headerScale}
-                        style={{
-                            fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 12 * headerScale,
-                            fill: COLORS.red,
-                            textAnchor: 'middle'
-                        }}
-                    >
-                        PHẢ ĐỒ TỔNG THỂ
-                    </Text>
-                </>
+                <Image
+                    src={document.printAssets.headerPng}
+                    x={headerX}
+                    y={0}
+                    width={headerWidthMm}
+                    height={headerHeightMm}
+                />
             )}
             {config.decoration.hoanhPhi && !document.printAssets?.headerPng && (
                 <>

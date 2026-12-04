@@ -4,5 +4,5 @@ export const TRADITIONAL_HEADER_ARTWORK = Object.freeze({
     height: 380,
     rasterWidth: 1600,
     rasterHeight: 380,
-    maxWidthMm: 480
+    maxWidthMm: 900
 });
