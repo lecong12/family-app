@@ -2741,8 +2741,8 @@ function renderAddMemberFormHTML() {
                         <div class="smart-select-results" id="res-mid"></div>
                     </div>
                 </div>
-                <small style="display:block; margin-top:-8px; margin-bottom:12px; color:#64748b;">Chọn người thân từ danh sách để liên kết gia phả. Nếu chưa rõ quan hệ, có thể để trống và xác nhận khi lưu.</small>
             </div>
+            <small style="display:block; margin:-12px 0 16px; color:var(--app-muted, #64748b); font-size:12px; line-height:1.5;">Chọn người thân từ danh sách để liên kết gia phả. Nếu chưa rõ quan hệ, có thể để trống và xác nhận khi lưu.</small>
 
             <!-- Hàng 3: Vợ/Chồng (Smart Select) -->
             <div class="form-group">
