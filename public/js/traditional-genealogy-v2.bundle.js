@@ -78369,10 +78369,10 @@ function s9({ document: A, view: B }) {
             re,
             {
               x: M,
-              y: q + 181 * S,
+              y: q + 168 * S,
               style: {
                 fontFamily: "TraditionalGenealogySerif",
-                fontSize: 16 * S,
+                fontSize: 22 * S,
                 fill: xE.red,
                 textAnchor: "middle"
               },
@@ -78383,10 +78383,10 @@ function s9({ document: A, view: B }) {
             re,
             {
               x: M,
-              y: q + 207 * S,
+              y: q + 218 * S,
               style: {
                 fontFamily: "TraditionalGenealogySerif",
-                fontSize: 30 * S,
+                fontSize: 34 * S,
                 fontWeight: 700,
                 fill: xE.red,
                 textAnchor: "middle"

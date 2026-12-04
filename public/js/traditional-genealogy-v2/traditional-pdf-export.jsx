@@ -420,7 +420,7 @@ function TraditionalArtwork({ document, view }) {
     const headerHeightMm = headerWidthMm *
         TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width;
     const headerScale = headerWidthMm / TRADITIONAL_HEADER_ARTWORK.width;
-    const headerYOffsetMm = 16;
+    const headerYOffsetMm = 8;
     const firstCardY = layout.cards.reduce(
         (top, card) => Math.min(top, card.y),
         Infinity
@@ -560,10 +560,10 @@ function TraditionalArtwork({ document, view }) {
                     />
                     <Text
                         x={centerX}
-                        y={headerYOffsetMm + 181 * headerScale}
+                        y={headerYOffsetMm + 168 * headerScale}
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 16 * headerScale,
+                            fontSize: 22 * headerScale,
                             fill: COLORS.red,
                             textAnchor: 'middle'
                         }}
@@ -572,10 +572,10 @@ function TraditionalArtwork({ document, view }) {
                     </Text>
                     <Text
                         x={centerX}
-                        y={headerYOffsetMm + 207 * headerScale}
+                        y={headerYOffsetMm + 218 * headerScale}
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 30 * headerScale,
+                            fontSize: 34 * headerScale,
                             fontWeight: 700,
                             fill: COLORS.red,
                             textAnchor: 'middle'
