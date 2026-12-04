@@ -72,7 +72,21 @@ async function loadHeaderArtworkImageDataUrl() {
     if (typeof window === 'undefined') return null;
     const response = await fetch(TRADITIONAL_HEADER_ARTWORK.src, { cache: 'no-store' });
     if (!response.ok) throw new Error(`Không tải được họa tiết hoành phi: ${response.status}`);
-    return loadPngWatermarkDataUrl(TRADITIONAL_HEADER_ARTWORK.src);
+    const imageBlob = await response.blob();
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            if (typeof reader.result !== 'string') {
+                reject(new Error('Không thể đọc họa tiết hoành phi.'));
+                return;
+            }
+            resolve(reader.result);
+        };
+        reader.onerror = () => reject(
+            reader.error || new Error('Không thể đọc họa tiết hoành phi.')
+        );
+        reader.readAsDataURL(imageBlob);
+    });
 }
 
 function loadSvgDragonDataUrl() {
@@ -411,6 +425,7 @@ function TraditionalArtwork({ document, view }) {
         Infinity
     );
     const hasHeaderArtwork = config.decoration.hoanhPhi
+        && config.decoration.dragon
         && document.printAssets?.headerPng;
     const visibleHeaderBottomMm = hasHeaderArtwork
         ? headerHeightMm
@@ -530,13 +545,40 @@ function TraditionalArtwork({ document, view }) {
                 </>
             )}
             {config.decoration.hoanhPhi && document.printAssets?.headerPng && (
-                <Image
-                    src={document.printAssets.headerPng}
-                    x={headerX}
-                    y={0}
-                    width={headerWidthMm}
-                    height={headerHeightMm}
-                />
+                <>
+                    <Image
+                        src={document.printAssets.headerPng}
+                        x={headerX}
+                        y={0}
+                        width={headerWidthMm}
+                        height={headerHeightMm}
+                    />
+                    <Text
+                        x={centerX}
+                        y={181 * headerScale}
+                        style={{
+                            fontFamily: 'TraditionalGenealogySerif',
+                            fontSize: 16 * headerScale,
+                            fill: COLORS.red,
+                            textAnchor: 'middle'
+                        }}
+                    >
+                        GIA PHẢ
+                    </Text>
+                    <Text
+                        x={centerX}
+                        y={207 * headerScale}
+                        style={{
+                            fontFamily: 'TraditionalGenealogySerif',
+                            fontSize: 30 * headerScale,
+                            fontWeight: 700,
+                            fill: COLORS.red,
+                            textAnchor: 'middle'
+                        }}
+                    >
+                        HỌ LÊ CÔNG
+                    </Text>
+                </>
             )}
             {config.decoration.hoanhPhi && !document.printAssets?.headerPng && (
                 <>
@@ -585,19 +627,7 @@ function TraditionalArtwork({ document, view }) {
                             textAnchor: 'middle'
                         }}
                     >
-                        BỔN NGÀI ĐẦU HỌ
-                    </Text>
-                    <Text
-                        x={centerX}
-                        y={titleY + 10}
-                        style={{
-                            fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 3.2,
-                            fill: COLORS.red,
-                            textAnchor: 'middle'
-                        }}
-                    >
-                        PHẢ ĐỒ TỔNG THỂ
+                        HỌ LÊ CÔNG
                     </Text>
                 </>
             )}
@@ -854,9 +884,9 @@ export async function createTraditionalGenealogyPdfBlob(document, plan) {
         throw new Error('Bản liên tục vượt giới hạn kích thước một trang PDF. Hãy chọn chế độ chia nhiều tờ A0.');
     }
 
-    if (document.config.decoration.hoanhPhi) {
+    if (document.config.decoration.hoanhPhi && document.config.decoration.dragon) {
         const headerPng = await loadHeaderArtworkDataUrl();
-        if (!headerPng) throw new Error('Không thể nạp họa tiết hoành phi.');
+        if (!headerPng) throw new Error('Không thể nạp họa tiết hoành phi rồng chầu mặt nguyệt.');
         document.printAssets = {
             ...(document.printAssets || {}),
             headerPng
