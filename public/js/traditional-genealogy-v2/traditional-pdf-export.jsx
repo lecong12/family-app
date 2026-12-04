@@ -209,7 +209,7 @@ function loadPatternDataUrl(pattern) {
     };
     if (!patternDataUrlPromise || patternDataUrlKey !== pattern) {
         patternDataUrlKey = pattern;
-        patternDataUrlPromise = loadLocalSvgDataUrl(paths[pattern] || paths.clouds, 800, 800);
+        patternDataUrlPromise = loadLocalSvgDataUrl(paths[pattern] || paths.clouds, 1600, 1600);
     }
     return patternDataUrlPromise;
 }
@@ -486,7 +486,7 @@ function TraditionalArtwork({ document, view }) {
                             y={y}
                             width={canvas.widthMm * 0.22}
                             height={canvas.heightMm * 0.18}
-                            opacity={0.18}
+                            opacity={0.09}
                             preserveAspectRatio="none"
                         />
                     ))}
