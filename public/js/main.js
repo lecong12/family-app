@@ -420,7 +420,6 @@ document.addEventListener('DOMContentLoaded', () => {
             { target: '#dashboard-tab', icon: 'bi bi-grid-1x2', label: 'Tổng quan' },
             { target: '#members-tab', icon: 'bi bi-people', label: 'Thành viên' },
             { target: '#tree-tab', icon: 'bi bi-diagram-3', label: 'Cây gia phả' },
-            { target: '#book-tab', icon: 'bi bi-journal-bookmark', label: 'Phục lục Phụ ý' },
             { target: '#genealogy-tab', icon: 'bi bi-diagram-2', label: 'Tra cứu phả hệ' },
             { target: '#branches-tab', icon: 'bi bi-signpost-split', label: 'Phân phái' },
             { target: '#posts-tab', icon: 'bi bi-megaphone', label: 'Bản tin' },
@@ -428,6 +427,7 @@ document.addEventListener('DOMContentLoaded', () => {
             { target: '#archive-tab', icon: 'bi bi-archive', label: 'Tư liệu' },
             { target: '#contributions-tab', icon: 'bi bi-inbox', label: 'Đóng góp' },
             { target: '#family-print-tab', icon: 'bi bi-printer', label: 'In Phả đồ' },
+            { target: '#book-tab', icon: 'bi bi-journal-bookmark', label: 'Phục lục Phụ ý' },
             { target: '#settings-tab', icon: 'bi bi-gear', label: 'Cài đặt' }
         ];
 
