@@ -1437,7 +1437,6 @@ function renderMembersTab() {
         const select = document.createElement('select');
         select.id = 'member-filter-type';
         select.className = 'tree-select'; // Dùng chung class với cây gia phả cho đồng bộ
-        select.style.height = '40px'; // Chỉnh lại chiều cao cho khớp
         select.style.minWidth = '180px';
         
         select.innerHTML = `

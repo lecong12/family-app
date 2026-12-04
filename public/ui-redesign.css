@@ -861,6 +861,15 @@ body:not(.dark-mode) #headerThemeToggle i {
     gap: 12px;
 }
 
+#members-tab .members-header {
+    margin-bottom: 10px;
+}
+
+#members-tab .members-header .search-bar input {
+    height: 34px;
+    min-height: 34px;
+}
+
 #members-tab .members-grid {
     gap: 16px;
 }
