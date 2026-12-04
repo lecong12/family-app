@@ -42,8 +42,8 @@
                 </button>
             </div>
             <nav class="tabs-container app-sidebar-nav" id="mainTabs" aria-label="Điều hướng chính">
-                <button type="button" class="tab-btn active" data-target="#dashboard-tab"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Tổng quan</span></button>
-                <button type="button" class="tab-btn" data-target="#members-tab"><i class="bi bi-people" aria-hidden="true"></i><span>Thành viên</span></button>
+                <button type="button" class="tab-btn" data-target="#dashboard-tab"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Tổng quan</span></button>
+                <button type="button" class="tab-btn active" data-target="#members-tab"><i class="bi bi-people" aria-hidden="true"></i><span>Thành viên</span></button>
                 <button type="button" class="tab-btn" data-target="#tree-tab"><i class="bi bi-diagram-3" aria-hidden="true"></i><span>Cây gia phả</span></button>
                 <button type="button" class="tab-btn" data-target="#book-tab"><i class="bi bi-journal-bookmark" aria-hidden="true"></i><span>Phục lục Phụ ý</span></button>
                 <button type="button" class="tab-btn" data-target="#genealogy-tab"><i class="bi bi-diagram-2" aria-hidden="true"></i><span>Tra cứu phả hệ</span></button>
@@ -83,7 +83,7 @@
             </header>
 
             <main class="main-content">
-        <div id="dashboard-tab" class="tab-content active">
+        <div id="dashboard-tab" class="tab-content">
             <div id="stats-content-wrapper">
                 <h2 style="text-align: center; margin-bottom: 20px; color: var(--app-accent); text-transform: uppercase;">Tổng quan Gia phả</h2>
                 <div class="stats-grid">
@@ -117,7 +117,7 @@
             </div>
         </div>
 
-        <div id="members-tab" class="tab-content">
+        <div id="members-tab" class="tab-content active">
             <div class="members-header">
                 <div class="search-bar">
                     <i class="fas fa-search"></i>
@@ -529,7 +529,7 @@
     <script defer src="js/member-image-batch.js"></script>
     <script defer src="js/member-card-order.js?v=20261106-spouse-order"></script>
     <script defer src="js/vietnamese-lunar-calendar.js"></script>
-    <script defer src="js/main.js?v=20261204-member-search-by-id"></script>
+    <script defer src="js/main.js?v=20261204-member-add-relations"></script>
     <script defer src="js/family-chart-view.js?v=20261124-sidebar-swipe"></script>
 </body>
 </html>

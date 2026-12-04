@@ -528,26 +528,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // Khởi tạo giao diện tab
     initTabs();
 
-    // --- YÊU CẦU: Đặt Tab "Bài viết" làm tab mặc định khi tải trang ---
-    // --- YÊU CẦU: Đặt Tab "Dashboard" làm tab mặc định khi tải trang ---
-    // 1. Xóa class 'active' khỏi tất cả các tab và nội dung tab
+    // Chọn tab Thành viên làm tab mặc định khi tải trang.
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
     document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
 
-    const dashboardTabButton = document.querySelector('.tab-btn[data-target="#dashboard-tab"]');
-    const dashboardTabContent = document.querySelector('#dashboard-tab');
     const membersTabButton = document.querySelector('.tab-btn[data-target="#members-tab"]');
     const membersTabContent = document.querySelector('#members-tab');
-
-    const shouldUseDemoMembersView = !localStorage.getItem('familyData');
-    if (shouldUseDemoMembersView && membersTabButton && membersTabContent) {
-        if (dashboardTabButton) dashboardTabButton.classList.remove('active');
-        if (dashboardTabContent) dashboardTabContent.classList.remove('active');
+    if (membersTabButton && membersTabContent) {
         membersTabButton.classList.add('active');
         membersTabContent.classList.add('active');
-    } else {
-        if (dashboardTabButton) dashboardTabButton.classList.add('active');
-        if (dashboardTabContent) dashboardTabContent.classList.add('active');
     }
 
     scheduleAfterFirstPaint(() => {
@@ -2707,7 +2696,7 @@ function renderAddMemberFormHTML() {
         <button class="close-btn" onclick="closeModal()">&times;</button>
     </div>
     <div class="modal-body">
-        <form id="member-form" onsubmit="return false;">
+        <form id="member-form" onsubmit="event.preventDefault(); saveMember();">
             <!-- Ảnh đại diện -->
             <div class="avatar-upload-box">
                 <label for="m-avatar" class="avatar-preview" title="Chọn ảnh đại diện">
@@ -2752,6 +2741,7 @@ function renderAddMemberFormHTML() {
                         <div class="smart-select-results" id="res-mid"></div>
                     </div>
                 </div>
+                <small style="display:block; margin-top:-8px; margin-bottom:12px; color:#64748b;">Chọn người thân từ danh sách để liên kết gia phả. Nếu chưa rõ quan hệ, có thể để trống và xác nhận khi lưu.</small>
             </div>
 
             <!-- Hàng 3: Vợ/Chồng (Smart Select) -->
@@ -2849,7 +2839,7 @@ function renderAddMemberFormHTML() {
     <div class="modal-footer form-actions">
         <!-- Form Thêm không có nút Xóa -->
         <button type="button" class="btn-cancel" onclick="closeModal()">Hủy</button>
-        <button type="button" class="btn-save" onclick="saveMember()">Thêm thành viên</button>
+        <button type="submit" form="member-form" class="btn-save">Thêm thành viên</button>
     </div>
     `;
 }
@@ -3150,11 +3140,14 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
             dataSource = dataSource.filter(m => String(m.id) !== String(currentEditingId));
         }
 
-        const matched = query ? dataSource.filter(m => m.full_name.toLowerCase().includes(query)) : [];
+        const matched = query ? dataSource.filter(member =>
+            String(member.full_name || '').toLowerCase().includes(query) ||
+            String(member.id) === query.trim()
+        ) : [];
         
         matched.slice(0, 10).forEach(member => {
             const item = document.createElement('div');
-            item.textContent = `${member.full_name} (Đời ${member.generation})`;
+            item.textContent = `${member.full_name} (ID ${member.id}, Đời ${member.generation})`;
             item.onclick = () => {
                 searchInput.value = member.full_name;
                 hiddenInput.value = member.id;
@@ -3167,22 +3160,32 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
                     else genInput.value = (parseInt(member.generation) || 0) + 1;
                 }
 
-                // --- FIX: Tự động điền Phái (Branch) khi chọn Cha ---
+                // --- Tự động điền Phái khi chọn Cha hoặc Mẹ ---
                 const branchInput = document.getElementById('m-branch');
-                if (branchInput && !branchInput.value && hiddenId === 'm-fid') {
+                if (branchInput && !branchInput.value && (hiddenId === 'm-fid' || hiddenId === 'm-mid')) {
                     branchInput.value = member.branch || '';
                 }
 
-                // --- BỔ SUNG: Tự động điền Mẹ khi chọn Cha ---
+                // Tự điền cha/mẹ còn thiếu khi người kia có đúng một vợ/chồng đã biết.
                 if (hiddenId === 'm-fid') {
-                    const father = member;
-                    // Tìm vợ của người cha này (2 chiều)
-                    const mother = allMembers.find(p => (String(p.pid) === String(father.id) || String(father.pid) === String(p.id)) && p.gender === 'Nữ');
-                    
+                    const mothers = allMembers.filter(person =>
+                        person.gender === 'Nữ' &&
+                        (String(person.pid) === String(member.id) || String(member.pid) === String(person.id))
+                    );
+                    const mother = mothers.length === 1 ? mothers[0] : null;
                     if (mother && !document.getElementById('m-mid').value) {
-                        // Điền thông tin Mẹ
                         document.getElementById('m-mid-search').value = mother.full_name;
                         document.getElementById('m-mid').value = mother.id;
+                    }
+                } else if (hiddenId === 'm-mid') {
+                    const fathers = allMembers.filter(person =>
+                        person.gender === 'Nam' &&
+                        (String(person.pid) === String(member.id) || String(member.pid) === String(person.id))
+                    );
+                    const father = fathers.length === 1 ? fathers[0] : null;
+                    if (father && !document.getElementById('m-fid').value) {
+                        document.getElementById('m-fid-search').value = father.full_name;
+                        document.getElementById('m-fid').value = father.id;
                     }
                 }
 
@@ -3229,7 +3232,8 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
             .replace(/\p{Diacritic}/gu, '')
             .toLocaleLowerCase('vi');
         const exactMatchExists = dataSource.some(member =>
-            normalizeName(member.full_name) === normalizeName(trimmedQuery)
+            normalizeName(member.full_name) === normalizeName(trimmedQuery) ||
+            String(member.id) === trimmedQuery
         );
         const parent = hiddenId === 'm-pid' && currentEditingId
             ? allMembers.find(member => String(member.id) === String(currentEditingId))
@@ -3377,6 +3381,23 @@ async function saveMember() {
     const fid = fidInput ? fidInput.value : null;
     const mid = midInput ? midInput.value : null;
     const pid = pidInput ? pidInput.value : null;
+    const relationshipSearches = [
+        { label: 'cha', search: document.getElementById('m-fid-search'), id: fidInput },
+        { label: 'mẹ', search: document.getElementById('m-mid-search'), id: midInput },
+        { label: 'vợ/chồng', search: document.getElementById('m-pid-search'), id: pidInput }
+    ];
+    const unselectedRelationship = relationshipSearches.find(({ search, id }) =>
+        search?.value.trim() && !id?.value
+    );
+    if (unselectedRelationship) {
+        alert(`Vui lòng chọn ${unselectedRelationship.label} từ danh sách kết quả để liên kết chính xác.`);
+        unselectedRelationship.search.focus();
+        return;
+    }
+    if (!memberIdForSave && allMembers.length > 0 && !fid && !mid && !pid &&
+        !window.confirm('Thành viên này chưa được liên kết với cha, mẹ hoặc vợ/chồng. Bạn có chắc muốn thêm không?')) {
+        return;
+    }
 
     if (!generation) {
         if (fid || mid) {
