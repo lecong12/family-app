@@ -6663,3 +6663,99 @@ html.dark-mode body.login-page .login-box input {
 html.dark-mode body.login-page .login-box input::placeholder {
     color: #94a3b8;
 }
+
+/* ===== THÀNH VIÊN: THANH TÌM KIẾM CỐ ĐỊNH, BỐ CỤC GỌN ===== */
+#members-tab .members-header {
+    position: sticky;
+    top: 64px;
+    z-index: 850;
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    margin: -8px 0 16px;
+    padding: 10px 12px;
+    border: 1px solid var(--gray-200);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 5px 16px rgba(15, 23, 42, 0.08);
+    backdrop-filter: blur(12px);
+}
+
+#members-tab .members-header > .search-bar {
+    grid-column: 1;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+}
+
+#members-tab .members-header > #btn-batch-member-photos,
+#members-tab .members-header > .btn-add {
+    width: auto;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+#members-tab .members-grid {
+    scroll-margin-top: 120px;
+}
+
+body.dark-mode #members-tab .members-header {
+    background: rgba(17, 24, 39, 0.97) !important;
+    border-color: #334155 !important;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.32);
+}
+
+@media (max-width: 768px) {
+    #members-tab .members-header {
+        top: 52px;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 6px;
+        margin: -6px -2px 12px;
+        padding: 8px;
+        border-radius: 10px;
+    }
+
+    #members-tab .members-header > .search-bar {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+
+    #members-tab .members-header .search-bar input {
+        height: 38px;
+        padding-left: 36px;
+        font-size: 13px;
+    }
+
+    #members-tab .members-header .search-bar i {
+        left: 12px;
+        font-size: 13px;
+    }
+
+    #members-tab .members-header > #btn-batch-member-photos {
+        grid-column: 2;
+        grid-row: 2;
+        height: 34px;
+        padding: 0 9px;
+        font-size: 11px;
+    }
+
+    #members-tab .members-header > .btn-add {
+        grid-column: 3;
+        grid-row: 2;
+        height: 34px;
+        padding: 0 10px !important;
+        font-size: 11px;
+    }
+
+    #members-tab .members-header > #btn-batch-member-photos .btn-text {
+        display: inline;
+    }
+}
+
+@media (min-width: 769px) {
+    #members-tab .members-header {
+        top: 64px;
+    }
+}
+
