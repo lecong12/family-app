@@ -112,7 +112,9 @@
                 const chart = familyChart.createChart('#family-chart-canvas', data);
                 chart.setCardHtml()
                     .setCardDisplay([['name'], ['generation', 'branch'], ['birth_date']]);
-                chart.updateTree({ initial: true });
+                // Mở đầu ở chế độ vừa khung nhìn để giảm mức zoom mặc định.
+                // Người dùng vẫn có thể tự phóng to/thu nhỏ và kéo phả đồ như bình thường.
+                chart.updateTree({ initial: true, tree_position: 'fit' });
                 lastRenderedData = dataSignature;
                 return chart;
             } catch (error) {
