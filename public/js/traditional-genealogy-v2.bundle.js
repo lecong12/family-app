@@ -77972,7 +77972,7 @@ function BgA(A, B, g) {
   };
 }
 const qY = Object.freeze({
-  src: "/backgrounds/dragon-moon",
+  src: "/backgrounds/dragon-moon.png",
   width: 800,
   height: 500,
   maxWidthMm: 620
@@ -78244,7 +78244,7 @@ function s9({ document: A, view: B }) {
   ), H = (E.widthMm - a) / 2, J = a * qY.height / qY.width, S = a / qY.width, q = 16, V = g.cards.reduce(
     (cA, EB) => Math.min(cA, EB.y),
     1 / 0
-  ), EA = Q.decoration.hoanhPhi && Q.decoration.dragon && A.printAssets?.headerPng ? q + J : Q.decoration.hoanhPhi || Q.decoration.dragon ? r + 20 : Q.layout.headerMm, Z = Number.isFinite(V) ? (EA + V) / 2 + 1.5 : null, eA = Q.decoration.watermark === "phoenix" ? 1200 / 1502 : 1602 / 731, YA = Math.min(
+  ), EA = Q.decoration.hoanhPhi && A.printAssets?.headerPng ? q + J : Q.decoration.hoanhPhi || Q.decoration.dragon ? r + 20 : Q.layout.headerMm, Z = Number.isFinite(V) ? (EA + V) / 2 + 1.5 : null, eA = Q.decoration.watermark === "phoenix" ? 1200 / 1502 : 1602 / 731, YA = Math.min(
     E.widthMm * 0.72,
     E.heightMm * 0.72 * eA
   ), PA = YA / eA, UA = Q.decoration.watermark === "phoenix" ? 0.06 : 0.11, vA = Q.decoration.watermark === "phoenix" ? 55 : 0, yA = Math.min(
@@ -78717,7 +78717,7 @@ async function jgA(A, B) {
     throw new Error("Kế hoạch xuất PDF không khớp dữ liệu bố trí.");
   if (B.mode === "continuous" && !B.page.withinPdfPageLimit)
     throw new Error("Bản liên tục vượt giới hạn kích thước một trang PDF. Hãy chọn chế độ chia nhiều tờ A0.");
-  if (A.config.decoration.hoanhPhi && A.config.decoration.dragon) {
+  if (A.config.decoration.hoanhPhi) {
     const g = await MgA();
     if (!g) throw new Error("Không thể nạp họa tiết hoành phi rồng chầu mặt nguyệt.");
     A.printAssets = {
