@@ -460,7 +460,7 @@ document.addEventListener('DOMContentLoaded', () => {
             { target: '#member-data-table-tab', icon: 'bi bi-table', label: 'Bảng dữ liệu' },
             { target: '#archive-tab', icon: 'bi bi-archive', label: 'Tư liệu' },
             { target: '#contributions-tab', icon: 'bi bi-inbox', label: 'Đóng góp' },
-            { target: '#family-print-tab', icon: 'bi bi-printer', label: 'In ấn' },
+            { target: '#family-print-tab', icon: 'bi bi-printer', label: 'In Phả đồ' },
             { target: '#settings-tab', icon: 'bi bi-gear', label: 'Cài đặt' }
         ];
 
@@ -3172,30 +3172,45 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
 
                 // Tự điền cha/mẹ còn thiếu dựa trên liên kết vợ/chồng đã biết.
                 if (hiddenId === 'm-fid') {
-                    const mothers = allMembers.filter(person =>
-                        person.gender === 'Nữ' &&
-                        (String(person.pid) === String(member.id) || String(member.pid) === String(person.id))
-                    );
-                    const motherLinkedDirectly = allMembers.find(person =>
-                        person.gender === 'Nữ' && String(person.id) === String(member.pid)
-                    );
-                    const existingChildMotherIds = new Set(allMembers
+                    const knownMotherIds = new Set(allMembers
                         .filter(child => String(child.fid) === String(member.id) && child.mid)
                         .map(child => String(child.mid)));
-                    const existingChildMotherId = existingChildMotherIds.size === 1
-                        ? existingChildMotherIds.values().next().value
-                        : null;
-                    const motherFromChildren = existingChildMotherId
-                        ? allMembers.find(person =>
-                            person.gender === 'Nữ' && String(person.id) === existingChildMotherId
-                        )
-                        : null;
-                    const mother = motherLinkedDirectly
-                        || motherFromChildren
-                        || (mothers.length === 1 ? mothers[0] : null);
-                    if (mother && !document.getElementById('m-mid').value) {
-                        document.getElementById('m-mid-search').value = mother.full_name;
-                        document.getElementById('m-mid').value = mother.id;
+                    const mothersById = new Map();
+                    allMembers.forEach(person => {
+                        const isSpouse = person.gender === 'Nữ' &&
+                            (String(person.pid) === String(member.id) || String(member.pid) === String(person.id));
+                        if (person.gender === 'Nữ' &&
+                            (isSpouse || knownMotherIds.has(String(person.id)))) {
+                            mothersById.set(String(person.id), person);
+                        }
+                    });
+                    const mothers = Array.from(mothersById.values());
+                    const motherInput = document.getElementById('m-mid');
+                    const motherSearch = document.getElementById('m-mid-search');
+                    const motherResults = document.getElementById('res-mid');
+                    if (motherInput && motherSearch && motherResults && !motherInput.value) {
+                        motherResults.innerHTML = '';
+                        motherSearch.placeholder = 'Tìm tên mẹ...';
+                        if (mothers.length === 1) {
+                            motherSearch.value = mothers[0].full_name;
+                            motherInput.value = mothers[0].id;
+                        } else if (mothers.length > 1 && motherResults) {
+                            motherSearch.placeholder = `Chọn mẹ phù hợp (${mothers.length} người)`;
+                            mothers.forEach(mother => {
+                                const option = document.createElement('div');
+                                option.textContent = `${mother.full_name} (ID ${mother.id}, Đời ${mother.generation})`;
+                                option.onclick = () => {
+                                    motherSearch.value = mother.full_name;
+                                    motherInput.value = mother.id;
+                                    motherSearch.placeholder = 'Tìm tên mẹ...';
+                                    motherResults.style.display = 'none';
+                                };
+                                motherResults.appendChild(option);
+                            });
+                            motherResults.style.display = 'block';
+                        } else {
+                            motherResults.style.display = 'none';
+                        }
                     }
                 } else if (hiddenId === 'm-mid') {
                     const fathers = allMembers.filter(person =>
