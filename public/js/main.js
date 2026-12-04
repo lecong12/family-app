@@ -3152,7 +3152,8 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
         matched.forEach(member => {
             const item = document.createElement('div');
             item.textContent = `${member.full_name} (ID ${member.id}, Đời ${member.generation})`;
-            item.onclick = () => {
+            item.onclick = event => {
+                event.stopPropagation();
                 searchInput.value = member.full_name;
                 hiddenInput.value = member.id;
                 resultsDiv.style.display = 'none';
