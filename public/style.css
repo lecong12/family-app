@@ -4907,6 +4907,11 @@ input[type="radio"][value="0"]:checked + .option-deceased {
     #branchListSidebar .gen-btn {
         font-size: 13px;
     }
+
+    /* Tổ khảo không chiếm vị trí trong bộ chọn chi phái trên điện thoại. */
+    #branchListSidebar .branch-ancestor {
+        display: none !important;
+    }
     
     /* Ẩn tiêu đề sidebar trên mobile để tiết kiệm chỗ */
     .lineage-sidebar h3, .branch-sidebar h3 { display: none; }
@@ -6595,10 +6600,20 @@ body.dark-mode .toast-warning {
 body.dark-mode .lineage-sidebar,
 body.dark-mode .branch-sidebar {
     border-color: #334155 !important;
+    background: #0b1120 !important;
 }
 
 body.dark-mode .lineage-content,
-body.dark-mode .branch-content {
+body.dark-mode .branch-content,
+body.dark-mode #lineageTitle,
+body.dark-mode #lineageList {
+    background: #0b1120 !important;
+    color: #e2e8f0 !important;
+}
+
+/* Ghi đè nền trắng được khai báo inline ở tiêu đề phả hệ và CSS mobile. */
+body.dark-mode #genealogy-tab .lineage-sidebar,
+body.dark-mode #genealogy-tab #lineageTitle {
     background: #0b1120 !important;
 }
 
