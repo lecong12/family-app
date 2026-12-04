@@ -1,29 +1,30 @@
 /**
- * GIA PHẢ HỌ LÊ CÔNG – TOOLS V13
+ * GIA PHẢ HỌ LÊ CÔNG – TOOLS V14
  * Tất cả cột được xác định theo header; không suy đoán giới tính từ ID.
  */
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('🌳 Quản lý gia phả')
-    .addItem('1. Kiểm toán toàn bộ dữ liệu', 'kiemTraToanBoGiaPha_V13')
-    .addItem('2. Tạo bảng duyệt chỉnh sửa', 'taoBangDuyetSua_V13')
-    .addItem('3. Áp dụng các dòng APPROVED', 'apDungDuyetSua_V13')
+  SpreadsheetApp.getUi().createMenu('🌳 Quản lý gia phả V14')
+    .addItem('1. Kiểm toán và tự sửa an toàn', 'kiemTraVaTuSuaAnToan_V14')
     .addSeparator()
-    .addItem('4. Tô màu dòng bất thường trên Data/dData', 'toMauBatThuongGiaPha_V13')
-    .addItem('5. Kiểm tra liên kết (điền ô trống Data/dData.check_pid)', 'dongBoToanBoHeThong_V11')
+    .addItem('2. Tô màu dòng bất thường', 'toMauBatThuongGiaPha_V14')
+    .addItem('3. Kiểm tra và cập nhật lại check_pid', 'dongBoToanBoHeThong_V14')
     .addSeparator()
-    .addItem('6. Xuất GEDCOM', 'exportGedcomUniversal')
-    .addItem('7. Xuất CSV Balkan', 'exportForBalkan_FullNames')
-    .addItem('8. Xuất CSV bản chuẩn', 'exportCSV_Banchuan')
-    .addItem('9. Xuất XML', 'generateFullGiaPhaXML')
+    .addItem('4. Xuất GEDCOM', 'exportGedcomUniversal')
+    .addItem('5. Xuất CSV Balkan', 'exportForBalkan_FullNames')
+    .addItem('6. Xuất CSV bản chuẩn', 'exportCSV_Banchuan')
+    .addItem('7. Xuất XML', 'generateFullGiaPhaXML')
     .addSeparator()
-    .addItem('Chuẩn hóa ID tự động (như bản gốc)', 'resetID_ToanBo_V11')
+    .addItem('8. Chuẩn hóa ID tự động', 'resetID_ToanBo_V14')
+    .addSeparator()
+    .addItem('9. Xuất GEDCOM cho tree-V3', 'exportGedcom551_V3')
+    .addItem('10. Xuất CSV cho tree-V3', 'exportCsvV3')
     .addToUi();
 }
 
 function cleanNameSimple(t) { return normalizeHeader_(t).replace(/_/g, ''); }
 function chuanHoaGender(t) { return normalizeGender_(t); }
 
-function kiemTraToanBoGiaPha_V13(options) {
+function kiemTraToanBoGiaPha_V14(options) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const d = readSheetObjects_('Data'), dd = readSheetObjects_('dData');
   const all = d.rows.concat(dd.rows), byId = {}, issues = [];
@@ -130,15 +131,55 @@ function kiemTraToanBoGiaPha_V13(options) {
   }
   return { count: issues.length, issues: issues };
 }
+
+function kiemTraVaTuSuaAnToan_V14() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const data = readSheetObjects_('Data'), spouses = readSheetObjects_('dData');
+  let skipReason = '', syncResult = null;
+  const missingColumns = [];
+  if (data.map.check_pid === undefined) missingColumns.push('Data.check_pid');
+  if (spouses.map.pid === undefined) missingColumns.push('dData.pid');
+  if (spouses.map.check_pid === undefined) missingColumns.push('dData.check_pid');
+  if (missingColumns.length) {
+    skipReason = 'Thiếu cột ' + missingColumns.join(', ') + '.';
+  } else {
+    const seenIds = Object.create(null), duplicateIds = [];
+    data.rows.forEach(function(member) {
+      const id = cleanId(member.id);
+      if (!id) return;
+      if (seenIds[id]) duplicateIds.push(id);
+      else seenIds[id] = true;
+    });
+    if (duplicateIds.length) {
+      skipReason = 'ID Data bị trùng: ' + Array.from(new Set(duplicateIds)).slice(0, 10).join(', ') + '.';
+    } else {
+      syncResult = dongBoToanBoHeThong_V14();
+    }
+  }
+
+  const audit = kiemTraToanBoGiaPha_V14();
+  const message = skipReason
+    ? 'Đã kiểm toán ' + audit.count + ' phát hiện; bỏ qua tự cập nhật check_pid. ' + skipReason
+    : 'Đã kiểm toán ' + audit.count + ' phát hiện và cập nhật ' +
+      (syncResult.filled + syncResult.ddataFilled) + ' ô check_pid.';
+  ss.toast(message);
+  return {audit: audit, sync: syncResult, skippedReason: skipReason};
+}
+
 function normalizeName_(v) { return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]/g,''); }
 
-const GP_AUDIT_COLOR_STATE_SHEET_ = '_KIEM_TOAN_MAU_GOC_V13';
+const GP_AUDIT_COLOR_STATE_SHEET_ = '_KIEM_TOAN_MAU_GOC_V14';
+const GP_AUDIT_COLOR_LEGACY_STATE_SHEET_ = '_KIEM_TOAN_MAU_GOC_V13';
 const GP_AUDIT_COLOR_HEADERS_ = ['Sheet','Dong','ID','Ho_ten','Nen_goc','Mau_danh_dau'];
 const GP_AUDIT_LEVELS_ = {'LỖI': 4, 'CẢNH BÁO': 3, 'CẦN XÁC MINH': 2, 'THÔNG TIN': 1};
 const GP_AUDIT_COLORS_ = {'LỖI': '#f4cccc', 'CẢNH BÁO': '#fce5cd', 'CẦN XÁC MINH': '#fff2cc', 'THÔNG TIN': '#d9ead3'};
 
 function getAuditColorStateSheet_(ss) {
   let state = ss.getSheetByName(GP_AUDIT_COLOR_STATE_SHEET_);
+  if (!state) {
+    state = ss.getSheetByName(GP_AUDIT_COLOR_LEGACY_STATE_SHEET_);
+    if (state) state.setName(GP_AUDIT_COLOR_STATE_SHEET_);
+  }
   if (!state) {
     state = ss.insertSheet(GP_AUDIT_COLOR_STATE_SHEET_);
     state.getRange(1, 1, 1, GP_AUDIT_COLOR_HEADERS_.length).setValues([GP_AUDIT_COLOR_HEADERS_]);
@@ -181,10 +222,10 @@ function restoreAuditColorSnapshots_(ss, state) {
   });
 }
 
-function toMauBatThuongGiaPha_V13() {
+function toMauBatThuongGiaPha_V14() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const state = getAuditColorStateSheet_(ss);
-  const result = kiemTraToanBoGiaPha_V13({writeReport: false}), rowsBySheet = {Data: {}, dData: {}};
+  const result = kiemTraToanBoGiaPha_V14({writeReport: false}), rowsBySheet = {Data: {}, dData: {}};
   result.issues.forEach(function(issue) {
     const sheetName = issue[1], row = Number(issue[2]), level = issue[0];
     if (!rowsBySheet[sheetName] || !Number.isInteger(row) || row < 2 || level === 'THÔNG TIN') return;
@@ -222,7 +263,7 @@ function toMauBatThuongGiaPha_V13() {
   return { count: result.count, highlighted: highlighted };
 }
 
-function dongBoToanBoHeThong_V11() {
+function dongBoToanBoHeThong_V14() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const data = readSheetObjects_('Data'), spouses = readSheetObjects_('dData');
   if (data.map.check_pid === undefined) throw new Error('Sheet Data không có cột check_pid.');
@@ -230,10 +271,17 @@ function dongBoToanBoHeThong_V11() {
   if (spouses.map.check_pid === undefined) throw new Error('Sheet dData không có cột check_pid.');
 
   const spouseByMember = {}, dataById = Object.create(null);
+  const duplicateDataIds = [];
   data.rows.forEach(function(member) {
     const id = cleanId(member.id);
-    if (id && !Object.prototype.hasOwnProperty.call(dataById, id)) dataById[id] = member;
+    if (!id) return;
+    if (Object.prototype.hasOwnProperty.call(dataById, id)) duplicateDataIds.push(id);
+    else dataById[id] = member;
   });
+  if (duplicateDataIds.length) {
+    throw new Error('Không thể cập nhật check_pid vì ID bị trùng trong Data: ' +
+      Array.from(new Set(duplicateDataIds)).slice(0, 10).join(', ') + '.');
+  }
   spouses.rows.forEach(function(spouse) {
     const pid = cleanId(spouse.pid), name = cleanText(spouse.full_name);
     if (!pid || !name) return;
@@ -246,120 +294,46 @@ function dongBoToanBoHeThong_V11() {
   const checkPidColumn = data.map.check_pid;
   const dataIdColumn = data.map.id;
   const ddataCheckPidColumn = spouses.map.check_pid, ddataPidColumn = spouses.map.pid;
-  const sheetRows = data.values.length - 1;
-  if (sheetRows < 1) {
-    ss.toast('Sheet Data chưa có thành viên để đồng bộ.');
-    return { filled: 0, preserved: 0 };
-  }
-  const formulas = data.sheet.getRange(2, checkPidColumn + 1, sheetRows, 1).getFormulas();
-  let batchStart = 0, batchValues = [], batchColor = '', filled = 0, preserved = 0;
-  function flushBatch() {
-    if (!batchValues.length) return;
-    const range = data.sheet.getRange(batchStart, checkPidColumn + 1, batchValues.length, 1);
-    range.setValues(batchValues);
-    if (batchColor) range.setFontColor(batchColor);
-    batchStart = 0; batchValues = []; batchColor = '';
-  }
+  const dataWrites = [], dataColors = [];
+  let filled = 0, replaced = 0;
   for (let i = 1; i < data.values.length; i++) {
-    const sheetRow = i + 1, memberId = cleanId(data.values[i][dataIdColumn]);
+    const memberId = cleanId(data.values[i][dataIdColumn]);
     const related = memberId ? spouseByMember[memberId] : null;
+    const expectedName = related ? related.map(function(item) { return item.name; }).join(', ') : '';
     const existing = data.values[i][checkPidColumn];
-    const isFormula = formulas[i - 1] && formulas[i - 1][0];
-    if (!related || cleanText(existing) || isFormula) {
-      if (cleanText(existing)) preserved++;
-      flushBatch();
-      continue;
-    }
-    const firstGender = related[0].gender;
-    const color = firstGender === 'F' ? '#FF1493' : firstGender === 'M' ? '#0000FF' : '';
-    if (batchValues.length && (sheetRow !== batchStart + batchValues.length || color !== batchColor)) flushBatch();
-    if (!batchValues.length) { batchStart = sheetRow; batchColor = color; }
-    batchValues.push([related.map(function(item) { return item.name; }).join(', ')]);
-    filled++;
+    if (cleanText(existing)) replaced++;
+    if (expectedName) filled++;
+    dataWrites.push([expectedName]);
+    const gender = related && related.length ? related[0].gender : '';
+    dataColors.push([gender === 'F' ? '#FF1493' : gender === 'M' ? '#0000FF' : '#000000']);
   }
-  flushBatch();
+  if (dataWrites.length) {
+    const range = data.sheet.getRange(2, checkPidColumn + 1, dataWrites.length, 1);
+    range.setValues(dataWrites);
+    range.setFontColors(dataColors);
+  }
 
-  const ddataSheetRows = spouses.values.length - 1;
-  const ddataFormulas = ddataSheetRows > 0
-    ? spouses.sheet.getRange(2, ddataCheckPidColumn + 1, ddataSheetRows, 1).getFormulas()
-    : [];
-  let ddataBatchStart = 0, ddataBatchValues = [], ddataFilled = 0;
-  function flushDdataBatch() {
-    if (!ddataBatchValues.length) return;
-    spouses.sheet.getRange(ddataBatchStart, ddataCheckPidColumn + 1, ddataBatchValues.length, 1).setValues(ddataBatchValues);
-    ddataBatchStart = 0;
-    ddataBatchValues = [];
-  }
+  const ddataWrites = [];
+  let ddataFilled = 0;
   for (let i = 1; i < spouses.values.length; i++) {
-    const sheetRow = i + 1, pid = cleanId(spouses.values[i][ddataPidColumn]);
+    const pid = cleanId(spouses.values[i][ddataPidColumn]);
     const linkedMember = pid ? dataById[pid] : null;
     const expectedName = linkedMember ? cleanText(linkedMember.full_name) : '';
-    const existing = spouses.values[i][ddataCheckPidColumn];
-    const isFormula = ddataFormulas[i - 1] && ddataFormulas[i - 1][0];
-    if (!expectedName || cleanText(existing) || isFormula) {
-      flushDdataBatch();
-      continue;
-    }
-    if (ddataBatchValues.length && sheetRow !== ddataBatchStart + ddataBatchValues.length) flushDdataBatch();
-    if (!ddataBatchValues.length) ddataBatchStart = sheetRow;
-    ddataBatchValues.push([expectedName]);
-    ddataFilled++;
+    if (expectedName) ddataFilled++;
+    ddataWrites.push([expectedName]);
+    if (cleanText(spouses.values[i][ddataCheckPidColumn])) replaced++;
   }
-  flushDdataBatch();
+  if (ddataWrites.length) {
+    spouses.sheet.getRange(2, ddataCheckPidColumn + 1, ddataWrites.length, 1).setValues(ddataWrites);
+  }
 
-  ss.toast('Đã điền ' + filled + ' ô Data.check_pid và ' + ddataFilled +
-    ' ô dData.check_pid còn trống; giữ nguyên ô đã có giá trị hoặc công thức. Không mở KIEM_TOAN.');
-  return { filled: filled, preserved: preserved, ddataFilled: ddataFilled };
+  ss.toast('Đã kiểm tra lại toàn bộ check_pid: cập nhật ' + filled + ' ô Data, ' +
+    ddataFilled + ' ô dData; xóa giá trị cũ ở các ô không còn liên kết. Công thức cũ trong hai cột đã được thay bằng kết quả kiểm tra.');
+  return { filled: filled, preserved: 0, ddataFilled: ddataFilled, replaced: replaced };
 }
 
-function taoBangDuyetSua_V13() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName('DUYET_SUA'); if (!sh) sh = ss.insertSheet('DUYET_SUA');
-  sh.clearContents();
-  const h = ['Trang_thai','Sheet','ID','Truong','Gia_tri_hien_tai_mong_doi','Gia_tri_moi','Ghi_chu'];
-  sh.getRange(1,1,1,h.length).setValues([h]).setFontWeight('bold').setBackground('#1f4e78').setFontColor('#ffffff');
-  sh.getRange(2,1).setValue('Nhập APPROVED sau khi kiểm tra từng thay đổi. Không sửa cột ID. Nên chạy kiểm toán và sao lưu trước khi áp dụng.');
-  sh.setFrozenRows(1); sh.autoResizeColumns(1,h.length); ss.setActiveSheet(sh);
-}
-function apDungDuyetSua_V13() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName('DUYET_SUA');
-  if (!sh || sh.getLastRow() < 2) { SpreadsheetApp.getUi().alert('Chưa có bảng DUYET_SUA hoặc chưa có thay đổi.'); return; }
-  const values = sh.getDataRange().getValues(), headers = values[0].map(normalizeHeader_);
-  const ix = {}; headers.forEach(function(h,i){ix[h]=i;});
-  ['trang_thai','sheet','id','truong','gia_tri_hien_tai_mong_doi','gia_tri_moi'].forEach(function(k){if(ix[k]===undefined) throw new Error('Thiếu cột ' + k);});
-  const approved = [];
-  for (let r=1;r<values.length;r++) if (String(values[r][ix.trang_thai] || '').trim().toUpperCase()==='APPROVED') approved.push({r:r+1, sheet:String(values[r][ix.sheet]), id:cleanId(values[r][ix.id]), field:normalizeHeader_(values[r][ix.truong]), expected:values[r][ix.gia_tri_hien_tai_mong_doi], value:values[r][ix.gia_tri_moi]});
-  if (!approved.length) { SpreadsheetApp.getUi().alert('Không có dòng APPROVED.'); return; }
-  const allowed = ['full_name','gender','fid','mid','pid','generation','branch','order','check_pid'];
-  const ui = SpreadsheetApp.getUi();
-  if (ui.alert('XÁC NHẬN ÁP DỤNG', 'Sẽ áp dụng ' + approved.length + ' thay đổi đã APPROVED. Hệ thống tạo bản sao Data và dData trước khi ghi. Tiếp tục?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
-  const stamp = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyyMMdd_HHmmss');
-  ['Data','dData'].forEach(function(n){const src=getSheet_(n); src.copyTo(ss).setName(n+'_BAK_'+stamp);});
-  let done=0;
-  approved.forEach(function(a){
-    try {
-      if (!['Data','dData'].includes(a.sheet) || !allowed.includes(a.field) || a.field==='id') throw new Error('Sheet/trường không được phép sửa.');
-      const info=readSheetObjects_(a.sheet), row=findRowById_(info,a.id), col=info.map[a.field];
-      if(row<2 || col===undefined) throw new Error('Không tìm thấy ID hoặc cột.');
-      const current=info.values[row-1][col];
-      if(String(current == null ? '' : current)!==String(a.expected == null ? '' : a.expected)) throw new Error('Giá trị hiện tại đã thay đổi; bỏ qua để tránh ghi đè.');
-      info.sheet.getRange(row,col+1).setValue(a.value); sh.getRange(a.r,1).setValue('APPLIED'); done++;
-    } catch(e) { sh.getRange(a.r,7).setValue('Không áp dụng: '+e.message); }
-  });
-  ui.alert('Hoàn tất: ' + done + '/' + approved.length + ' thay đổi. Bản sao lưu: Data_BAK_' + stamp + ', dData_BAK_' + stamp + '.');
-}
-const GP_ID_REVIEW_SHEET_ = 'CHUAN_HOA_ID';
-const GP_ID_REVIEW_HEADERS_ = ['Sheet','Dòng','ID hiện tại','Họ tên','ID mới','Trạng thái','Phát hiện','Dấu vân tay'];
-
-function isPositiveIntegerId_(value) {
-  const id = cleanId(value);
-  return /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id));
-}
-
-function idRowFingerprint_(values, formulas) {
-  const payload = JSON.stringify({values: values, formulas: formulas});
-  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, payload, Utilities.Charset.UTF_8)
-    .map(function(b) { const v = (b < 0 ? b + 256 : b).toString(16); return v.length === 1 ? '0' + v : v; }).join('');
+function dongBoToanBoHeThong_V11() {
+  return dongBoToanBoHeThong_V14();
 }
 
 function getIdNormalizationSources_() {
@@ -372,164 +346,7 @@ function getIdNormalizationSources_() {
   return [data, ddata];
 }
 
-function taoBangXemTruocChuanHoaID_V13() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet(), ui = SpreadsheetApp.getUi();
-  if (ss.getSheetByName(GP_ID_REVIEW_SHEET_)) {
-    ui.alert('Bảng ' + GP_ID_REVIEW_SHEET_ + ' đã tồn tại. Không ghi đè để tránh mất mapping đang duyệt; hãy hoàn tất rồi đổi tên hoặc xóa bảng đó trước khi tạo lượt mới.');
-    return;
-  }
-  const sources = getIdNormalizationSources_(), all = [];
-  sources.forEach(function(info) {
-    info.rows.forEach(function(member) {
-      if (cleanId(member.id) || cleanText(member.full_name)) all.push({info: info, member: member});
-    });
-  });
-  const idCounts = Object.create(null), usedIds = Object.create(null);
-  all.forEach(function(item) {
-    const id = cleanId(item.member.id);
-    if (id) {
-      idCounts[id] = (idCounts[id] || 0) + 1;
-      if (isPositiveIntegerId_(id)) usedIds[id] = true;
-    }
-  });
-  const nextIds = {Data: 0, dData: 4999};
-  all.forEach(function(item) {
-    const id = cleanId(item.member.id), sheetName = item.info.sheet.getName();
-    if (isPositiveIntegerId_(id)) nextIds[sheetName] = Math.max(nextIds[sheetName], Number(id));
-  });
-  const rows = all.map(function(item) {
-    const info = item.info, member = item.member, id = cleanId(member.id);
-    const sheetName = info.sheet.getName();
-    const duplicate = id && idCounts[id] > 1;
-    const valid = isPositiveIntegerId_(id);
-    let proposed = id, status = 'KEEP', issue = '';
-    if (duplicate) {
-      proposed = '';
-      status = 'REVIEW';
-      issue = 'ID trùng (' + idCounts[id] + ' bản ghi); không thể tự xác định tham chiếu cần đổi.';
-    } else if (!valid) {
-      let nextId = nextIds[sheetName];
-      do {
-        nextId++;
-        if (!Number.isSafeInteger(nextId)) throw new Error('Không thể tạo ID gợi ý an toàn; hãy nhập ID mới thủ công.');
-      } while (usedIds[String(nextId)]);
-      proposed = nextId;
-      usedIds[String(nextId)] = true;
-      nextIds[sheetName] = nextId;
-      status = 'REVIEW';
-      issue = id ? 'ID hiện tại không phải số nguyên dương.' : 'Thiếu ID.';
-    }
-    const sourceRow = member._row - 1;
-    return [
-      info.sheet.getName(), member._row, id, cleanText(member.full_name), proposed, status, issue,
-      idRowFingerprint_(info.values[sourceRow], info.formulas[sourceRow])
-    ];
-  });
-  const review = ss.insertSheet(GP_ID_REVIEW_SHEET_);
-  review.getRange(1, 1, 1, GP_ID_REVIEW_HEADERS_.length).setValues([GP_ID_REVIEW_HEADERS_])
-    .setFontWeight('bold').setBackground('#1f4e78').setFontColor('#ffffff');
-  if (rows.length) review.getRange(2, 1, rows.length, GP_ID_REVIEW_HEADERS_.length).setValues(rows);
-  review.setFrozenRows(1);
-  review.autoResizeColumns(1, GP_ID_REVIEW_HEADERS_.length - 1);
-  review.hideColumns(GP_ID_REVIEW_HEADERS_.length);
-  ss.setActiveSheet(review);
-  ui.alert('Đã tạo bảng xem trước. Sửa cột “ID mới” cho từng bản ghi cần đổi và đặt “Trạng thái” thành APPROVED. ID trùng phải được xử lý thủ công trước; hệ thống sẽ không đoán quan hệ nào thuộc bản ghi trùng.');
-}
-
-function buildIdNormalizationPlan_(review, sources) {
-  const values = review.getDataRange().getValues(), headers = values[0].map(normalizeHeader_), ix = {};
-  headers.forEach(function(header, i) { if (ix[header] === undefined) ix[header] = i; });
-  const required = ['sheet','dong','id_hien_tai','ho_ten','id_moi','trang_thai','dau_van_tay'];
-  required.forEach(function(key) { if (ix[key] === undefined) throw new Error('Bảng duyệt thiếu cột ' + key + '.'); });
-
-  const sourceByRow = Object.create(null), allRecords = [], idCounts = Object.create(null);
-  sources.forEach(function(info) {
-    info.rows.forEach(function(member) {
-      const record = {info: info, member: member, id: cleanId(member.id)};
-      sourceByRow[info.sheet.getName() + '|' + member._row] = record;
-      allRecords.push(record);
-      if (record.id) idCounts[record.id] = (idCounts[record.id] || 0) + 1;
-    });
-  });
-  const approved = [], mapping = Object.create(null), approvedSourceRows = Object.create(null);
-  for (let r = 1; r < values.length; r++) {
-    if (String(values[r][ix.trang_thai] || '').trim().toUpperCase() !== 'APPROVED') continue;
-    const sheetName = String(values[r][ix.sheet] || '').trim(), row = Number(values[r][ix.dong]);
-    if (!['Data','dData'].includes(sheetName) || !Number.isInteger(row) || row < 2) throw new Error('Dòng ' + (r + 1) + ': sheet hoặc số dòng nguồn không hợp lệ.');
-    const record = sourceByRow[sheetName + '|' + row];
-    if (!record) throw new Error('Dòng ' + (r + 1) + ': không tìm thấy bản ghi nguồn; hãy tạo lại bảng xem trước.');
-    const currentId = cleanId(values[r][ix.id_hien_tai]);
-    const name = cleanText(values[r][ix.ho_ten]);
-    const fingerprint = String(values[r][ix.dau_van_tay] || '');
-    const rowIndex = row - 1;
-    if (record.id !== currentId || cleanText(record.member.full_name) !== name ||
-        idRowFingerprint_(record.info.values[rowIndex], record.info.formulas[rowIndex]) !== fingerprint) {
-      throw new Error('Dòng ' + (r + 1) + ': dữ liệu nguồn đã thay đổi kể từ khi tạo bảng xem trước; hãy tạo bảng mới.');
-    }
-    const newId = cleanId(values[r][ix.id_moi]);
-    if (!isPositiveIntegerId_(newId)) throw new Error('Dòng ' + (r + 1) + ': ID mới phải là số nguyên dương an toàn.');
-    if (currentId === newId) continue;
-    const sourceKey = sheetName + '|' + row;
-    if (approvedSourceRows[sourceKey]) throw new Error('Bản ghi ' + sheetName + ' dòng ' + row + ' được duyệt nhiều lần.');
-    approvedSourceRows[sourceKey] = true;
-    if (currentId && idCounts[currentId] !== 1) {
-      throw new Error('ID hiện tại ' + currentId + ' không duy nhất trong Data/dData; không thể cập nhật tham chiếu an toàn. Hãy xử lý trùng thủ công trước.');
-    }
-    if (currentId && Object.prototype.hasOwnProperty.call(mapping, currentId)) throw new Error('Có nhiều mapping cho ID hiện tại ' + currentId + '.');
-    const approvedItem = {reviewRow: r + 1, record: record, oldId: currentId, newId: newId};
-    approved.push(approvedItem);
-    if (currentId) mapping[currentId] = newId;
-  }
-  if (!approved.length) throw new Error('Không có mapping ID nào cần áp dụng. Đặt APPROVED cho dòng muốn đổi.');
-
-  const finalIds = Object.create(null), selectedByRow = Object.create(null);
-  approved.forEach(function(item) {
-    selectedByRow[item.record.info.sheet.getName() + '|' + item.record.member._row] = item;
-  });
-  allRecords.forEach(function(record) {
-    const selected = selectedByRow[record.info.sheet.getName() + '|' + record.member._row];
-    const finalId = selected ? selected.newId : record.id;
-    if (finalId) finalIds[finalId] = (finalIds[finalId] || 0) + 1;
-  });
-  approved.forEach(function(item) {
-    if (finalIds[item.newId] !== 1) throw new Error('ID mới ' + item.newId + ' sẽ bị trùng sau khi áp dụng; chọn ID khác.');
-  });
-
-  const idUpdates = [], referenceUpdates = [];
-  approved.forEach(function(item) {
-    const info = item.record.info, member = item.record.member, row = member._row;
-    const idColumn = info.map.id;
-    if (info.formulas[row - 1][idColumn]) throw new Error(info.sheet.getName() + ' dòng ' + row + ': ô ID là công thức, không thể ghi an toàn.');
-    idUpdates.push({sheet: info.sheet.getName(), row: row, column: idColumn + 1, oldId: item.oldId, newId: item.newId, reviewRow: item.reviewRow});
-  });
-  sources.forEach(function(info) {
-    const fields = info.sheet.getName() === 'Data' ? ['fid','mid'] : ['pid'];
-    fields.forEach(function(field) {
-      const column = info.map[field];
-      info.rows.forEach(function(member) {
-        const row = member._row, oldId = cleanId(info.values[row - 1][column]);
-        if (!oldId || !Object.prototype.hasOwnProperty.call(mapping, oldId)) return;
-        if (info.formulas[row - 1][column]) throw new Error(info.sheet.getName() + ' dòng ' + row + ', cột ' + field + ' là công thức; không thể cập nhật an toàn.');
-        referenceUpdates.push({sheet: info.sheet.getName(), row: row, column: column + 1, field: field, oldId: oldId, newId: mapping[oldId]});
-      });
-    });
-  });
-  return {approved: approved, idUpdates: idUpdates, referenceUpdates: referenceUpdates, statusColumn: ix.trang_thai + 1};
-}
-
-function createIdNormalizationBackups_(ss, stamp) {
-  const names = [];
-  ['Data','dData'].forEach(function(sheetName) {
-    const base = sheetName + '_ID_BAK_' + stamp;
-    let name = base, suffix = 1;
-    while (ss.getSheetByName(name)) { name = base + '_' + suffix; suffix++; }
-    getSheet_(sheetName).copyTo(ss).setName(name);
-    names.push(name);
-  });
-  return names;
-}
-
-function resetID_ToanBo_V11() {
+function resetID_ToanBo_V14() {
   const ss = SpreadsheetApp.getActiveSpreadsheet(), ui = SpreadsheetApp.getUi();
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -553,12 +370,30 @@ function resetID_ToanBo_V11() {
 
     const branchOrder = ['Đầu họ','Phái Nhất','Phái Nhì','Phái Ba','Phái Bốn'];
     function numberOrLast(value) {
-      const number = parseInt(value, 10);
-      return Number.isNaN(number) ? 9999 : number;
+      const text = String(value == null ? '' : value).trim();
+      if (!text) return 9999;
+      const number = Number(text);
+      return Number.isFinite(number) ? number : 9999;
+    }
+    function firstMemberValue(member, fields, fallback) {
+      for (let i = 0; i < fields.length; i++) {
+        const value = member[fields[i]];
+        if (value !== null && value !== undefined && String(value).trim() !== '') return value;
+      }
+      return fallback;
+    }
+    function compareIds(a, b) {
+      if (!a) return b ? 1 : 0;
+      if (!b) return -1;
+      const numberA = Number(a), numberB = Number(b);
+      if (Number.isFinite(numberA) && Number.isFinite(numberB) && numberA !== numberB) {
+        return numberA - numberB;
+      }
+      return String(a).localeCompare(String(b));
     }
     function compareMembers(a, b) {
-      const generationA = numberOrLast(a.generation || a.doi);
-      const generationB = numberOrLast(b.generation || b.doi);
+      const generationA = numberOrLast(firstMemberValue(a, ['generation','doi'], ''));
+      const generationB = numberOrLast(firstMemberValue(b, ['generation','doi'], ''));
       if (generationA !== generationB) return generationA - generationB;
 
       const branchA = String(a.branch || a.phai || a.chi || 'Đầu họ').trim();
@@ -571,8 +406,12 @@ function resetID_ToanBo_V11() {
         return branchA.localeCompare(branchB);
       }
 
-      const orderA = numberOrLast(a.order || a.stt || a.thu_tu || a.sap_xep || 9999);
-      const orderB = numberOrLast(b.order || b.stt || b.thu_tu || b.sap_xep || 9999);
+      const fidA = cleanId(a.fid), fidB = cleanId(b.fid);
+      const fidOrder = compareIds(fidA, fidB);
+      if (fidOrder !== 0) return fidOrder;
+
+      const orderA = numberOrLast(firstMemberValue(a, ['order','stt','thu_tu','sap_xep'], ''));
+      const orderB = numberOrLast(firstMemberValue(b, ['order','stt','thu_tu','sap_xep'], ''));
       if (orderA !== orderB) return orderA - orderB;
       return (parseInt(a.id || a.ma_thanh_vien, 10) || 0) -
         (parseInt(b.id || b.ma_thanh_vien, 10) || 0);
@@ -634,75 +473,9 @@ function resetID_ToanBo_V11() {
 
     if (dataValues.length) data.sheet.getRange(2, 1, dataValues.length, dataValues[0].length).setValues(dataValues);
     if (ddataValues.length) ddata.sheet.getRange(2, 1, ddataValues.length, ddataValues[0].length).setValues(ddataValues);
-    ss.toast('Đã sắp xếp theo đời, phái, thứ tự và chuẩn hóa ID.');
+    ss.toast('Đã sắp xếp theo đời, phái, nhóm FID, order và chuẩn hóa ID.');
   } catch (e) {
     ui.alert('Không thể chuẩn hóa ID: ' + e.message);
-    throw e;
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function apDungChuanHoaID_V13() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet(), ui = SpreadsheetApp.getUi();
-  const review = ss.getSheetByName(GP_ID_REVIEW_SHEET_);
-  if (!review || review.getLastRow() < 2) {
-    taoBangXemTruocChuanHoaID_V13();
-    return;
-  }
-  let initialPlan;
-  try {
-    initialPlan = buildIdNormalizationPlan_(review, getIdNormalizationSources_());
-  } catch (e) {
-    ui.alert('Không thể chuẩn hóa ID: ' + e.message);
-    return;
-  }
-  const initialSignature = JSON.stringify({
-    ids: initialPlan.idUpdates.map(function(x) { return [x.sheet,x.row,x.oldId,x.newId]; }),
-    refs: initialPlan.referenceUpdates.map(function(x) { return [x.sheet,x.row,x.field,x.oldId,x.newId]; })
-  });
-  if (ui.alert('XÁC NHẬN CHUẨN HÓA ID',
-    'Sẽ đổi ' + initialPlan.idUpdates.length + ' ID và cập nhật ' + initialPlan.referenceUpdates.length +
-      ' tham chiếu fid/mid/pid trong Data/dData. Hệ thống sao lưu đầy đủ hai sheet trước khi ghi. Không cập nhật ID/tham chiếu nằm ngoài hai sheet này. Tiếp tục?',
-    ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
-
-  const lock = LockService.getScriptLock();
-  lock.waitLock(30000);
-  let backupNames = [], writesStarted = false;
-  try {
-    const currentReview = ss.getSheetByName(GP_ID_REVIEW_SHEET_);
-    if (!currentReview) throw new Error('Không tìm thấy bảng duyệt ID.');
-    const plan = buildIdNormalizationPlan_(currentReview, getIdNormalizationSources_());
-    const signature = JSON.stringify({
-      ids: plan.idUpdates.map(function(x) { return [x.sheet,x.row,x.oldId,x.newId]; }),
-      refs: plan.referenceUpdates.map(function(x) { return [x.sheet,x.row,x.field,x.oldId,x.newId]; })
-    });
-    if (signature !== initialSignature) throw new Error('Dữ liệu hoặc mapping đã thay đổi sau khi xác nhận; hãy rà soát và xác nhận lại.');
-    const stamp = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyyMMdd_HHmmss');
-    backupNames = createIdNormalizationBackups_(ss, stamp);
-    writesStarted = true;
-    plan.idUpdates.forEach(function(update) {
-      getSheet_(update.sheet).getRange(update.row, update.column).setValue(Number(update.newId));
-    });
-    plan.referenceUpdates.forEach(function(update) {
-      getSheet_(update.sheet).getRange(update.row, update.column).setValue(Number(update.newId));
-    });
-    const verifiedSources = getIdNormalizationSources_(), verifiedBySheet = {};
-    verifiedSources.forEach(function(info) { verifiedBySheet[info.sheet.getName()] = info; });
-    plan.idUpdates.concat(plan.referenceUpdates).forEach(function(update) {
-      const info = verifiedBySheet[update.sheet];
-      if (cleanId(info.values[update.row - 1][update.column - 1]) !== update.newId) {
-        throw new Error(update.sheet + ' dòng ' + update.row + ': xác minh sau khi ghi không khớp.');
-      }
-    });
-    plan.approved.forEach(function(item) { currentReview.getRange(item.reviewRow, plan.statusColumn).setValue('APPLIED'); });
-    ui.alert('Chuẩn hóa ID hoàn tất.\nĐã đổi ' + plan.idUpdates.length + ' ID, cập nhật ' + plan.referenceUpdates.length +
-      ' tham chiếu.\nBản sao lưu: ' + backupNames.join(', ') +
-      '. Các tham chiếu ngoài Data/dData cần được kiểm tra riêng.');
-  } catch (e) {
-    ui.alert((writesStarted
-      ? 'Có lỗi trong lúc ghi. Không tiếp tục chỉnh sửa; dùng bản sao lưu để khôi phục nếu cần: ' + backupNames.join(', ') + '. '
-      : 'Không có dữ liệu nào được ghi. ') + e.message);
     throw e;
   } finally {
     lock.releaseLock();
@@ -762,5 +535,10 @@ function escapeXml_(v) { return String(v == null ? '' : v).replace(/[<>&"']/g,fu
 function rowsToCsv_(rows) { return '\uFEFF'+rows.map(function(r){return r.map(function(v){return '"'+String(v == null ? '' : v).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n'); }
 function createExportFile_(name, content, mime) { const file=DriveApp.createFile(name,content,mime); SpreadsheetApp.getUi().alert('Đã xuất tệp: '+name+'\n'+file.getUrl()); return file.getUrl(); }
 
-// Tên hàm cũ được giữ để các macro/menu cũ không bị lỗi.
-function kiemTraToanBoGiaPha_V11() { return kiemTraToanBoGiaPha_V13(); }
+// Preserve old Apps Script button/menu entry points while the project uses V14.
+function kiemTraToanBoGiaPha_V13(options) { return kiemTraToanBoGiaPha_V14(options); }
+function kiemTraVaTuSuaAnToan_V13() { return kiemTraVaTuSuaAnToan_V14(); }
+function toMauBatThuongGiaPha_V13() { return toMauBatThuongGiaPha_V14(); }
+function dongBoToanBoHeThong_V13() { return dongBoToanBoHeThong_V14(); }
+function resetID_ToanBo_V13() { return resetID_ToanBo_V14(); }
+function kiemTraToanBoGiaPha_V11() { return kiemTraToanBoGiaPha_V14(); }

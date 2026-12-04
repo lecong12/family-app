@@ -1,6 +1,6 @@
 /**
  * Tệp giữ tên tương thích với dự án cũ.
- * Hàm generateFullGiaPhaXML đã được hợp nhất trong Menutonghop.js V13
+ * Hàm generateFullGiaPhaXML đã được hợp nhất trong Menutonghop.js V14
  * để dùng chung bộ đọc header; không khai báo trùng hàm.
  */
 function escapeXml(unsafe) {

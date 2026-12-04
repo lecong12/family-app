@@ -1,5 +1,5 @@
 /**
- * GIA PHẢ HỌ LÊ CÔNG – SERVER CORE V13
+ * GIA PHẢ HỌ LÊ CÔNG – SERVER CORE V14
  * Tương thích header thực tế: Data (21 cột), dData (19 cột).
  * Không dùng vị trí cột cố định; mọi thao tác tra cột theo tên tiêu đề.
  */

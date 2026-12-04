@@ -2991,7 +2991,7 @@ body.dark-mode #book-tab #btn-book-edit-mode[aria-pressed="true"] {
     color: #bfdbfe !important;
 }
 
-body.dark-mode #book-tab #btn-book-print {
+body.dark-mode #book-tab #btn-print-book-preview {
     color: var(--app-text) !important;
 }
 
@@ -3072,7 +3072,7 @@ body.dark-mode #book-tab #book-page-input {
 }
 
 #book-tab #btn-book-edit-mode,
-#book-tab #btn-book-print {
+#book-tab #btn-print-book-preview {
     width: auto;
     min-width: 40px;
     padding: 0 12px;

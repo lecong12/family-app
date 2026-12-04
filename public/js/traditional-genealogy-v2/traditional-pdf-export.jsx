@@ -72,21 +72,12 @@ async function loadHeaderArtworkImageDataUrl() {
     if (typeof window === 'undefined') return null;
     const response = await fetch(TRADITIONAL_HEADER_ARTWORK.src, { cache: 'no-store' });
     if (!response.ok) throw new Error(`Không tải được họa tiết hoành phi: ${response.status}`);
-    const imageBlob = await response.blob();
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-            if (typeof reader.result !== 'string') {
-                reject(new Error('Không thể đọc họa tiết hoành phi.'));
-                return;
-            }
-            resolve(reader.result);
-        };
-        reader.onerror = () => reject(
-            reader.error || new Error('Không thể đọc họa tiết hoành phi.')
-        );
-        reader.readAsDataURL(imageBlob);
-    });
+    const svgText = await response.text();
+    return rasterizeSvgDataUrl(
+        svgText,
+        TRADITIONAL_HEADER_ARTWORK.width,
+        TRADITIONAL_HEADER_ARTWORK.height
+    );
 }
 
 function loadSvgDragonDataUrl() {
