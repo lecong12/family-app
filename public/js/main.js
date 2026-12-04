@@ -483,6 +483,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 button.innerHTML = `<i class="${item.icon}" aria-hidden="true"></i><span>${item.label}</span>`;
             } else {
                 button.classList.remove('active');
+                const labelElement = button.querySelector('span');
+                if (labelElement) labelElement.textContent = item.label;
                 const buttonsWithTarget = tabsContainer.querySelectorAll(`.tab-btn[data-target="${item.target}"]`);
                 buttonsWithTarget.forEach((duplicate, index) => {
                     if (index > 0) duplicate.remove();
@@ -5241,10 +5243,10 @@ function renderSettingsTab() {
                 <details class="guide-details" open>
                     <summary class="guide-summary">
                         <i class="fas fa-print"></i>
-                        <h3>9. In ấn</h3>
+                        <h3>9. In Phả đồ</h3>
                     </summary>
                     <div class="guide-body">
-                        <p>Dùng tab <strong>In ấn</strong> để mở tùy chọn xuất phả đồ truyền thống.</p>
+                        <p>Dùng tab <strong>In Phả đồ</strong> để mở tùy chọn xuất phả đồ truyền thống.</p>
                         <ul>
                             <li>Chọn phạm vi in tất cả, theo phái hoặc theo đời; chọn kiểu poster và tùy chỉnh nội dung hiển thị, viền, nền, họa tiết.</li>
                             <li>Chọn <strong>Kiểm tra bố cục</strong>, xem các cảnh báo rồi chọn <strong>Xuất PDF</strong>.</li>
