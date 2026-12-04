@@ -8608,12 +8608,18 @@ function renderBranchSidebar() {
         return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
     });
 
-    sortedBranches.forEach((br, index) => {
+    // Trên điện thoại ẩn mục Tổ khảo; mặc định chọn chi phái đầu tiên còn hiển thị.
+    const isMobile = window.matchMedia('(max-width: 768px)').matches;
+    const firstVisibleBranch = sortedBranches.find(br => !(isMobile && br.name === '0'))
+        || sortedBranches[0];
+
+    sortedBranches.forEach(br => {
         const btn = document.createElement('div');
         btn.className = 'gen-btn';
+        if (br.name === '0') btn.classList.add('branch-ancestor');
         btn.style.minWidth = 'fit-content';
         btn.style.marginBottom = '0';
-        if (index === 0) {
+        if (firstVisibleBranch && br.name === firstVisibleBranch.name) {
             btn.classList.add('active');
             renderBranchMembers(br.name);
         }
