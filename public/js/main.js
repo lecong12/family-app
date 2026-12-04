@@ -1836,14 +1836,16 @@ function renderMembersTab() {
         const searchInput = document.getElementById('member-search-input');
         const filterSelect = document.getElementById('member-filter-type');
         
-        const query = searchInput ? searchInput.value.toLowerCase() : '';
+        const query = searchInput ? searchInput.value.trim().toLocaleLowerCase('vi') : '';
         const filterType = filterSelect ? filterSelect.value : 'all';
         const generationFilter = currentGenerationFilter;
         const branchFilter = currentBranchFilter;
 
         const filteredMembers = allMembers.filter(m => {
             if (!m || typeof m !== 'object') return false;
-            const matchesName = String(m.full_name || '').toLocaleLowerCase('vi').includes(query);
+            const matchesSearch = !query
+                || String(m.full_name || '').toLocaleLowerCase('vi').includes(query)
+                || String(m.id ?? '').trim().toLocaleLowerCase('vi').includes(query);
             const matchesGeneration = generationFilter == null || String(m.generation) === String(generationFilter);
             const memberBranch = (!m.branch || String(m.branch).trim() === '' || String(m.branch).trim() === '0' || String(m.branch).trim() === 'Gốc') ? '0' : String(m.branch).trim();
             const matchesBranch = branchFilter == null || memberBranch === String(branchFilter);
@@ -1856,14 +1858,14 @@ function renderMembersTab() {
             if (filterType === 'bloodline') matchesType = !isInLaw;
             else if (filterType === 'inlaw') matchesType = isInLaw;
             
-            return matchesName && matchesType && matchesGeneration && matchesBranch;
+            return matchesSearch && matchesType && matchesGeneration && matchesBranch;
         });
         renderMemberList(filteredMembers);
     };
 
     // Gắn sự kiện tìm kiếm ngay khi gõ (Live Search)
     if (searchInput) {
-        searchInput.onkeyup = () => executeSearch();
+        searchInput.oninput = () => executeSearch();
     }
     
     // Gắn sự kiện khi đổi dropdown loại thành viên
