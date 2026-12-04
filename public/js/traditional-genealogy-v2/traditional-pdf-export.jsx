@@ -75,8 +75,8 @@ async function loadHeaderArtworkImageDataUrl() {
     const svgText = await response.text();
     return rasterizeSvgDataUrl(
         svgText,
-        TRADITIONAL_HEADER_ARTWORK.width,
-        TRADITIONAL_HEADER_ARTWORK.height
+        TRADITIONAL_HEADER_ARTWORK.rasterWidth,
+        TRADITIONAL_HEADER_ARTWORK.rasterHeight
     );
 }
 
@@ -416,7 +416,6 @@ function TraditionalArtwork({ document, view }) {
         Infinity
     );
     const hasHeaderArtwork = config.decoration.hoanhPhi
-        && config.decoration.dragon
         && document.printAssets?.headerPng;
     const visibleHeaderBottomMm = hasHeaderArtwork
         ? headerHeightMm
@@ -899,9 +898,9 @@ export async function createTraditionalGenealogyPdfBlob(document, plan) {
         throw new Error('Bản liên tục vượt giới hạn kích thước một trang PDF. Hãy chọn chế độ chia nhiều tờ A0.');
     }
 
-    if (document.config.decoration.hoanhPhi && document.config.decoration.dragon) {
+    if (document.config.decoration.hoanhPhi) {
         const headerPng = await loadHeaderArtworkDataUrl();
-        if (!headerPng) throw new Error('Không thể nạp họa tiết hoành phi rồng chầu mặt nguyệt.');
+        if (!headerPng) throw new Error('Không thể nạp họa tiết hoành phi.');
         document.printAssets = {
             ...(document.printAssets || {}),
             headerPng

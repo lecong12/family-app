@@ -37,6 +37,22 @@ test('reserves vertical space for the traditional header artwork', () => {
     assert.ok(firstCard.y >= artworkHeightMm + document.config.layout.marginMm);
 });
 
+test('reserves traditional header artwork space when only hoành phi is enabled', () => {
+    const document = buildTraditionalGenealogyDocument(
+        [{ id: 'root', full_name: 'Tổ tiên', generation: 1 }],
+        { decoration: { hoanhPhi: true, dragon: false } }
+    );
+    const firstCard = document.layout.cards[0];
+    const artworkWidthMm = Math.min(
+        TRADITIONAL_HEADER_ARTWORK.maxWidthMm,
+        document.layout.canvas.widthMm - document.config.layout.marginMm * 2
+    );
+    const artworkHeightMm = artworkWidthMm *
+        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width;
+
+    assert.ok(firstCard.y >= artworkHeightMm + document.config.layout.marginMm);
+});
+
 test('centers all visible tree cards and branch labels on the header axis', () => {
     const members = [{ id: 'root', full_name: 'Tổ', generation: 1 }];
     for (let index = 0; index < 3; index++) {

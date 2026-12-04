@@ -7504,7 +7504,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261203-bon-ngai-dau-ho',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261204-cuonthu-hoanhphi',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);
@@ -7679,7 +7679,7 @@ function initializeTraditionalGenealogyControls() {
                 throw new Error('Chưa có dữ liệu thành viên để tạo phả đồ.');
             }
             const engineUrl = new URL(
-                '/js/traditional-genealogy-v2/index.mjs?v=20261203-corner-decorations',
+                '/js/traditional-genealogy-v2/index.mjs?v=20261204-cuonthu-hoanhphi',
                 window.location.origin
             );
             const engine = await import(engineUrl.href);
