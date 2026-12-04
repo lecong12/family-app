@@ -565,7 +565,7 @@ function TraditionalArtwork({ document, view }) {
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
                             fontSize: 22 * headerScale,
-                            fill: COLORS.red,
+                            fill: '#e60000',
                             textAnchor: 'middle'
                         }}
                     >
@@ -578,7 +578,7 @@ function TraditionalArtwork({ document, view }) {
                             fontFamily: 'TraditionalGenealogySerif',
                             fontSize: 34 * headerScale,
                             fontWeight: 700,
-                            fill: COLORS.red,
+                            fill: '#e60000',
                             textAnchor: 'middle'
                         }}
                     >
@@ -616,7 +616,7 @@ function TraditionalArtwork({ document, view }) {
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
                             fontSize: 5.5,
-                            fill: COLORS.red,
+                            fill: '#e60000',
                             textAnchor: 'middle'
                         }}
                     >
@@ -629,7 +629,7 @@ function TraditionalArtwork({ document, view }) {
                             fontFamily: 'TraditionalGenealogySerif',
                             fontSize: 8,
                             fontWeight: 700,
-                            fill: COLORS.red,
+                            fill: '#e60000',
                             textAnchor: 'middle'
                         }}
                     >
