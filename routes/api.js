@@ -1085,7 +1085,7 @@ const updateMember = async (req, res) => {
         if (oldPid === newPid || spouseAlreadyLinked) {
             if (spouseAlreadyLinked) delete updateData.pid;
             const updatedMember = await Member.findOneAndUpdate({ id: id }, updateData, { new: true });
-            scheduleMemberChangeLog(req, memberM_before, updatedMember);
+            await scheduleMemberChangeLog(req, memberM_before, updatedMember);
             await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
             await syncMembersBeforeResponse(res, [updatedMember]);
             return res.json(updatedMember);
@@ -1130,7 +1130,7 @@ const updateMember = async (req, res) => {
             if (relatedMembersLogged.has(memberId) || memberId === String(id)) continue;
             relatedMembersLogged.add(memberId);
             const relatedMember = relatedMembersAfterById.get(memberId);
-            if (relatedMember) scheduleMemberChangeLog(req, previousMember, relatedMember);
+            if (relatedMember) await scheduleMemberChangeLog(req, previousMember, relatedMember);
         }
         await syncMembersBeforeResponse(res, [updatedMember, ...relatedMembersAfterById.values()]);
         res.json(updatedMember);
