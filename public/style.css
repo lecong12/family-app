@@ -7899,3 +7899,16 @@ body.dark-mode #members-tab .members-header {
     scroll-margin-top: 168px !important;
   }
 }
+
+
+/* ===== MEMBER LIST: remove excessive blank space below sticky toolbar ===== */
+@media (max-width: 768px) {
+  html body.dashboard-page #members-tab .members-header {
+    margin-bottom: 8px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-grid {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+  }
+}
