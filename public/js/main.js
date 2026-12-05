@@ -1356,40 +1356,24 @@ function showBranchMembers(branchName) {
 }
 
 function resetAllSearch() {
-    // Xóa toàn bộ trạng thái lọc dùng chung trước khi render lại.
     currentGenerationFilter = null;
     currentBranchFilter = null;
-
-    const searchInput = document.getElementById('member-search-input');
-    if (searchInput) {
-        searchInput.value = '';
-        searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-
-    const filterSelect = document.getElementById('member-filter-type');
-    if (filterSelect) {
-        filterSelect.value = 'all';
-        filterSelect.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-
-    // Xóa các tiêu chí trong bảng Bộ lọc hợp nhất.
-    const advancedIds = ['adv-gen', 'adv-branch', 'adv-gender', 'adv-status', 'adv-job', 'adv-address'];
-    advancedIds.forEach(id => {
+    const filterIds = ['member-filter-type', 'adv-gen', 'adv-branch', 'adv-gender', 'adv-status', 'adv-job', 'adv-address'];
+    filterIds.forEach(id => {
         const field = document.getElementById(id);
-        if (!field) return;
-        if (field.type === 'checkbox' || field.type === 'radio') field.checked = false;
-        else field.value = '';
-        field.dispatchEvent(new Event('change', { bubbles: true }));
+        if (field) {
+            field.value = id === 'member-filter-type' ? 'all' : '';
+            field.dispatchEvent(new Event('change', { bubbles: true }));
+        }
     });
-
-    // Chạy lại đúng luồng lọc chung của tab Thành viên để cập nhật cả dữ liệu và phân trang.
-    if (typeof renderMembersTab === 'function') {
+    if (typeof window.executeMemberSearch === 'function') {
+        window.executeMemberSearch();
+    } else if (typeof renderMembersTab === 'function') {
         renderMembersTab();
-    } else {
-        renderMemberList(allMembers);
     }
     updateMemberFilterStatus();
 }
+window.resetAllSearch = resetAllSearch;
 window.resetAllSearch = resetAllSearch;
 
 function createMemberFilterPanel() {
@@ -1401,6 +1385,8 @@ function createMemberFilterPanel() {
     const generations = Array.from({length: 40}, (_, i) => '<option value="' + (i + 1) + '">Đời thứ ' + (i + 1) + '</option>').join('');
     panel.innerHTML =
       '<div class="member-filter-panel-head"><strong>Bộ lọc thành viên</strong><button type="button" class="member-filter-close" aria-label="Đóng bộ lọc" onclick="toggleMemberFilterPanel(false)">×</button></div>' +
+      '<label class="member-filter-type-field">Đối tượng' +
+      '<select id="member-filter-type"><option value="all">Tất cả thành viên</option><option value="bloodline">Huyết thống</option><option value="inlaw">Dâu/Rể</option></select></label>' +
       '<div class="member-filter-fields">' +
       '<label>Đời thứ<select id="adv-gen"><option value="">Tất cả</option>' + generations + '</select></label>' +
       '<label>Phái / Chi<select id="adv-branch"><option value="">Tất cả</option><option value="0">Gốc</option><option value="1">Phái Nhất</option><option value="2">Phái Nhì</option><option value="3">Phái Ba</option><option value="4">Phái Bốn</option></select></label>' +
@@ -1498,21 +1484,6 @@ function renderMembersTab() {
         }
         const searchBar = header.querySelector('.search-bar');
 
-        // --- KHÔI PHỤC: Dropdown lọc Huyết thống / Dâu rể ---
-        const select = document.createElement('select');
-        select.id = 'member-filter-type';
-        select.className = 'tree-select'; // Dùng chung class với cây gia phả cho đồng bộ
-        select.style.minWidth = '180px';
-        
-        select.innerHTML = `
-            <option value="all">Tất cả thành viên</option>
-            <option value="bloodline">🩸 Huyết thống</option>
-            <option value="inlaw">💍 Dâu/Rể</option>
-        `;
-        
-        // Chèn vào sau ô tìm kiếm
-        if (searchBar) searchBar.parentNode.insertBefore(select, searchBar.nextSibling);
-        
         // 1. Nút Tìm nâng cao
         const advBtn = document.createElement('button');
         advBtn.id = 'btn-adv-search';
@@ -1525,7 +1496,7 @@ function renderMembersTab() {
         const resetBtn = document.createElement('button');
         resetBtn.id = 'btn-reset-all';
         resetBtn.innerHTML = '<i class="fas fa-undo"></i><span class="btn-text"> Xóa bộ lọc</span>';
-        resetBtn.title = 'Đặt lại tìm kiếm & bộ lọc';
+        resetBtn.title = 'Chỉ xóa các tiêu chí bộ lọc';
         resetBtn.className = 'btn-control';
         resetBtn.style.color = '#f59e0b'; // Màu cam
         resetBtn.onclick = resetAllSearch;
