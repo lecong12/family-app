@@ -2871,7 +2871,7 @@ function renderAddMemberFormHTML() {
     <div class="modal-footer form-actions">
         <!-- Form Thêm không có nút Xóa -->
         <button type="button" class="btn-cancel" onclick="closeModal()">Hủy</button>
-        <button type="submit" form="member-form" class="btn-save">Thêm thành viên</button>
+        <button type="button" class="btn-save" onclick="saveMember()">Thêm thành viên</button>
     </div>
     `;
 }
