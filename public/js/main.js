@@ -2814,14 +2814,8 @@ function renderAddMemberFormHTML() {
             </div>
             <small style="display:block; margin:-12px 0 16px; color:var(--app-muted, #64748b); font-size:12px; line-height:1.5;">Chọn người thân từ danh sách để liên kết gia phả. Nếu chưa rõ quan hệ, có thể để trống và xác nhận khi lưu.</small>
 
-            <!-- Quan hệ vợ/chồng chỉ được tạo bằng nút Thêm vợ; không tìm/chọn hồ sơ có sẵn -->
-            <div class="form-group" id="spouse-management-group">
-                <label>Vợ / Chồng</label>
-                <input type="hidden" id="m-pid">
-                <div id="spouse-current-label" style="color:var(--app-muted, #64748b); font-size:13px;">Chưa thiết lập quan hệ vợ/chồng.</div>
-                <div id="extra-spouses-list" style="display:none;"></div>
-                <button type="button" id="btn-add-spouse-full" class="btn-add" style="display:none; margin-top:8px;">+ Thêm vợ</button>
-            </div>
+            <!-- Không tìm/chọn hồ sơ vợ có sẵn; quan hệ vợ được tạo từ hồ sơ người chồng -->
+            <input type="hidden" id="m-pid">
 
             <!-- Hàng 2: Đời + Phái + Thứ tự -->
             <div class="form-row-compact">
