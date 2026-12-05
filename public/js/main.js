@@ -2040,22 +2040,12 @@ function renderPagination() {
         const father = m.fid ? allMembers.find(p => String(p.id) === String(m.fid)) : null;
         const mother = m.mid ? allMembers.find(p => String(p.id) === String(m.mid)) : null;
 
-        // Tìm tên vợ/chồng (Hỗ trợ đa thê - Hiển thị tất cả)
-        const spouseList = [];
-        if (m.pid) {
-            const s = allMembers.find(x => String(x.id) === String(m.pid));
-            if (s) spouseList.push(s);
-        }
-        const others = allMembers.filter(p => String(p.pid) === String(m.id));
-        others.forEach(o => {
-            if (!spouseList.some(s => String(s.id) === String(o.id))) spouseList.push(o);
-        });
-        spouseList.sort((a, b) => (parseInt(a.order) || 0) - (parseInt(b.order) || 0));
-
+        // Không liệt kê các hồ sơ vợ/chồng tại thẻ người chồng để tránh ghép nhầm.
+        const spouseList = m.gender === 'Nam' ? [] : (m.pid ? allMembers.filter(x => String(x.id) === String(m.pid)) : []);
         const memberNameButton = relatedMember =>
             `<button type="button" class="member-card-related-link" data-member-id="${escapeManagedUserText(relatedMember.id)}" title="Nhấn để đến thẻ thành viên">${escapeManagedUserText(window.getMemberCardDisplayName(relatedMember))}</button>`;
         const spouseNamesHtml = spouseList.map(memberNameButton).join(', ');
-        const spouseLabel = m.gender === 'Nam' ? 'Vợ' : m.gender === 'Nữ' ? 'Chồng' : 'Vợ/Chồng';
+        const spouseLabel = m.gender === 'Nữ' ? 'Chồng' : 'Vợ/Chồng';
         const children = allMembers.filter(child =>
             String(child.fid) === String(m.id) || String(child.mid) === String(m.id)
         );
@@ -2563,11 +2553,6 @@ async function saveInlineWife() {
         showToast('Bạn không có quyền thêm vợ cho thành viên thuộc phái này.', 'error');
         return;
     }
-    const existingWives = allMembers.filter(member =>
-        member.gender === 'Nữ' && String(member.pid || '') === husbandId
-    );
-    const nextOrder = existingWives.reduce((max, wife) =>
-        Math.max(max, Number.parseInt(wife.order, 10) || 0), 0) + 1;
     const button = document.getElementById('inline-wife-save');
     inlineWifeSaveInFlight = true;
     if (button) { button.disabled = true; button.textContent = 'Đang lưu...'; }
@@ -2577,7 +2562,7 @@ async function saveInlineWife() {
         pid: husbandId,
         generation: Number(husband.generation) || 1,
         branch,
-        order: nextOrder,
+        // Máy chủ tự tính order để tránh sai lệch do dữ liệu phía trình duyệt cũ.
         birth_date: String(document.getElementById('inline-wife-birth')?.value || '').trim(),
         death_date: String(document.getElementById('inline-wife-death')?.value || '').trim(),
         is_live: document.querySelector('input[name="inline-wife-live"]:checked')?.value || '1',
@@ -2612,8 +2597,7 @@ async function saveInlineWife() {
         allMembers = freshMembers;
         window.currentFamilyData = allMembers;
         localStorage.setItem('familyData', JSON.stringify(allMembers));
-        const spouseIdInput = document.getElementById('m-pid');
-        if (spouseIdInput) spouseIdInput.value = String(savedWife.id);
+        // Không gán pid ngược lên hồ sơ chồng; pid của vợ đã trỏ trực tiếp về chồng.
         ['name', 'birth', 'death', 'job', 'phone', 'address', 'biography', 'note'].forEach(field => {
             const input = document.getElementById('inline-wife-' + field);
             if (input) input.value = '';
