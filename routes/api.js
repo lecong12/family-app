@@ -966,6 +966,9 @@ const exportGenealogyDiagnostics = async (req, res) => {
 
 const createMember = async (req, res) => {
     try {
+        const allowMultipleWives = (req.body.allow_multiple_wives === true
+            || req.body.allow_multiple_wives === 'true')
+            && req.body.gender === 'Nữ';
         let newPid = req.body.pid || null;
 
         // Tạo vợ từ hồ sơ chồng: máy chủ tự xác minh chồng và tự xác định metadata.
