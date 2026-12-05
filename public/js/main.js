@@ -2753,7 +2753,7 @@ function renderAddMemberFormHTML() {
         <button class="close-btn" onclick="closeModal()">&times;</button>
     </div>
     <div class="modal-body">
-        <form id="member-form" onsubmit="event.preventDefault(); saveMember();">
+        <form id="member-form" onsubmit="event.preventDefault(); saveMember(event.submitter?.dataset?.afterSave || 'close');">
             <!-- Ảnh đại diện -->
             <div class="avatar-upload-box">
                 <label for="m-avatar" class="avatar-preview" title="Chọn ảnh đại diện">
@@ -2896,7 +2896,8 @@ function renderAddMemberFormHTML() {
     <div class="modal-footer form-actions">
         <!-- Form Thêm không có nút Xóa -->
         <button type="button" class="btn-cancel" onclick="closeModal()">Hủy</button>
-        <button type="submit" form="member-form" class="btn-save">Thêm thành viên</button>
+        <button type="submit" form="member-form" class="btn-save" data-after-save="close">Thêm và Thoát</button>
+        <button type="submit" form="member-form" class="btn-save" data-after-save="continue">Thêm và Tiếp</button>
     </div>
     `;
 }
@@ -3487,7 +3488,7 @@ function editTreeMember(memberId, event) {
 }
 window.editTreeMember = editTreeMember;
 
-async function saveMember() {
+async function saveMember(afterSave = 'close') {
     if (memberMutationInFlight) return;
     // --- FIX: Chụp lại ID hiện tại vào một biến cục bộ ---
     // Điều này tránh các lỗi liên quan đến race condition hoặc state bị thay đổi bất ngờ.
@@ -3650,12 +3651,12 @@ async function saveMember() {
     }
 
     memberMutationInFlight = true;
-    const saveButton = document.querySelector('#add-member-modal .form-actions .btn-save');
-    const originalSaveButtonText = saveButton?.textContent;
-    if (saveButton) {
-        saveButton.disabled = true;
-        saveButton.textContent = 'Đang lưu...';
-    }
+    const saveButtons = Array.from(document.querySelectorAll('#add-member-modal .form-actions .btn-save'));
+    const originalSaveButtonTexts = saveButtons.map(button => button.textContent);
+    saveButtons.forEach(button => {
+        button.disabled = true;
+        button.textContent = 'Đang lưu...';
+    });
 
     try {
         const res = await fetch(url, {
@@ -3701,7 +3702,22 @@ async function saveMember() {
                     ? 'Đã lưu thành công; Google Sheets đang được đồng bộ ở nền.'
                     : (memberIdForSave ? "Cập nhật thành công!" : "Thêm thành viên thành công!"))),
         sheetSyncWarning || imageCleanupWarning ? 'error' : 'success');
-        closeModal();
+
+        if (!memberIdForSave && afterSave === 'continue') {
+            const memberForm = document.getElementById('member-form');
+            memberForm?.reset();
+            compressedAvatarBlob = null;
+            const avatarPreview = document.getElementById('avatar-preview-img');
+            const avatarPlaceholder = document.getElementById('avatar-placeholder-icon');
+            if (avatarPreview) {
+                avatarPreview.src = '';
+                avatarPreview.style.display = 'none';
+            }
+            if (avatarPlaceholder) avatarPlaceholder.style.display = 'block';
+            document.getElementById('m-name')?.focus();
+        } else {
+            closeModal();
+        }
 
         // Defer potentially expensive redraws so saving feedback ends as soon as the server responds.
         window.setTimeout(async () => {
@@ -3722,10 +3738,12 @@ async function saveMember() {
         alert("❌ Lỗi: " + err.message);
     } finally {
         memberMutationInFlight = false;
-        if (saveButton?.isConnected) {
-            saveButton.disabled = false;
-            saveButton.textContent = originalSaveButtonText;
-        }
+        saveButtons.forEach((button, index) => {
+            if (button.isConnected) {
+                button.disabled = false;
+                button.textContent = originalSaveButtonTexts[index];
+            }
+        });
     }
 }
 
