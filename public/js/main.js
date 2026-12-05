@@ -2731,7 +2731,7 @@ function renderAddMemberFormHTML() {
         <button class="close-btn" onclick="closeModal()">&times;</button>
     </div>
     <div class="modal-body">
-        <form id="member-form" onsubmit="event.preventDefault(); saveMember();">
+        <form id="member-form" onsubmit="event.preventDefault(); window.saveMember?.();">
             <!-- Ảnh đại diện -->
             <div class="avatar-upload-box">
                 <label for="m-avatar" class="avatar-preview" title="Chọn ảnh đại diện">
@@ -2871,7 +2871,7 @@ function renderAddMemberFormHTML() {
     <div class="modal-footer form-actions">
         <!-- Form Thêm không có nút Xóa -->
         <button type="button" class="btn-cancel" onclick="closeModal()">Hủy</button>
-        <button type="button" class="btn-save" onclick="saveMember()">Thêm thành viên</button>
+        <button type="button" class="btn-save" onclick="window.saveMember?.()">Thêm thành viên</button>
     </div>
     `;
 }
@@ -3409,6 +3409,8 @@ function editTreeMember(memberId, event) {
 window.editTreeMember = editTreeMember;
 
 async function saveMember() {
+    // Expose hàm lưu cho các nút inline trong modal được render động.
+    window.saveMember = saveMember;
     if (memberMutationInFlight) return;
     // --- FIX: Chụp lại ID hiện tại vào một biến cục bộ ---
     // Điều này tránh các lỗi liên quan đến race condition hoặc state bị thay đổi bất ngờ.
