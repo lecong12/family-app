@@ -8023,3 +8023,29 @@ body.dark-mode #members-tab .members-header {
     box-sizing: border-box !important;
   }
 }
+
+
+/* MEMBER EDIT FORM: align member ID field width with other full-width fields */
+@media (max-width: 768px) {
+  #add-member-modal .member-id-row {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  #add-member-modal .member-id-row label {
+    flex: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+
+  #add-member-modal .member-id-row input {
+    flex: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+}
