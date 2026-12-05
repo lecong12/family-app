@@ -3389,7 +3389,7 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
             const createOption = document.createElement('div');
             createOption.className = 'create-spouse-option';
             const spouseLabel = parent.gender === 'Nam' ? 'vợ' : 'chồng';
-            createOption.textContent = `+ Tạo nhanh ${spouseLabel}: ${trimmedQuery}`;
+            createOption.innerHTML = `<i class="fas fa-user-plus" aria-hidden="true"></i> Thêm ${spouseLabel}`;
             createOption.setAttribute('role', 'button');
             createOption.tabIndex = 0;
             const createSpouse = async () => {
@@ -3448,7 +3448,7 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
                     console.error('Lỗi tạo nhanh vợ/chồng:', error);
                     showToast(error.message || 'Không thể tạo thành viên mới.', 'error');
                     createOption.dataset.creating = 'false';
-                    createOption.textContent = `+ Tạo nhanh ${spouseLabel}: ${trimmedQuery}`;
+                    createOption.innerHTML = `<i class="fas fa-user-plus" aria-hidden="true"></i> Thêm ${spouseLabel}`;
                 }
             };
             createOption.addEventListener('click', createSpouse);
@@ -3513,8 +3513,18 @@ async function saveMember(afterSave = 'close') {
     const avatarInput = document.getElementById('m-avatar');
     const shouldRemoveAvatar = document.getElementById('m-remove-avatar')?.checked || false;
 
-    // Validate cơ bản
-    if (!nameInput || !nameInput.value.trim()) { alert("Vui lòng nhập họ tên!"); return; }
+    // Họ tên phải có ít nhất 2 ký tự sau khi loại bỏ khoảng trắng.
+    const normalizedName = nameInput?.value.trim() || '';
+    if (!normalizedName) {
+        alert("Vui lòng nhập họ tên!");
+        nameInput?.focus();
+        return;
+    }
+    if ([...normalizedName].length < 2) {
+        alert("Họ tên phải có ít nhất 2 ký tự.");
+        nameInput?.focus();
+        return;
+    }
 
     // Tự động tính đời (Generation) dựa trên cha/mẹ hoặc vợ/chồng
     // Ưu tiên giá trị nhập tay

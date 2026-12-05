@@ -8247,3 +8247,33 @@ body.dark-mode #members-tab .members-header {
     box-shadow: 0 3px 0 #1e40af, 0 5px 10px rgba(37, 99, 235, 0.20) !important;
   }
 }
+
+
+/* Nút hành động Thêm vợ/chồng: tách biệt rõ với các kết quả tìm kiếm */
+#add-member-modal .smart-select-results .create-spouse-option,
+#add-member-modal .smart-select-results .create-spouse-option:hover,
+#add-member-modal .smart-select-results .create-spouse-option:focus-visible {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 9px !important;
+    margin: 10px !important;
+    min-height: 44px !important;
+    padding: 10px 16px !important;
+    border: 2px solid #f59e0b !important;
+    border-radius: 12px !important;
+    background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%) !important;
+    color: #ffffff !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.2px !important;
+    box-shadow: 0 3px 0 #9a3412, 0 5px 12px rgba(234, 88, 12, 0.24) !important;
+    cursor: pointer !important;
+}
+#add-member-modal .smart-select-results .create-spouse-option i {
+    font-size: 16px;
+}
+#add-member-modal .smart-select-results .create-spouse-option:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #9a3412, 0 2px 5px rgba(234, 88, 12, 0.18) !important;
+}
