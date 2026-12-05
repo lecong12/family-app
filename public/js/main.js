@@ -2441,12 +2441,9 @@ window.openEditModal = function(memberId, event) {
     // Sắp xếp theo thứ tự (order)
     spouseList.sort((a, b) => (parseInt(a.order) || 0) - (parseInt(b.order) || 0));
 
-    // Điền người đầu tiên vào ô input chính
-    if (spouseList.length > 0) {
-        fillSmart('m-pid', spouseList[0].id);
-    } else {
-        fillSmart('m-pid', '');
-    }
+    // Lưu ID phối ngẫu hiện có ở trường ẩn để không vô tình gỡ liên kết khi sửa hồ sơ.
+    const spouseIdInput = document.getElementById('m-pid');
+    if (spouseIdInput) spouseIdInput.value = spouseList[0]?.id || member.pid || '';
     const addSpouseButton = document.getElementById('btn-add-spouse-full');
     if (addSpouseButton) {
         addSpouseButton.style.display = member.gender === 'Nam' ? 'inline-flex' : 'none';
@@ -2480,9 +2477,6 @@ window.openEditModal = function(memberId, event) {
 
     showLockedRelationship('m-fid', member.fid);
     showLockedRelationship('m-mid', member.mid);
-    if (spouseList.length > 0) {
-        showLockedRelationship('m-pid', spouseList[0].id);
-    }
 
     setupSmartSearch('m-fid-search', 'm-fid', 'res-fid', m => m.gender === 'Nam');
     setupSmartSearch('m-mid-search', 'm-mid', 'res-mid', m => m.gender === 'Nữ');
