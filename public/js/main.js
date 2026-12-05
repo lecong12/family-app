@@ -1821,8 +1821,25 @@ function renderMembersTab() {
     // --- HÀM XỬ LÝ TÌM KIẾM CHUNG (Thay thế filterMembers cũ) ---
     const executeSearch = () => {
         const searchInput = document.getElementById('member-search-input');
-        const filterSelect = document.getElementById('member-filter-type');
         const query = searchInput ? searchInput.value.trim().toLocaleLowerCase('vi') : '';
+
+        // Khi có từ khóa, ưu tiên tìm trên TOÀN BỘ thành viên,
+        // bỏ qua mọi tiêu chí lọc đang được chọn.
+        if (query) {
+            const searchResults = allMembers.filter(m => {
+                if (!m || typeof m !== 'object') return false;
+                const name = String(m.full_name || '').toLocaleLowerCase('vi');
+                const id = String(m.id ?? '').trim().toLocaleLowerCase('vi');
+                return name.includes(query) || id.includes(query);
+            });
+            renderMemberList(searchResults);
+            const count = document.getElementById('member-filter-result-count');
+            if (count) count.textContent = searchResults.length.toLocaleString('vi-VN') + ' kết quả tìm kiếm toàn bộ';
+            return;
+        }
+
+        // Chỉ áp dụng bộ lọc khi ô tìm kiếm đang để trống.
+        const filterSelect = document.getElementById('member-filter-type');
         const filterType = filterSelect ? filterSelect.value : 'all';
         const generationFilter = currentGenerationFilter;
         const branchFilter = currentBranchFilter;
@@ -1835,9 +1852,6 @@ function renderMembersTab() {
         };
         const filteredMembers = allMembers.filter(m => {
             if (!m || typeof m !== 'object') return false;
-            const matchesSearch = !query ||
-                String(m.full_name || '').toLocaleLowerCase('vi').includes(query) ||
-                String(m.id ?? '').trim().toLocaleLowerCase('vi').includes(query);
             const memberBranch = (!m.branch || String(m.branch).trim() === '' || String(m.branch).trim() === '0' || String(m.branch).trim() === 'Gốc') ? '0' : String(m.branch).trim();
             const matchesGeneration = generationFilter == null || String(m.generation) === String(generationFilter);
             const matchesBranch = branchFilter == null || memberBranch === String(branchFilter);
@@ -1845,7 +1859,7 @@ function renderMembersTab() {
             const isInLaw = !!m.pid && !m.fid && !m.mid && gen > 1;
             const matchesType = filterType === 'bloodline' ? !isInLaw : filterType === 'inlaw' ? isInLaw : true;
             const deceased = typeof isMemberDeceased === 'function' && isMemberDeceased(m);
-            return matchesSearch && matchesGeneration && matchesBranch && matchesType &&
+            return matchesGeneration && matchesBranch && matchesType &&
                 (!adv.generation || String(m.generation) === adv.generation) &&
                 (!adv.branch || memberBranch === adv.branch) &&
                 (!adv.gender || String(m.gender || '') === adv.gender) &&
@@ -1855,7 +1869,7 @@ function renderMembersTab() {
         });
         renderMemberList(filteredMembers);
         const count = document.getElementById('member-filter-result-count');
-        if (count) count.textContent = filteredMembers.length.toLocaleString('vi-VN') + ' kết quả';
+        if (count) count.textContent = filteredMembers.length.toLocaleString('vi-VN') + ' kết quả lọc';
     };
     window.executeMemberSearch = executeSearch;
 
