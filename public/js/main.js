@@ -2597,6 +2597,8 @@ function openAddSpouseMemberModal(memberId) {
     if (addButton) addButton.style.display = 'none';
     const title = document.getElementById('modal-title');
     if (title) title.textContent = `Thêm vợ của ${husband.full_name}`;
+    const saveButton = document.querySelector('#add-member-modal .form-actions .btn-save');
+    if (saveButton) saveButton.textContent = 'Lưu hồ sơ vợ';
 }
 
 // --- HÀM MỚI: Xem chi tiết thành viên (Read-only) ---
