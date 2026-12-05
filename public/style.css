@@ -7374,3 +7374,45 @@ body.dark-mode #members-tab .members-header {
     scroll-margin-top: 170px !important;
   }
 }
+
+
+/* Advanced search modal: prevent action buttons from overlapping on mobile */
+#advanced-search-modal .advanced-search-content {
+  box-sizing: border-box !important;
+}
+#advanced-search-modal .advanced-search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+#advanced-search-modal .advanced-search-actions > button {
+  position: static !important;
+  float: none !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  min-height: 48px;
+}
+@media (max-width: 600px) {
+  #advanced-search-modal .advanced-search-content {
+    width: calc(100% - 20px) !important;
+    max-height: calc(100dvh - 24px) !important;
+    margin: 12px auto !important;
+    padding: 16px !important;
+  }
+  #advanced-search-modal .advanced-search-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px !important;
+  }
+  #advanced-search-modal .advanced-search-actions > button {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 10px 8px !important;
+    white-space: normal;
+  }
+  #advanced-search-modal .advanced-search-actions > button:last-child {
+    grid-column: 1 / -1;
+  }
+}
