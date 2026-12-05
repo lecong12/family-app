@@ -2872,13 +2872,13 @@ function renderAddMemberFormHTML() {
 
             <div class="form-group">
                 <label for="m-biography">Hồ sơ cuộc đời</label>
-                <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows="6"></textarea>
+                <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows=" 3"></textarea>
                 <small style="display:block; margin-top:4px; color:#64748b;">Lưu những câu chuyện và dấu mốc để các thế hệ sau hiểu hơn về cuộc đời thành viên.</small>
             </div>
 
             <div class="form-group">
                 <label for="m-note">Ghi chú</label>
-                <textarea id="m-note" placeholder="Ghi chú thêm về thành viên..." rows="3"></textarea>
+                <textarea id="m-note" placeholder="Ghi chú thêm về thành viên..." rows=" 2"></textarea>
             </div>
 
             <!-- Danh sách con cái (Mới) -->
@@ -3040,13 +3040,13 @@ function renderEditMemberFormHTML() {
 
             <div class="form-group">
                 <label for="m-biography">Hồ sơ cuộc đời</label>
-                <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows="6"></textarea>
+                <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows=" 3"></textarea>
                 <small style="display:block; margin-top:4px; color:#64748b;">Lưu những câu chuyện và dấu mốc để các thế hệ sau hiểu hơn về cuộc đời thành viên.</small>
             </div>
 
             <div class="form-group">
                 <label for="m-note">Ghi chú</label>
-                <textarea id="m-note" placeholder="Ghi chú thêm về thành viên..." rows="3"></textarea>
+                <textarea id="m-note" placeholder="Ghi chú thêm về thành viên..." rows=" 2"></textarea>
             </div>
 
             <!-- Danh sách con cái (Mới) -->
