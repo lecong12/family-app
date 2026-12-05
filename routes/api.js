@@ -359,7 +359,9 @@ const authorizeMemberEdit = async (req, res, next) => {
 };
 
 const authorizeMemberCreate = (req, res, next) => {
-    if (!canCreateMember(req.user, req.query.branch)) {
+    // POST /members nhận phái trong body; query.branch chỉ dùng cho các API cũ.
+    const requestedBranch = req.method === 'POST' ? req.body.branch : req.query.branch;
+    if (!canCreateMember(req.user, requestedBranch)) {
         return res.status(403).json({ message: 'Bạn không có quyền thêm thành viên vào phái này.' });
     }
     next();
