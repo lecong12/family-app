@@ -37,7 +37,7 @@ let archiveMutationInFlight = false;
 // Biến quản lý phân trang
 let pagination = {
     currentPage: 1,
-    itemsPerPage: 48, // Số lượng thẻ trên mỗi trang
+    itemsPerPage: 12, // Số lượng thẻ trên mỗi trang
     data: []
 };
 
