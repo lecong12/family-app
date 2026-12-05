@@ -6907,3 +6907,64 @@ body.dark-mode #members-tab .members-header {
     .relationship-finder-controls .relationship-member-field:focus-within { z-index: 10051; }
     .relationship-finder-controls .relationship-suggestion-option { min-height: 58px; padding: 11px 12px; }
 }
+
+/* ===== MEMBERS TOOLBAR: buttons above search on mobile ===== */
+@media (max-width: 768px) {
+  #members-tab .members-header {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  #members-tab .members-header > .btn-control,
+  #members-tab .members-header > .btn-add,
+  #members-tab .members-header > #member-filter-type {
+    order: 1 !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  #members-tab .members-header > .btn-control {
+    min-width: 64px !important;
+  }
+
+  #members-tab .members-header > .btn-add {
+    min-width: 44px !important;
+  }
+
+  #members-tab .members-header > .search-bar {
+    order: 2 !important;
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  #members-tab .members-header > .search-bar input {
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media (min-width: 769px) {
+  #members-tab .members-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  #members-tab .members-header > .btn-control,
+  #members-tab .members-header > .btn-add,
+  #members-tab .members-header > #member-filter-type {
+    order: 1;
+  }
+  #members-tab .members-header > .search-bar {
+    order: 2;
+    flex: 1 1 260px;
+  }
+}
