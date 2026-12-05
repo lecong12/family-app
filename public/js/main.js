@@ -1487,7 +1487,7 @@ function renderMembersTab() {
         // 2. Nút Đặt lại (Mới) - Áp dụng chung cho mọi tìm kiếm
         const resetBtn = document.createElement('button');
         resetBtn.id = 'btn-reset-all';
-        resetBtn.innerHTML = '<i class="fas fa-undo"></i><span class="btn-text"> Đặt lại</span>';
+        resetBtn.innerHTML = '<i class="fas fa-undo"></i><span class="btn-text"> Xóa bộ lọc</span>';
         resetBtn.title = 'Đặt lại tìm kiếm & bộ lọc';
         resetBtn.className = 'btn-control';
         resetBtn.style.color = '#f59e0b'; // Màu cam
@@ -7232,7 +7232,7 @@ function createAdvancedSearchModal() {
             </div>
 
             <div style="margin-top: 25px; text-align: right;">
-                <button onclick="resetAdvancedSearch()" style="padding: 10px 20px; border: none; background: #f39c12; color: white; border-radius: 6px; cursor: pointer; margin-right: 10px;">Đặt lại</button>
+                <button onclick="resetAdvancedSearch()" style="padding: 10px 20px; border: none; background: #f39c12; color: white; border-radius: 6px; cursor: pointer; margin-right: 10px;">Xóa điều kiện</button>
                 <button onclick="document.getElementById('advanced-search-modal').style.display='none'" style="padding: 10px 20px; border: none; background: #95a5a6; color: white; border-radius: 6px; cursor: pointer; margin-right: 10px;">Đóng</button>
                 <button onclick="performAdvancedSearch()" style="padding: 10px 20px; border: none; background: #3498db; color: white; border-radius: 6px; cursor: pointer; font-weight: bold;">🔍 Tìm kiếm</button>
             </div>
