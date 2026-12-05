@@ -2598,7 +2598,11 @@ function openAddSpouseMemberModal(memberId) {
     const title = document.getElementById('modal-title');
     if (title) title.textContent = `Thêm vợ của ${husband.full_name}`;
     const saveButton = document.querySelector('#add-member-modal .form-actions .btn-save');
-    if (saveButton) saveButton.textContent = 'Lưu hồ sơ vợ';
+    if (saveButton) {
+        saveButton.textContent = 'Lưu';
+        saveButton.type = 'button';
+        saveButton.onclick = () => saveMember();
+    }
 }
 
 // --- HÀM MỚI: Xem chi tiết thành viên (Read-only) ---
@@ -2733,7 +2737,7 @@ function renderAddMemberFormHTML() {
         <button class="close-btn" onclick="closeModal()">&times;</button>
     </div>
     <div class="modal-body">
-        <form id="member-form" onsubmit="event.preventDefault(); window.saveMember?.();">
+        <form id="member-form" onsubmit="event.preventDefault(); saveMember();">
             <!-- Ảnh đại diện -->
             <div class="avatar-upload-box">
                 <label for="m-avatar" class="avatar-preview" title="Chọn ảnh đại diện">
@@ -2873,7 +2877,7 @@ function renderAddMemberFormHTML() {
     <div class="modal-footer form-actions">
         <!-- Form Thêm không có nút Xóa -->
         <button type="button" class="btn-cancel" onclick="closeModal()">Hủy</button>
-        <button type="button" class="btn-save" onclick="window.saveMember?.()">Thêm thành viên</button>
+        <button type="button" class="btn-save" onclick="saveMember()">Thêm thành viên</button>
     </div>
     `;
 }
@@ -3656,6 +3660,9 @@ async function saveMember() {
         }
     }
 }
+
+// Đăng ký hàm lưu toàn cục để các nút trong modal động gọi được ngay khi tải trang.
+window.saveMember = saveMember;
 
 // Xóa thành viên từ modal hoặc trực tiếp từ bảng dữ liệu.
 async function deleteMember(memberId = currentEditingId) {
