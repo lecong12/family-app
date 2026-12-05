@@ -3179,6 +3179,16 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
         if (currentEditingId) {
             dataSource = dataSource.filter(m => String(m.id) !== String(currentEditingId));
         }
+        // Với ô vợ/chồng: chỉ cho chọn người chưa có PID.
+        // Ngoại lệ đa thê: khi thêm/sửa thành viên Nữ, vẫn cho chọn Nam đã có PID.
+        if (hiddenId === 'm-pid') {
+            const selectedGender = document.getElementById('m-gender')?.value;
+            dataSource = dataSource.filter(member => {
+                if (!member.pid) return true;
+                if (currentEditingId && String(member.pid) === String(currentEditingId)) return true;
+                return selectedGender === 'Nữ' && member.gender === 'Nam';
+            });
+        }
 
         const matched = query ? dataSource.filter(member =>
             String(member.full_name || '').toLowerCase().includes(query) ||
@@ -3493,9 +3503,17 @@ async function saveMember() {
     const linkedSpouse = pid
         ? allMembers.find(member => String(member.id) === String(pid))
         : null;
-    const allowMultipleWives = !memberIdForSave &&
-        genderInput?.value === 'Nữ' &&
+    const allowMultipleWives = genderInput?.value === 'Nữ' &&
         linkedSpouse?.gender === 'Nam';
+
+    // Kiểm tra lại ở giao diện để tránh gửi liên kết tới người đã có PID
+    // (ngoại lệ: nữ liên kết với nam theo cơ chế đa thê hiện có).
+    if (pid && linkedSpouse?.pid &&
+        String(linkedSpouse.pid) !== String(memberIdForSave || '') &&
+        !allowMultipleWives) {
+        alert('Người được chọn đã có liên kết PID. Vui lòng chọn người chưa có PID.');
+        return;
+    }
 
     // --- FIX: Kiểm tra xem có ảnh mới không để chọn phương thức gửi (FormData vs JSON) ---
     const hasNewImage = compressedAvatarBlob || (avatarInput && avatarInput.files[0]);
