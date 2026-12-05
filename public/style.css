@@ -6841,7 +6841,7 @@ body.dark-mode #members-tab .members-header {
     }
 
     #members-tab .members-grid {
-        padding-top: 104px !important;
+        padding-top: 80px !important;
         scroll-margin-top: 160px;
     }
 
@@ -6877,6 +6877,6 @@ body.dark-mode #members-tab .members-header {
     }
 
     #members-tab .members-grid {
-        padding-top: 104px !important;
+        padding-top: 80px !important;
     }
 }
