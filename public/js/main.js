@@ -37,9 +37,21 @@ let archiveMutationInFlight = false;
 // Biến quản lý phân trang
 let pagination = {
     currentPage: 1,
-    itemsPerPage: 12, // Số lượng thẻ trên mỗi trang
+    itemsPerPage: window.matchMedia('(max-width: 768px)').matches ? 12 : 48,
     data: []
 };
+
+// Tự đổi số thẻ mỗi trang khi chuyển giữa màn hình mobile và máy tính.
+const membersPageSizeMedia = window.matchMedia('(max-width: 768px)');
+if (membersPageSizeMedia.addEventListener) {
+    membersPageSizeMedia.addEventListener('change', () => {
+        if (Array.isArray(pagination.data) && pagination.data.length) renderPagination();
+    });
+} else if (membersPageSizeMedia.addListener) {
+    membersPageSizeMedia.addListener(() => {
+        if (Array.isArray(pagination.data) && pagination.data.length) renderPagination();
+    });
+}
 
 function hasMemberDeathDate(member) {
     const deathDate = String(member?.death_date ?? '').trim();
@@ -1936,6 +1948,15 @@ function renderMemberList(members) {
 function renderPagination() {
     const container = document.getElementById('membersGrid');
     if (!container) return;
+
+    // Giữ nguyên vị trí bản ghi đầu tiên khi đổi kích thước màn hình.
+    const responsivePageSize = membersPageSizeMedia.matches ? 12 : 48;
+    if (pagination.itemsPerPage !== responsivePageSize) {
+        const firstVisibleIndex = (pagination.currentPage - 1) * pagination.itemsPerPage;
+        pagination.itemsPerPage = responsivePageSize;
+        pagination.currentPage = Math.floor(firstVisibleIndex / responsivePageSize) + 1;
+    }
+
     container.innerHTML = '';
 
     // Đảm bảo container hiển thị dạng Grid
