@@ -2448,7 +2448,7 @@ window.openEditModal = function(memberId, event) {
     if (addSpouseButton) {
         addSpouseButton.style.display = member.gender === 'Nam' ? 'inline-flex' : 'none';
         addSpouseButton.textContent = '+ Thêm vợ';
-        addSpouseButton.onclick = () => openAddSpouseMemberModal(member.id);
+        addSpouseButton.onclick = (event) => { event.preventDefault(); event.stopPropagation(); window.openAddSpouseMemberModal(member.id); };
     }
     const spouseCurrentLabel = document.getElementById('spouse-current-label');
     if (spouseCurrentLabel) spouseCurrentLabel.textContent = spouseList.length
@@ -2643,7 +2643,7 @@ function openAddSpouseMemberModal(memberId) {
     document.getElementById('new-wife-alive').checked = true;
     document.getElementById('new-wife-deceased').checked = false;
     document.getElementById('new-wife-death-group').style.display = 'none';
-    modal.style.display = 'flex';
+    modal.style.cssText += '; position:fixed; inset:0; z-index:10050; display:flex; align-items:center; justify-content:center;';
     document.getElementById('new-wife-name').focus();
 }
 
@@ -2735,6 +2735,11 @@ async function saveNewWife() {
         if (button) { button.disabled = false; button.textContent = 'Lưu'; }
     }
 }
+
+// Công khai các hàm modal vợ vì HTML modal được tạo động và dùng inline handlers.
+window.openAddSpouseMemberModal = openAddSpouseMemberModal;
+window.closeAddWifeModal = closeAddWifeModal;
+window.saveNewWife = saveNewWife;
 
 // --- HÀM MỚI: Xem chi tiết thành viên (Read-only) ---
 function openViewMemberModal(memberId) {
