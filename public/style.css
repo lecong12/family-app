@@ -7637,3 +7637,76 @@ body.dark-mode #members-tab .members-header {
     scroll-margin-top: 12px !important;
   }
 }
+
+
+/* MEMBER TOOLBAR: balanced mobile layout with no empty first-row area */
+@media (max-width: 768px) {
+  html body.dashboard-page #members-tab .members-header {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: 32px 36px 32px !important;
+    gap: 5px !important;
+    padding: 6px !important;
+    align-items: stretch !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > #btn-batch-member-photos {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    justify-self: stretch !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > .btn-add {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    justify-self: stretch !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > .search-bar {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > .search-bar,
+  html body.dashboard-page #members-tab .members-header > .search-bar input {
+    height: 36px !important;
+    min-height: 36px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > #btn-adv-search {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > #btn-reset-all {
+    grid-column: 2 !important;
+    grid-row: 3 !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > #btn-adv-search,
+  html body.dashboard-page #members-tab .members-header > #btn-reset-all {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    justify-self: stretch !important;
+  }
+
+  html body.dashboard-page #members-tab .members-grid {
+    padding-top: 0 !important;
+    scroll-margin-top: 12px !important;
+  }
+}
