@@ -3161,6 +3161,46 @@ function toggleAvatarRemovalPreview(checkbox) {
     img.classList.toggle('avatar-marked-for-removal', Boolean(checkbox?.checked));
 }
 
+// Kiểm tra huyết thống từ cả hai nhánh cha và mẹ ngay trên giao diện.
+function isBloodRelatedInCurrentForm(candidateId) {
+    const selfId = String(currentEditingId || '__new_member__');
+    const draft = currentEditingId
+        ? { ...(allMembers.find(member => String(member.id) === String(currentEditingId)) || {}), id: selfId }
+        : { id: selfId };
+    draft.fid = document.getElementById('m-fid')?.value || draft.fid || '';
+    draft.mid = document.getElementById('m-mid')?.value || draft.mid || '';
+
+    const byId = new Map(allMembers.map(member => [String(member.id), member]));
+    byId.set(selfId, draft);
+    const ancestorsOf = startId => {
+        const visited = new Set();
+        const queue = [String(startId)];
+        while (queue.length) {
+            const id = queue.shift();
+            if (!id || visited.has(id)) continue;
+            visited.add(id);
+            const member = byId.get(id);
+            if (!member) continue;
+            for (const parentId of [member.fid, member.mid]) {
+                const normalized = String(parentId || '').trim();
+                if (normalized && normalized !== '0' && byId.has(normalized) && !visited.has(normalized)) {
+                    queue.push(normalized);
+                }
+            }
+        }
+        return visited;
+    };
+
+    const candidate = String(candidateId || '');
+    if (!candidate || candidate === selfId) return true;
+    const ownAncestors = ancestorsOf(selfId);
+    const candidateAncestors = ancestorsOf(candidate);
+    for (const ancestorId of ownAncestors) {
+        if (candidateAncestors.has(ancestorId)) return true;
+    }
+    return false;
+}
+
 // Hàm thiết lập Smart Search cho các ô input
 function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
    const searchInput = document.getElementById(inputId);
@@ -3179,15 +3219,16 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
         if (currentEditingId) {
             dataSource = dataSource.filter(m => String(m.id) !== String(currentEditingId));
         }
-        // Với ô vợ/chồng: chỉ cho chọn người chưa có PID.
-        // Ngoại lệ đa thê: khi thêm/sửa thành viên Nữ, vẫn cho chọn Nam đã có PID.
+        // Với ô vợ/chồng: loại mọi người có quan hệ huyết thống đã ghi nhận,
+        // kể cả khi bật đa thê hoặc người đó chưa có PID.
         if (hiddenId === 'm-pid') {
-            const selectedGender = document.getElementById('m-gender')?.value;
-            dataSource = dataSource.filter(member => {
-                if (!member.pid) return true;
-                if (currentEditingId && String(member.pid) === String(currentEditingId)) return true;
-                return selectedGender === 'Nữ' && member.gender === 'Nam';
-            });
+            dataSource = dataSource.filter(member =>
+                !isBloodRelatedInCurrentForm(member.id)
+            );
+            dataSource = dataSource.filter(member =>
+                !member.pid || (currentEditingId && String(member.pid) === String(currentEditingId))
+                || (document.getElementById('m-gender')?.value === 'Nữ' && member.gender === 'Nam')
+            );
         }
 
         const matched = query ? dataSource.filter(member =>
@@ -3506,8 +3547,13 @@ async function saveMember() {
     const allowMultipleWives = genderInput?.value === 'Nữ' &&
         linkedSpouse?.gender === 'Nam';
 
-    // Kiểm tra lại ở giao diện để tránh gửi liên kết tới người đã có PID
-    // (ngoại lệ: nữ liên kết với nam theo cơ chế đa thê hiện có).
+    // Kiểm tra lại huyết thống ngay trước khi gửi; máy chủ vẫn kiểm tra độc lập.
+    if (pid && isBloodRelatedInCurrentForm(pid)) {
+        alert('Không thể liên kết vợ/chồng: người được chọn có quan hệ huyết thống theo dữ liệu cha/mẹ đã ghi nhận.');
+        return;
+    }
+
+    // Không cho phép ghi đè liên kết PID hiện có, trừ trường hợp đa thê đã được hỗ trợ.
     if (pid && linkedSpouse?.pid &&
         String(linkedSpouse.pid) !== String(memberIdForSave || '') &&
         !allowMultipleWives) {
