@@ -8089,3 +8089,47 @@ body.dark-mode #members-tab .members-header {
     max-width: none !important;
   }
 }
+
+
+/* THẺ THÀNH VIÊN: thử bố cục hai cột trên giao diện mobile */
+@media (max-width: 768px) {
+  html body.dashboard-page #members-tab .members-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  html body.dashboard-page #members-tab .members-grid > .member-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  html body.dashboard-page #members-tab .member-card-header {
+    gap: 6px !important;
+    padding: 7px 8px !important;
+  }
+
+  html body.dashboard-page #members-tab .member-card-name {
+    font-size: 0.95em !important;
+  }
+
+  html body.dashboard-page #members-tab .member-card-title-row {
+    gap: 4px !important;
+  }
+
+  html body.dashboard-page #members-tab .member-card-id {
+    padding: 1px 4px !important;
+    font-size: 8px !important;
+  }
+
+  html body.dashboard-page #members-tab .member-card-tags,
+  html body.dashboard-page #members-tab .member-card-body {
+    min-width: 0 !important;
+    overflow-wrap: anywhere !important;
+  }
+}
