@@ -2594,7 +2594,18 @@ function openViewMemberModal(memberId) {
                 </div>
             </div>
         </div>`;
-        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        modalHtml = modalHtml.replace('</div>`;', `</div>
+        <style>
+          #advanced-search-modal .advanced-search-content { box-sizing: border-box; }
+          #advanced-search-modal .advanced-search-actions > button { min-height: 48px; }
+          @media (max-width: 600px) {
+            #advanced-search-modal .advanced-search-content { width: calc(100% - 20px) !important; max-height: calc(100dvh - 24px) !important; margin: 12px auto !important; padding: 16px !important; }
+            #advanced-search-modal .advanced-search-actions { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px !important; }
+            #advanced-search-modal .advanced-search-actions > button { width: 100%; min-width: 0; margin: 0 !important; padding: 10px 8px !important; white-space: normal; }
+            #advanced-search-modal .advanced-search-actions > button:last-child { grid-column: 1 / -1; }
+          }
+        </style>`);
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
     }
 
     const body = document.getElementById('view-member-body');
@@ -7166,7 +7177,7 @@ function createAdvancedSearchModal() {
 
     const modalHtml = `
     <div id="advanced-search-modal" class="modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5);">
-        <div class="modal-content" style="background-color: #fefefe; margin: 5% auto; padding: 20px; border: 1px solid #888; width: 90%; max-width: 600px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.2);">
+        <div class="modal-content advanced-search-content" style="box-sizing: border-box; background-color: #fefefe; margin: 16px auto; padding: 20px; border: 1px solid #888; width: calc(100% - 24px); max-width: 600px; max-height: calc(100dvh - 32px); overflow-y: auto; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.2);">
             <h2 style="text-align: center; margin-bottom: 20px; color: #2c3e50;">Tìm kiếm Nâng cao</h2>
             
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
@@ -7231,10 +7242,10 @@ function createAdvancedSearchModal() {
                 </div>
             </div>
 
-            <div style="margin-top: 25px; text-align: right;">
-                <button onclick="resetAdvancedSearch()" style="padding: 10px 20px; border: none; background: #f39c12; color: white; border-radius: 6px; cursor: pointer; margin-right: 10px;">Xóa điều kiện</button>
-                <button onclick="document.getElementById('advanced-search-modal').style.display='none'" style="padding: 10px 20px; border: none; background: #95a5a6; color: white; border-radius: 6px; cursor: pointer; margin-right: 10px;">Đóng</button>
-                <button onclick="performAdvancedSearch()" style="padding: 10px 20px; border: none; background: #3498db; color: white; border-radius: 6px; cursor: pointer; font-weight: bold;">🔍 Tìm kiếm</button>
+            <div class="advanced-search-actions" style="display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 25px;">
+                <button onclick="resetAdvancedSearch()" style="padding: 10px 20px; border: none; background: #f39c12; color: white; border-radius: 6px; cursor: pointer; margin: 0; position: static; box-sizing: border-box;">Xóa điều kiện</button>
+                <button onclick="document.getElementById('advanced-search-modal').style.display='none'" style="padding: 10px 20px; border: none; background: #95a5a6; color: white; border-radius: 6px; cursor: pointer; margin: 0; position: static; box-sizing: border-box;">Đóng</button>
+                <button onclick="performAdvancedSearch()" style="padding: 10px 20px; border: none; background: #3498db; color: white; border-radius: 6px; cursor: pointer; font-weight: bold; margin: 0; position: static; box-sizing: border-box;">🔍 Tìm kiếm</button>
             </div>
         </div>
     </div>`;
