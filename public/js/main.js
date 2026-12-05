@@ -2452,7 +2452,7 @@ window.openEditModal = function(memberId, event) {
     }
     const spouseCurrentLabel = document.getElementById('spouse-current-label');
     if (spouseCurrentLabel) spouseCurrentLabel.textContent = spouseList.length
-        ? 'Đã liên kết: ' + spouseList.map(spouse => spouse.full_name).join(', ')
+        ? spouseList.map(spouse => spouse.full_name).join(', ')
         : 'Chưa có vợ được liên kết.';
 
     // Hiển thị danh sách vợ/chồng thứ 2 trở đi (nếu có)
