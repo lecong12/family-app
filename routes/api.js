@@ -1003,6 +1003,16 @@ const createMember = async (req, res) => {
         const allowMultipleWives = (req.body.allow_multiple_wives === true
             || req.body.allow_multiple_wives === 'true')
             && req.body.gender === 'Nữ';
+        if (newPid) {
+            const selectedSpouse = await Member.findOne({ id: newPid }).select('id pid gender').lean();
+            if (!selectedSpouse) {
+                return res.status(400).json({ message: 'Không tìm thấy người được chọn để liên kết vợ/chồng.' });
+            }
+            const isAllowedPolygamy = allowMultipleWives && selectedSpouse.gender === 'Nam';
+            if (selectedSpouse.pid && !isAllowedPolygamy) {
+                return res.status(409).json({ message: 'Người được chọn đã có liên kết PID. Vui lòng chọn người chưa có PID.' });
+            }
+        }
         const memberData = { ...req.body };
         delete memberData.allow_multiple_wives;
         
@@ -1075,6 +1085,22 @@ const updateMember = async (req, res) => {
             updateData.image = normalizeImagePath(memberM_before.image);
         }
         const oldPid = memberM_before.pid || null;
+        const allowMultipleWives = (req.body.allow_multiple_wives === true
+            || req.body.allow_multiple_wives === 'true')
+            && req.body.gender === 'Nữ';
+        delete updateData.allow_multiple_wives;
+        const selectedSpouseForValidation = newPid
+            ? await Member.findOne({ id: newPid }).select('id pid gender').lean()
+            : null;
+        if (newPid && !selectedSpouseForValidation) {
+            return res.status(400).json({ message: 'Không tìm thấy người được chọn để liên kết vợ/chồng.' });
+        }
+        const isAllowedPolygamy = allowMultipleWives && selectedSpouseForValidation?.gender === 'Nam';
+        if (selectedSpouseForValidation?.pid &&
+            String(selectedSpouseForValidation.pid) !== String(id) &&
+            !isAllowedPolygamy) {
+            return res.status(409).json({ message: 'Người được chọn đã có liên kết PID. Vui lòng chọn người chưa có PID.' });
+        }
         const spouseAlreadyLinked = Boolean(
             newPid
             && String(newPid) !== String(oldPid || '')
@@ -1103,7 +1129,8 @@ const updateMember = async (req, res) => {
         if (newPid) {
             const memberS_new = await Member.findOne({ id: newPid });
             if (memberS_new) relatedMembersBefore.push(memberS_new.toObject());
-            if (memberS_new && memberS_new.pid) {
+            const preserveExistingWife = allowMultipleWives && memberS_new?.gender === 'Nam';
+            if (memberS_new && memberS_new.pid && !preserveExistingWife) {
                 const previousSpouse = await Member.findOne({ id: memberS_new.pid });
                 if (previousSpouse) relatedMembersBefore.push(previousSpouse.toObject());
                 await Member.updateOne({ id: memberS_new.pid }, { $set: { pid: null } });
