@@ -1384,7 +1384,7 @@ function createMemberFilterPanel() {
     panel.style.display = 'none';
     const generations = Array.from({length: 40}, (_, i) => '<option value="' + (i + 1) + '">Đời thứ ' + (i + 1) + '</option>').join('');
     panel.innerHTML =
-      '<div class="member-filter-panel-head"><strong>Bộ lọc thành viên</strong><button type="button" class="member-filter-close" aria-label="Đóng bộ lọc" onclick="toggleMemberFilterPanel(false)">×</button></div>' +
+      '<div class="member-filter-panel-head"><div class="member-filter-panel-heading"><strong>Bộ lọc thành viên</strong><span id="member-filter-result-count" class="member-filter-result-count" aria-live="polite">Đang tính kết quả...</span></div><button type="button" class="member-filter-close" aria-label="Đóng bộ lọc" onclick="toggleMemberFilterPanel(false)">×</button></div>' +
       '<label class="member-filter-type-field">Đối tượng' +
       '<select id="member-filter-type"><option value="all">Tất cả thành viên</option><option value="bloodline">Huyết thống</option><option value="inlaw">Dâu/Rể</option></select></label>' +
       '<div class="member-filter-fields">' +
@@ -1394,7 +1394,7 @@ function createMemberFilterPanel() {
       '<label>Trạng thái<select id="adv-status"><option value="">Tất cả</option><option value="alive">Còn sống</option><option value="deceased">Đã mất</option></select></label>' +
       '<label>Nghề nghiệp<input id="adv-job" type="search" placeholder="Nhập nghề nghiệp..."></label>' +
       '<label>Địa chỉ<input id="adv-address" type="search" placeholder="Nhập địa chỉ..."></label>' +
-      '</div><div class="member-filter-panel-foot"><span id="member-filter-result-count" aria-live="polite"></span><button type="button" class="member-filter-close-action" onclick="toggleMemberFilterPanel(false)"><i class="fas fa-check"></i> Đóng bộ lọc</button></div>';
+      '</div><div class="member-filter-panel-foot"><button type="button" class="member-filter-close-action" onclick="toggleMemberFilterPanel(false)"><i class="fas fa-check"></i> Đóng bộ lọc</button></div>';
     document.body.appendChild(panel);
     panel.querySelectorAll('select, input').forEach(field => {
         field.addEventListener('input', () => window.executeMemberSearch && window.executeMemberSearch());

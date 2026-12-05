@@ -8388,3 +8388,60 @@ html.dark-mode #add-member-modal #extra-spouses-list .extra-spouse-name {
     transform: translateY(2px) !important;
   }
 }
+
+
+/* Đưa số kết quả lọc lên ngay dưới tiêu đề bộ lọc */
+.member-filter-panel-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+.member-filter-panel-heading strong {
+  line-height: 1.25;
+}
+.member-filter-result-count {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 10px;
+  border: 1px solid rgba(52, 211, 153, .38);
+  border-radius: 999px;
+  background: rgba(16, 185, 129, .12);
+  color: #6ee7b7;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.member-filter-panel-head {
+  align-items: flex-start;
+}
+.member-filter-panel-foot {
+  justify-content: center !important;
+}
+.member-filter-panel-foot .member-filter-close-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto !important;
+  min-width: 180px;
+  max-width: 250px;
+  min-height: 44px !important;
+  padding: 9px 22px !important;
+}
+@media (max-width: 600px) {
+  .member-filter-panel-heading strong { font-size: 19px; }
+  .member-filter-result-count { font-size: 12px; }
+  .member-filter-panel-foot {
+    justify-content: center !important;
+  }
+  .member-filter-panel-foot .member-filter-close-action {
+    width: auto !important;
+    min-width: 180px;
+    max-width: 230px;
+    min-height: 44px !important;
+    font-size: 15px !important;
+  }
+}
