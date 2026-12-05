@@ -7603,3 +7603,16 @@ body.dark-mode #members-tab .members-header {
     scroll-margin-top: 230px !important;
   }
 }
+
+
+/* MEMBER TOOLBAR: align directly beneath the app title bar on mobile */
+@media (max-width: 768px) {
+  html body.dashboard-page #members-tab .members-header {
+    top: 20px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-grid {
+    padding-top: 152px !important;
+    scroll-margin-top: 204px !important;
+  }
+}
