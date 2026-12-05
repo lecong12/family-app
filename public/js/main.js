@@ -1356,30 +1356,41 @@ function showBranchMembers(branchName) {
 }
 
 function resetAllSearch() {
+    // Xóa toàn bộ trạng thái lọc dùng chung trước khi render lại.
     currentGenerationFilter = null;
     currentBranchFilter = null;
 
-    // 1. Reset ô tìm kiếm thường
     const searchInput = document.getElementById('member-search-input');
-    if (searchInput) searchInput.value = '';
-
-    // 2. Reset bộ lọc loại thành viên
-    const filterSelect = document.getElementById('member-filter-type');
-    if (filterSelect) filterSelect.value = 'all';
-
-    // 3. Reset các trường trong tìm kiếm nâng cao (nếu modal đã được tạo)
-    if (document.getElementById('advanced-search-modal')) {
-        const ids = ['adv-name', 'adv-gen', 'adv-branch', 'adv-gender', 'adv-status', 'adv-job', 'adv-address'];
-        ids.forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.value = '';
-        });
+    if (searchInput) {
+        searchInput.value = '';
+        searchInput.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
-    // 4. Render lại danh sách đầy đủ
-    renderMemberList(allMembers);
+    const filterSelect = document.getElementById('member-filter-type');
+    if (filterSelect) {
+        filterSelect.value = 'all';
+        filterSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    // Xóa cả các trường tìm kiếm nâng cao nếu modal đã được khởi tạo.
+    const advancedIds = ['adv-name', 'adv-gen', 'adv-branch', 'adv-gender', 'adv-status', 'adv-job', 'adv-address'];
+    advancedIds.forEach(id => {
+        const field = document.getElementById(id);
+        if (!field) return;
+        if (field.type === 'checkbox' || field.type === 'radio') field.checked = false;
+        else field.value = '';
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    // Chạy lại đúng luồng lọc chung của tab Thành viên để cập nhật cả dữ liệu và phân trang.
+    if (typeof renderMembersTab === 'function') {
+        renderMembersTab();
+    } else {
+        renderMemberList(allMembers);
+    }
     updateMemberFilterStatus();
 }
+window.resetAllSearch = resetAllSearch;
 
 function renderEmptyMembersMockup() {
     const header = document.querySelector('#members-tab .members-header');
