@@ -8326,3 +8326,65 @@ html.dark-mode #add-member-modal #extra-spouses-list .extra-spouse-name {
     color: #ffffff;
     font-weight: 800;
 }
+
+
+/* Đồng bộ kích thước ba nút Xóa / Hủy / Lưu ở form sửa thành viên trên mobile */
+@media (max-width: 768px) {
+  #add-member-modal .modal-footer.form-actions {
+    display: flex !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    gap: 8px !important;
+  }
+
+  #add-member-modal .modal-footer.form-actions > #btn-delete-member,
+  #add-member-modal .modal-footer.form-actions > .btn-cancel,
+  #add-member-modal .modal-footer.form-actions > .btn-save {
+    box-sizing: border-box !important;
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 0 6px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    border-radius: 12px !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    vertical-align: middle !important;
+  }
+
+  #add-member-modal .modal-footer.form-actions > #btn-delete-member {
+    color: #fecaca !important;
+    background: linear-gradient(180deg, #7f1d1d 0%, #991b1b 100%) !important;
+    border: 1px solid #ef4444 !important;
+    box-shadow: 0 3px 0 #450a0a, 0 5px 10px rgba(239, 68, 68, 0.18) !important;
+  }
+
+  #add-member-modal .modal-footer.form-actions > .btn-cancel {
+    color: #e2e8f0 !important;
+    background: linear-gradient(180deg, #475569 0%, #334155 100%) !important;
+    border: 1px solid #64748b !important;
+    box-shadow: 0 3px 0 #1e293b, 0 5px 10px rgba(0, 0, 0, 0.16) !important;
+  }
+
+  #add-member-modal .modal-footer.form-actions > .btn-save {
+    color: #ffffff !important;
+    background: linear-gradient(180deg, #16a34a 0%, #15803d 100%) !important;
+    border: 1px solid #4ade80 !important;
+    box-shadow: 0 3px 0 #14532d, 0 5px 10px rgba(34, 197, 94, 0.20) !important;
+  }
+
+  #add-member-modal .modal-footer.form-actions > #btn-delete-member:active,
+  #add-member-modal .modal-footer.form-actions > .btn-cancel:active,
+  #add-member-modal .modal-footer.form-actions > .btn-save:active {
+    transform: translateY(2px) !important;
+  }
+}
