@@ -1372,8 +1372,8 @@ function resetAllSearch() {
         filterSelect.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
-    // Xóa cả các trường tìm kiếm nâng cao nếu modal đã được khởi tạo.
-    const advancedIds = ['adv-name', 'adv-gen', 'adv-branch', 'adv-gender', 'adv-status', 'adv-job', 'adv-address'];
+    // Xóa các tiêu chí trong bảng Bộ lọc hợp nhất.
+    const advancedIds = ['adv-gen', 'adv-branch', 'adv-gender', 'adv-status', 'adv-job', 'adv-address'];
     advancedIds.forEach(id => {
         const field = document.getElementById(id);
         if (!field) return;
@@ -1391,6 +1391,43 @@ function resetAllSearch() {
     updateMemberFilterStatus();
 }
 window.resetAllSearch = resetAllSearch;
+
+function createMemberFilterPanel() {
+    if (document.getElementById('member-filter-panel')) return;
+    const panel = document.createElement('section');
+    panel.id = 'member-filter-panel';
+    panel.className = 'member-filter-panel';
+    panel.style.display = 'none';
+    const generations = Array.from({length: 40}, (_, i) => '<option value="' + (i + 1) + '">Đời thứ ' + (i + 1) + '</option>').join('');
+    panel.innerHTML =
+      '<div class="member-filter-panel-head"><strong>Bộ lọc thành viên</strong><button type="button" class="member-filter-close" aria-label="Đóng bộ lọc" onclick="toggleMemberFilterPanel(false)">×</button></div>' +
+      '<div class="member-filter-fields">' +
+      '<label>Đời thứ<select id="adv-gen"><option value="">Tất cả</option>' + generations + '</select></label>' +
+      '<label>Phái / Chi<select id="adv-branch"><option value="">Tất cả</option><option value="0">Gốc</option><option value="1">Phái Nhất</option><option value="2">Phái Nhì</option><option value="3">Phái Ba</option><option value="4">Phái Bốn</option></select></label>' +
+      '<label>Giới tính<select id="adv-gender"><option value="">Tất cả</option><option value="Nam">Nam</option><option value="Nữ">Nữ</option></select></label>' +
+      '<label>Trạng thái<select id="adv-status"><option value="">Tất cả</option><option value="alive">Còn sống</option><option value="deceased">Đã mất</option></select></label>' +
+      '<label>Nghề nghiệp<input id="adv-job" type="search" placeholder="Nhập nghề nghiệp..."></label>' +
+      '<label>Địa chỉ<input id="adv-address" type="search" placeholder="Nhập địa chỉ..."></label>' +
+      '</div><div class="member-filter-panel-foot"><span id="member-filter-result-count" aria-live="polite"></span><button type="button" onclick="toggleMemberFilterPanel(false)">Đóng</button></div>';
+    document.body.appendChild(panel);
+    panel.querySelectorAll('select, input').forEach(field => {
+        field.addEventListener('input', () => window.executeMemberSearch && window.executeMemberSearch());
+        field.addEventListener('change', () => window.executeMemberSearch && window.executeMemberSearch());
+    });
+}
+function toggleMemberFilterPanel(forceOpen) {
+    createMemberFilterPanel();
+    const panel = document.getElementById('member-filter-panel');
+    if (!panel) return;
+    const open = typeof forceOpen === 'boolean' ? forceOpen : panel.style.display === 'none';
+    panel.style.display = open ? 'block' : 'none';
+    const button = document.getElementById('btn-adv-search');
+    if (button) {
+        button.classList.toggle('active', open);
+        button.setAttribute('aria-expanded', String(open));
+    }
+}
+window.toggleMemberFilterPanel = toggleMemberFilterPanel;
 
 function renderEmptyMembersMockup() {
     const header = document.querySelector('#members-tab .members-header');
@@ -1479,10 +1516,10 @@ function renderMembersTab() {
         // 1. Nút Tìm nâng cao
         const advBtn = document.createElement('button');
         advBtn.id = 'btn-adv-search';
-        advBtn.innerHTML = '<i class="fas fa-filter"></i><span class="btn-text"> Tìm nâng cao</span>';
-        advBtn.title = 'Tìm kiếm nâng cao';
+        advBtn.innerHTML = '<i class="fas fa-filter"></i><span class="btn-text"> Bộ lọc</span>';
+        advBtn.title = 'Mở bộ lọc thành viên';
         advBtn.className = 'btn-control';
-        advBtn.onclick = openAdvancedSearchModal;
+        advBtn.onclick = () => toggleMemberFilterPanel();
         
         // 2. Nút Đặt lại (Mới) - Áp dụng chung cho mọi tìm kiếm
         const resetBtn = document.createElement('button');
@@ -1497,6 +1534,8 @@ function renderMembersTab() {
         header.insertBefore(advBtn, addBtn);
         header.insertBefore(resetBtn, addBtn);
     }
+
+    createMemberFilterPanel();
 
     const memberImageBatchStatusLabels = {
         ready: 'Sẵn sàng',
@@ -1812,33 +1851,42 @@ function renderMembersTab() {
     const executeSearch = () => {
         const searchInput = document.getElementById('member-search-input');
         const filterSelect = document.getElementById('member-filter-type');
-        
         const query = searchInput ? searchInput.value.trim().toLocaleLowerCase('vi') : '';
         const filterType = filterSelect ? filterSelect.value : 'all';
         const generationFilter = currentGenerationFilter;
         const branchFilter = currentBranchFilter;
-
+        const value = id => document.getElementById(id)?.value ?? '';
+        const adv = {
+            generation: value('adv-gen'), branch: value('adv-branch'),
+            gender: value('adv-gender'), status: value('adv-status'),
+            job: value('adv-job').trim().toLocaleLowerCase('vi'),
+            address: value('adv-address').trim().toLocaleLowerCase('vi')
+        };
         const filteredMembers = allMembers.filter(m => {
             if (!m || typeof m !== 'object') return false;
-            const matchesSearch = !query
-                || String(m.full_name || '').toLocaleLowerCase('vi').includes(query)
-                || String(m.id ?? '').trim().toLocaleLowerCase('vi').includes(query);
-            const matchesGeneration = generationFilter == null || String(m.generation) === String(generationFilter);
+            const matchesSearch = !query ||
+                String(m.full_name || '').toLocaleLowerCase('vi').includes(query) ||
+                String(m.id ?? '').trim().toLocaleLowerCase('vi').includes(query);
             const memberBranch = (!m.branch || String(m.branch).trim() === '' || String(m.branch).trim() === '0' || String(m.branch).trim() === 'Gốc') ? '0' : String(m.branch).trim();
+            const matchesGeneration = generationFilter == null || String(m.generation) === String(generationFilter);
             const matchesBranch = branchFilter == null || memberBranch === String(branchFilter);
-            
-            // --- FIX: Logic Dâu/Rể cho bộ lọc (Loại trừ Đời 1 - Thủy tổ) ---
             const gen = parseInt(m.generation) || 0;
             const isInLaw = !!m.pid && !m.fid && !m.mid && gen > 1;
-            
-            let matchesType = true;
-            if (filterType === 'bloodline') matchesType = !isInLaw;
-            else if (filterType === 'inlaw') matchesType = isInLaw;
-            
-            return matchesSearch && matchesType && matchesGeneration && matchesBranch;
+            const matchesType = filterType === 'bloodline' ? !isInLaw : filterType === 'inlaw' ? isInLaw : true;
+            const deceased = typeof isMemberDeceased === 'function' && isMemberDeceased(m);
+            return matchesSearch && matchesGeneration && matchesBranch && matchesType &&
+                (!adv.generation || String(m.generation) === adv.generation) &&
+                (!adv.branch || memberBranch === adv.branch) &&
+                (!adv.gender || String(m.gender || '') === adv.gender) &&
+                (!adv.status || (adv.status === 'deceased' ? deceased : !deceased)) &&
+                (!adv.job || String(m.job || '').toLocaleLowerCase('vi').includes(adv.job)) &&
+                (!adv.address || String(m.address || '').toLocaleLowerCase('vi').includes(adv.address));
         });
         renderMemberList(filteredMembers);
+        const count = document.getElementById('member-filter-result-count');
+        if (count) count.textContent = filteredMembers.length.toLocaleString('vi-VN') + ' kết quả';
     };
+    window.executeMemberSearch = executeSearch;
 
     // Gắn sự kiện tìm kiếm ngay khi gõ (Live Search)
     if (searchInput) {
@@ -7172,136 +7220,14 @@ function scrollToTop() {
 // BỔ SUNG: CHỨC NĂNG TÌM KIẾM NÂNG CAO
 // ==========================================
 
-function createAdvancedSearchModal() {
-    if (document.getElementById('advanced-search-modal')) return;
-
-    const modalHtml = `
-    <div id="advanced-search-modal" class="modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5);">
-        <div class="modal-content advanced-search-content" style="box-sizing: border-box; background-color: #fefefe; margin: 16px auto; padding: 20px; border: 1px solid #888; width: calc(100% - 24px); max-width: 600px; max-height: calc(100dvh - 32px); overflow-y: auto; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.2);">
-            <h2 style="text-align: center; margin-bottom: 20px; color: #2c3e50;">Tìm kiếm Nâng cao</h2>
-            
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-                <!-- Họ và tên (Input) -->
-                <div class="form-group" style="grid-column: 1 / -1;">
-                    <label style="display: block; margin-bottom: 5px; font-weight: 600;">Họ và tên</label>
-                    <input type="text" id="adv-name" placeholder="Nhập tên thành viên..." style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
-                </div>
-
-                <!-- Đời (Select) -->
-                <div class="form-group">
-                    <label style="display: block; margin-bottom: 5px; font-weight: 600;">Đời thứ<label>
-                    <select id="adv-gen" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
-                        <option value="">Tất cả</option>
-                        ${Array.from({length: 15}, (_, i) => `<option value="${i+1}">Đời thứ ${i+1}</option>`).join('')}
-                    </select>
-                </div>
-
-                <!-- Phái (Select) -->
-                <div class="form-group">
-                    <label style="display: block; margin-bottom: 5px; font-weight: 600;">Phái / Chi</label>
-                    <select id="adv-branch" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
-                        <option value="">Tất cả</option>
-                        <option value="0">Gốc (Hiển Cao Tổ Khảo)</option>
-                        <option value="1">Phái Nhất</option>
-                        <option value="2">Phái Nhì</option>
-                        <option value="3">Phái Ba</option>
-                        <option value="4">Phái Bốn</option>
-                    </select>
-                </div>
-
-                <!-- Giới tính (Select) -->
-                <div class="form-group">
-                    <label style="display: block; margin-bottom: 5px; font-weight: 600;">Giới tính</label>
-                    <select id="adv-gender" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
-                        <option value="">Tất cả</option>
-                        <option value="Nam">Nam</option>
-                        <option value="Nữ">Nữ</option>
-                    </select>
-                </div>
-
-                <!-- Trạng thái (Select) -->
-                <div class="form-group">
-                    <label style="display: block; margin-bottom: 5px; font-weight: 600;">Trạng thái</label>
-                    <select id="adv-status" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
-                        <option value="">Tất cả</option>
-                        <option value="alive">Còn sống</option>
-                        <option value="deceased">Đã mất</option>
-                    </select>
-                </div>
-
-                <!-- Nghề nghiệp (Input) -->
-                <div class="form-group">
-                    <label style="display: block; margin-bottom: 5px; font-weight: 600;">Nghề nghiệp</label>
-                    <input type="text" id="adv-job" placeholder="VD: Giáo viên, Kỹ sư..." style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
-                </div>
-
-                <!-- Địa chỉ (Input) -->
-                <div class="form-group">
-                    <label style="display: block; margin-bottom: 5px; font-weight: 600;">Địa chỉ</label>
-                    <input type="text" id="adv-address" placeholder="Nhập địa chỉ..." style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
-                </div>
-            </div>
-
-            <div class="advanced-search-actions" style="display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 25px;">
-                <button onclick="resetAdvancedSearch()" style="padding: 10px 20px; border: none; background: #f39c12; color: white; border-radius: 6px; cursor: pointer; margin: 0; position: static; box-sizing: border-box;">Xóa điều kiện</button>
-                <button onclick="document.getElementById('advanced-search-modal').style.display='none'" style="padding: 10px 20px; border: none; background: #95a5a6; color: white; border-radius: 6px; cursor: pointer; margin: 0; position: static; box-sizing: border-box;">Đóng</button>
-                <button onclick="performAdvancedSearch()" style="padding: 10px 20px; border: none; background: #3498db; color: white; border-radius: 6px; cursor: pointer; font-weight: bold; margin: 0; position: static; box-sizing: border-box;">🔍 Tìm kiếm</button>
-            </div>
-        </div>
-    </div>`;
-    
-    document.body.insertAdjacentHTML('beforeend', modalHtml);
-}
-
-function openAdvancedSearchModal() {
-    createAdvancedSearchModal();
-    document.getElementById('advanced-search-modal').style.display = 'block';
-}
-
+function createAdvancedSearchModal() { createMemberFilterPanel(); }
+function openAdvancedSearchModal() { toggleMemberFilterPanel(true); }
 function resetAdvancedSearch() {
-    document.getElementById('adv-name').value = '';
-    document.getElementById('adv-gen').value = '';
-    document.getElementById('adv-branch').value = '';
-    document.getElementById('adv-gender').value = '';
-    document.getElementById('adv-status').value = '';
-    document.getElementById('adv-job').value = '';
-    document.getElementById('adv-address').value = '';
-    
-    renderMemberList(allMembers);
-}
-
-function performAdvancedSearch() {
-    const name = document.getElementById('adv-name').value.toLowerCase();
-    const gen = document.getElementById('adv-gen').value;
-    const branch = document.getElementById('adv-branch').value;
-    const gender = document.getElementById('adv-gender').value;
-    const status = document.getElementById('adv-status').value;
-    const job = document.getElementById('adv-job').value.toLowerCase();
-    const address = document.getElementById('adv-address').value.toLowerCase();
-
-    const filtered = allMembers.filter(m => {
-        // Logic xác định sinh tử
-        const isDeceased = isMemberDeceased(m);
-
-        // Kiểm tra từng tiêu chí
-        if (name && !(m.full_name || '').toLowerCase().includes(name)) return false;
-        if (gen && String(m.generation) !== gen) return false;
-        if (branch && String(m.branch || '0') !== branch) return false;
-        if (gender && m.gender !== gender) return false;
-        if (status === 'alive' && isDeceased) return false;
-        if (status === 'deceased' && !isDeceased) return false;
-        if (job && (!m.job || !m.job.toLowerCase().includes(job))) return false;
-        if (address && (!m.address || !m.address.toLowerCase().includes(address))) return false;
-
-        return true;
+    ['adv-gen','adv-branch','adv-gender','adv-status','adv-job','adv-address'].forEach(id => {
+        const field = document.getElementById(id);
+        if (field) field.value = '';
     });
-
-    document.getElementById('advanced-search-modal').style.display = 'none';
-    renderMemberList(filtered);
-    
-    // Reset ô tìm kiếm thường để tránh nhầm lẫn
-    const simpleSearch = document.getElementById('member-search-input');
-    if (simpleSearch) simpleSearch.value = '';
+    if (window.executeMemberSearch) window.executeMemberSearch();
 }
 
 // ==========================================
