@@ -6880,3 +6880,30 @@ body.dark-mode #members-tab .members-header {
         padding-top: 80px !important;
     }
 }
+
+/* Dropdown gợi ý thành viên hiển thị ngay dưới ô nhập, thay datalist mặc định của iOS */
+.relationship-member-field { position: relative; min-width: 0; }
+.relationship-member-suggestions {
+    position: absolute; z-index: 10050; top: calc(100% + 5px); left: 0; right: 0;
+    max-height: min(300px, 42vh); overflow-y: auto; overscroll-behavior: contain;
+    border: 1px solid #64748b; border-radius: 12px; background: #172334; color: #f8fafc;
+    box-shadow: 0 12px 30px rgba(0,0,0,.42); -webkit-overflow-scrolling: touch;
+}
+.relationship-member-suggestions[hidden] { display: none !important; }
+.relationship-suggestion-option {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+    width: 100%; min-height: 54px; padding: 10px 12px; border: 0;
+    border-bottom: 1px solid rgba(148,163,184,.2); background: transparent; color: inherit; text-align: left;
+}
+.relationship-suggestion-option:active, .relationship-suggestion-option:focus-visible {
+    background: rgba(249,115,22,.22); outline: 2px solid #fb923c; outline-offset: -2px;
+}
+.relationship-suggestion-option strong { font-size: 15px; line-height: 1.35; }
+.relationship-suggestion-option small, .relationship-suggestion-empty { color: #cbd5e1; font-size: 12px; line-height: 1.4; }
+.relationship-suggestion-empty { padding: 14px; }
+@media (max-width: 700px) {
+    .relationship-member-suggestions { position: relative; top: auto; left: auto; right: auto; width: 100%; max-height: 230px; margin-top: 7px; }
+    .relationship-finder-controls .relationship-member-field { z-index: 2; }
+    .relationship-finder-controls .relationship-member-field:focus-within { z-index: 10051; }
+    .relationship-finder-controls .relationship-suggestion-option { min-height: 58px; padding: 11px 12px; }
+}
