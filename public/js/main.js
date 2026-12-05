@@ -3316,7 +3316,7 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
         );
 
         const canCreateSpouse = parent && (!parentHasSpouse || parent.gender === 'Nam');
-        if (trimmedQuery && !exactMatchExists && canCreateSpouse) {
+        if (Array.from(trimmedQuery).length >= 2 && !exactMatchExists && canCreateSpouse) {
             const createOption = document.createElement('div');
             createOption.className = 'create-spouse-option';
             const spouseLabel = parent.gender === 'Nam' ? 'vợ' : 'chồng';
