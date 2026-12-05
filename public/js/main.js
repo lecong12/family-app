@@ -2947,19 +2947,15 @@ function renderEditMemberFormHTML() {
                 </div>
             </div>
 
-            <!-- Hàng 3: Vợ/Chồng (Smart Select) -->
-            <div class="form-group">
-                <label for="m-pid">Vợ / Chồng</label>
-                <div class="smart-select-wrapper">
-                    <input type="text" id="m-pid-search" placeholder="Tìm hoặc nhập tên vợ/chồng..." autocomplete="off">
-                    <input type="hidden" id="m-pid">
-                    <div class="smart-select-results" id="res-pid"></div>
-                </div>
-                <small style="display:block; margin-top:4px; color:#64748b;">Nếu chưa có trong dữ liệu, nhập tên rồi chọn “Tạo nhanh vợ/chồng”.</small>
-                <button type="button" id="btn-add-spouse-full" class="btn-control" hidden style="margin-top:8px; height:auto; min-height:36px; padding:8px 12px; color:#c2410c; border-color:#fb923c;">
-                    <i class="fas fa-user-plus"></i> Thêm vợ với đầy đủ thông tin
-                </button>
+            <!-- Quan hệ vợ/chồng chỉ tạo hồ sơ mới bằng nút Thêm vợ -->
+            <div class="form-group" id="spouse-management-group">
+                <label>Vợ / Chồng</label>
+                <input type="hidden" id="m-pid">
+                <div id="spouse-current-label" style="color:var(--app-muted, #64748b); font-size:13px;">Chưa có vợ được liên kết.</div>
                 <div id="extra-spouses-list" style="display:none;"></div>
+                <button type="button" id="btn-add-spouse-full" class="btn-control" style="display:none; margin-top:8px; height:auto; min-height:36px; padding:8px 12px;">
+                    <i class="fas fa-user-plus"></i> + Thêm vợ
+                </button>
             </div>
 
             <!-- Hàng 2: Đời + Phái + Thứ tự -->
