@@ -7912,3 +7912,25 @@ body.dark-mode #members-tab .members-header {
     margin-top: 0 !important;
   }
 }
+
+
+/* MEMBER TOOLBAR: make the add button match the neutral control buttons */
+@media (max-width: 768px) {
+  html body.dashboard-page #members-tab .members-header > .btn-add {
+    background: #1e293b !important;
+    background-image: none !important;
+    color: #e2e8f0 !important;
+    border: 1px solid #3b4b63 !important;
+    box-shadow: none !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > .btn-add:hover,
+  html body.dashboard-page #members-tab .members-header > .btn-add:active {
+    background: #29384d !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    border-color: #52647d !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}
