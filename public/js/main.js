@@ -2806,7 +2806,7 @@ function renderAddMemberFormHTML() {
             <div class="form-group">
                 <label for="m-pid">Vợ / Chồng</label>
                 <div class="smart-select-wrapper">
-                    <input type="text" id="m-pid-search" placeholder="Tìm tên vợ/chồng..." autocomplete="off">
+                    <input type="text" id="m-pid-search" placeholder="Nhập tên vợ/chồng..." autocomplete="off">
                     <input type="hidden" id="m-pid">
                     <div class="smart-select-results" id="res-pid"></div>
                 </div>
@@ -2972,11 +2972,10 @@ function renderEditMemberFormHTML() {
             <div class="form-group">
                 <label for="m-pid">Vợ / Chồng</label>
                 <div class="smart-select-wrapper">
-                    <input type="text" id="m-pid-search" placeholder="Tìm hoặc nhập tên vợ/chồng..." autocomplete="off">
+                    <input type="text" id="m-pid-search" placeholder="Nhập tên vợ/chồng..." autocomplete="off">
                     <input type="hidden" id="m-pid">
                     <div class="smart-select-results" id="res-pid"></div>
                 </div>
-                <small style="display:block; margin-top:4px; color:#64748b;">Nếu chưa có trong dữ liệu, nhập tên rồi chọn “Tạo nhanh vợ/chồng”.</small>
                 <button type="button" id="btn-add-spouse-full" class="btn-control" hidden style="margin-top:8px; height:auto; min-height:36px; padding:8px 12px; color:#c2410c; border-color:#fb923c;">
                     <i class="fas fa-user-plus"></i> Thêm vợ với đầy đủ thông tin
                 </button>
@@ -3386,7 +3385,7 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
         );
 
         const canCreateSpouse = parent && (!parentHasSpouse || parent.gender === 'Nam');
-        if (trimmedQuery.trim().split(/\s+/).filter(Boolean).length >= 2 && !exactMatchExists && canCreateSpouse) {
+        if ([...trimmedQuery.trim()].length >= 2 && !exactMatchExists && canCreateSpouse) {
             const createOption = document.createElement('div');
             createOption.className = 'create-spouse-option';
             const spouseLabel = parent.gender === 'Nam' ? 'vợ' : 'chồng';
