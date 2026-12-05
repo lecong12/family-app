@@ -20,7 +20,6 @@ let memberImageBatchInFlight = false;
 
 // Biến trạng thái để biết đang Thêm hay Sửa
 let currentEditingId = null;
-let pendingSpouseHusbandId = null;
 let memberMutationInFlight = false;
 let postMutationInFlight = false;
 const postDeletionsInFlight = new Set();
@@ -2269,7 +2268,6 @@ function openAddModal() {
         return;
     }
     currentEditingId = null; // Đặt lại trạng thái: đang thêm mới
-    pendingSpouseHusbandId = null;
     
     // 1. Render lại toàn bộ form sạch sẽ
     const modalContent = document.querySelector('#add-member-modal .modal-content');
@@ -2425,55 +2423,23 @@ window.openEditModal = function(memberId, event) {
     fillSmart('m-fid', member.fid);
     fillSmart('m-mid', member.mid);
     
-    // --- LOGIC MỚI: Xử lý Đa thê (Tìm tất cả vợ/chồng) ---
-    const spouseList = [];
-    // 1. Người mà mình trỏ tới (pid của mình)
-    if (member.pid) {
-        const s = allMembers.find(x => String(x.id) === String(member.pid));
-        if (s) spouseList.push(s);
-    }
-    // 2. Những người trỏ tới mình (pid của họ = id của mình)
-    const others = allMembers.filter(p => String(p.pid) === String(member.id));
-    others.forEach(o => {
-        // Tránh trùng lặp
-        if (!spouseList.some(s => String(s.id) === String(o.id))) spouseList.push(o);
-    });
-    // Sắp xếp theo thứ tự (order)
-    spouseList.sort((a, b) => (parseInt(a.order) || 0) - (parseInt(b.order) || 0));
-
-    // Lưu ID phối ngẫu hiện có ở trường ẩn để không vô tình gỡ liên kết khi sửa hồ sơ.
+    // Giữ liên kết hiện có trong trường ẩn để tránh vô tình thay đổi khi sửa hồ sơ.
     const spouseIdInput = document.getElementById('m-pid');
-    if (spouseIdInput) spouseIdInput.value = spouseList[0]?.id || member.pid || '';
-    const addSpouseButton = document.getElementById('btn-add-spouse-full');
-    if (addSpouseButton) {
-        addSpouseButton.style.display = member.gender === 'Nam' ? 'inline-flex' : 'none';
-        addSpouseButton.textContent = '+ Thêm vợ';
-        addSpouseButton.onclick = (event) => { event.preventDefault(); event.stopPropagation(); window.openAddSpouseMemberModal(member.id); };
+    if (spouseIdInput) spouseIdInput.value = member.pid || '';
+    const spouseButton = document.getElementById('btn-add-spouse-full');
+    const spousePanel = document.getElementById('inline-wife-fields');
+    const husbandIdInput = document.getElementById('inline-wife-husband-id');
+    if (husbandIdInput) husbandIdInput.value = String(member.id);
+    if (spouseButton) {
+        spouseButton.style.display = member.gender === 'Nam' ? 'inline-flex' : 'none';
+        spouseButton.onclick = (event) => {
+            event.preventDefault();
+            const panel = document.getElementById('inline-wife-fields');
+            if (panel) panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+            document.getElementById('inline-wife-name')?.focus();
+        };
     }
-    const spouseCurrentLabel = document.getElementById('spouse-current-label');
-    if (spouseCurrentLabel) spouseCurrentLabel.textContent = spouseList.length
-        ? spouseList.map(spouse => spouse.full_name).join(', ')
-        : 'Chưa có vợ được liên kết.';
-
-    // Hiển thị danh sách vợ/chồng thứ 2 trở đi (nếu có)
-    const extraDiv = document.getElementById('extra-spouses-list');
-    if (extraDiv) {
-        if (spouseList.length > 1) {
-            const extras = spouseList.slice(1);
-            // Tạo danh sách tên phân tách bằng dấu phẩy
-            const namesHtml = extras.map(s => `<span style="font-weight:600; color:#374151;">${s.full_name}</span>`).join(', ');
-            
-            extraDiv.innerHTML = `
-                <div style="margin-top:8px; padding:8px 12px; background:#f9fafb; border:1px dashed #d1d5db; border-radius:8px; font-size:13px; color:#6b7280;">
-                    <i class="fas fa-users" style="color:#3b82f6; margin-right:6px;"></i> 
-                    Vợ thứ: ${namesHtml}
-                </div>`;
-            extraDiv.style.display = 'block';
-        } else {
-            extraDiv.innerHTML = '';
-            extraDiv.style.display = 'none';
-        }
-    }
+    if (spousePanel) spousePanel.style.display = 'none';
 
     showLockedRelationship('m-fid', member.fid);
     showLockedRelationship('m-mid', member.mid);
@@ -2574,142 +2540,56 @@ function openAddChildModal(parentId) {
     if (title) title.textContent = `Thêm con của ${parent.full_name}`;
 }
 
-function openAddSpouseMemberModal(memberId) {
-    const husband = allMembers.find(member => String(member.id) === String(memberId));
+// Thêm vợ trực tiếp trong hồ sơ người chồng; dùng chung API tạo thành viên để máy chủ cấp ID.
+let inlineWifeSaveInFlight = false;
+
+async function saveInlineWife() {
+    if (inlineWifeSaveInFlight) return;
+    const husbandId = String(document.getElementById('inline-wife-husband-id')?.value || '');
+    const husband = allMembers.find(member => String(member.id) === husbandId);
+    const name = String(document.getElementById('inline-wife-name')?.value || '').trim();
     if (!husband || husband.gender !== 'Nam') {
-        showToast('Chỉ có thể thêm vợ cho thành viên nam.', 'error');
+        showToast('Không xác định được hồ sơ người chồng. Vui lòng tải lại hồ sơ.', 'error');
         return;
     }
-    const branchCode = getInputBranch();
-    if (!isAdmin() && !branchCode) {
-        showToast('Bạn không có quyền thêm thành viên.', 'error');
-        return;
-    }
-    if (branchCode && String(husband.branch || '') !== String(branchCode)) {
-        showToast('Bạn chỉ có quyền thêm vợ cho thành viên thuộc Phái ' + branchCode + '.', 'error');
-        return;
-    }
-
-    const wives = allMembers.filter(member => member.gender === 'Nữ' &&
-        (String(member.pid) === String(husband.id) || String(husband.pid) === String(member.id)));
-    const nextOrder = wives.reduce((max, wife) =>
-        Math.max(max, Number.parseInt(wife.order, 10) || 0), 0) + 1;
-    let modal = document.getElementById('add-wife-modal');
-    if (!modal) {
-        modal = document.createElement('div');
-        modal.id = 'add-wife-modal';
-        modal.className = 'modal';
-        modal.innerHTML = '<div class="modal-content">' +
-            '<div class="modal-header"><h2 id="add-wife-modal-title">Thêm vợ</h2>' +
-            '<button type="button" class="close-btn" onclick="closeAddWifeModal()">&times;</button></div>' +
-            '<div class="modal-body"><form id="add-wife-form">' +
-            '<div class="form-group"><label for="new-wife-name">Họ và tên <span style="color:red">*</span></label>' +
-            '<input type="text" id="new-wife-name" placeholder="Nhập họ tên người vợ" required autocomplete="name"></div>' +
-            '<div class="form-group"><label>Chồng</label><div id="new-wife-husband-label" style="color:var(--app-muted, #64748b);"></div></div>' +
-            '<div class="form-row-compact"><div class="form-group"><label for="new-wife-birth">Năm sinh</label>' +
-            '<input type="text" id="new-wife-birth" placeholder="dd/mm/yyyy hoặc yyyy"></div>' +
-            '<div class="form-group" id="new-wife-death-group" style="display:none;"><label for="new-wife-death">Ngày mất</label>' +
-            '<input type="text" id="new-wife-death" placeholder="DD/MM/YYYY hoặc năm"></div></div>' +
-            '<div class="form-group"><label>Tình trạng</label><div class="status-toggle-group">' +
-            '<input type="radio" id="new-wife-alive" name="new-wife-live" value="1" checked class="hidden-radio" style="display:none !important;">' +
-            '<label for="new-wife-alive" class="status-option option-alive"><i class="fas fa-heartbeat"></i> Còn sống</label>' +
-            '<input type="radio" id="new-wife-deceased" name="new-wife-live" value="0" class="hidden-radio" style="display:none !important;">' +
-            '<label for="new-wife-deceased" class="status-option option-deceased"><i class="fas fa-praying-hands"></i> Đã mất</label></div></div>' +
-            '<div class="form-row-compact"><div class="form-group"><label for="new-wife-job">Nghề nghiệp</label><input type="text" id="new-wife-job" placeholder="Công việc"></div>' +
-            '<div class="form-group"><label for="new-wife-phone">Điện thoại</label><input type="text" id="new-wife-phone" placeholder="Số điện thoại"></div></div>' +
-            '<div class="form-group"><label for="new-wife-address">Địa chỉ</label><input type="text" id="new-wife-address" placeholder="Nơi ở hiện tại"></div>' +
-            '<div class="form-group"><label for="new-wife-biography">Hồ sơ cuộc đời</label><textarea id="new-wife-biography" rows="4" placeholder="Tiểu sử và thông tin về cuộc đời..."></textarea></div>' +
-            '<div class="form-group"><label for="new-wife-note">Ghi chú</label><textarea id="new-wife-note" rows="2" placeholder="Ghi chú thêm..."></textarea></div>' +
-            '<input type="hidden" id="new-wife-husband-id"><input type="hidden" id="new-wife-generation">' +
-            '<input type="hidden" id="new-wife-branch"><input type="hidden" id="new-wife-order"></form></div>' +
-            '<div class="modal-footer form-actions"><button type="button" class="btn-cancel" onclick="closeAddWifeModal()">Hủy</button>' +
-            '<button type="button" class="btn-save" id="new-wife-save-button" onclick="window.saveNewWife()">Lưu</button></div></div>';
-        document.body.appendChild(modal);
-        const wifeForm = document.getElementById('add-wife-form');
-        const wifeSaveButton = document.getElementById('new-wife-save-button');
-        wifeForm.addEventListener('submit', (event) => {
-            event.preventDefault();
-            saveNewWife();
-        });
-        wifeSaveButton.addEventListener('click', (event) => {
-            event.preventDefault();
-            window.saveNewWife();
-        });
-        document.getElementById('new-wife-alive').addEventListener('change', () => {
-            document.getElementById('new-wife-death-group').style.display = 'none';
-        });
-        document.getElementById('new-wife-deceased').addEventListener('change', () => {
-            document.getElementById('new-wife-death-group').style.display = '';
-        });
-    }
-
-    document.getElementById('add-wife-form').reset();
-    document.getElementById('add-wife-modal-title').textContent = 'Thêm vợ của ' + husband.full_name;
-    document.getElementById('new-wife-husband-label').textContent = husband.full_name + ' (ID ' + husband.id + ')';
-    document.getElementById('new-wife-husband-id').value = String(husband.id);
-    document.getElementById('new-wife-generation').value = String(husband.generation || 1);
-    document.getElementById('new-wife-branch').value = husband.branch || branchCode || '';
-    document.getElementById('new-wife-order').value = String(nextOrder);
-    document.getElementById('new-wife-alive').checked = true;
-    document.getElementById('new-wife-deceased').checked = false;
-    document.getElementById('new-wife-death-group').style.display = 'none';
-    modal.style.cssText += '; position:fixed; inset:0; z-index:10050; display:flex; align-items:center; justify-content:center;';
-    document.getElementById('new-wife-name').focus();
-}
-
-function closeAddWifeModal() {
-    const modal = document.getElementById('add-wife-modal');
-    if (modal && !wifeCreationInFlight) modal.style.display = 'none';
-}
-
-let wifeCreationInFlight = false;
-
-async function saveNewWife() {
-    if (wifeCreationInFlight) return;
-    const name = document.getElementById('new-wife-name')?.value.trim();
-    const husbandId = document.getElementById('new-wife-husband-id')?.value;
-    const husband = allMembers.find(member => String(member.id) === String(husbandId));
     if (!name) {
         showToast('Vui lòng nhập họ tên người vợ.', 'error');
-        document.getElementById('new-wife-name')?.focus();
+        document.getElementById('inline-wife-name')?.focus();
         return;
     }
-    if (!husband || husband.gender !== 'Nam') {
-        showToast('Không xác định được người chồng. Hãy mở lại chức năng Thêm vợ.', 'error');
+    const branch = String(husband.branch || '');
+    const branchCode = getInputBranch();
+    if (!isAdmin() && (!branchCode || String(branch) !== String(branchCode))) {
+        showToast('Bạn không có quyền thêm vợ cho thành viên thuộc phái này.', 'error');
         return;
     }
-    const normalizedName = normalizeName(name);
-    const duplicate = allMembers.find(member => member.gender === 'Nữ' &&
-        normalizeName(member.full_name || '') === normalizedName &&
-        (String(member.pid) === String(husbandId) || String(husband.pid) === String(member.id)));
-    if (duplicate) {
-        showToast('Người vợ có cùng họ tên đã có trong hồ sơ của người chồng này.', 'error');
-        return;
-    }
-
-    const button = document.getElementById('new-wife-save-button');
-    wifeCreationInFlight = true;
+    const existingWives = allMembers.filter(member =>
+        member.gender === 'Nữ' && String(member.pid || '') === husbandId
+    );
+    const nextOrder = existingWives.reduce((max, wife) =>
+        Math.max(max, Number.parseInt(wife.order, 10) || 0), 0) + 1;
+    const button = document.getElementById('inline-wife-save');
+    inlineWifeSaveInFlight = true;
     if (button) { button.disabled = true; button.textContent = 'Đang lưu...'; }
-    const token = localStorage.getItem('token');
     const payload = {
         full_name: name,
         gender: 'Nữ',
-        pid: String(husbandId),
-        generation: Number(document.getElementById('new-wife-generation').value) || 1,
-        branch: document.getElementById('new-wife-branch').value || '',
-        order: Number(document.getElementById('new-wife-order').value) || 1,
-        birth_date: document.getElementById('new-wife-birth').value.trim(),
-        death_date: document.getElementById('new-wife-death').value.trim(),
-        is_live: document.querySelector('input[name="new-wife-live"]:checked')?.value || '1',
-        job: document.getElementById('new-wife-job').value.trim(),
-        phone: document.getElementById('new-wife-phone').value.trim(),
-        address: document.getElementById('new-wife-address').value.trim(),
-        biography: document.getElementById('new-wife-biography').value.trim(),
-        note: document.getElementById('new-wife-note').value.trim(),
+        pid: husbandId,
+        generation: Number(husband.generation) || 1,
+        branch,
+        order: nextOrder,
+        birth_date: String(document.getElementById('inline-wife-birth')?.value || '').trim(),
+        death_date: String(document.getElementById('inline-wife-death')?.value || '').trim(),
+        is_live: document.querySelector('input[name="inline-wife-live"]:checked')?.value || '1',
+        job: String(document.getElementById('inline-wife-job')?.value || '').trim(),
+        phone: String(document.getElementById('inline-wife-phone')?.value || '').trim(),
+        address: String(document.getElementById('inline-wife-address')?.value || '').trim(),
+        biography: String(document.getElementById('inline-wife-biography')?.value || '').trim(),
+        note: String(document.getElementById('inline-wife-note')?.value || '').trim(),
         allow_multiple_wives: true
     };
-
     try {
+        const token = localStorage.getItem('token');
         const response = await fetch(API_URL + '/api/members', {
             method: 'POST',
             headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
@@ -2717,39 +2597,39 @@ async function saveNewWife() {
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.message || result.error || 'Không thể lưu hồ sơ (HTTP ' + response.status + ').');
-        if (!result.id) throw new Error('Máy chủ không trả về mã hồ sơ mới; chưa thể xác nhận đã lưu.');
+        if (!result.id) throw new Error('Máy chủ chưa trả về ID mới của người vợ.');
 
         const freshResponse = await fetch(API_URL + '/api/members?t=' + Date.now(), {
             headers: { 'Authorization': 'Bearer ' + token }
         });
-        if (!freshResponse.ok) throw new Error('Máy chủ đã nhận yêu cầu tạo hồ sơ nhưng không tải lại được dữ liệu để xác nhận. Hãy tải lại trang và kiểm tra trước khi thử thêm lần nữa.');
+        if (!freshResponse.ok) throw new Error('Đã gửi yêu cầu tạo hồ sơ nhưng chưa tải lại được dữ liệu để xác nhận.');
         const freshMembers = await freshResponse.json();
         const savedWife = freshMembers.find(member => String(member.id) === String(result.id));
-        const refreshedHusband = freshMembers.find(member => String(member.id) === String(husbandId));
-        if (!savedWife || String(savedWife.pid) !== String(husbandId)) {
-            throw new Error('Chưa xác nhận được hồ sơ vợ và liên kết với người chồng. Biểu mẫu vẫn được giữ lại để kiểm tra.');
+        if (!savedWife || String(savedWife.pid) !== husbandId) {
+            throw new Error('Chưa xác nhận được ID hoặc liên kết pid của hồ sơ vợ. Vui lòng tải lại dữ liệu trước khi thử lại.');
         }
 
         allMembers = freshMembers;
         window.currentFamilyData = allMembers;
         localStorage.setItem('familyData', JSON.stringify(allMembers));
-        document.getElementById('add-wife-modal').style.display = 'none';
+        const spouseIdInput = document.getElementById('m-pid');
+        if (spouseIdInput) spouseIdInput.value = String(savedWife.id);
+        const form = document.getElementById('inline-wife-form');
+        if (form) form.reset();
+        const panel = document.getElementById('inline-wife-fields');
+        if (panel) panel.style.display = 'none';
         renderData(allMembers);
         renderMemberDataTable();
-        showToast('Đã lưu hồ sơ ' + savedWife.full_name + ' (ID ' + savedWife.id + ') và liên kết với ' + (refreshedHusband?.full_name || husband.full_name) + '.', 'success');
+        showToast('Đã tạo hồ sơ vợ với ID ' + savedWife.id + ', liên kết đúng với chồng ID ' + husbandId + '.', 'success');
     } catch (error) {
-        console.error('Lỗi lưu hồ sơ vợ:', error);
-        showToast(error.message || 'Không thể lưu hồ sơ vợ. Vui lòng thử lại.', 'error');
+        console.error('Lỗi thêm vợ trong hồ sơ chồng:', error);
+        showToast(error.message || 'Không thể lưu hồ sơ vợ.', 'error');
     } finally {
-        wifeCreationInFlight = false;
-        if (button) { button.disabled = false; button.textContent = 'Lưu'; }
+        inlineWifeSaveInFlight = false;
+        if (button?.isConnected) { button.disabled = false; button.textContent = 'Lưu hồ sơ vợ'; }
     }
 }
-
-// Công khai các hàm modal vợ vì HTML modal được tạo động và dùng inline handlers.
-window.openAddSpouseMemberModal = openAddSpouseMemberModal;
-window.closeAddWifeModal = closeAddWifeModal;
-window.saveNewWife = saveNewWife;
+window.saveInlineWife = saveInlineWife;
 
 // --- HÀM MỚI: Xem chi tiết thành viên (Read-only) ---
 function openViewMemberModal(memberId) {
@@ -3093,15 +2973,35 @@ function renderEditMemberFormHTML() {
                 </div>
             </div>
 
-            <!-- Quan hệ vợ/chồng chỉ tạo hồ sơ mới bằng nút Thêm vợ -->
+            <!-- Thêm vợ trực tiếp tại hồ sơ người chồng; không tìm/chọn hồ sơ có sẵn -->
             <div class="form-group" id="spouse-management-group">
                 <label>Vợ / Chồng</label>
                 <input type="hidden" id="m-pid">
-                <div id="spouse-current-label" style="color:var(--app-muted, #64748b); font-size:13px;">Chưa có vợ được liên kết.</div>
-                <div id="extra-spouses-list" style="display:none;"></div>
                 <button type="button" id="btn-add-spouse-full" class="btn-control" style="display:none; margin-top:8px; height:auto; min-height:36px; padding:8px 12px;">
                     <i class="fas fa-user-plus"></i> + Thêm vợ
                 </button>
+                <div id="inline-wife-fields" style="display:none; margin-top:12px; padding:14px; border:1px solid var(--app-border, #d1d5db); border-radius:12px;">
+                    <form id="inline-wife-form" onsubmit="event.preventDefault(); window.saveInlineWife();">
+                        <input type="hidden" id="inline-wife-husband-id">
+                        <div class="form-group"><label for="inline-wife-name">Họ và tên vợ <span style="color:red">*</span></label><input id="inline-wife-name" type="text" required placeholder="Nhập họ tên người vợ"></div>
+                        <div class="form-row-compact">
+                            <div class="form-group"><label for="inline-wife-birth">Năm sinh</label><input id="inline-wife-birth" type="text" placeholder="dd/mm/yyyy hoặc yyyy"></div>
+                            <div class="form-group"><label for="inline-wife-death">Ngày mất</label><input id="inline-wife-death" type="text" placeholder="dd/mm/yyyy hoặc năm"></div>
+                        </div>
+                        <div class="form-group"><label>Tình trạng</label><div class="status-toggle-group">
+                            <input type="radio" id="inline-wife-alive" name="inline-wife-live" value="1" checked class="hidden-radio" style="display:none !important;"><label for="inline-wife-alive" class="status-option option-alive">Còn sống</label>
+                            <input type="radio" id="inline-wife-deceased" name="inline-wife-live" value="0" class="hidden-radio" style="display:none !important;"><label for="inline-wife-deceased" class="status-option option-deceased">Đã mất</label>
+                        </div></div>
+                        <div class="form-row-compact">
+                            <div class="form-group"><label for="inline-wife-job">Nghề nghiệp</label><input id="inline-wife-job" type="text" placeholder="Công việc"></div>
+                            <div class="form-group"><label for="inline-wife-phone">Điện thoại</label><input id="inline-wife-phone" type="text" placeholder="Số điện thoại"></div>
+                        </div>
+                        <div class="form-group"><label for="inline-wife-address">Địa chỉ</label><input id="inline-wife-address" type="text" placeholder="Nơi ở hiện tại"></div>
+                        <div class="form-group"><label for="inline-wife-biography">Hồ sơ cuộc đời</label><textarea id="inline-wife-biography" rows="3" placeholder="Tiểu sử và thông tin về cuộc đời..."></textarea></div>
+                        <div class="form-group"><label for="inline-wife-note">Ghi chú</label><textarea id="inline-wife-note" rows="2" placeholder="Ghi chú thêm..."></textarea></div>
+                        <button type="submit" id="inline-wife-save" class="btn-save">Lưu hồ sơ vợ</button>
+                    </form>
+                </div>
             </div>
 
             <!-- Hàng 2: Đời + Phái + Thứ tự -->
@@ -3595,7 +3495,7 @@ async function saveMember() {
     let generation = genInput && genInput.value ? parseInt(genInput.value) : null;
     const fid = fidInput ? fidInput.value : null;
     const mid = midInput ? midInput.value : null;
-    const pid = pendingSpouseHusbandId || (pidInput ? pidInput.value : null);
+    const pid = pidInput ? pidInput.value : null;
     const relationshipSearches = [
         { label: 'cha', search: document.getElementById('m-fid-search'), id: fidInput },
         { label: 'mẹ', search: document.getElementById('m-mid-search'), id: midInput }
@@ -3638,24 +3538,6 @@ async function saveMember() {
     const allowMultipleWives = !memberIdForSave &&
         genderInput?.value === 'Nữ' &&
         linkedSpouse?.gender === 'Nam';
-    if (pendingSpouseHusbandId && (!linkedSpouse || linkedSpouse.gender !== 'Nam' || genderInput?.value !== 'Nữ')) {
-        alert('Không thể xác nhận liên kết vợ với người chồng đã chọn. Vui lòng mở lại chức năng Thêm vợ.');
-        return;
-    }
-    if (pendingSpouseHusbandId) {
-        const normalizedNewName = normalizeName(nameInput.value.trim());
-        const duplicateWife = allMembers.find(member =>
-            member.gender === 'Nữ' &&
-            normalizeName(member.full_name || '') === normalizedNewName &&
-            (String(member.pid) === String(pendingSpouseHusbandId) ||
-                String(linkedSpouse?.pid) === String(member.id))
-        );
-        if (duplicateWife) {
-            alert('Hồ sơ vợ có cùng họ tên đã tồn tại trong quan hệ của người chồng này. Vui lòng kiểm tra danh sách vợ trước khi lưu.');
-            return;
-        }
-    }
-
     // --- FIX: Kiểm tra xem có ảnh mới không để chọn phương thức gửi (FormData vs JSON) ---
     const hasNewImage = compressedAvatarBlob || (avatarInput && avatarInput.files[0]);
     
