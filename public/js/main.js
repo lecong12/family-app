@@ -2623,7 +2623,7 @@ function openAddSpouseMemberModal(memberId) {
             '<input type="hidden" id="new-wife-husband-id"><input type="hidden" id="new-wife-generation">' +
             '<input type="hidden" id="new-wife-branch"><input type="hidden" id="new-wife-order"></form></div>' +
             '<div class="modal-footer form-actions"><button type="button" class="btn-cancel" onclick="closeAddWifeModal()">Hủy</button>' +
-            '<button type="button" class="btn-save" id="new-wife-save-button">Lưu</button></div></div>';
+            '<button type="button" class="btn-save" id="new-wife-save-button" onclick="window.saveNewWife()">Lưu</button></div></div>';
         document.body.appendChild(modal);
         const wifeForm = document.getElementById('add-wife-form');
         const wifeSaveButton = document.getElementById('new-wife-save-button');
@@ -2633,7 +2633,7 @@ function openAddSpouseMemberModal(memberId) {
         });
         wifeSaveButton.addEventListener('click', (event) => {
             event.preventDefault();
-            saveNewWife();
+            window.saveNewWife();
         });
         document.getElementById('new-wife-alive').addEventListener('change', () => {
             document.getElementById('new-wife-death-group').style.display = 'none';
