@@ -7997,3 +7997,29 @@ body.dark-mode #members-tab .members-header {
     margin-top: 0 !important;
   }
 }
+
+
+/* MEMBER EDIT FORM: give the ID label more room and keep its value field compact */
+@media (max-width: 768px) {
+  #add-member-modal .member-id-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+  }
+
+  #add-member-modal .member-id-row label {
+    flex: 0 0 38% !important;
+    width: 38% !important;
+    min-width: 0 !important;
+    line-height: 1.35 !important;
+    overflow-wrap: normal !important;
+  }
+
+  #add-member-modal .member-id-row input {
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+  }
+}
