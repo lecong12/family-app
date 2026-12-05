@@ -3865,3 +3865,73 @@ body:not(.dark-mode) .modal-content :is(
         transition: none;
     }
 }
+
+
+/* ===== MEMBER DELETE ACTIONS: dark-theme styling and compact mobile sizing ===== */
+body.dark-mode #add-member-modal #btn-delete-member {
+    border: 1px solid #70424a !important;
+    background: #38262d !important;
+    color: #f0a4aa !important;
+    box-shadow: none !important;
+}
+
+body.dark-mode #add-member-modal #btn-delete-member:hover,
+body.dark-mode #add-member-modal #btn-delete-member:active {
+    border-color: #96535d !important;
+    background: #493038 !important;
+    color: #ffc0c4 !important;
+    transform: none !important;
+}
+
+body.dark-mode #add-member-modal .form-group:has(#m-remove-avatar) {
+    margin-top: 2px !important;
+    margin-bottom: 12px !important;
+}
+
+body.dark-mode #add-member-modal .form-group:has(#m-remove-avatar) label {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    padding: 5px 10px !important;
+    border: 1px solid #70424a !important;
+    border-radius: 8px !important;
+    background: #38262d !important;
+    color: #f0a4aa !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+}
+
+body.dark-mode #add-member-modal #m-remove-avatar {
+    width: 15px !important;
+    height: 15px !important;
+    margin: 0 !important;
+    accent-color: #c87983 !important;
+}
+
+@media (max-width: 768px) {
+    #add-member-modal .modal-footer {
+        gap: 8px !important;
+        padding: 10px 12px !important;
+    }
+
+    #add-member-modal .modal-footer #btn-delete-member {
+        min-width: 76px !important;
+        width: auto !important;
+        height: 36px !important;
+        padding: 0 12px !important;
+        border-radius: 9px !important;
+        font-size: 13px !important;
+    }
+
+    body.dark-mode #add-member-modal .form-group:has(#m-remove-avatar) {
+        margin-bottom: 8px !important;
+    }
+
+    body.dark-mode #add-member-modal .form-group:has(#m-remove-avatar) label {
+        min-height: 30px !important;
+        padding: 4px 9px !important;
+        font-size: 11px !important;
+    }
+}
