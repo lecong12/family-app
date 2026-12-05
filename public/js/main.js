@@ -8171,18 +8171,19 @@ function renderGenealogyView() {
                     </div>
                 </div>
                 <div class="relationship-finder-controls">
-                    <label>Thành viên thứ nhất
-                        <input id="relationship-first-member" type="text" list="relationship-member-options" placeholder="Gõ tên để tìm thành viên..." autocomplete="off">
+                    <label class="relationship-member-field">Thành viên thứ nhất
+                        <input id="relationship-first-member" type="text" placeholder="Gõ tên để tìm thành viên..." autocomplete="off" aria-autocomplete="list" aria-expanded="false">
+                        <div class="relationship-member-suggestions" id="relationship-first-suggestions" role="listbox" hidden></div>
                     </label>
                     <button id="relationship-swap-members" class="btn-control" type="button" aria-label="Đổi vị trí hai thành viên" title="Đổi vị trí hai thành viên">
                         <i class="fas fa-exchange-alt" aria-hidden="true"></i>
                     </button>
-                    <label>Thành viên thứ hai
-                        <input id="relationship-second-member" type="text" list="relationship-member-options" placeholder="Gõ tên để tìm thành viên..." autocomplete="off">
+                    <label class="relationship-member-field">Thành viên thứ hai
+                        <input id="relationship-second-member" type="text" placeholder="Gõ tên để tìm thành viên..." autocomplete="off" aria-autocomplete="list" aria-expanded="false">
+                        <div class="relationship-member-suggestions" id="relationship-second-suggestions" role="listbox" hidden></div>
                     </label>
                     <button id="relationship-search-button" class="btn-save" type="button">Tra cứu</button>
                 </div>
-                <datalist id="relationship-member-options"></datalist>
                 <div id="relationship-result" class="relationship-result" aria-live="polite"></div>
             </section>
             <div class="lineage-container" style="display:flex; gap:20px; height: calc(100vh - 230px); flex-direction: column;">
@@ -8231,9 +8232,7 @@ function updateRelationshipMemberOptions() {
         document.getElementById('relationship-first-member'),
         document.getElementById('relationship-second-member')
     ].filter(Boolean);
-    const datalist = document.getElementById('relationship-member-options');
-    if (!inputs.length || !datalist) return;
-
+    if (!inputs.length) return;
     const selectedIds = inputs.map(input => input.dataset.memberId || '');
     const sortedMembers = [...allMembers].sort((a, b) =>
         String(a.full_name || '').localeCompare(String(b.full_name || ''), 'vi')
@@ -8248,28 +8247,65 @@ function updateRelationshipMemberOptions() {
             : '';
         return `${member.full_name || 'Chưa có tên'}${generation}${branch}${spouseLabel}`;
     });
-    const labelCounts = new Map();
-    for (const label of labels) labelCounts.set(label, (labelCounts.get(label) || 0) + 1);
-
-    const fragment = document.createDocumentFragment();
-    const memberLabelsById = new Map();
-    sortedMembers.forEach((member, index) => {
-        const label = labelCounts.get(labels[index]) > 1
-            ? `${labels[index]} · mã ${member.id}`
-            : labels[index];
-        const option = document.createElement('option');
-        option.value = label;
-        option.dataset.memberId = String(member.id);
-        fragment.appendChild(option);
-        memberLabelsById.set(String(member.id), label);
-    });
-    datalist.replaceChildren(fragment);
-
+    const counts = new Map();
+    labels.forEach(label => counts.set(label, (counts.get(label) || 0) + 1));
+    window.relationshipMemberOptions = sortedMembers.map((member, index) => ({
+        id: String(member.id),
+        name: String(member.full_name || 'Chưa có tên'),
+        label: counts.get(labels[index]) > 1 ? `${labels[index]} · mã ${member.id}` : labels[index],
+        generation: member.generation ? `Đời thứ ${member.generation}` : '',
+        branch: member.branch ? getBranchDisplayName(member.branch) : ''
+    }));
     inputs.forEach((input, index) => {
-        const selectedId = selectedIds[index];
-        input.value = memberLabelsById.get(selectedId) || '';
-        input.dataset.memberId = memberLabelsById.has(selectedId) ? selectedId : '';
+        const selected = window.relationshipMemberOptions.find(item => item.id === selectedIds[index]);
+        input.value = selected?.label || '';
+        input.dataset.memberId = selected?.id || '';
     });
+}
+
+function hideRelationshipSuggestions(input) {
+    const list = document.getElementById(input.id.replace('-member', '-suggestions'));
+    if (list) list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+}
+
+function renderRelationshipSuggestions(input) {
+    const list = document.getElementById(input.id.replace('-member', '-suggestions'));
+    if (!list) return;
+    const query = input.value.trim().toLocaleLowerCase('vi');
+    const options = window.relationshipMemberOptions || [];
+    const matches = options.filter(item =>
+        !query || item.label.toLocaleLowerCase('vi').includes(query) ||
+        item.name.toLocaleLowerCase('vi').includes(query) || item.id.toLocaleLowerCase().includes(query)
+    ).slice(0, 30);
+    list.replaceChildren();
+    if (!matches.length) {
+        const empty = document.createElement('div');
+        empty.className = 'relationship-suggestion-empty';
+        empty.textContent = 'Không tìm thấy thành viên phù hợp';
+        list.appendChild(empty);
+    } else {
+        matches.forEach(item => {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'relationship-suggestion-option';
+            option.setAttribute('role', 'option');
+            const name = document.createElement('strong');
+            name.textContent = item.name;
+            const meta = document.createElement('small');
+            meta.textContent = [item.generation, item.branch, `Mã: ${item.id}`].filter(Boolean).join(' · ');
+            option.append(name, meta);
+            option.addEventListener('click', () => {
+                input.value = item.label;
+                input.dataset.memberId = item.id;
+                hideRelationshipSuggestions(input);
+                input.focus({ preventScroll: true });
+            });
+            list.appendChild(option);
+        });
+    }
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
 }
 
 function initializeRelationshipFinder() {
@@ -8277,27 +8313,30 @@ function initializeRelationshipFinder() {
         document.getElementById('relationship-first-member'),
         document.getElementById('relationship-second-member')
     ].filter(Boolean);
-    for (const input of memberInputs) {
+    memberInputs.forEach(input => {
+        input.addEventListener('focus', () => renderRelationshipSuggestions(input));
         input.addEventListener('input', () => {
-            const selectedOption = Array.from(
-                document.getElementById('relationship-member-options')?.options || []
-            ).find(option => option.value === input.value.trim());
-            input.dataset.memberId = selectedOption?.dataset.memberId || '';
+            input.dataset.memberId = '';
+            renderRelationshipSuggestions(input);
         });
-    }
+        input.addEventListener('keydown', event => {
+            if (event.key === 'Escape') hideRelationshipSuggestions(input);
+        });
+        input.addEventListener('blur', () => setTimeout(() => hideRelationshipSuggestions(input), 180));
+    });
+    document.addEventListener('pointerdown', event => {
+        if (event.target.closest('.relationship-member-field')) return;
+        memberInputs.forEach(hideRelationshipSuggestions);
+    });
     document.getElementById('relationship-search-button')?.addEventListener('click', analyzeMemberRelationship);
     document.getElementById('relationship-swap-members')?.addEventListener('click', () => {
         const first = document.getElementById('relationship-first-member');
         const second = document.getElementById('relationship-second-member');
-        const firstValue = first.value;
-        const firstId = first.dataset.memberId;
-        first.value = second.value;
-        first.dataset.memberId = second.dataset.memberId;
-        second.value = firstValue;
-        second.dataset.memberId = firstId;
+        const value = first.value, id = first.dataset.memberId;
+        first.value = second.value; first.dataset.memberId = second.dataset.memberId;
+        second.value = value; second.dataset.memberId = id;
     });
 }
-
 function getRelationshipSummary(relationship, first, second) {
     const firstLabel = relationship.firstToSecond || 'Chưa đủ dữ liệu để kết luận danh xưng';
     const secondLabel = relationship.secondToFirst || 'Chưa đủ dữ liệu để kết luận danh xưng';
