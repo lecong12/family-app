@@ -7934,3 +7934,66 @@ body.dark-mode #members-tab .members-header {
     box-shadow: none !important;
   }
 }
+
+
+/* ===== MOBILE FILTER MODAL: lift slightly and tighten field layout ===== */
+@media (max-width: 768px) {
+  #advancedSearchModal.active {
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 12px 10px 86px !important;
+    box-sizing: border-box !important;
+  }
+
+  #advancedSearchModal .modal-content {
+    width: 100% !important;
+    max-height: min(78vh, 680px) !important;
+    margin: 0 auto !important;
+    transform: translateY(-28px) !important;
+    border-radius: 16px !important;
+    overflow-y: auto !important;
+  }
+
+  #advancedSearchModal .modal-header {
+    padding: 14px 18px !important;
+    min-height: 54px !important;
+  }
+
+  #advancedSearchModal .modal-header h2 {
+    font-size: 19px !important;
+    margin: 0 !important;
+  }
+
+  #advancedSearchModal .modal-body {
+    padding: 16px 16px 10px !important;
+  }
+
+  #advancedSearchModal #advancedSearchForm .form-row {
+    gap: 10px 12px !important;
+  }
+
+  #advancedSearchModal #advancedSearchForm .form-group {
+    margin-bottom: 9px !important;
+    min-width: 0 !important;
+  }
+
+  #advancedSearchModal #advancedSearchForm .form-group label {
+    margin-bottom: 5px !important;
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+  }
+
+  #advancedSearchModal #advancedSearchForm :is(input, select) {
+    min-height: 42px !important;
+    height: 42px !important;
+    padding: 7px 10px !important;
+    font-size: 14px !important;
+  }
+
+  #advancedSearchModal .modal-footer,
+  #advancedSearchModal .form-actions {
+    gap: 10px !important;
+    padding: 12px 16px !important;
+    margin-top: 0 !important;
+  }
+}
