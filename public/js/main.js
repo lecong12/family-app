@@ -3488,6 +3488,19 @@ async function saveMember() {
         alert('Không thể xác nhận liên kết vợ với người chồng đã chọn. Vui lòng mở lại chức năng Thêm vợ.');
         return;
     }
+    if (pendingSpouseHusbandId) {
+        const normalizedNewName = normalizeName(nameInput.value.trim());
+        const duplicateWife = allMembers.find(member =>
+            member.gender === 'Nữ' &&
+            normalizeName(member.full_name || '') === normalizedNewName &&
+            (String(member.pid) === String(pendingSpouseHusbandId) ||
+                String(linkedSpouse?.pid) === String(member.id))
+        );
+        if (duplicateWife) {
+            alert('Hồ sơ vợ có cùng họ tên đã tồn tại trong quan hệ của người chồng này. Vui lòng kiểm tra danh sách vợ trước khi lưu.');
+            return;
+        }
+    }
 
     // --- FIX: Kiểm tra xem có ảnh mới không để chọn phương thức gửi (FormData vs JSON) ---
     const hasNewImage = compressedAvatarBlob || (avatarInput && avatarInput.files[0]);
