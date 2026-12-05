@@ -7165,3 +7165,111 @@ body.dark-mode #members-tab .members-header {
     scroll-margin-top: 160px !important;
   }
 }
+
+/* ===== MEMBER TOOLBAR: two tidy rows, fixed while scrolling ===== */
+@media (max-width: 768px) {
+  html body #members-tab .members-header {
+    position: fixed !important;
+    top: 52px !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    box-sizing: border-box !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 104px 42px !important;
+    grid-template-rows: 40px 40px !important;
+    gap: 7px !important;
+    align-items: stretch !important;
+    margin: 0 !important;
+    padding: 8px !important;
+    z-index: 99999 !important;
+    border: 1px solid #334155 !important;
+    border-radius: 12px !important;
+    background: rgba(17, 24, 39, .98) !important;
+    box-shadow: 0 5px 18px rgba(0,0,0,.32) !important;
+    isolation: isolate;
+    transform: translateZ(0) !important;
+    -webkit-transform: translateZ(0) !important;
+  }
+
+  html body #members-tab .members-header > #member-filter-type {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 40px !important;
+    margin: 0 !important;
+    padding: 0 8px !important;
+    font-size: 12px !important;
+  }
+
+  html body #members-tab .members-header > #btn-batch-member-photos {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 104px !important;
+    min-width: 104px !important;
+    max-width: 104px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+    padding: 0 5px !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 5px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+
+  html body #members-tab .members-header > #btn-batch-member-photos .btn-text {
+    display: inline !important;
+    font-size: 12px !important;
+  }
+
+  html body #members-tab .members-header > .btn-add {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    width: 42px !important;
+    min-width: 42px !important;
+    max-width: 42px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+
+  html body #members-tab .members-header > .btn-add .btn-text {
+    display: none !important;
+  }
+
+  html body #members-tab .members-header > .search-bar {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+
+  html body #members-tab .members-header > .search-bar input {
+    width: 100% !important;
+    height: 40px !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding: 0 10px 0 36px !important;
+    font-size: 13px !important;
+  }
+
+  html body #members-tab .members-header > .search-bar i {
+    left: 11px !important;
+  }
+
+  html body #members-tab .members-grid {
+    padding-top: 116px !important;
+    scroll-margin-top: 170px !important;
+  }
+}
