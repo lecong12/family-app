@@ -8062,3 +8062,30 @@ body.dark-mode #members-tab .members-header {
     box-sizing: border-box !important;
   }
 }
+
+
+/* Giữ nhãn và ô Mã thành viên trên cùng một hàng, kể cả màn hình nhỏ */
+@media (max-width: 768px) {
+  #add-member-modal .member-id-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  #add-member-modal .member-id-row label {
+    flex: 0 0 38% !important;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  #add-member-modal .member-id-row input {
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+}
