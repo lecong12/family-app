@@ -3805,6 +3805,19 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
     box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.15);
 }
 
+/* Thu gọn hai vùng văn bản trong modal thêm/sửa thành viên */
+#add-member-modal #m-biography {
+    height: 96px;
+    min-height: 96px;
+    resize: vertical;
+}
+
+#add-member-modal #m-note {
+    height: 64px;
+    min-height: 64px;
+    resize: vertical;
+}
+
 /* Style riêng cho Smart Select Results (Dropdown gợi ý) */
 #add-member-modal .smart-select-wrapper {
     position: relative;
