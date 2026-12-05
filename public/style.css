@@ -6849,3 +6849,34 @@ body.dark-mode #members-tab .members-header {
         background: rgba(17, 24, 39, 0.98) !important;
     }
 }
+
+/* MOBILE: remove transformed tab containing block so fixed member toolbar
+   stays anchored to the viewport instead of moving with the member list. */
+@media (max-width: 768px) {
+    #members-tab,
+    #members-tab.tab-content,
+    .main-content {
+        animation: none !important;
+        transform: none !important;
+        filter: none !important;
+        perspective: none !important;
+        contain: none !important;
+        will-change: auto !important;
+    }
+
+    #members-tab .members-header {
+        position: fixed !important;
+        top: 52px !important;
+        left: 8px !important;
+        right: 8px !important;
+        width: auto !important;
+        margin: 0 !important;
+        z-index: 99999 !important;
+        transform: translateZ(0) !important;
+        -webkit-transform: translateZ(0) !important;
+    }
+
+    #members-tab .members-grid {
+        padding-top: 104px !important;
+    }
+}
