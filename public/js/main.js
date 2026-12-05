@@ -2614,8 +2614,12 @@ async function saveInlineWife() {
         localStorage.setItem('familyData', JSON.stringify(allMembers));
         const spouseIdInput = document.getElementById('m-pid');
         if (spouseIdInput) spouseIdInput.value = String(savedWife.id);
-        const form = document.getElementById('inline-wife-form');
-        if (form) form.reset();
+        ['name', 'birth', 'death', 'job', 'phone', 'address', 'biography', 'note'].forEach(field => {
+            const input = document.getElementById('inline-wife-' + field);
+            if (input) input.value = '';
+        });
+        const aliveOption = document.getElementById('inline-wife-alive');
+        if (aliveOption) aliveOption.checked = true;
         const panel = document.getElementById('inline-wife-fields');
         if (panel) panel.style.display = 'none';
         renderData(allMembers);
@@ -2740,9 +2744,8 @@ function closeModal() {
     
     if (addModal) addModal.style.display = 'none';
     
-    // Reset trạng thái sửa/thêm quan hệ về null
+    // Reset trạng thái sửa về null
     currentEditingId = null;
-    pendingSpouseHusbandId = null;
     bookEditingMemberId = null;
 }
 
@@ -2981,7 +2984,7 @@ function renderEditMemberFormHTML() {
                     <i class="fas fa-user-plus"></i> + Thêm vợ
                 </button>
                 <div id="inline-wife-fields" style="display:none; margin-top:12px; padding:14px; border:1px solid var(--app-border, #d1d5db); border-radius:12px;">
-                    <form id="inline-wife-form" onsubmit="event.preventDefault(); window.saveInlineWife();">
+                    <div id="inline-wife-form">
                         <input type="hidden" id="inline-wife-husband-id">
                         <div class="form-group"><label for="inline-wife-name">Họ và tên vợ <span style="color:red">*</span></label><input id="inline-wife-name" type="text" required placeholder="Nhập họ tên người vợ"></div>
                         <div class="form-row-compact">
@@ -2999,8 +3002,8 @@ function renderEditMemberFormHTML() {
                         <div class="form-group"><label for="inline-wife-address">Địa chỉ</label><input id="inline-wife-address" type="text" placeholder="Nơi ở hiện tại"></div>
                         <div class="form-group"><label for="inline-wife-biography">Hồ sơ cuộc đời</label><textarea id="inline-wife-biography" rows="3" placeholder="Tiểu sử và thông tin về cuộc đời..."></textarea></div>
                         <div class="form-group"><label for="inline-wife-note">Ghi chú</label><textarea id="inline-wife-note" rows="2" placeholder="Ghi chú thêm..."></textarea></div>
-                        <button type="submit" id="inline-wife-save" class="btn-save">Lưu hồ sơ vợ</button>
-                    </form>
+                        <button type="button" id="inline-wife-save" class="btn-save" onclick="window.saveInlineWife()">Lưu hồ sơ vợ</button>
+                    </div>
                 </div>
             </div>
 
