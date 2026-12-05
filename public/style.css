@@ -7416,3 +7416,70 @@ body.dark-mode #members-tab .members-header {
     grid-column: 1 / -1;
   }
 }
+
+
+/* Unified member filters panel */
+.member-filter-panel {
+  position: fixed;
+  z-index: 1000001;
+  top: 132px;
+  right: 16px;
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100dvh - 152px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid var(--border-color, #334155);
+  border-radius: 14px;
+  background: var(--card-bg, #111827);
+  color: var(--text-color, #e5e7eb);
+  box-shadow: 0 14px 40px rgba(0,0,0,.35);
+}
+.member-filter-panel-head,
+.member-filter-panel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.member-filter-panel-head { margin-bottom: 14px; font-size: 17px; }
+.member-filter-close {
+  border: 0; background: transparent; color: inherit;
+  font-size: 28px; line-height: 1; cursor: pointer;
+}
+.member-filter-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.member-filter-fields label {
+  display: flex; flex-direction: column; gap: 6px;
+  min-width: 0; font-weight: 600;
+}
+.member-filter-fields input,
+.member-filter-fields select {
+  width: 100%; min-width: 0; min-height: 44px;
+  box-sizing: border-box; padding: 9px 10px;
+  border: 1px solid var(--border-color, #475569);
+  border-radius: 8px; background: var(--input-bg, #0f172a);
+  color: inherit; font: inherit;
+}
+.member-filter-panel-foot { margin-top: 14px; }
+.member-filter-panel-foot button {
+  min-height: 40px; padding: 8px 18px; border: 0;
+  border-radius: 8px; cursor: pointer;
+}
+#btn-adv-search.active { outline: 2px solid #38bdf8; }
+@media (max-width: 600px) {
+  .member-filter-panel {
+    top: calc(env(safe-area-inset-top, 0px) + 174px);
+    left: 10px; right: 10px;
+    width: auto;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 190px);
+    padding: 14px;
+  }
+  .member-filter-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .member-filter-fields label { font-size: 13px; }
+  .member-filter-fields input,
+  .member-filter-fields select { font-size: 14px; }
+}
