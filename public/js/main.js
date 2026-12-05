@@ -3704,9 +3704,55 @@ async function saveMember(afterSave = 'close') {
         sheetSyncWarning || imageCleanupWarning ? 'error' : 'success');
 
         if (!memberIdForSave && afterSave === 'continue') {
+            // Lưu ngữ cảnh gia đình trước khi làm sạch dữ liệu của thành viên vừa thêm.
+            const parentContext = {
+                fid: document.getElementById('m-fid')?.value || '',
+                mid: document.getElementById('m-mid')?.value || '',
+                generation: document.getElementById('m-generation')?.value || savedMember.generation || '',
+                branch: document.getElementById('m-branch')?.value || savedMember.branch || ''
+            };
             const memberForm = document.getElementById('member-form');
             memberForm?.reset();
             compressedAvatarBlob = null;
+
+            // Khôi phục cha/mẹ để tiếp tục thêm anh chị em cùng gia đình.
+            const father = parentContext.fid
+                ? allMembers.find(member => String(member.id) === String(parentContext.fid))
+                : null;
+            const mother = parentContext.mid
+                ? allMembers.find(member => String(member.id) === String(parentContext.mid))
+                : null;
+
+            const fatherIdInput = document.getElementById('m-fid');
+            const fatherSearchInput = document.getElementById('m-fid-search');
+            const motherIdInput = document.getElementById('m-mid');
+            const motherSearchInput = document.getElementById('m-mid-search');
+
+            if (fatherIdInput) fatherIdInput.value = father?.id || '';
+            if (fatherSearchInput) fatherSearchInput.value = father?.full_name || '';
+            if (motherIdInput) motherIdInput.value = mother?.id || '';
+            if (motherSearchInput) motherSearchInput.value = mother?.full_name || '';
+
+            const generationInput = document.getElementById('m-generation');
+            if (generationInput) generationInput.value = parentContext.generation;
+
+            const branchInput = document.getElementById('m-branch');
+            if (branchInput) branchInput.value = parentContext.branch;
+
+            // Tính lại thứ tự sau khi thành viên vừa lưu đã được thêm vào allMembers.
+            const siblingIds = [parentContext.fid, parentContext.mid].filter(Boolean).map(String);
+            const siblings = allMembers.filter(member =>
+                (parentContext.fid && String(member.fid) === String(parentContext.fid)) ||
+                (parentContext.mid && String(member.mid) === String(parentContext.mid)) ||
+                (!parentContext.mid && !parentContext.fid && siblingIds.length === 0 &&
+                    (String(member.id) === String(savedMember.id)))
+            );
+            const nextOrder = siblings.reduce((maxOrder, member) =>
+                Math.max(maxOrder, Number.parseInt(member.order, 10) || 0), 0
+            ) + 1;
+            const orderInput = document.getElementById('m-order');
+            if (orderInput) orderInput.value = String(nextOrder);
+
             const avatarPreview = document.getElementById('avatar-preview-img');
             const avatarPlaceholder = document.getElementById('avatar-placeholder-icon');
             if (avatarPreview) {
@@ -3714,6 +3760,14 @@ async function saveMember(afterSave = 'close') {
                 avatarPreview.style.display = 'none';
             }
             if (avatarPlaceholder) avatarPlaceholder.style.display = 'block';
+
+            const title = document.getElementById('modal-title');
+            if (title) {
+                const parentName = father?.full_name || mother?.full_name;
+                title.textContent = parentName
+                    ? `Thêm con tiếp theo của ${parentName}`
+                    : 'Thêm thành viên tiếp theo';
+            }
             document.getElementById('m-name')?.focus();
         } else {
             closeModal();
