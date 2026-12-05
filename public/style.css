@@ -7577,3 +7577,16 @@ body.dark-mode #members-tab .members-header {
     scroll-margin-top: 204px !important;
   }
 }
+
+
+/* MEMBER TOOLBAR: correct iOS fixed offset; pin directly under app header */
+@media (max-width: 768px) {
+  html body.dashboard-page #members-tab .members-header {
+    top: 22px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-grid {
+    padding-top: 152px !important;
+    scroll-margin-top: 204px !important;
+  }
+}
