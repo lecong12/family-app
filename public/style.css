@@ -8133,3 +8133,57 @@ body.dark-mode #members-tab .members-header {
     overflow-wrap: anywhere !important;
   }
 }
+
+
+/* Nút thao tác cuối form thành viên: lớn, nổi và dễ nhận biết trên mobile */
+@media (max-width: 768px) {
+  #add-member-modal .modal-footer.form-actions {
+    display: flex !important;
+    align-items: stretch !important;
+    justify-content: flex-end !important;
+    gap: 12px !important;
+    padding: 16px 14px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    background: #172235 !important;
+    border-top: 1px solid rgba(148, 163, 184, 0.22) !important;
+  }
+
+  #add-member-modal .modal-footer.form-actions > .btn-cancel,
+  #add-member-modal .modal-footer.form-actions > .btn-save {
+    min-width: 0 !important;
+    min-height: 56px !important;
+    height: 56px !important;
+    padding: 0 22px !important;
+    border-radius: 15px !important;
+    font-size: 17px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.1px !important;
+    line-height: 1.2 !important;
+    border: 1px solid transparent !important;
+    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.24), 0 9px 18px rgba(0, 0, 0, 0.22) !important;
+    transform: translateY(-2px) !important;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #add-member-modal .modal-footer.form-actions > .btn-cancel {
+    flex: 0.85 1 0 !important;
+    color: #e2e8f0 !important;
+    background: linear-gradient(180deg, #475569 0%, #334155 100%) !important;
+    border-color: #64748b !important;
+  }
+
+  #add-member-modal .modal-footer.form-actions > .btn-save {
+    flex: 1.35 1 0 !important;
+    color: #ffffff !important;
+    background: linear-gradient(180deg, #22c55e 0%, #15803d 100%) !important;
+    border-color: #4ade80 !important;
+    box-shadow: 0 5px 0 #14532d, 0 9px 18px rgba(34, 197, 94, 0.28) !important;
+  }
+
+  #add-member-modal .modal-footer.form-actions > .btn-cancel:active,
+  #add-member-modal .modal-footer.form-actions > .btn-save:active {
+    transform: translateY(2px) !important;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22), 0 4px 8px rgba(0, 0, 0, 0.16) !important;
+    filter: brightness(0.96);
+  }
+}
