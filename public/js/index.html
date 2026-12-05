@@ -328,9 +328,12 @@
                         <label for="m-mid">Mẹ (nếu có)</label>
                         <select id="m-mid"></select>
                     </div>
-                    <div class="form-group">
-                        <label for="m-pid">Vợ / Chồng (nếu có)</label>
-                        <select id="m-pid"></select>
+                    <div class="form-group" id="spouse-management-group">
+                        <label>Vợ / Chồng</label>
+                        <input type="hidden" id="m-pid">
+                        <div id="spouse-current-label" style="color:var(--app-muted, #64748b); font-size:13px;">Chưa có vợ được liên kết.</div>
+                        <div id="extra-spouses-list" style="display:none;"></div>
+                        <button type="button" id="btn-add-spouse-full" class="btn-add" style="display:none; margin-top:8px;">+ Thêm vợ</button>
                     </div>
                 </div>
                 
@@ -526,7 +529,7 @@
     <script defer src="js/member-image-batch.js"></script>
     <script defer src="js/member-card-order.js?v=20261204-card-name-display"></script>
     <script defer src="js/vietnamese-lunar-calendar.js"></script>
-    <script defer src="js/main.js?v=20261204-children-group-icon"></script>
+    <script defer src="js/main.js?v=20261205-spouse-create-only-v1"></script>
     <script defer src="js/family-chart-view.js?v=20261124-sidebar-swipe"></script>
 </body>
 </html>
