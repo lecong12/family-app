@@ -966,7 +966,21 @@ const exportGenealogyDiagnostics = async (req, res) => {
 
 const createMember = async (req, res) => {
     try {
-        const newPid = req.body.pid || null;
+        let newPid = req.body.pid || null;
+
+        // Tạo vợ từ hồ sơ chồng: máy chủ tự xác minh chồng và tự xác định metadata.
+        if (allowMultipleWives) {
+            const husband = await Member.findOne({ id: String(newPid) }).lean();
+            if (!husband || husband.gender !== 'Nam') {
+                return res.status(400).json({ message: 'Không tìm thấy hồ sơ người chồng hợp lệ để liên kết.' });
+            }
+            req.body.pid = String(husband.id);
+            req.body.branch = String(husband.branch || '');
+            req.body.generation = Number(husband.generation) || 1;
+            const wives = await Member.find({ pid: String(husband.id), gender: 'Nữ' }).select('order').lean();
+            req.body.order = wives.reduce((max, wife) => Math.max(max, Number.parseInt(wife.order, 10) || 0), 0) + 1;
+            newPid = String(husband.id);
+        }
         const newMemberData = { ...req.body, pid: newPid };
         const isSpouse = isSpouseMember(newMemberData);
         const newSheetName = isSpouse ? 'dData' : 'Data';
@@ -1036,8 +1050,11 @@ const createMember = async (req, res) => {
                 if (previousSpouse) relatedMembersBefore.push(previousSpouse.toObject());
                 await Member.updateOne({ id: spouse.pid }, { $set: { pid: null } });
             }
-            // Tạo liên kết 2 chiều mới
-            await Member.updateOne({ id: newPid }, { $set: { pid: newId } });
+            // Với mô hình nhiều vợ, chỉ lưu pid trên hồ sơ từng người vợ.
+            // Không ghi đè pid của người chồng bằng ID một người vợ bất kỳ.
+            if (!preserveExistingWife) {
+                await Member.updateOne({ id: newPid }, { $set: { pid: newId } });
+            }
         }
 
         const details = await formatMemberDetails(newMember);
