@@ -6968,3 +6968,80 @@ body.dark-mode #members-tab .members-header {
     flex: 1 1 260px;
   }
 }
+
+/* ===== MEMBERS: keep all four controls on one mobile row ===== */
+@media (max-width: 768px) {
+  #members-tab .members-header {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, .9fr) 48px 44px !important;
+    grid-template-rows: 40px !important;
+    gap: 6px !important;
+    align-items: stretch !important;
+  }
+
+  #members-tab .members-header > .search-bar {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    order: initial !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+
+  #members-tab .members-header > #member-filter-type {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    order: initial !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 40px !important;
+    padding: 0 5px !important;
+    font-size: 11px !important;
+    margin: 0 !important;
+  }
+
+  #members-tab .members-header > .btn-control {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    order: initial !important;
+    width: 48px !important;
+    min-width: 48px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    margin: 0 !important;
+  }
+
+  #members-tab .members-header > .btn-add {
+    grid-column: 4 !important;
+    grid-row: 1 !important;
+    order: initial !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    margin: 0 !important;
+  }
+
+  #members-tab .members-header > .btn-control .btn-text,
+  #members-tab .members-header > .btn-add .btn-text {
+    display: none !important;
+  }
+
+  #members-tab .members-header > .search-bar input {
+    height: 40px !important;
+    min-width: 0 !important;
+    padding: 0 5px 0 29px !important;
+    font-size: 11px !important;
+    box-sizing: border-box !important;
+  }
+
+  #members-tab .members-header > .search-bar i {
+    left: 9px !important;
+  }
+}
