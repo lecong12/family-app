@@ -7533,3 +7533,33 @@ body.dark-mode #members-tab .members-header {
     align-self: center !important;
   }
 }
+
+
+/* MEMBER TOOLBAR: reduce the surrounding bar height on mobile */
+@media (max-width: 768px) {
+  html body.dashboard-page #members-tab .members-header {
+    grid-template-rows: 32px 36px !important;
+    gap: 4px !important;
+    padding: 5px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > #member-filter-type,
+  html body.dashboard-page #members-tab .members-header > #btn-batch-member-photos,
+  html body.dashboard-page #members-tab .members-header > .btn-add,
+  html body.dashboard-page #members-tab .members-header > #btn-adv-search,
+  html body.dashboard-page #members-tab .members-header > #btn-reset-all {
+    height: 32px !important;
+    min-height: 32px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > .search-bar,
+  html body.dashboard-page #members-tab .members-header > .search-bar input {
+    height: 36px !important;
+    min-height: 36px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-grid {
+    padding-top: 88px !important;
+    scroll-margin-top: 140px !important;
+  }
+}
