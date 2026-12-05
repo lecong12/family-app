@@ -7832,3 +7832,70 @@ body.dark-mode #members-tab .members-header {
     scroll-margin-top: 140px !important;
   }
 }
+
+
+/* ===== MEMBER TOOLBAR: four action buttons on top, search below ===== */
+@media (max-width: 768px) {
+  html body.dashboard-page #members-tab .members-header {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-rows: 48px 48px !important;
+    gap: 7px !important;
+    padding: 8px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > #btn-batch-member-photos {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > .btn-add {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > #btn-adv-search {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > #btn-reset-all {
+    grid-column: 4 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > .search-bar {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > .search-bar input {
+    height: 48px !important;
+    min-height: 48px !important;
+    font-size: 14px !important;
+    padding-left: 38px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > .search-bar i {
+    left: 12px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-grid {
+    padding-top: 116px !important;
+    scroll-margin-top: 168px !important;
+  }
+}
