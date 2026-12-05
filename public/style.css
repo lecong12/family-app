@@ -7483,3 +7483,42 @@ body.dark-mode #members-tab .members-header {
   .member-filter-fields input,
   .member-filter-fields select { font-size: 14px; }
 }
+
+
+/* Easy-to-reach close action for the member filter panel */
+.member-filter-panel {
+  display: flex;
+  flex-direction: column;
+}
+.member-filter-panel-foot {
+  position: sticky;
+  bottom: -16px;
+  z-index: 2;
+  margin: 14px -16px -16px;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom, 0px));
+  background: var(--card-bg, #111827);
+  border-top: 1px solid var(--border-color, #334155);
+}
+.member-filter-panel-foot .member-filter-close-action {
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 10px;
+  background: #16865b;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .member-filter-panel-foot {
+    bottom: -14px;
+    margin: 12px -14px -14px;
+    padding: 10px 14px max(12px, env(safe-area-inset-bottom, 0px));
+  }
+  .member-filter-panel-foot .member-filter-close-action {
+    width: 100%;
+    min-height: 52px;
+    font-size: 16px;
+  }
+}
