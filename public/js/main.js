@@ -1394,7 +1394,7 @@ function createMemberFilterPanel() {
       '<label>Trạng thái<select id="adv-status"><option value="">Tất cả</option><option value="alive">Còn sống</option><option value="deceased">Đã mất</option></select></label>' +
       '<label>Nghề nghiệp<input id="adv-job" type="search" placeholder="Nhập nghề nghiệp..."></label>' +
       '<label>Địa chỉ<input id="adv-address" type="search" placeholder="Nhập địa chỉ..."></label>' +
-      '</div><div class="member-filter-panel-foot"><span id="member-filter-result-count" aria-live="polite"></span><button type="button" onclick="toggleMemberFilterPanel(false)">Đóng</button></div>';
+      '</div><div class="member-filter-panel-foot"><span id="member-filter-result-count" aria-live="polite"></span><button type="button" class="member-filter-close-action" onclick="toggleMemberFilterPanel(false)"><i class="fas fa-check"></i> Xong – Đóng bộ lọc</button></div>';
     document.body.appendChild(panel);
     panel.querySelectorAll('select, input').forEach(field => {
         field.addEventListener('input', () => window.executeMemberSearch && window.executeMemberSearch());
