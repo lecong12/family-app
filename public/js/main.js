@@ -2021,7 +2021,10 @@ function renderPagination() {
 
     // Đảm bảo container hiển thị dạng Grid
     container.style.display = 'grid';
-    container.style.gridTemplateColumns = 'repeat(auto-fill, minmax(300px, 1fr))';
+    // Mobile: luôn hiển thị hai thẻ mỗi hàng; desktop giữ bố cục tự co giãn.
+    container.style.gridTemplateColumns = membersPageSizeMedia.matches
+        ? 'repeat(2, minmax(0, 1fr))'
+        : 'repeat(auto-fill, minmax(300px, 1fr))';
     container.style.gap = '12px'; // Giảm khoảng cách từ 24px xuống 12px
 
     const start = (pagination.currentPage - 1) * pagination.itemsPerPage;
