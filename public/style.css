@@ -7563,3 +7563,17 @@ body.dark-mode #members-tab .members-header {
     scroll-margin-top: 140px !important;
   }
 }
+
+
+/* MEMBER TOOLBAR: keep search fully below the iPhone top/header area */
+@media (max-width: 768px) {
+  html body.dashboard-page #members-tab .members-header {
+    top: calc(env(safe-area-inset-top, 0px) + 104px) !important;
+    z-index: 1000002 !important;
+  }
+
+  html body.dashboard-page #members-tab .members-grid {
+    padding-top: 152px !important;
+    scroll-margin-top: 204px !important;
+  }
+}
