@@ -8277,3 +8277,52 @@ body.dark-mode #members-tab .members-header {
     transform: translateY(2px);
     box-shadow: 0 1px 0 #9a3412, 0 2px 5px rgba(234, 88, 12, 0.18) !important;
 }
+
+
+/* Tăng độ tương phản tên trong danh sách Vợ thứ */
+#add-member-modal #extra-spouses-list .extra-spouses-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 5px 7px;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border: 1px solid #c4b5fd;
+    border-left: 4px solid #7c3aed;
+    border-radius: 9px;
+    background: #f5f3ff;
+    color: #312e81;
+    font-size: 14px;
+    line-height: 1.5;
+}
+#add-member-modal #extra-spouses-list .extra-spouses-summary > i {
+    color: #6d28d9;
+}
+#add-member-modal #extra-spouses-list .extra-spouses-label {
+    color: #4c1d95;
+    font-weight: 700;
+}
+#add-member-modal #extra-spouses-list .extra-spouse-name {
+    color: #1e1b4b;
+    font-weight: 800;
+}
+body.dark-mode #add-member-modal #extra-spouses-list .extra-spouses-summary,
+html.dark-mode #add-member-modal #extra-spouses-list .extra-spouses-summary {
+    background: #252044;
+    border-color: #6d5bb5;
+    border-left-color: #a78bfa;
+    color: #e9e5ff;
+}
+body.dark-mode #add-member-modal #extra-spouses-list .extra-spouses-summary > i,
+html.dark-mode #add-member-modal #extra-spouses-list .extra-spouses-summary > i {
+    color: #c4b5fd;
+}
+body.dark-mode #add-member-modal #extra-spouses-list .extra-spouses-label,
+html.dark-mode #add-member-modal #extra-spouses-list .extra-spouses-label {
+    color: #ddd6fe;
+}
+body.dark-mode #add-member-modal #extra-spouses-list .extra-spouse-name,
+html.dark-mode #add-member-modal #extra-spouses-list .extra-spouse-name {
+    color: #ffffff;
+    font-weight: 800;
+}

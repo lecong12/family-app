@@ -2477,12 +2477,13 @@ window.openEditModal = function(memberId, event) {
         if (spouseList.length > 1) {
             const extras = spouseList.slice(1);
             // Tạo danh sách tên phân tách bằng dấu phẩy
-            const namesHtml = extras.map(s => `<span style="font-weight:600; color:#374151;">${s.full_name}</span>`).join(', ');
+            const namesHtml = extras.map(s => `<span class="extra-spouse-name">${escapeHtml(s.full_name)}</span>`).join(', ');
             
             extraDiv.innerHTML = `
-                <div style="margin-top:8px; padding:8px 12px; background:#f9fafb; border:1px dashed #d1d5db; border-radius:8px; font-size:13px; color:#6b7280;">
-                    <i class="fas fa-users" style="color:#3b82f6; margin-right:6px;"></i> 
-                    Vợ thứ: ${namesHtml}
+                <div class="extra-spouses-summary">
+                    <i class="fas fa-users" aria-hidden="true"></i>
+                    <span class="extra-spouses-label">Vợ thứ:</span>
+                    <span class="extra-spouses-names">${namesHtml}</span>
                 </div>`;
             extraDiv.style.display = 'block';
         } else {
