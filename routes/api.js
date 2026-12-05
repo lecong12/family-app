@@ -49,6 +49,7 @@ const {
 } = require('../utils/genealogy-assistant');
 const { answerWithOpenAI } = require('../utils/openai-genealogy');
 const { findRelationship } = require('../utils/genealogy-relationships');
+const { areBloodRelated } = require('../utils/blood-relationship');
 const auth = require('../middleware/auth');
 const { cloudinary } = require('../middleware/cloudinary');
 const { waitUntil } = require('@vercel/functions');
@@ -1008,6 +1009,16 @@ const createMember = async (req, res) => {
             if (!selectedSpouse) {
                 return res.status(400).json({ message: 'Không tìm thấy người được chọn để liên kết vợ/chồng.' });
             }
+
+            // Kiểm tra huyết thống ở máy chủ; cờ đa thê không được phép bỏ qua bước này.
+            const existingGenealogy = await Member.find().select('id fid mid').lean();
+            const proposedMember = { ...req.body, id: newId };
+            if (areBloodRelated(newId, newPid, [...existingGenealogy, proposedMember])) {
+                return res.status(409).json({
+                    message: 'Không thể liên kết vợ/chồng: hai người có quan hệ huyết thống theo dữ liệu cha/mẹ đã ghi nhận.'
+                });
+            }
+
             const isAllowedPolygamy = allowMultipleWives && selectedSpouse.gender === 'Nam';
             if (selectedSpouse.pid && !isAllowedPolygamy) {
                 return res.status(409).json({ message: 'Người được chọn đã có liên kết PID. Vui lòng chọn người chưa có PID.' });
@@ -1094,6 +1105,23 @@ const updateMember = async (req, res) => {
             : null;
         if (newPid && !selectedSpouseForValidation) {
             return res.status(400).json({ message: 'Không tìm thấy người được chọn để liên kết vợ/chồng.' });
+        }
+        if (newPid && String(newPid) !== String(oldPid || '')) {
+            // Dùng dữ liệu cha/mẹ sau chỉnh sửa để không thể lách kiểm tra huyết thống.
+            const existingGenealogy = await Member.find().select('id fid mid').lean();
+            const proposedMember = {
+                ...memberM_before.toObject(),
+                ...req.body,
+                id: String(id)
+            };
+            if (areBloodRelated(id, newPid, [
+                ...existingGenealogy.filter(member => String(member.id) !== String(id)),
+                proposedMember
+            ])) {
+                return res.status(409).json({
+                    message: 'Không thể liên kết vợ/chồng: hai người có quan hệ huyết thống theo dữ liệu cha/mẹ đã ghi nhận.'
+                });
+            }
         }
         const isAllowedPolygamy = allowMultipleWives && selectedSpouseForValidation?.gender === 'Nam';
         if (selectedSpouseForValidation?.pid &&
