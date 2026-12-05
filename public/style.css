@@ -7522,3 +7522,14 @@ body.dark-mode #members-tab .members-header {
     font-size: 16px;
   }
 }
+
+
+/* MEMBER TOOLBAR: compact upload and add buttons */
+@media (max-width: 768px) {
+  html body.dashboard-page #members-tab .members-header > #btn-batch-member-photos,
+  html body.dashboard-page #members-tab .members-header > .btn-add {
+    height: 32px !important;
+    min-height: 32px !important;
+    align-self: center !important;
+  }
+}
