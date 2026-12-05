@@ -1019,9 +1019,6 @@ const createMember = async (req, res) => {
                 message: 'Đã hết mã thành viên dành cho sheet Data (ID phải nhỏ hơn 5001).'
             });
         }
-        const allowMultipleWives = (req.body.allow_multiple_wives === true
-            || req.body.allow_multiple_wives === 'true')
-            && req.body.gender === 'Nữ';
         const memberData = { ...req.body };
         delete memberData.allow_multiple_wives;
         
