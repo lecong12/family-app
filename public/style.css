@@ -7710,3 +7710,125 @@ body.dark-mode #members-tab .members-header {
     scroll-margin-top: 12px !important;
   }
 }
+
+
+/* ===== MEMBER TOOLBAR: distribute every control across one balanced row ===== */
+@media (max-width: 768px) {
+  html body.dashboard-page #members-tab .members-header {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.7fr) minmax(76px, 1.2fr) repeat(3, minmax(40px, .66fr)) !important;
+    grid-template-rows: 48px !important;
+    gap: 6px !important;
+    align-items: stretch !important;
+    padding: 8px !important;
+    min-height: 64px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > .search-bar {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > .search-bar input {
+    width: 100% !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    box-sizing: border-box !important;
+    padding: 0 6px 0 30px !important;
+    font-size: 12px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > .search-bar i {
+    left: 9px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > #btn-batch-member-photos {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 0 5px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > #btn-batch-member-photos .btn-text {
+    display: inline !important;
+    font-size: 12px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > .btn-add {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > .btn-add .btn-text {
+    display: none !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > #btn-adv-search {
+    grid-column: 4 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > #btn-reset-all {
+    grid-column: 5 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > #btn-adv-search .btn-text,
+  html body.dashboard-page #members-tab .members-header > #btn-reset-all .btn-text {
+    display: none !important;
+  }
+
+  html body.dashboard-page #members-tab .members-header > #member-filter-type {
+    display: none !important;
+  }
+
+  html body.dashboard-page #members-tab .members-grid {
+    padding-top: 88px !important;
+    scroll-margin-top: 140px !important;
+  }
+}
