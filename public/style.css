@@ -7045,3 +7045,123 @@ body.dark-mode #members-tab .members-header {
     left: 9px !important;
   }
 }
+
+/* ===== FINAL MEMBER TOOLBAR: fixed position + compact single row ===== */
+@media (max-width: 768px) {
+  /* Fixed must be viewport-relative: remove containing blocks from ancestors. */
+  html body .app-shell,
+  html body .app-main,
+  html body .main-content,
+  html body #members-tab {
+    transform: none !important;
+    filter: none !important;
+    perspective: none !important;
+    contain: none !important;
+    will-change: auto !important;
+  }
+
+  html body #members-tab .members-header {
+    position: fixed !important;
+    top: 52px !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    box-sizing: border-box !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, .9fr) 66px 42px !important;
+    grid-template-rows: 40px !important;
+    gap: 5px !important;
+    align-items: stretch !important;
+    margin: 0 !important;
+    padding: 7px !important;
+    z-index: 99999 !important;
+    border: 1px solid #334155 !important;
+    border-radius: 11px !important;
+    background: rgba(17, 24, 39, .98) !important;
+    box-shadow: 0 5px 18px rgba(0,0,0,.32) !important;
+    isolation: isolate;
+    transform: translateZ(0) !important;
+    -webkit-transform: translateZ(0) !important;
+  }
+
+  html body #members-tab .members-header > .search-bar {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+
+  html body #members-tab .members-header > .search-bar input {
+    height: 40px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0 5px 0 29px !important;
+    font-size: 11px !important;
+  }
+
+  html body #members-tab .members-header > .search-bar i {
+    left: 9px !important;
+  }
+
+  html body #members-tab .members-header > #member-filter-type {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 40px !important;
+    margin: 0 !important;
+    padding: 0 4px !important;
+    font-size: 10px !important;
+  }
+
+  html body #members-tab .members-header > #btn-batch-member-photos {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 66px !important;
+    min-width: 66px !important;
+    max-width: 66px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+    padding: 0 3px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+  }
+
+  html body #members-tab .members-header > #btn-batch-member-photos .btn-text {
+    display: inline !important;
+    font-size: 10px !important;
+  }
+
+  html body #members-tab .members-header > .btn-add {
+    grid-column: 4 !important;
+    grid-row: 1 !important;
+    width: 42px !important;
+    min-width: 42px !important;
+    max-width: 42px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+
+  html body #members-tab .members-header > .btn-add .btn-text {
+    display: none !important;
+  }
+
+  #members-tab .members-grid {
+    padding-top: 66px !important;
+    scroll-margin-top: 160px !important;
+  }
+}
