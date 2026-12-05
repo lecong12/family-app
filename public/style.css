@@ -7590,3 +7590,16 @@ body.dark-mode #members-tab .members-header {
     scroll-margin-top: 204px !important;
   }
 }
+
+
+/* MEMBER TOOLBAR: reveal app title and left menu above the toolbar */
+@media (max-width: 768px) {
+  html body.dashboard-page #members-tab .members-header {
+    top: 120px !important;
+  }
+
+  html body.dashboard-page #members-tab .members-grid {
+    padding-top: 210px !important;
+    scroll-margin-top: 230px !important;
+  }
+}
