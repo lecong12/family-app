@@ -359,9 +359,7 @@ const authorizeMemberEdit = async (req, res, next) => {
 };
 
 const authorizeMemberCreate = (req, res, next) => {
-    // POST /members nhận phái trong body; query.branch chỉ dùng cho các API cũ.
-    const requestedBranch = req.method === 'POST' ? req.body.branch : req.query.branch;
-    if (!canCreateMember(req.user, requestedBranch)) {
+    if (!canCreateMember(req.user, req.query.branch)) {
         return res.status(403).json({ message: 'Bạn không có quyền thêm thành viên vào phái này.' });
     }
     next();
@@ -966,24 +964,7 @@ const exportGenealogyDiagnostics = async (req, res) => {
 
 const createMember = async (req, res) => {
     try {
-        const allowMultipleWives = (req.body.allow_multiple_wives === true
-            || req.body.allow_multiple_wives === 'true')
-            && req.body.gender === 'Nữ';
-        let newPid = req.body.pid || null;
-
-        // Tạo vợ từ hồ sơ chồng: máy chủ tự xác minh chồng và tự xác định metadata.
-        if (allowMultipleWives) {
-            const husband = await Member.findOne({ id: String(newPid) }).lean();
-            if (!husband || husband.gender !== 'Nam') {
-                return res.status(400).json({ message: 'Không tìm thấy hồ sơ người chồng hợp lệ để liên kết.' });
-            }
-            req.body.pid = String(husband.id);
-            req.body.branch = String(husband.branch || '');
-            req.body.generation = Number(husband.generation) || 1;
-            const wives = await Member.find({ pid: String(husband.id), gender: 'Nữ' }).select('order').lean();
-            req.body.order = wives.reduce((max, wife) => Math.max(max, Number.parseInt(wife.order, 10) || 0), 0) + 1;
-            newPid = String(husband.id);
-        }
+        const newPid = req.body.pid || null;
         const newMemberData = { ...req.body, pid: newPid };
         const isSpouse = isSpouseMember(newMemberData);
         const newSheetName = isSpouse ? 'dData' : 'Data';
@@ -1019,6 +1000,9 @@ const createMember = async (req, res) => {
                 message: 'Đã hết mã thành viên dành cho sheet Data (ID phải nhỏ hơn 5001).'
             });
         }
+        const allowMultipleWives = (req.body.allow_multiple_wives === true
+            || req.body.allow_multiple_wives === 'true')
+            && req.body.gender === 'Nữ';
         const memberData = { ...req.body };
         delete memberData.allow_multiple_wives;
         
@@ -1050,11 +1034,8 @@ const createMember = async (req, res) => {
                 if (previousSpouse) relatedMembersBefore.push(previousSpouse.toObject());
                 await Member.updateOne({ id: spouse.pid }, { $set: { pid: null } });
             }
-            // Với mô hình nhiều vợ, chỉ lưu pid trên hồ sơ từng người vợ.
-            // Không ghi đè pid của người chồng bằng ID một người vợ bất kỳ.
-            if (!preserveExistingWife) {
-                await Member.updateOne({ id: newPid }, { $set: { pid: newId } });
-            }
+            // Tạo liên kết 2 chiều mới
+            await Member.updateOne({ id: newPid }, { $set: { pid: newId } });
         }
 
         const details = await formatMemberDetails(newMember);

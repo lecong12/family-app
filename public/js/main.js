@@ -2040,12 +2040,22 @@ function renderPagination() {
         const father = m.fid ? allMembers.find(p => String(p.id) === String(m.fid)) : null;
         const mother = m.mid ? allMembers.find(p => String(p.id) === String(m.mid)) : null;
 
-        // Không liệt kê các hồ sơ vợ/chồng tại thẻ người chồng để tránh ghép nhầm.
-        const spouseList = m.gender === 'Nam' ? [] : (m.pid ? allMembers.filter(x => String(x.id) === String(m.pid)) : []);
+        // Tìm tên vợ/chồng (Hỗ trợ đa thê - Hiển thị tất cả)
+        const spouseList = [];
+        if (m.pid) {
+            const s = allMembers.find(x => String(x.id) === String(m.pid));
+            if (s) spouseList.push(s);
+        }
+        const others = allMembers.filter(p => String(p.pid) === String(m.id));
+        others.forEach(o => {
+            if (!spouseList.some(s => String(s.id) === String(o.id))) spouseList.push(o);
+        });
+        spouseList.sort((a, b) => (parseInt(a.order) || 0) - (parseInt(b.order) || 0));
+
         const memberNameButton = relatedMember =>
             `<button type="button" class="member-card-related-link" data-member-id="${escapeManagedUserText(relatedMember.id)}" title="Nhấn để đến thẻ thành viên">${escapeManagedUserText(window.getMemberCardDisplayName(relatedMember))}</button>`;
         const spouseNamesHtml = spouseList.map(memberNameButton).join(', ');
-        const spouseLabel = m.gender === 'Nữ' ? 'Chồng' : 'Vợ/Chồng';
+        const spouseLabel = m.gender === 'Nam' ? 'Vợ' : m.gender === 'Nữ' ? 'Chồng' : 'Vợ/Chồng';
         const children = allMembers.filter(child =>
             String(child.fid) === String(m.id) || String(child.mid) === String(m.id)
         );
@@ -2287,6 +2297,7 @@ function openAddModal() {
     // Khởi tạo Smart Search
     setupSmartSearch('m-fid-search', 'm-fid', 'res-fid', m => m.gender === 'Nam');
     setupSmartSearch('m-mid-search', 'm-mid', 'res-mid', m => m.gender === 'Nữ');
+    setupSmartSearch('m-pid-search', 'm-pid', 'res-pid', () => true);
 
     // Hiển thị modal
     document.getElementById('add-member-modal').style.display = 'flex';
@@ -2413,29 +2424,65 @@ window.openEditModal = function(memberId, event) {
     fillSmart('m-fid', member.fid);
     fillSmart('m-mid', member.mid);
     
-    // Giữ liên kết hiện có trong trường ẩn để tránh vô tình thay đổi khi sửa hồ sơ.
-    const spouseIdInput = document.getElementById('m-pid');
-    if (spouseIdInput) spouseIdInput.value = member.pid || '';
-    const spouseButton = document.getElementById('btn-add-spouse-full');
-    const spousePanel = document.getElementById('inline-wife-fields');
-    const husbandIdInput = document.getElementById('inline-wife-husband-id');
-    if (husbandIdInput) husbandIdInput.value = String(member.id);
-    if (spouseButton) {
-        spouseButton.style.display = member.gender === 'Nam' ? 'inline-flex' : 'none';
-        spouseButton.onclick = (event) => {
-            event.preventDefault();
-            const panel = document.getElementById('inline-wife-fields');
-            if (panel) panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
-            document.getElementById('inline-wife-name')?.focus();
-        };
+    // --- LOGIC MỚI: Xử lý Đa thê (Tìm tất cả vợ/chồng) ---
+    const spouseList = [];
+    // 1. Người mà mình trỏ tới (pid của mình)
+    if (member.pid) {
+        const s = allMembers.find(x => String(x.id) === String(member.pid));
+        if (s) spouseList.push(s);
     }
-    if (spousePanel) spousePanel.style.display = 'none';
+    // 2. Những người trỏ tới mình (pid của họ = id của mình)
+    const others = allMembers.filter(p => String(p.pid) === String(member.id));
+    others.forEach(o => {
+        // Tránh trùng lặp
+        if (!spouseList.some(s => String(s.id) === String(o.id))) spouseList.push(o);
+    });
+    // Sắp xếp theo thứ tự (order)
+    spouseList.sort((a, b) => (parseInt(a.order) || 0) - (parseInt(b.order) || 0));
+
+    // Điền người đầu tiên vào ô input chính
+    if (spouseList.length > 0) {
+        fillSmart('m-pid', spouseList[0].id);
+    } else {
+        fillSmart('m-pid', '');
+    }
+    const addSpouseButton = document.getElementById('btn-add-spouse-full');
+    if (addSpouseButton) {
+        addSpouseButton.style.display = member.gender === 'Nam' && spouseList.length === 0
+            ? 'flex'
+            : 'none';
+        addSpouseButton.onclick = () => openAddSpouseMemberModal(member.id);
+    }
+
+    // Hiển thị danh sách vợ/chồng thứ 2 trở đi (nếu có)
+    const extraDiv = document.getElementById('extra-spouses-list');
+    if (extraDiv) {
+        if (spouseList.length > 1) {
+            const extras = spouseList.slice(1);
+            // Tạo danh sách tên phân tách bằng dấu phẩy
+            const namesHtml = extras.map(s => `<span style="font-weight:600; color:#374151;">${s.full_name}</span>`).join(', ');
+            
+            extraDiv.innerHTML = `
+                <div style="margin-top:8px; padding:8px 12px; background:#f9fafb; border:1px dashed #d1d5db; border-radius:8px; font-size:13px; color:#6b7280;">
+                    <i class="fas fa-users" style="color:#3b82f6; margin-right:6px;"></i> 
+                    Vợ thứ: ${namesHtml}
+                </div>`;
+            extraDiv.style.display = 'block';
+        } else {
+            extraDiv.innerHTML = '';
+            extraDiv.style.display = 'none';
+        }
+    }
 
     showLockedRelationship('m-fid', member.fid);
     showLockedRelationship('m-mid', member.mid);
+    if (spouseList.length > 0) {
+        showLockedRelationship('m-pid', spouseList[0].id);
+    }
 
     setupSmartSearch('m-fid-search', 'm-fid', 'res-fid', m => m.gender === 'Nam');
     setupSmartSearch('m-mid-search', 'm-mid', 'res-mid', m => m.gender === 'Nữ');
+    setupSmartSearch('m-pid-search', 'm-pid', 'res-pid', () => true);
 
     // --- BỔ SUNG: Khóa trường Phái nếu là Trưởng phái ---
     if (isBranch) {
@@ -2530,94 +2577,33 @@ function openAddChildModal(parentId) {
     if (title) title.textContent = `Thêm con của ${parent.full_name}`;
 }
 
-// Thêm vợ trực tiếp trong hồ sơ người chồng; dùng chung API tạo thành viên để máy chủ cấp ID.
-let inlineWifeSaveInFlight = false;
-
-async function saveInlineWife() {
-    if (inlineWifeSaveInFlight) return;
-    const husbandId = String(document.getElementById('inline-wife-husband-id')?.value || '');
-    const husband = allMembers.find(member => String(member.id) === husbandId);
-    const name = String(document.getElementById('inline-wife-name')?.value || '').trim();
+function openAddSpouseMemberModal(memberId) {
+    const husband = allMembers.find(member => String(member.id) === String(memberId));
     if (!husband || husband.gender !== 'Nam') {
-        showToast('Không xác định được hồ sơ người chồng. Vui lòng tải lại hồ sơ.', 'error');
+        showToast('Chỉ có thể thêm vợ cho thành viên nam.', 'error');
         return;
     }
-    if (!name) {
-        showToast('Vui lòng nhập họ tên người vợ.', 'error');
-        document.getElementById('inline-wife-name')?.focus();
-        return;
-    }
-    const branch = String(husband.branch || '');
-    const branchCode = getInputBranch();
-    if (!isAdmin() && (!branchCode || String(branch) !== String(branchCode))) {
-        showToast('Bạn không có quyền thêm vợ cho thành viên thuộc phái này.', 'error');
-        return;
-    }
-    const button = document.getElementById('inline-wife-save');
-    inlineWifeSaveInFlight = true;
-    if (button) { button.disabled = true; button.textContent = 'Đang lưu...'; }
-    const payload = {
-        full_name: name,
-        gender: 'Nữ',
-        pid: husbandId,
-        generation: Number(husband.generation) || 1,
-        branch,
-        // Máy chủ tự tính order để tránh sai lệch do dữ liệu phía trình duyệt cũ.
-        birth_date: String(document.getElementById('inline-wife-birth')?.value || '').trim(),
-        death_date: String(document.getElementById('inline-wife-death')?.value || '').trim(),
-        is_live: document.querySelector('input[name="inline-wife-live"]:checked')?.value || '1',
-        job: String(document.getElementById('inline-wife-job')?.value || '').trim(),
-        phone: String(document.getElementById('inline-wife-phone')?.value || '').trim(),
-        address: String(document.getElementById('inline-wife-address')?.value || '').trim(),
-        biography: String(document.getElementById('inline-wife-biography')?.value || '').trim(),
-        note: String(document.getElementById('inline-wife-note')?.value || '').trim(),
-        allow_multiple_wives: true
-    };
-    try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(API_URL + '/api/members', {
-            method: 'POST',
-            headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.message || result.error || 'Không thể lưu hồ sơ (HTTP ' + response.status + ').');
-        if (!result.id) throw new Error('Máy chủ chưa trả về ID mới của người vợ.');
 
-        const freshResponse = await fetch(API_URL + '/api/members?t=' + Date.now(), {
-            headers: { 'Authorization': 'Bearer ' + token }
-        });
-        if (!freshResponse.ok) throw new Error('Đã gửi yêu cầu tạo hồ sơ nhưng chưa tải lại được dữ liệu để xác nhận.');
-        const freshMembers = await freshResponse.json();
-        const savedWife = freshMembers.find(member => String(member.id) === String(result.id));
-        if (!savedWife || String(savedWife.pid) !== husbandId) {
-            throw new Error('Chưa xác nhận được ID hoặc liên kết pid của hồ sơ vợ. Vui lòng tải lại dữ liệu trước khi thử lại.');
-        }
-
-        allMembers = freshMembers;
-        window.currentFamilyData = allMembers;
-        localStorage.setItem('familyData', JSON.stringify(allMembers));
-        // Không gán pid ngược lên hồ sơ chồng; pid của vợ đã trỏ trực tiếp về chồng.
-        ['name', 'birth', 'death', 'job', 'phone', 'address', 'biography', 'note'].forEach(field => {
-            const input = document.getElementById('inline-wife-' + field);
-            if (input) input.value = '';
-        });
-        const aliveOption = document.getElementById('inline-wife-alive');
-        if (aliveOption) aliveOption.checked = true;
-        const panel = document.getElementById('inline-wife-fields');
-        if (panel) panel.style.display = 'none';
-        renderData(allMembers);
-        renderMemberDataTable();
-        showToast('Đã tạo hồ sơ vợ với ID ' + savedWife.id + ', liên kết đúng với chồng ID ' + husbandId + '.', 'success');
-    } catch (error) {
-        console.error('Lỗi thêm vợ trong hồ sơ chồng:', error);
-        showToast(error.message || 'Không thể lưu hồ sơ vợ.', 'error');
-    } finally {
-        inlineWifeSaveInFlight = false;
-        if (button?.isConnected) { button.disabled = false; button.textContent = 'Lưu hồ sơ vợ'; }
+    const existingWives = allMembers.filter(member =>
+        member.gender === 'Nữ' &&
+        (String(member.pid) === String(husband.id) || String(husband.pid) === String(member.id))
+    );
+    if (existingWives.length > 0) {
+        showToast('Thành viên này đã có vợ trong dữ liệu.', 'error');
+        return;
     }
+
+    openAddModal();
+    document.getElementById('m-gender').value = 'Nữ';
+    document.getElementById('m-pid').value = husband.id;
+    document.getElementById('m-pid-search').value = husband.full_name;
+    document.getElementById('m-generation').value = husband.generation || 1;
+    document.getElementById('m-branch').value = husband.branch || getInputBranch() || '';
+    document.getElementById('m-order').value = '1';
+
+    const title = document.getElementById('modal-title');
+    if (title) title.textContent = `Thêm vợ của ${husband.full_name}`;
 }
-window.saveInlineWife = saveInlineWife;
 
 // --- HÀM MỚI: Xem chi tiết thành viên (Read-only) ---
 function openViewMemberModal(memberId) {
@@ -2798,8 +2784,17 @@ function renderAddMemberFormHTML() {
             </div>
             <small style="display:block; margin:-12px 0 16px; color:var(--app-muted, #64748b); font-size:12px; line-height:1.5;">Chọn người thân từ danh sách để liên kết gia phả. Nếu chưa rõ quan hệ, có thể để trống và xác nhận khi lưu.</small>
 
-            <!-- Không tìm/chọn hồ sơ vợ có sẵn; quan hệ vợ được tạo từ hồ sơ người chồng -->
-            <input type="hidden" id="m-pid">
+            <!-- Hàng 3: Vợ/Chồng (Smart Select) -->
+            <div class="form-group">
+                <label for="m-pid">Vợ / Chồng</label>
+                <div class="smart-select-wrapper">
+                    <input type="text" id="m-pid-search" placeholder="Tìm tên vợ/chồng..." autocomplete="off">
+                    <input type="hidden" id="m-pid">
+                    <div class="smart-select-results" id="res-pid"></div>
+                </div>
+                <!-- Khu vực hiển thị vợ/chồng thêm (cho trường hợp đa thê) -->
+                <div id="extra-spouses-list" style="display:none;"></div>
+            </div>
 
             <!-- Hàng 2: Đời + Phái + Thứ tự -->
             <div class="form-row-compact">
@@ -2884,7 +2879,7 @@ function renderAddMemberFormHTML() {
     <div class="modal-footer form-actions">
         <!-- Form Thêm không có nút Xóa -->
         <button type="button" class="btn-cancel" onclick="closeModal()">Hủy</button>
-        <button type="button" class="btn-save" onclick="saveMember()">Thêm thành viên</button>
+        <button type="submit" form="member-form" class="btn-save">Thêm thành viên</button>
     </div>
     `;
 }
@@ -2954,35 +2949,19 @@ function renderEditMemberFormHTML() {
                 </div>
             </div>
 
-            <!-- Thêm vợ trực tiếp tại hồ sơ người chồng; không tìm/chọn hồ sơ có sẵn -->
-            <div class="form-group" id="spouse-management-group">
-                <label>Vợ / Chồng</label>
-                <input type="hidden" id="m-pid">
-                <button type="button" id="btn-add-spouse-full" class="btn-control" style="display:none; margin-top:8px; height:auto; min-height:36px; padding:8px 12px;">
-                    <i class="fas fa-user-plus"></i> + Thêm vợ
-                </button>
-                <div id="inline-wife-fields" style="display:none; margin-top:12px; padding:14px; border:1px solid var(--app-border, #d1d5db); border-radius:12px;">
-                    <div id="inline-wife-form">
-                        <input type="hidden" id="inline-wife-husband-id">
-                        <div class="form-group"><label for="inline-wife-name">Họ và tên vợ <span style="color:red">*</span></label><input id="inline-wife-name" type="text" required placeholder="Nhập họ tên người vợ"></div>
-                        <div class="form-row-compact">
-                            <div class="form-group"><label for="inline-wife-birth">Năm sinh</label><input id="inline-wife-birth" type="text" placeholder="dd/mm/yyyy hoặc yyyy"></div>
-                            <div class="form-group"><label for="inline-wife-death">Ngày mất</label><input id="inline-wife-death" type="text" placeholder="dd/mm/yyyy hoặc năm"></div>
-                        </div>
-                        <div class="form-group"><label>Tình trạng</label><div class="status-toggle-group">
-                            <input type="radio" id="inline-wife-alive" name="inline-wife-live" value="1" checked class="hidden-radio" style="display:none !important;"><label for="inline-wife-alive" class="status-option option-alive">Còn sống</label>
-                            <input type="radio" id="inline-wife-deceased" name="inline-wife-live" value="0" class="hidden-radio" style="display:none !important;"><label for="inline-wife-deceased" class="status-option option-deceased">Đã mất</label>
-                        </div></div>
-                        <div class="form-row-compact">
-                            <div class="form-group"><label for="inline-wife-job">Nghề nghiệp</label><input id="inline-wife-job" type="text" placeholder="Công việc"></div>
-                            <div class="form-group"><label for="inline-wife-phone">Điện thoại</label><input id="inline-wife-phone" type="text" placeholder="Số điện thoại"></div>
-                        </div>
-                        <div class="form-group"><label for="inline-wife-address">Địa chỉ</label><input id="inline-wife-address" type="text" placeholder="Nơi ở hiện tại"></div>
-                        <div class="form-group"><label for="inline-wife-biography">Hồ sơ cuộc đời</label><textarea id="inline-wife-biography" rows="3" placeholder="Tiểu sử và thông tin về cuộc đời..."></textarea></div>
-                        <div class="form-group"><label for="inline-wife-note">Ghi chú</label><textarea id="inline-wife-note" rows="2" placeholder="Ghi chú thêm..."></textarea></div>
-                        <button type="button" id="inline-wife-save" class="btn-save" onclick="window.saveInlineWife()">Lưu hồ sơ vợ</button>
-                    </div>
+            <!-- Hàng 3: Vợ/Chồng (Smart Select) -->
+            <div class="form-group">
+                <label for="m-pid">Vợ / Chồng</label>
+                <div class="smart-select-wrapper">
+                    <input type="text" id="m-pid-search" placeholder="Tìm hoặc nhập tên vợ/chồng..." autocomplete="off">
+                    <input type="hidden" id="m-pid">
+                    <div class="smart-select-results" id="res-pid"></div>
                 </div>
+                <small style="display:block; margin-top:4px; color:#64748b;">Nếu chưa có trong dữ liệu, nhập tên rồi chọn “Tạo nhanh vợ/chồng”.</small>
+                <button type="button" id="btn-add-spouse-full" class="btn-control" hidden style="margin-top:8px; height:auto; min-height:36px; padding:8px 12px; color:#c2410c; border-color:#fb923c;">
+                    <i class="fas fa-user-plus"></i> Thêm vợ với đầy đủ thông tin
+                </button>
+                <div id="extra-spouses-list" style="display:none;"></div>
             </div>
 
             <!-- Hàng 2: Đời + Phái + Thứ tự -->
@@ -3184,7 +3163,6 @@ function toggleAvatarRemovalPreview(checkbox) {
 
 // Hàm thiết lập Smart Search cho các ô input
 function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
-   if (hiddenId === 'm-pid') return; // Không tìm/chọn vợ/chồng; chỉ tạo hồ sơ mới qua nút Thêm vợ.
    const searchInput = document.getElementById(inputId);
    const hiddenInput = document.getElementById(hiddenId);
    const resultsDiv = document.getElementById(resultId);
@@ -3442,8 +3420,6 @@ function editTreeMember(memberId, event) {
 window.editTreeMember = editTreeMember;
 
 async function saveMember() {
-    // Expose hàm lưu cho các nút inline trong modal được render động.
-    window.saveMember = saveMember;
     if (memberMutationInFlight) return;
     // --- FIX: Chụp lại ID hiện tại vào một biến cục bộ ---
     // Điều này tránh các lỗi liên quan đến race condition hoặc state bị thay đổi bất ngờ.
@@ -3479,7 +3455,8 @@ async function saveMember() {
     const pid = pidInput ? pidInput.value : null;
     const relationshipSearches = [
         { label: 'cha', search: document.getElementById('m-fid-search'), id: fidInput },
-        { label: 'mẹ', search: document.getElementById('m-mid-search'), id: midInput }
+        { label: 'mẹ', search: document.getElementById('m-mid-search'), id: midInput },
+        { label: 'vợ/chồng', search: document.getElementById('m-pid-search'), id: pidInput }
     ];
     const unselectedRelationship = relationshipSearches.find(({ search, id }) =>
         search?.value.trim() && !id?.value
@@ -3519,6 +3496,7 @@ async function saveMember() {
     const allowMultipleWives = !memberIdForSave &&
         genderInput?.value === 'Nữ' &&
         linkedSpouse?.gender === 'Nam';
+
     // --- FIX: Kiểm tra xem có ảnh mới không để chọn phương thức gửi (FormData vs JSON) ---
     const hasNewImage = compressedAvatarBlob || (avatarInput && avatarInput.files[0]);
     
@@ -3669,9 +3647,6 @@ async function saveMember() {
         }
     }
 }
-
-// Đăng ký hàm lưu toàn cục để các nút trong modal động gọi được ngay khi tải trang.
-window.saveMember = saveMember;
 
 // Xóa thành viên từ modal hoặc trực tiếp từ bảng dữ liệu.
 async function deleteMember(memberId = currentEditingId) {
