@@ -3524,8 +3524,7 @@ async function saveMember(afterSave = 'close') {
     const pid = pidInput ? pidInput.value : null;
     const relationshipSearches = [
         { label: 'cha', search: document.getElementById('m-fid-search'), id: fidInput },
-        { label: 'mẹ', search: document.getElementById('m-mid-search'), id: midInput },
-        { label: 'vợ/chồng', search: document.getElementById('m-pid-search'), id: pidInput }
+        { label: 'mẹ', search: document.getElementById('m-mid-search'), id: midInput }
     ];
     const unselectedRelationship = relationshipSearches.find(({ search, id }) =>
         search?.value.trim() && !id?.value
@@ -3534,6 +3533,13 @@ async function saveMember(afterSave = 'close') {
         alert(`Vui lòng chọn ${unselectedRelationship.label} từ danh sách kết quả để liên kết chính xác.`);
         unselectedRelationship.search.focus();
         return;
+    }
+
+    // Vợ/chồng là quan hệ tùy chọn. Nếu chỉ gõ tên nhưng chưa chọn
+    // một kết quả hợp lệ, coi như người dùng không muốn tạo liên kết PID.
+    const spouseSearchInput = document.getElementById('m-pid-search');
+    if (spouseSearchInput && !pidInput?.value) {
+        spouseSearchInput.value = '';
     }
     if (!memberIdForSave && allMembers.length > 0 && !fid && !mid && !pid &&
         !window.confirm('Thành viên này chưa được liên kết với cha, mẹ hoặc vợ/chồng. Bạn có chắc muốn thêm không?')) {
