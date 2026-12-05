@@ -1445,6 +1445,8 @@ function renderMembersTab() {
         if (batchPhotoButton) {
             const hasEditScope = isAdmin() || allMembers.some(member => canEditTreeMember(member.id));
             batchPhotoButton.style.display = hasEditScope ? 'inline-flex' : 'none';
+            const batchLabel = batchPhotoButton.querySelector('.btn-text');
+            if (batchLabel) batchLabel.textContent = ' Up ảnh';
         }
         const searchBar = header.querySelector('.search-bar');
 
