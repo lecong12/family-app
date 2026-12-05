@@ -259,6 +259,20 @@ const logMemberChanges = async (req, before, after) => {
     await logToDB(req, 'update', `chỉnh sửa thông tin thành viên ${memberName}: ${changeSummary}`);
 };
 
+const scheduleMemberChangeLog = (req, before, after) => {
+    if (process.env.VERCEL) {
+        try {
+            waitUntil(logMemberChanges(req, before, after).catch(error => {
+                console.error('Lỗi ghi lịch sử chỉnh sửa thành viên:', error);
+            }));
+            return;
+        } catch (error) {
+            console.error('Không thể đưa lịch sử chỉnh sửa vào tác vụ nền:', error);
+        }
+    }
+    return logMemberChanges(req, before, after);
+};
+
 // --- Middleware phân quyền Admin ---
 const adminOnly = (req, res, next) => {
     if (req.user && (req.user.role === 'admin' || req.user.role === 'owner')) {
@@ -1071,7 +1085,7 @@ const updateMember = async (req, res) => {
         if (oldPid === newPid || spouseAlreadyLinked) {
             if (spouseAlreadyLinked) delete updateData.pid;
             const updatedMember = await Member.findOneAndUpdate({ id: id }, updateData, { new: true });
-            await logMemberChanges(req, memberM_before, updatedMember);
+            scheduleMemberChangeLog(req, memberM_before, updatedMember);
             await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
             await syncMembersBeforeResponse(res, [updatedMember]);
             return res.json(updatedMember);
@@ -1116,7 +1130,7 @@ const updateMember = async (req, res) => {
             if (relatedMembersLogged.has(memberId) || memberId === String(id)) continue;
             relatedMembersLogged.add(memberId);
             const relatedMember = relatedMembersAfterById.get(memberId);
-            if (relatedMember) await logMemberChanges(req, previousMember, relatedMember);
+            if (relatedMember) scheduleMemberChangeLog(req, previousMember, relatedMember);
         }
         await syncMembersBeforeResponse(res, [updatedMember, ...relatedMembersAfterById.values()]);
         res.json(updatedMember);
