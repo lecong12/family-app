@@ -2579,7 +2579,7 @@ function openViewMemberModal(memberId) {
 
     // Tạo modal nếu chưa có
     if (!document.getElementById('view-member-modal')) {
-        const modalHtml = `
+        let modalHtml = `
         <div id="view-member-modal" class="modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center;">
             <div class="modal-content" style="background-color: #fff; padding: 0; border: none; width: 90%; max-width: 500px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); overflow: hidden;">
                 <div class="modal-header" style="background: linear-gradient(135deg, #f97316, #fbbf24); padding: 20px; display: flex; justify-content: space-between; align-items: center; color: white;">
