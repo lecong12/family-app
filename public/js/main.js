@@ -1919,6 +1919,23 @@ function handleMemberDblClick(memberId, event) {
 }
 window.handleMemberDblClick = handleMemberDblClick;
 
+// Trì hoãn hành động nhấp đơn trên tên để phân biệt chính xác với nhấp đúp.
+const memberNameClickTimers = new Map();
+window.handleMemberCardNameClick = function(memberId, event) {
+    if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+    const key = String(memberId);
+    const previous = memberNameClickTimers.get(key);
+    if (previous) clearTimeout(previous);
+    const timer = setTimeout(() => {
+        memberNameClickTimers.delete(key);
+        window.jumpToMemberCard(key);
+    }, 260);
+    memberNameClickTimers.set(key, timer);
+};
+
 // Định vị và nhảy đến thẻ thành viên trong tab Thành viên
 window.jumpToMemberCard = function(memberId, event) {
     if (event) {
@@ -2121,7 +2138,7 @@ function renderPagination() {
                 <div class="member-card-info">
                     <div class="member-card-title-row">
                         <h4 class="member-card-name">
-                            <a href="javascript:void(0)" class="jump-link" onclick="jumpToMemberCard('${m.id}', event)" title="Nhấn để đến thẻ thành viên">${escapeManagedUserText(window.getMemberCardDisplayName(m))}</a>
+                            <a href="javascript:void(0)" class="jump-link" data-member-id="${escapeManagedUserText(m.id)}" onclick="handleMemberCardNameClick('${m.id}', event)" title="Nhấn để đến thẻ; nhấp đúp để sửa thông tin">${escapeManagedUserText(window.getMemberCardDisplayName(m))}</a>
                         </h4>
                         <span class="member-card-id">${escapeManagedUserText(m.id)}</span>
                     </div>
@@ -2178,20 +2195,37 @@ function renderPagination() {
             scrollToAndHighlight(`member-card-${m.id}`);
         };
         card.addEventListener('dblclick', event => {
-            if (event.target instanceof Element
-                && event.target.closest('.member-card-related-link')) {
+            const target = event.target instanceof Element ? event.target : null;
+            const nameLink = target?.closest('.jump-link');
+
+            // Nhấp đúp vào tên chính: hủy hành động nhấp đơn đang chờ,
+            // không chạy jumpToMemberCard và mở form ngay.
+            if (nameLink) {
+                const key = String(nameLink.dataset.memberId || m.id);
+                const pendingClick = memberNameClickTimers.get(key);
+                if (pendingClick) {
+                    clearTimeout(pendingClick);
+                    memberNameClickTimers.delete(key);
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                const branchCode = getInputBranch();
+                const canEdit = isAdmin()
+                    || (branchCode && String(m.branch) === String(branchCode));
+                if (canEdit) openEditModal(m.id, event);
+                else openViewMemberModal(m.id);
                 return;
             }
+
+            // Nhấp đúp vào liên kết cha/mẹ/vợ/chồng/con được xử lý riêng.
+            if (target?.closest('.member-card-related-link')) return;
 
             const branchCode = getInputBranch();
             const canEdit = isAdmin()
                 || (branchCode && String(m.branch) === String(branchCode));
 
-            if (canEdit) {
-                openEditModal(m.id, event);
-            } else {
-                openViewMemberModal(m.id);
-            }
+            if (canEdit) openEditModal(m.id, event);
+            else openViewMemberModal(m.id);
         }, true);
         
         container.appendChild(card);
