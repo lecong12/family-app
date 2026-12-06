@@ -2792,7 +2792,6 @@ function renderAddMemberFormHTML() {
                     <i id="avatar-placeholder-icon" class="fas fa-camera" style="font-size: 32px; color: #9ca3af;"></i>
                 </label>
                 <input type="file" id="m-avatar" accept="image/*" style="display: none;" onchange="handleAvatarSelect(this)">
-                <span style="font-size: 12px; color: #6b7280;">Nhấn vào hình tròn để tải ảnh</span>
             </div>
 
 
@@ -2906,7 +2905,7 @@ function renderAddMemberFormHTML() {
 
             <div class="form-group">
                 <label for="m-biography">Hồ sơ cuộc đời</label>
-                <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows="3"></textarea>
+                <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows="2"></textarea>
                 <small style="display:block; margin-top:4px; color:#64748b;">Lưu những câu chuyện và dấu mốc để các thế hệ sau hiểu hơn về cuộc đời thành viên.</small>
             </div>
 
@@ -2949,7 +2948,6 @@ function renderEditMemberFormHTML() {
                     <i id="avatar-placeholder-icon" class="fas fa-camera" style="font-size: 32px; color: #9ca3af;"></i>
                 </label>
                 <input type="file" id="m-avatar" accept="image/*" style="display: none;" onchange="handleAvatarSelect(this)">
-                <span style="font-size: 12px; color: #6b7280;">Nhấn vào hình tròn để tải ảnh</span>
             </div>
             <div class="form-group" style="text-align: center; margin-top: -10px; margin-bottom: 20px;">
                 <label style="display:inline-flex; align-items:center; gap: 6px; cursor:pointer; font-size:13px; color:#dc2626; font-weight:500;">
@@ -3074,7 +3072,7 @@ function renderEditMemberFormHTML() {
 
             <div class="form-group">
                 <label for="m-biography">Hồ sơ cuộc đời</label>
-                <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows="3"></textarea>
+                <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows="2"></textarea>
                 <small style="display:block; margin-top:4px; color:#64748b;">Lưu những câu chuyện và dấu mốc để các thế hệ sau hiểu hơn về cuộc đời thành viên.</small>
             </div>
 

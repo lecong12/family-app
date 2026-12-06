@@ -8483,3 +8483,54 @@ html.dark-mode #add-member-modal #extra-spouses-list .extra-spouse-name {
     line-height: 1.25;
   }
 }
+
+
+/* Thu gọn ô Hồ sơ cuộc đời trong modal thêm/sửa */
+#add-member-modal #m-biography {
+  height: 68px !important;
+  min-height: 68px !important;
+  max-height: 120px;
+  resize: vertical;
+}
+
+/* Hai thao tác xóa được trình bày ngắn gọn, không lấn át biểu mẫu */
+#add-member-modal #m-remove-avatar + span,
+#add-member-modal label:has(#m-remove-avatar) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-height: 30px !important;
+  padding: 4px 10px !important;
+  margin: 0 auto !important;
+  border: 1px solid rgba(239, 68, 68, .35) !important;
+  border-radius: 8px !important;
+  background: rgba(127, 29, 29, .12) !important;
+  color: #fca5a5 !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+}
+#add-member-modal label:has(#m-remove-avatar) input {
+  width: 14px !important;
+  height: 14px !important;
+  margin: 0 !important;
+  accent-color: #ef4444;
+}
+#add-member-modal #btn-delete-member {
+  min-width: 68px !important;
+  width: auto !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
+  border-radius: 9px !important;
+}
+@media (max-width: 768px) {
+  #add-member-modal #m-biography {
+    height: 68px !important;
+    min-height: 68px !important;
+  }
+  #add-member-modal .modal-footer.form-actions > #btn-delete-member {
+    flex: 0 0 72px !important;
+    width: 72px !important;
+    padding: 0 6px !important;
+  }
+}
