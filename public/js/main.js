@@ -364,28 +364,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    document.addEventListener('dblclick', (e) => {
-        const childMemberTarget = e.target.closest('.child-member-edit-target');
-        const pendingChildClick = childMemberTarget && childMemberClickTimers.get(childMemberTarget);
-        if (pendingChildClick) {
-            clearTimeout(pendingChildClick);
-            childMemberClickTimers.delete(childMemberTarget);
-        }
-        // Bắt nhấp đúp tập trung cho cả thẻ ở tab Thành viên,
-        // Phả hệ và Chi phái; không phụ thuộc listener gắn riêng từng thẻ.
-        const editableMemberTarget = e.target.closest([
-            '.member-card',
-            '.member-card-red',
-            '.member-card-blue'
-        ].join(','));
-        const memberId = editableMemberTarget?.dataset.memberId;
-        if (!memberId || typeof window.openEditModal !== 'function') return;
-
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-        window.openEditModal(memberId, e);
-    }, true);
 
     const memberModalObserver = new MutationObserver(() => {
         const modal = document.getElementById('add-member-modal');
