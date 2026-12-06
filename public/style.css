@@ -8704,3 +8704,10 @@ body.dark-mode .member-card-add-wife {
     border-color: #9a6a3d;
     background: rgba(154, 106, 61, 0.16);
 }
+
+
+/* Hide add-wife action from member cards; adding wives is available inside edit modal. */
+.member-card-actions,
+.member-card-add-wife {
+    display: none !important;
+}
