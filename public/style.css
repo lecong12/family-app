@@ -9047,3 +9047,17 @@ body:not(.dark-mode) #members-tab .members-header > .btn-add:focus-visible {
 #members-tab .members-header > button:active i {
     color: #ffffff !important;
 }
+
+
+/* Thu gọn nút Đăng xuất trên thanh tiêu đề. */
+.header-right > .btn-logout {
+    padding: 4px 7px !important;
+    gap: 5px !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap;
+}
+
+.header-right > .btn-logout i {
+    font-size: 12px !important;
+}
