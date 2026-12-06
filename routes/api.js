@@ -21,12 +21,11 @@ const {
     getMemberSheetName,
     isSpouseMember,
     getMemberSequenceFloor,
-    getSpouseSequenceFloor,
-    isValidSpouseMemberId,
     findMemberSheetRows,
     orderMembersBySheetRows,
     classifyMembersBySheetIds
 } = require('../utils/member-sheets');
+const { getSpouseSequenceFloor, isValidSpouseMemberId } = require('../utils/member-id');
 const { syncArchiveItemsToSheet, ARCHIVE_SHEET_NAME } = require('../utils/archive-sheets');
 const { ensureBiographyHeaders } = require('../utils/biography-sheets');
 const Post = require('../models/Post'); // Thêm Model Post
