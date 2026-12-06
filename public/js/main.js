@@ -2519,15 +2519,14 @@ window.openEditModal = function(memberId, event) {
     if (extraDiv) {
         if (spouseList.length > 1) {
             const extras = spouseList.slice(1);
-            // Tạo danh sách tên phân tách bằng dấu phẩy
-            const namesHtml = extras.map(s => `<span class="extra-spouse-name">${escapeHtml(s.full_name)}</span>`).join(', ');
-            
-            extraDiv.innerHTML = `
-                <div class="extra-spouses-summary">
-                    <i class="fas fa-users" aria-hidden="true"></i>
-                    <span class="extra-spouses-label">Vợ thứ:</span>
-                    <span class="extra-spouses-names">${namesHtml}</span>
-                </div>`;
+            // Mỗi phối ngẫu bổ sung hiển thị thành một dòng riêng.
+            // Dùng escapeManagedUserText để mã hóa an toàn tên thành viên.
+            extraDiv.innerHTML = extras.map((spouse, index) => `
+                <div class="extra-spouse-row" style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:8px; padding:9px 12px; border:1px solid var(--app-border, #334155); border-radius:8px; background:var(--app-surface-soft, rgba(148,163,184,.08));">
+                    <span class="extra-spouse-label" style="color:var(--app-muted, #94a3b8); font-size:12px; font-weight:600; white-space:nowrap;">Vợ thứ ${index + 2}</span>
+                    <span class="extra-spouse-name" style="flex:1; min-width:0; color:var(--app-text, inherit); overflow-wrap:anywhere;">${escapeManagedUserText(spouse.full_name || 'Chưa rõ tên')}</span>
+                    <span class="extra-spouse-id" style="color:var(--app-muted, #94a3b8); font-size:11px;">ID: ${escapeManagedUserText(spouse.id)}</span>
+                </div>`).join('');
             extraDiv.style.display = 'block';
         } else {
             extraDiv.innerHTML = '';
