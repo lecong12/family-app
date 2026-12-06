@@ -1220,8 +1220,19 @@ const exportToGoogleSheets = async (req, res) => {
         }
         const archiveItems = await ArchiveItem.find().select('-__v').lean();
 
-        // 3. Chỉ đồng bộ tại thao tác thủ công. Đọc header thực tế để ánh xạ theo tên cột.
-        const sheets = google.sheets({ version: 'v4', auth });
+        // 3. Xác thực Google Sheets bằng Service Account đã cấu hình.
+        // Lưu ý: biến "auth" ở phạm vi file là middleware xác thực người dùng Express,
+        // không phải GoogleAuth; không được truyền middleware đó vào google.sheets().
+        const googleAuth = new google.auth.GoogleAuth({
+            credentials: {
+                client_email: CLIENT_EMAIL,
+                private_key: PRIVATE_KEY
+            },
+            scopes: ['https://www.googleapis.com/auth/spreadsheets']
+        });
+        const sheets = google.sheets({ version: 'v4', auth: googleAuth });
+
+        // Chỉ đồng bộ tại thao tác thủ công. Đọc header thực tế để ánh xạ theo tên cột.
         sheetsStage = 'đọc tiêu đề và dữ liệu hiện có trên hai sheet';
         const [dataResponse, dDataResponse] = await Promise.all([
             sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: 'Data!A:ZZ' }),
@@ -1331,13 +1342,11 @@ const exportToGoogleSheets = async (req, res) => {
             const googleDetails = googleReasons.length
                 ? ` Chi tiết Google: ${googleReasons.join('; ')}.`
                 : '';
-            const permissionHint = sheetsStage === 'đọc danh sách thành viên hiện có trên hai sheet'
-                ? 'Kiểm tra tài khoản dịch vụ còn quyền truy cập tệp và GOOGLE_SHEET_ID có trỏ đúng tệp không.'
-                : sheetsStage === 'ghi dữ liệu đồng thời vào hai sheet'
-                    ? 'Google từ chối ghi dữ liệu. Kiểm tra dung lượng Google Drive, quyền chỉnh sửa và vùng '
-                        + 'được bảo vệ trên cả hai sheet.'
-                    : `Google đang từ chối thao tác "${sheetsStage}". Kiểm tra quyền chỉnh sửa và vùng dữ liệu `
-                        + 'được bảo vệ trên sheet tương ứng.';
+            const permissionHint = sheetsStage === 'đọc tiêu đề và dữ liệu hiện có trên hai sheet'
+                ? 'Không đọc được tệp. Kiểm tra GOOGLE_SHEET_ID, chia sẻ tệp Google Sheets cho đúng email Service Account và bảo đảm Google Sheets API đã bật trong project của Service Account.'
+                : sheetsStage === 'ghi dữ liệu đồng thời vào hai sheet theo tiêu đề cột'
+                    ? 'Google từ chối ghi dữ liệu. Kiểm tra quyền Editor của Service Account và vùng được bảo vệ trên cả hai sheet.'
+                    : `Google từ chối thao tác "${sheetsStage}". Kiểm tra quyền truy cập và cấu hình của sheet tương ứng.`;
             return res.status(403).json({
                 message: `Google từ chối yêu cầu tại bước "${sheetsStage}". ${permissionHint} `
                     + `Email tài khoản dịch vụ hiện tại: "${clientEmail}". Chi tiết: ${error.message}.${googleDetails}`
