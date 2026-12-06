@@ -8966,3 +8966,25 @@ body.dark-mode .member-card-add-wife {
         padding-bottom: 0 !important;
     }
 }
+
+
+/* Nút Up ảnh dùng màu trung tính, không áp dụng màu cam mặc định của nút thao tác. */
+#members-tab .members-header > #btn-batch-member-photos {
+    background: #1e293b !important;
+    background-image: none !important;
+    border: 1px solid #475569 !important;
+    color: #e2e8f0 !important;
+    box-shadow: none !important;
+}
+
+#members-tab .members-header > #btn-batch-member-photos i {
+    color: #cbd5e1 !important;
+}
+
+#members-tab .members-header > #btn-batch-member-photos:hover,
+#members-tab .members-header > #btn-batch-member-photos:focus-visible {
+    background: #334155 !important;
+    background-image: none !important;
+    border-color: #64748b !important;
+    color: #fff !important;
+}
