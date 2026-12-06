@@ -3813,8 +3813,8 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
 }
 
 #add-member-modal #m-note {
-    height: 64px;
-    min-height: 64px;
+    height: 42px;
+    min-height: 42px;
     resize: vertical;
 }
 
