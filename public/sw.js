@@ -8,7 +8,7 @@ const STATIC_ASSET_PATTERN = /\.(?:css|js|mjs|woff2?|ttf|otf)$/i;
 
 self.addEventListener('install', event => {
     // Kích hoạt worker mới; không thay đổi dữ liệu hay luồng chạy của website.
-    self.skipWaiting();
+    event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', event => {
