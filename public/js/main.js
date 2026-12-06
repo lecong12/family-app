@@ -1984,22 +1984,21 @@ window.jumpToMemberCard = function(memberId, event) {
     }
 
     // Cuộn tới thẻ và làm nổi bật.
-    // Gộp các lần kích hoạt liên tiếp cùng một thành viên để không hiện toast trùng.
+    // Ghi nhận thời điểm ngay khi nhận yêu cầu để nhiều click liên tiếp
+    // không cùng vượt qua kiểm tra chống lặp trong các setTimeout.
+    const toastKey = String(memberId);
+    const now = Date.now();
+    const lastToast = window.jumpToMemberCard._lastToast || {};
+    if (lastToast.memberId === toastKey && now - lastToast.timestamp < 2000) {
+        return;
+    }
+    window.jumpToMemberCard._lastToast = {
+        memberId: toastKey,
+        timestamp: now
+    };
+
     setTimeout(() => {
         const targetFound = scrollToAndHighlight(`member-card-${memberId}`);
-        const toastKey = String(memberId);
-        const now = Date.now();
-        const lastToast = window.jumpToMemberCard._lastToast || {};
-
-        if (lastToast.memberId === toastKey && now - lastToast.timestamp < 2000) {
-            return;
-        }
-
-        window.jumpToMemberCard._lastToast = {
-            memberId: toastKey,
-            timestamp: now
-        };
-
         const memberName = escapeManagedUserText(member.full_name || 'thành viên');
         showToast(
             targetFound
