@@ -11,6 +11,15 @@ function getSpouseSequenceFloor(members) {
     }, MEMBER_SHEET_ID_BOUNDARY);
 }
 
+function getNextAvailableMemberId(existingMembers, sequenceFloor) {
+    const usedIds = new Set(
+        existingMembers.map(member => String(member?.id ?? '').trim())
+    );
+    let candidate = Number(sequenceFloor) + 1;
+    while (usedIds.has(String(candidate))) candidate += 1;
+    return String(candidate);
+}
+
 function isValidSpouseMemberId(candidateId, spouseId, existingMembers) {
     const rawId = String(candidateId ?? '').trim();
     if (!/^[0-9]+$/.test(rawId)) return false;
@@ -24,5 +33,6 @@ function isValidSpouseMemberId(candidateId, spouseId, existingMembers) {
 
 module.exports = {
     getSpouseSequenceFloor,
+    getNextAvailableMemberId,
     isValidSpouseMemberId
 };
