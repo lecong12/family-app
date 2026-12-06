@@ -79,7 +79,7 @@ function getMemberSheetValues(member, sheetName, headers, headerMap, existingRow
     if (sheetName === 'Data') fields.push('fid', 'mid');
     else fields.push('pid');
 
-    const hasOwn = (field) => Object.prototype.hasOwnProperty.call(member, field);
+    const hasOwn = (field) => member != null && field in Object(member);
     for (const field of fields) {
         const index = headerMap[field];
         if (index === undefined || (!hasOwn(field) && field !== 'id' && field !== 'full_name')) continue;
