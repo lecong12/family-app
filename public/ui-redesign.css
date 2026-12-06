@@ -3998,3 +3998,33 @@ body.dark-mode #add-member-modal .smart-select-results .create-spouse-option:foc
     outline: 2px solid #6682a8 !important;
     outline-offset: 1px !important;
 }
+
+
+/* Compact dashboard statistic cards on phones */
+@media (max-width: 600px) {
+    #dashboard-tab .dashboard-stat-grid .stat-card {
+        min-height: 82px;
+        padding: 9px 10px;
+        gap: 9px;
+        border-radius: 11px;
+    }
+
+    #dashboard-tab .dashboard-stat-grid .stat-icon {
+        width: 34px;
+        height: 34px;
+        flex-basis: 34px;
+        border-radius: 10px;
+        font-size: 17px;
+    }
+
+    #dashboard-tab .dashboard-stat-grid .stat-info h3 {
+        margin-bottom: 3px;
+        font-size: 10px;
+        line-height: 1.2;
+    }
+
+    #dashboard-tab .dashboard-stat-grid .stat-number {
+        font-size: 20px;
+        line-height: 1.05;
+    }
+}
