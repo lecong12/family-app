@@ -8903,3 +8903,44 @@ body.dark-mode .member-card-add-wife {
         flex: 0 0 200px;
     }
 }
+
+
+/* Bố trí Đời thứ - Phái - Con thứ trên cùng một hàng ở màn hình điện thoại. */
+@media (max-width: 768px) {
+    #add-member-modal .member-generation-branch-order-row {
+        display: grid !important;
+        grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.3fr) minmax(0, 0.85fr) !important;
+        gap: 7px !important;
+        width: 100%;
+    }
+
+    #add-member-modal .member-generation-branch-order-row .form-group {
+        min-width: 0 !important;
+        margin-bottom: 0;
+    }
+
+    #add-member-modal .member-generation-branch-order-row label {
+        display: block;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    #add-member-modal .member-generation-branch-order-row input {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        padding-left: 7px;
+        padding-right: 7px;
+        font-size: 13px;
+    }
+}
+
+/* Tăng khoảng cách giữa các dòng con trong danh sách gia đình/phái. */
+#add-member-modal .card-details .sub-row,
+#branch-tab .card-details .branch-child-row,
+#branches-tab .card-details .branch-child-row,
+#genealogy-tab .card-details .sub-row {
+    padding-top: 7px;
+    padding-bottom: 7px;
+    line-height: 1.45;
+}
