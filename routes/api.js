@@ -1235,24 +1235,38 @@ const exportToGoogleSheets = async (req, res) => {
         const dDataMap = buildMemberSheetHeaderMap(dDataHeaders, 'dData');
         const dataRows = dataValues.slice(1);
         const dDataRows = dDataValues.slice(1);
-        const dataIds = dataRows.map(row => row[dataMap.id] ?? '');
-        const dDataIds = dDataRows.map(row => row[dDataMap.id] ?? '');
+        const dataIdentityRows = dataRows.map(row => [
+            row[dataMap.id] ?? '',
+            row[dataMap.full_name] ?? ''
+        ]);
+        const dDataIdentityRows = dDataRows.map(row => [
+            row[dDataMap.id] ?? '',
+            row[dDataMap.full_name] ?? ''
+        ]);
         let groups;
         try {
-            groups = classifyMembersBySheetIds(members, dataIds, dDataIds);
+            groups = classifyMembersBySheetIds(members, dataIdentityRows, dDataIdentityRows);
         } catch (error) {
             return res.status(409).json({
                 message: `Đã dừng đồng bộ an toàn: ${error.message} Không có sheet nào bị thay đổi.`
             });
         }
 
-        const dataMembers = orderMembersBySheetRows(groups.Data, dataIds);
-        const dDataMembers = orderMembersBySheetRows(groups.dData, dDataIds);
+        const dataMembers = orderMembersBySheetRows(groups.Data, dataIdentityRows);
+        const dDataMembers = orderMembersBySheetRows(groups.dData, dDataIdentityRows);
+        const existingDataById = new Map(dataRows.map(row => [
+            String(row[dataMap.id] ?? '').trim(), row
+        ]));
+        const existingDDataById = new Map(dDataRows.map(row => [
+            String(row[dDataMap.id] ?? '').trim(), row
+        ]));
         const rowsData = dataMembers.map(member =>
-            getMemberSheetValues(member, 'Data', dataHeaders, dataMap)
+            getMemberSheetValues(member, 'Data', dataHeaders, dataMap,
+                existingDataById.get(String(member.id).trim()) || [])
         );
         const rowsdData = dDataMembers.map(member =>
-            getMemberSheetValues(member, 'dData', dDataHeaders, dDataMap)
+            getMemberSheetValues(member, 'dData', dDataHeaders, dDataMap,
+                existingDDataById.get(String(member.id).trim()) || [])
         );
         const lastDataColumn = columnIndexToLetter(dataHeaders.length - 1);
         const lastDDataColumn = columnIndexToLetter(dDataHeaders.length - 1);
