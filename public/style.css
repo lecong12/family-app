@@ -9178,3 +9178,69 @@ body:not(.dark-mode) #members-tab .members-header > .btn-add:focus-visible {
 #btn-export-traditional-genealogy:focus-visible i {
     color: #30230b !important;
 }
+
+
+/* Mobile: sắp xếp tùy chọn in phả đồ thành hai cột gọn, dễ thao tác. */
+@media (max-width: 768px) {
+    #family-print-module .traditional-genealogy-primary-options,
+    #family-print-module .traditional-genealogy-decoration-options {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        align-items: center;
+        column-gap: 10px !important;
+        row-gap: 12px !important;
+        margin-bottom: 14px !important;
+    }
+
+    #family-print-module .traditional-genealogy-primary-options > label,
+    #family-print-module .traditional-genealogy-decoration-options > label {
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
+        font-size: 13px !important;
+        line-height: 1.35;
+        gap: 5px !important;
+        flex-wrap: wrap;
+    }
+
+    #family-print-module .traditional-genealogy-primary-options > label select,
+    #family-print-module .traditional-genealogy-decoration-options > label select {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100%;
+        min-height: 40px;
+        box-sizing: border-box;
+        font-size: 14px !important;
+        padding: 7px 28px 7px 10px !important;
+    }
+
+    #family-print-module .traditional-genealogy-primary-options > label:has(input[type="checkbox"]),
+    #family-print-module .traditional-genealogy-decoration-options > label:has(input[type="checkbox"]) {
+        display: flex !important;
+        align-items: center;
+        min-height: 38px;
+        padding: 5px 7px;
+        border: 1px solid rgba(148, 163, 184, .20);
+        border-radius: 9px;
+        background: rgba(148, 163, 184, .06);
+    }
+
+    #family-print-module .traditional-genealogy-primary-options > label[hidden],
+    #family-print-module .traditional-genealogy-decoration-options > label[hidden] {
+        display: none !important;
+    }
+
+    #family-print-module .traditional-genealogy-primary-options input[type="checkbox"],
+    #family-print-module .traditional-genealogy-decoration-options input[type="checkbox"] {
+        flex: 0 0 auto;
+        margin: 0 2px 0 0;
+    }
+
+    #family-print-module #btn-prepare-traditional-genealogy,
+    #family-print-module #btn-export-traditional-genealogy {
+        min-height: 44px;
+        padding: 9px 12px !important;
+        font-size: 13px !important;
+        justify-content: center;
+    }
+}
