@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const Member = require('../models/Member');
-const MemberSequence = require('../models/MemberSequence');
 const ArchiveItem = require('../models/ArchiveItem');
 const ClanBookContent = require('../models/ClanBookContent');
 const DeploymentVersion = require('../models/DeploymentVersion');
@@ -25,7 +24,11 @@ const {
     orderMembersBySheetRows,
     classifyMembersBySheetIds
 } = require('../utils/member-sheets');
-const { getSpouseSequenceFloor, isValidSpouseMemberId } = require('../utils/member-id');
+const {
+    getSpouseSequenceFloor,
+    getNextAvailableMemberId,
+    isValidSpouseMemberId
+} = require('../utils/member-id');
 const { syncArchiveItemsToSheet, ARCHIVE_SHEET_NAME } = require('../utils/archive-sheets');
 const {
     buildMemberSheetHeaderMap,
@@ -809,25 +812,10 @@ const createMember = async (req, res) => {
                 message: 'Đã hết mã thành viên dành cho sheet Data (ID phải nhỏ hơn 5001).'
             });
         }
-        await MemberSequence.findOneAndUpdate(
-            { _id: sequenceId },
-            { $max: { value: sequenceFloor } },
-            { upsert: true, new: true, setDefaultsOnInsert: false }
-        );
-        let sequence = await MemberSequence.findOneAndUpdate(
-            { _id: sequenceId },
-            { $inc: { value: 1 } },
-            { new: true }
-        );
-        let newId = String(sequence.value);
-        while (await Member.exists({ id: newId })) {
-            sequence = await MemberSequence.findOneAndUpdate(
-                { _id: sequenceId },
-                { $inc: { value: 1 } },
-                { new: true }
-            );
-            newId = String(sequence.value);
-        }
+        // Cấp ID từ ID lớn nhất đang thực sự tồn tại trong MongoDB.
+        // Không tăng bộ đếm riêng trước các bước kiểm tra: request bị từ chối
+        // sẽ không làm mất một số ID và tạo khoảng nhảy +2.
+        let newId = getNextAvailableMemberId(existingIds, sequenceFloor);
         if (newSheetName === 'Data' && Number(newId) > MEMBER_SHEET_ID_BOUNDARY) {
             return res.status(409).json({
                 message: 'Đã hết mã thành viên dành cho sheet Data (ID phải nhỏ hơn 5001).'
@@ -877,7 +865,32 @@ const createMember = async (req, res) => {
             image: imagePath, // Lưu đường dẫn ảnh
             id: newId
         });
-        await newMember.save();
+        // Nếu hai request đồng thời chọn cùng một ID, unique index của MongoDB
+        // chỉ cho một request lưu. Request còn lại lấy lại ID lớn nhất mới và thử lại.
+        let saveAttempts = 0;
+        while (true) {
+            try {
+                newMember.id = newId;
+                await newMember.save();
+                break;
+            } catch (saveError) {
+                if (saveError.code !== 11000 || saveAttempts >= 4) throw saveError;
+
+                const latestIds = await Member.find().select('id').lean();
+                const latestFloor = isSpouse
+                    ? getSpouseSequenceFloor(latestIds)
+                    : getMemberSequenceFloor(latestIds, newSheetName);
+                newId = getNextAvailableMemberId(latestIds, latestFloor);
+
+                if (newSheetName === 'Data' && Number(newId) > MEMBER_SHEET_ID_BOUNDARY) {
+                    throw new Error('Đã hết mã thành viên dành cho sheet Data (ID phải nhỏ hơn 5001).');
+                }
+                if (isSpouse && !isValidSpouseMemberId(newId, newPid, latestIds)) {
+                    throw new Error('Không thể cấp mã phối ngẫu hợp lệ sau khi có request đồng thời.');
+                }
+                saveAttempts += 1;
+            }
+        }
 
         // Nếu có gán vợ/chồng, xử lý quan hệ 2 chiều và ngắt các liên kết cũ
         const relatedMembersBefore = [];
