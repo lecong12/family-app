@@ -2458,23 +2458,6 @@ window.openEditModal = function(memberId, event) {
     // SỬ DỤNG FORM SỬA RIÊNG BIỆT
     modalContent.innerHTML = renderEditMemberFormHTML();
 
-    // Gắn trực tiếp vào nút sau mỗi lần dựng form sửa.
-    // Nút này chỉ mở form thêm con, tuyệt đối không kích hoạt lưu form cha.
-    const addChildButton = modalContent.querySelector('#btn-add-child');
-    if (addChildButton) {
-        addChildButton.type = 'button';
-        addChildButton.addEventListener('click', event => {
-            event.preventDefault();
-            event.stopPropagation();
-            try {
-                openAddChildModal(member.id);
-            } catch (error) {
-                console.error('Không thể mở biểu mẫu thêm con:', error);
-                showToast('Không thể mở biểu mẫu thêm con. Vui lòng thử lại.', 'error');
-            }
-        });
-    }
-
     // Điền dữ liệu cơ bản
     document.getElementById('m-id').value = member.id;
     document.getElementById('m-name').value = member.full_name;
@@ -2634,6 +2617,10 @@ window.openEditModal = function(memberId, event) {
     // --- BỔ SUNG: Hiển thị danh sách con cái ---
     const childrenContainer = document.getElementById('children-list-container');
     if (childrenContainer) {
+        const addChildButton = document.getElementById('btn-add-child');
+        if (addChildButton) {
+            addChildButton.onclick = () => openAddChildModal(member.id);
+        }
         const children = allMembers.filter(c => String(c.fid) === String(memberId) || String(c.mid) === String(memberId))
                                    .sort((a, b) => (a.order || 99) - (b.order || 99)); // Sắp xếp theo thứ tự
 
@@ -3051,22 +3038,23 @@ function renderEditMemberFormHTML() {
                 </label>
             </div>
 
-            <!-- Họ tên, giới tính và ID trên cùng một hàng -->
-            <div class="edit-member-identity-row">
-                <div class="form-group edit-member-name-field">
+            <div class="form-group member-id-row">
+                <label for="m-id">Mã thành viên</label>
+                <input type="text" id="m-id" readonly>
+            </div>
+
+            <!-- Hàng 1: Họ tên + Giới tính -->
+            <div class="form-row-compact">
+                <div class="form-group" style="flex: 2;">
                     <label for="m-name">Họ và tên <span style="color:red">*</span></label>
                     <input type="text" id="m-name" placeholder="Nhập họ tên đầy đủ" required>
                 </div>
-                <div class="form-group edit-member-gender-field">
+                <div class="form-group" style="flex: 1;">
                     <label for="m-gender">Giới tính</label>
                     <select id="m-gender">
                         <option value="Nam">Nam</option>
                         <option value="Nữ">Nữ</option>
                     </select>
-                </div>
-                <div class="form-group edit-member-id-field">
-                    <label for="m-id">ID</label>
-                    <input type="text" id="m-id" readonly>
                 </div>
             </div>
 
