@@ -9098,3 +9098,39 @@ body:not(.dark-mode) #members-tab .members-header > .btn-add:focus-visible {
         color: #fff !important;
     }
 }
+
+
+/* Mobile member toolbar: thống nhất màu vàng cam cho mọi nút khi hover, chạm hoặc ở trạng thái được chọn. */
+@media (max-width: 768px) {
+    html body.dashboard-page #members-tab .members-header > button:hover,
+    html body.dashboard-page #members-tab .members-header > button:focus-visible,
+    html body.dashboard-page #members-tab .members-header > button:active,
+    html body.dashboard-page #members-tab .members-header > button.active,
+    html body.dashboard-page #members-tab .members-header > button.selected,
+    html body.dashboard-page #members-tab .members-header > button[aria-pressed="true"],
+    html body.dashboard-page #members-tab .members-header > button[aria-expanded="true"] {
+        background: #b7793e !important;
+        background-image: none !important;
+        border-color: #d69a55 !important;
+        color: #ffffff !important;
+        box-shadow: 0 0 0 2px rgba(183, 121, 62, .20) !important;
+        outline: none !important;
+    }
+
+    html body.dashboard-page #members-tab .members-header > button:hover i,
+    html body.dashboard-page #members-tab .members-header > button:focus-visible i,
+    html body.dashboard-page #members-tab .members-header > button:active i,
+    html body.dashboard-page #members-tab .members-header > button.active i,
+    html body.dashboard-page #members-tab .members-header > button.selected i,
+    html body.dashboard-page #members-tab .members-header > button[aria-pressed="true"] i,
+    html body.dashboard-page #members-tab .members-header > button[aria-expanded="true"] i {
+        color: #ffffff !important;
+    }
+
+    html body.dashboard-page #members-tab .members-header > select:focus,
+    html body.dashboard-page #members-tab .members-header > select:active {
+        border-color: #d69a55 !important;
+        box-shadow: 0 0 0 2px rgba(183, 121, 62, .20) !important;
+        outline: none !important;
+    }
+}
