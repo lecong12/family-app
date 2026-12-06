@@ -1509,8 +1509,8 @@ function renderMembersTab() {
         // 2. Nút Đặt lại (Mới) - Áp dụng chung cho mọi tìm kiếm
         const resetBtn = document.createElement('button');
         resetBtn.id = 'btn-reset-all';
-        resetBtn.innerHTML = '<i class="fas fa-undo"></i><span class="btn-text"> Xóa bộ lọc</span>';
-        resetBtn.title = 'Chỉ xóa các tiêu chí bộ lọc';
+        resetBtn.innerHTML = '<i class="fas fa-sync-alt"></i><span class="btn-text"> Load lại</span>';
+        resetBtn.title = 'Tải lại danh sách và xóa các tiêu chí tìm kiếm, lọc';
         resetBtn.className = 'btn-control';
         resetBtn.style.color = '#f59e0b'; // Màu cam
         resetBtn.onclick = resetAllSearch;
@@ -1554,7 +1554,7 @@ function renderMembersTab() {
         document.getElementById('member-image-batch-progress').textContent = '';
         const startButton = document.getElementById('btn-start-member-image-batch');
         startButton.disabled = true;
-        startButton.textContent = 'Tải ảnh sẵn sàng';
+        startButton.textContent = 'Tải ảnh';
         document.querySelector('#member-image-batch-modal .btn-cancel').textContent = 'Đóng';
         modal.style.display = 'flex';
     }

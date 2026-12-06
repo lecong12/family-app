@@ -8534,3 +8534,88 @@ html.dark-mode #add-member-modal #extra-spouses-list .extra-spouse-name {
     padding: 0 6px !important;
   }
 }
+
+
+/* Batch photo modal: compact header, theme-aware colors and compact actions */
+#member-image-batch-modal .member-image-batch-dialog > .modal-header {
+  min-height: 52px !important;
+  padding: 9px 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  background: #f1f5f9 !important;
+  border-bottom: 1px solid #dbe2ea !important;
+}
+#member-image-batch-modal .member-image-batch-dialog > .modal-header h2 {
+  margin: 0 !important;
+  color: #1e293b !important;
+  font-size: 17px !important;
+  line-height: 1.25 !important;
+  font-weight: 700 !important;
+}
+#member-image-batch-modal .member-image-batch-dialog > .modal-header .close-btn {
+  flex: 0 0 32px !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 50% !important;
+  font-size: 18px !important;
+}
+body.dark-mode #member-image-batch-modal .member-image-batch-dialog > .modal-header {
+  background: #1e293b !important;
+  border-bottom-color: #334155 !important;
+}
+body.dark-mode #member-image-batch-modal .member-image-batch-dialog > .modal-header h2 {
+  color: #f8fafc !important;
+}
+#member-image-batch-modal .member-image-batch-actions {
+  gap: 8px !important;
+  padding: 9px 14px !important;
+  align-items: center !important;
+}
+#member-image-batch-modal .member-image-batch-actions button {
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 0 16px !important;
+  border-radius: 9px !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+}
+#member-image-batch-modal .member-image-batch-actions .btn-save {
+  min-width: 112px !important;
+  flex: 0 0 auto !important;
+}
+#member-image-batch-modal .member-image-batch-actions .btn-cancel {
+  min-width: 76px !important;
+}
+@media (max-width: 768px) {
+  #member-image-batch-modal .member-image-batch-dialog > .modal-header {
+    min-height: 46px !important;
+    padding: 7px 12px !important;
+  }
+  #member-image-batch-modal .member-image-batch-dialog > .modal-header h2 {
+    font-size: 15px !important;
+  }
+  #member-image-batch-modal .member-image-batch-actions {
+    justify-content: flex-end !important;
+    gap: 7px !important;
+    padding: 8px 10px !important;
+  }
+  #member-image-batch-modal .member-image-batch-actions button {
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 0 12px !important;
+    font-size: 11px !important;
+  }
+  #member-image-batch-modal .member-image-batch-actions .btn-save {
+    min-width: 92px !important;
+  }
+  #member-image-batch-modal .member-image-batch-actions .btn-cancel {
+    min-width: 64px !important;
+  }
+}
