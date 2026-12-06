@@ -2926,7 +2926,7 @@ function renderAddMemberFormHTML() {
             </div>
 
             <!-- Hàng 2: Đời + Phái + Thứ tự -->
-            <div class="form-row-compact">
+            <div class="form-row-compact member-generation-branch-order-row">
                 <div class="form-group">
                     <label for="m-generation">Đời thứ</label>
                     <input type="number" id="m-generation" min="1" placeholder="Tự động">
@@ -3092,7 +3092,7 @@ function renderEditMemberFormHTML() {
             </div>
 
             <!-- Hàng 2: Đời + Phái + Thứ tự -->
-            <div class="form-row-compact">
+            <div class="form-row-compact member-generation-branch-order-row">
                 <div class="form-group">
                     <label for="m-generation">Đời thứ</label>
                     <input type="number" id="m-generation" min="1" placeholder="Tự động">
