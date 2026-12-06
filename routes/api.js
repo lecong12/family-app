@@ -683,80 +683,6 @@ router.delete('/contributions/:id', auth, adminOnly, async (req, res) => {
     }
 });
 
-async function syncToSheetRealtime(member) {
-    const hasAnyGoogleConfig = process.env.GOOGLE_SHEET_ID
-        || process.env.GOOGLE_CLIENT_EMAIL
-        || process.env.GOOGLE_PRIVATE_KEY;
-    if (!hasAnyGoogleConfig) return true;
-    if (!google || !process.env.GOOGLE_SHEET_ID || !process.env.GOOGLE_CLIENT_EMAIL || !process.env.GOOGLE_PRIVATE_KEY) {
-        throw new Error('Cấu hình Google Sheets chưa đầy đủ.');
-    }
-
-    try {
-        let PRIVATE_KEY = process.env.GOOGLE_PRIVATE_KEY;
-        if (PRIVATE_KEY.startsWith('"') && PRIVATE_KEY.endsWith('"')) PRIVATE_KEY = PRIVATE_KEY.slice(1, -1);
-        PRIVATE_KEY = PRIVATE_KEY.replace(/\\n/g, '\n');
-        const auth = new google.auth.GoogleAuth({
-            credentials: { client_email: process.env.GOOGLE_CLIENT_EMAIL, private_key: PRIVATE_KEY },
-            scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-        });
-        const sheets = google.sheets({ version: 'v4', auth });
-        const spreadsheetId = process.env.GOOGLE_SHEET_ID;
-        const sheetName = getMemberSheetName(member);
-        const id = String(member.id ?? '').trim();
-        if (!id) throw new Error('Thành viên đồng bộ không có ID.');
-
-        // Đọc toàn bộ bảng để lấy header thực tế và tìm ID theo đúng cột ID,
-        // không giả định ID luôn nằm ở cột A.
-        const response = await sheets.spreadsheets.values.get({
-            spreadsheetId,
-            range: `${sheetName}!A:ZZ`
-        });
-        const values = response.data.values || [];
-        const headers = values[0] || [];
-        const headerMap = buildMemberSheetHeaderMap(headers, sheetName);
-        const matchingRows = findMemberRowsById(values, id, headerMap.id);
-        if (matchingRows.length > 1) {
-            throw new Error(`Mã thành viên "${id}" xuất hiện nhiều lần trong sheet ${sheetName}.`);
-        }
-
-        const lastColumn = columnIndexToLetter(headers.length - 1);
-        const rowIndex = matchingRows[0];
-        if (rowIndex) {
-            const existingRow = values[rowIndex - 1] || [];
-            const rowData = getMemberSheetValues(member, sheetName, headers, headerMap, existingRow);
-            await sheets.spreadsheets.values.update({
-                spreadsheetId,
-                range: `${sheetName}!A${rowIndex}:${lastColumn}${rowIndex}`,
-                valueInputOption: 'USER_ENTERED',
-                requestBody: { values: [rowData] }
-            });
-            console.log(`✅ [Real-time] Đã cập nhật ID ${id} tại dòng ${rowIndex} sheet ${sheetName} theo header.`);
-        } else {
-            const rowData = getMemberSheetValues(member, sheetName, headers, headerMap);
-            const appendResponse = await sheets.spreadsheets.values.append({
-                spreadsheetId,
-                range: `${sheetName}!A:${lastColumn}`,
-                valueInputOption: 'USER_ENTERED',
-                requestBody: { values: [rowData] }
-            });
-            const appendedRange = appendResponse.data.updates?.updatedRange || '';
-            if (!appendedRange) throw new Error('Google Sheets không trả về vị trí dòng vừa thêm.');
-            console.log(`✅ [Real-time] Đã thêm mới ID ${id} vào sheet ${sheetName} theo header.`);
-        }
-        return true;
-    } catch (error) {
-        console.error('❌ [Real-time] Lỗi đồng bộ Google Sheets:', error.message);
-        return false;
-    }
-}
-
-async function syncMembersBeforeResponse(res, members) {
-    const hasGoogleConfig = process.env.GOOGLE_SHEET_ID
-        || process.env.GOOGLE_CLIENT_EMAIL
-        || process.env.GOOGLE_PRIVATE_KEY;
-    if (!hasGoogleConfig) return;
-
     const syncPromise = Promise.all(members.map(async member => ({
         id: String(member.id),
         success: await syncToSheetRealtime(member)
@@ -1049,7 +975,7 @@ const createMember = async (req, res) => {
             const updatedMember = relatedMembersAfterById.get(String(previousMember.id));
             if (updatedMember) await logMemberChanges(req, previousMember, updatedMember);
         }
-        await syncMembersBeforeResponse(res, [newMember, ...relatedMembersAfterById.values()]);
+
         res.status(201).json(newMember);
     } catch (err) {
         res.status(400).json({ message: "Lỗi tạo thành viên: " + err.message });
@@ -1121,7 +1047,7 @@ const updateMember = async (req, res) => {
             const updatedMember = await Member.findOneAndUpdate({ id: id }, updateData, { new: true });
             await scheduleMemberChangeLog(req, memberM_before, updatedMember);
             await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
-            await syncMembersBeforeResponse(res, [updatedMember]);
+
             return res.json(updatedMember);
         }
 
@@ -1167,7 +1093,7 @@ const updateMember = async (req, res) => {
             const relatedMember = relatedMembersAfterById.get(memberId);
             if (relatedMember) await scheduleMemberChangeLog(req, previousMember, relatedMember);
         }
-        await syncMembersBeforeResponse(res, [updatedMember, ...relatedMembersAfterById.values()]);
+
         res.json(updatedMember);
     } catch (err) {
         res.status(400).json({ message: "Lỗi cập nhật: " + err.message });
@@ -1365,81 +1291,60 @@ const exportToGoogleSheets = async (req, res) => {
         }
         const archiveItems = await ArchiveItem.find().select('-__v').lean();
 
-        // 3. Kết nối và đối chiếu mã thành viên trên hai sheet đã khôi phục
-        const auth = new google.auth.GoogleAuth({
-            credentials: {
-                client_email: CLIENT_EMAIL,
-                private_key: PRIVATE_KEY,
-            },
-            scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-        });
-
+        // 3. Chỉ đồng bộ tại thao tác thủ công. Đọc header thực tế để ánh xạ theo tên cột.
         const sheets = google.sheets({ version: 'v4', auth });
-        sheetsStage = 'đọc danh sách thành viên hiện có trên hai sheet';
-        const [existingDataIds, existingDDataIds] = await Promise.all([
-            sheets.spreadsheets.values.get({
-                spreadsheetId: SHEET_ID,
-                range: 'Data!A2:B'
-            }),
-            sheets.spreadsheets.values.get({
-                spreadsheetId: SHEET_ID,
-                range: 'dData!A2:B'
-            })
+        sheetsStage = 'đọc tiêu đề và dữ liệu hiện có trên hai sheet';
+        const [dataResponse, dDataResponse] = await Promise.all([
+            sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: 'Data!A:ZZ' }),
+            sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: 'dData!A:ZZ' })
         ]);
-        const getRows = response => response.data.values || [];
-        const dataRowCount = existingDataIds.data.values?.length || 0;
-        const dDataRowCount = existingDDataIds.data.values?.length || 0;
+        const dataValues = dataResponse.data.values || [];
+        const dDataValues = dDataResponse.data.values || [];
+        const dataHeaders = dataValues[0] || [];
+        const dDataHeaders = dDataValues[0] || [];
+        const dataMap = buildMemberSheetHeaderMap(dataHeaders, 'Data');
+        const dDataMap = buildMemberSheetHeaderMap(dDataHeaders, 'dData');
+        const dataRows = dataValues.slice(1);
+        const dDataRows = dDataValues.slice(1);
+        const dataIds = dataRows.map(row => row[dataMap.id] ?? '');
+        const dDataIds = dDataRows.map(row => row[dDataMap.id] ?? '');
         let groups;
         try {
-            groups = classifyMembersBySheetIds(
-                members,
-                getRows(existingDataIds),
-                getRows(existingDDataIds)
-            );
+            groups = classifyMembersBySheetIds(members, dataIds, dDataIds);
         } catch (error) {
             return res.status(409).json({
                 message: `Đã dừng đồng bộ an toàn: ${error.message} Không có sheet nào bị thay đổi.`
             });
         }
-        const dataMembers = orderMembersBySheetRows(groups.Data, getRows(existingDataIds));
-        const dDataMembers = orderMembersBySheetRows(groups.dData, getRows(existingDDataIds));
 
-        const rowsData = dataMembers.map(m => mapMemberToRow(m, 'Data'));
-        const rowsdData = dDataMembers.map(m => mapMemberToRow(m, 'dData'));
-        const biographyColumns = await ensureBiographyHeaders(sheets, SHEET_ID, ['Data', 'dData']);
+        const dataMembers = orderMembersBySheetRows(groups.Data, dataIds);
+        const dDataMembers = orderMembersBySheetRows(groups.dData, dDataIds);
+        const rowsData = dataMembers.map(member =>
+            getMemberSheetValues(member, 'Data', dataHeaders, dataMap)
+        );
+        const rowsdData = dDataMembers.map(member =>
+            getMemberSheetValues(member, 'dData', dDataHeaders, dDataMap)
+        );
+        const lastDataColumn = columnIndexToLetter(dataHeaders.length - 1);
+        const lastDDataColumn = columnIndexToLetter(dDataHeaders.length - 1);
         const updates = [];
-        if (rowsData.length) {
-            updates.push({ range: 'Data!A2', values: rowsData });
-            updates.push({ range: `Data!${biographyColumns.Data}2`, values: dataMembers.map(member => [member.biography || '']) });
-        }
-        if (rowsdData.length) {
-            updates.push({ range: 'dData!A2', values: rowsdData });
-            updates.push({ range: `dData!${biographyColumns.dData}2`, values: dDataMembers.map(member => [member.biography || '']) });
-        }
+        if (rowsData.length) updates.push({ range: `Data!A2:${lastDataColumn}`, values: rowsData });
+        if (rowsdData.length) updates.push({ range: `dData!A2:${lastDDataColumn}`, values: rowsdData });
 
         if (updates.length) {
-            sheetsStage = 'ghi dữ liệu đồng thời vào hai sheet';
+            sheetsStage = 'ghi dữ liệu đồng thời vào hai sheet theo tiêu đề cột';
             await sheets.spreadsheets.values.batchUpdate({
                 spreadsheetId: SHEET_ID,
-                requestBody: {
-                    valueInputOption: 'USER_ENTERED',
-                    data: updates
-                }
+                requestBody: { valueInputOption: 'USER_ENTERED', data: updates }
             });
         }
 
         const staleRanges = [];
-        if (dataRowCount > rowsData.length) {
-            const firstStaleRow = rowsData.length + 2;
-            const lastStaleRow = dataRowCount + 1;
-            staleRanges.push(`Data!A${firstStaleRow}:P${lastStaleRow}`);
-            staleRanges.push(`Data!${biographyColumns.Data}${firstStaleRow}:${biographyColumns.Data}${lastStaleRow}`);
+        if (dataRows.length > rowsData.length) {
+            staleRanges.push(`Data!A${rowsData.length + 2}:${lastDataColumn}${dataRows.length + 1}`);
         }
-        if (dDataRowCount > rowsdData.length) {
-            const firstStaleRow = rowsdData.length + 2;
-            const lastStaleRow = dDataRowCount + 1;
-            staleRanges.push(`dData!A${firstStaleRow}:O${lastStaleRow}`);
-            staleRanges.push(`dData!${biographyColumns.dData}${firstStaleRow}:${biographyColumns.dData}${lastStaleRow}`);
+        if (dDataRows.length > rowsdData.length) {
+            staleRanges.push(`dData!A${rowsdData.length + 2}:${lastDDataColumn}${dDataRows.length + 1}`);
         }
         if (staleRanges.length) {
             sheetsStage = 'xóa các dòng dữ liệu cũ dư ra trên hai sheet';
