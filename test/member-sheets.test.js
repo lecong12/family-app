@@ -16,11 +16,11 @@ test('routes numeric IDs by their dedicated sheet range and preserves non-numeri
     assert.equal(getMemberSheetName({ id: 'member-B', sheet_source: 'Data', pid: '2' }), 'Data');
 });
 
-test('routes only spouses with IDs above 5000 to dData when sheet source is not recorded', () => {
+test('routes every numeric ID above 5000 to dData when sheet source is not recorded', () => {
     assert.equal(getMemberSheetName({ id: '5000' }), 'Data');
-    assert.equal(getMemberSheetName({ id: '5001' }), 'Data');
+    assert.equal(getMemberSheetName({ id: '5001' }), 'dData');
     assert.equal(getMemberSheetName({ id: '5001', pid: '2' }), 'dData');
-    assert.equal(getMemberSheetName({ id: '6000', fid: '1', pid: '2' }), 'Data');
+    assert.equal(getMemberSheetName({ id: '6000', fid: '1', pid: '2' }), 'dData');
     assert.equal(getMemberSheetName({ id: 'new-id' }), 'Data');
 });
 
