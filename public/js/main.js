@@ -3003,13 +3003,13 @@ function renderAddMemberFormHTML() {
                     <em>Chưa có thông tin con cái.</em>
                 </div>
             </div>
-        </form>
-    </div>
-    <div class="modal-footer form-actions">
+        <div class="modal-footer form-actions">
         <!-- Form Thêm không có nút Xóa -->
         <button type="button" class="btn-cancel" onclick="closeModal()">Hủy</button>
         <button type="submit" form="member-form" class="btn-save" data-after-save="close">Thêm và Thoát</button>
         <button type="submit" form="member-form" class="btn-save" data-after-save="continue">Thêm và Tiếp</button>
+        </div>
+        </form>
     </div>
     `;
 }
@@ -3174,15 +3174,15 @@ function renderEditMemberFormHTML() {
                     <em>Chưa có thông tin con cái.</em>
                 </div>
             </div>
-        </form>
-    </div>
-    <div class="modal-footer form-actions">
+        <div class="modal-footer form-actions">
         <!-- Form Sửa có nút Xóa -->
         <button type="button" id="btn-delete-member" onclick="deleteMember()" style="display:inline-block;">
             <i class="fas fa-trash"></i> Xóa
         </button>
         <button type="button" class="btn-cancel" onclick="closeModal()">Hủy</button>
         <button type="button" class="btn-save" onclick="saveMember()">Lưu</button>
+        </div>
+        </form>
     </div>
     `;
 }
