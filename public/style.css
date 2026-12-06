@@ -8944,3 +8944,25 @@ body.dark-mode .member-card-add-wife {
     padding-bottom: 7px;
     line-height: 1.45;
 }
+
+
+/* Thu gọn chiều cao các nút thao tác trên thanh công cụ thành viên ở mobile. */
+@media (max-width: 768px) {
+    html body #members-tab .members-header > .btn-control,
+    html body #members-tab .members-header > .btn-add,
+    html body #members-tab .members-header > #member-filter-type,
+    html body #members-tab .members-header > button,
+    html body #members-tab .members-header > select {
+        height: 35px !important;
+        min-height: 35px !important;
+        max-height: 35px !important;
+        box-sizing: border-box !important;
+        align-self: center !important;
+    }
+
+    html body #members-tab .members-header > .btn-control,
+    html body #members-tab .members-header > .btn-add {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+    }
+}
