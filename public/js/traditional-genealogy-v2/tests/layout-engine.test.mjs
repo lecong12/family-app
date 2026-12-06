@@ -60,7 +60,10 @@ test('reserves traditional header artwork space when only hoành phi is enabled'
 test('reserves vertical space for the standalone dragon pair when hoành phi is disabled', () => {
     const document = buildTraditionalGenealogyDocument(
         [{ id: 'root', full_name: 'Tổ tiên', generation: 1 }],
-        { decoration: { hoanhPhi: false, dragon: true } }
+        {
+            decoration: { hoanhPhi: false, dragon: true },
+            layout: { headerMm: 20 }
+        }
     );
     const firstCard = document.layout.cards[0];
     const artworkWidthMm = Math.min(
