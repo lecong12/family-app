@@ -1015,6 +1015,10 @@ function renderTreeTab() {
         if (backdropSelect) controls.append(backdropSelect);
     }
 
+    // Luôn đặt nút Xuất PDF ở cuối thanh công cụ, sau lựa chọn hình nền.
+    const downloadBtn = controls?.querySelector('#btn-download-tree');
+    if (downloadBtn) controls.appendChild(downloadBtn);
+
     document.querySelectorAll('#tree-tab > .tree-controls select').forEach(select => {
         const isObsoleteGenerationSelect = Array.from(select.options)
             .some(option => option.textContent.trim() === '-- Chọn Đời --');
