@@ -457,23 +457,54 @@ function resetID_ToanBo_V14() {
       return row;
     });
 
-    const output = [{info: data, rows: dataValues}, {info: ddata, rows: ddataValues}];
-    output.forEach(function(item) {
-      const info = item.info;
-      const fields = info.sheet.getName() === 'Data' ? ['fid','mid'] : ['pid'];
+    // Cập nhật liên kết dựa trên GIÁ TRỊ GỐC của từng bản ghi, không đọc từ
+    // dòng đã copy (copyRow có khôi phục công thức và có thể khiến cột tham chiếu
+    // chứa chuỗi công thức thay vì ID thực tế).
+    let updatedDataRefs = 0, updatedDdataRefs = 0;
+    function remapReferences(info, orderedMembers, outputRows, fields) {
       fields.forEach(function(field) {
         const column = info.map[field];
-        item.rows.forEach(function(row) {
-          const oldId = cleanId(row[column]);
-          if (!oldId || !Object.prototype.hasOwnProperty.call(mapping, oldId) || mapping[oldId] === oldId) return;
-          row[column] = Number(mapping[oldId]);
+        orderedMembers.forEach(function(member, index) {
+          const oldRef = cleanId(member[field]);
+          if (!oldRef || !Object.prototype.hasOwnProperty.call(mapping, oldRef)) return;
+          const newRef = mapping[oldRef];
+          if (oldRef === newRef) return;
+          // Ghi ID mới dưới dạng giá trị để không giữ lại công thức tham chiếu ID cũ.
+          outputRows[index][column] = Number(newRef);
+          if (info.sheet.getName() === 'Data') updatedDataRefs++;
+          else updatedDdataRefs++;
         });
       });
-    });
+    }
+    remapReferences(data, orderedDataRows, dataValues, ['fid','mid']);
+    remapReferences(ddata, orderedDdataRows, ddataValues, ['pid']);
+
+    // Kiểm tra trước khi ghi: mọi liên kết trỏ tới ID có trong mapping
+    // phải mang ID mới tương ứng ở cả hai sheet.
+    function verifyReferences(info, orderedMembers, outputRows, fields) {
+      fields.forEach(function(field) {
+        const column = info.map[field];
+        orderedMembers.forEach(function(member, index) {
+          const oldRef = cleanId(member[field]);
+          if (!oldRef || !Object.prototype.hasOwnProperty.call(mapping, oldRef)) return;
+          const expected = cleanId(mapping[oldRef]);
+          const actual = cleanId(outputRows[index][column]);
+          if (actual !== expected) {
+            throw new Error('Không đồng bộ được ' + info.sheet.getName() + '.' + field +
+              ' tại dòng dữ liệu ' + member._row + ': ID cũ ' + oldRef +
+              ', cần đổi thành ' + expected + ' nhưng nhận được ' + actual + '.');
+          }
+        });
+      });
+    }
+    verifyReferences(data, orderedDataRows, dataValues, ['fid','mid']);
+    verifyReferences(ddata, orderedDdataRows, ddataValues, ['pid']);
 
     if (dataValues.length) data.sheet.getRange(2, 1, dataValues.length, dataValues[0].length).setValues(dataValues);
     if (ddataValues.length) ddata.sheet.getRange(2, 1, ddataValues.length, ddataValues[0].length).setValues(ddataValues);
-    ss.toast('Đã sắp xếp theo đời, phái, nhóm FID, order và chuẩn hóa ID.');
+    ss.toast('Đã chuẩn hóa ID và đồng bộ ' + updatedDataRefs +
+      ' liên kết fid/mid trong Data, ' + updatedDdataRefs +
+      ' liên kết pid trong dData.');
   } catch (e) {
     ui.alert('Không thể chuẩn hóa ID: ' + e.message);
     throw e;
