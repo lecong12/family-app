@@ -2139,6 +2139,29 @@ function renderPagination() {
         return;
     }
 
+    // Lập chỉ mục quan hệ một lần cho toàn bộ dữ liệu, tránh quét allMembers
+    // nhiều lần cho từng thẻ khi tải trang đầu (đặc biệt với gia phả lớn).
+    const memberById = new Map();
+    const spousesByPartnerId = new Map();
+    const childrenByParentId = new Map();
+    allMembers.forEach(member => {
+        if (!member || typeof member !== 'object') return;
+        memberById.set(String(member.id), member);
+
+        if (member.pid) {
+            const partnerId = String(member.pid);
+            if (!spousesByPartnerId.has(partnerId)) spousesByPartnerId.set(partnerId, []);
+            spousesByPartnerId.get(partnerId).push(member);
+        }
+
+        [member.fid, member.mid].forEach(parentId => {
+            if (!parentId) return;
+            const key = String(parentId);
+            if (!childrenByParentId.has(key)) childrenByParentId.set(key, []);
+            childrenByParentId.get(key).push(member);
+        });
+    });
+
     pageMembers.forEach(m => {
         const isDeceased = isMemberDeceased(m);
 
@@ -2152,18 +2175,18 @@ function renderPagination() {
         }
 
         // Tìm thông tin cha mẹ
-        const father = m.fid ? allMembers.find(p => String(p.id) === String(m.fid)) : null;
-        const mother = m.mid ? allMembers.find(p => String(p.id) === String(m.mid)) : null;
+        const father = m.fid ? memberById.get(String(m.fid)) || null : null;
+        const mother = m.mid ? memberById.get(String(m.mid)) || null : null;
 
         // Tìm tên vợ/chồng (Hỗ trợ đa thê - Hiển thị tất cả)
         const spouseList = [];
         if (m.pid) {
-            const s = allMembers.find(x => String(x.id) === String(m.pid));
-            if (s) spouseList.push(s);
+            const partner = memberById.get(String(m.pid));
+            if (partner) spouseList.push(partner);
         }
-        const others = allMembers.filter(p => String(p.pid) === String(m.id));
-        others.forEach(o => {
-            if (!spouseList.some(s => String(s.id) === String(o.id))) spouseList.push(o);
+        const others = spousesByPartnerId.get(String(m.id)) || [];
+        others.forEach(other => {
+            if (!spouseList.some(spouse => String(spouse.id) === String(other.id))) spouseList.push(other);
         });
         spouseList.sort((a, b) => (parseInt(a.order) || 0) - (parseInt(b.order) || 0));
 
@@ -2171,9 +2194,7 @@ function renderPagination() {
             `<button type="button" class="member-card-related-link" data-member-id="${escapeManagedUserText(relatedMember.id)}" title="Nhấn để đến thẻ thành viên">${escapeManagedUserText(window.getMemberCardDisplayName(relatedMember))}</button>`;
         const spouseNamesHtml = spouseList.map(memberNameButton).join(', ');
         const spouseLabel = m.gender === 'Nam' ? 'Vợ' : m.gender === 'Nữ' ? 'Chồng' : 'Vợ/Chồng';
-        const children = allMembers.filter(child =>
-            String(child.fid) === String(m.id) || String(child.mid) === String(m.id)
-        );
+        const children = childrenByParentId.get(String(m.id)) || [];
         const childrenIcon = children.length > 1 ? 'fa-users' : 'fa-child';
         const childNamesHtml = children.map(memberNameButton);
 
