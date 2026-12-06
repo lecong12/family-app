@@ -1932,8 +1932,34 @@ window.handleMemberCardNameClick = function(memberId, event) {
     const timer = setTimeout(() => {
         memberNameClickTimers.delete(key);
         window.jumpToMemberCard(key);
-    }, 260);
+    }, 600);
     memberNameClickTimers.set(key, timer);
+};
+
+// Xử lý trực tiếp dblclick trên chính tên thành viên.
+// Không phụ thuộc sự kiện phải nổi lên tới thẻ cha.
+window.handleMemberCardNameDblClick = function(memberId, event) {
+    if (!event || event.type !== 'dblclick' || !event.isTrusted) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    const key = String(memberId);
+    const pendingClick = memberNameClickTimers.get(key);
+    if (pendingClick) {
+        clearTimeout(pendingClick);
+        memberNameClickTimers.delete(key);
+    }
+
+    const member = allMembers.find(item => String(item.id) === key);
+    if (!member) return;
+
+    const branchCode = getInputBranch();
+    const canEdit = isAdmin() || (!!branchCode && String(member.branch) === String(branchCode));
+    if (canEdit) {
+        window.openEditModal(member.id, event);
+    } else {
+        openViewMemberModal(member.id);
+    }
 };
 
 // Định vị và nhảy đến thẻ thành viên trong tab Thành viên
@@ -2139,7 +2165,7 @@ function renderPagination() {
                 <div class="member-card-info">
                     <div class="member-card-title-row">
                         <h4 class="member-card-name">
-                            <a href="javascript:void(0)" class="jump-link" data-member-id="${escapeManagedUserText(m.id)}" onclick="handleMemberCardNameClick('${m.id}', event)" title="Nhấn để đến thẻ; nhấp đúp để sửa thông tin">${escapeManagedUserText(window.getMemberCardDisplayName(m))}</a>
+                            <a href="javascript:void(0)" class="jump-link" data-member-id="${escapeManagedUserText(m.id)}" onclick="handleMemberCardNameClick('${m.id}', event)" ondblclick="handleMemberCardNameDblClick('${m.id}', event)" title="Nhấn để đến thẻ; nhấp đúp để sửa thông tin">${escapeManagedUserText(window.getMemberCardDisplayName(m))}</a>
                         </h4>
                         <span class="member-card-id">${escapeManagedUserText(m.id)}</span>
                     </div>
@@ -2210,22 +2236,8 @@ function renderPagination() {
 
             // Nhấp đúp vào tên chính: hủy hành động nhấp đơn đang chờ,
             // không chạy jumpToMemberCard và mở form ngay.
-            if (nameLink) {
-                const key = String(nameLink.dataset.memberId || m.id);
-                const pendingClick = memberNameClickTimers.get(key);
-                if (pendingClick) {
-                    clearTimeout(pendingClick);
-                    memberNameClickTimers.delete(key);
-                }
-                event.preventDefault();
-                event.stopPropagation();
-                const branchCode = getInputBranch();
-                const canEdit = isAdmin()
-                    || (branchCode && String(m.branch) === String(branchCode));
-                if (canEdit) openEditModal(m.id, event);
-                else openViewMemberModal(m.id);
-                return;
-            }
+            // Tên thành viên tự xử lý dblclick bằng handler trực tiếp trên <a>.
+            if (nameLink) return;
 
             // Nhấp đúp vào liên kết cha/mẹ/vợ/chồng/con được xử lý riêng.
             if (target?.closest('.member-card-related-link')) return;
