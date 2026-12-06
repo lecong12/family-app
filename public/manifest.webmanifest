@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "Gia Phả Họ Lê Công",
+  "short_name": "Gia Phả Lê Công",
+  "description": "Ứng dụng quản lý, lưu giữ và tra cứu gia phả Họ Lê Công.",
+  "lang": "vi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#111827",
+  "theme_color": "#111827",
+  "icons": [
+    {
+      "src": "/icons/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
