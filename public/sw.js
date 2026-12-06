@@ -4,7 +4,7 @@
  */
 const CACHE_PREFIX = 'family-le-cong-static-';
 const CACHE_NAME = CACHE_PREFIX + 'v1';
-const STATIC_ASSET_PATTERN = /\\.(?:css|js|mjs|woff2?|ttf|otf)$/i;
+const STATIC_ASSET_PATTERN = /\.(?:css|js|mjs|woff2?|ttf|otf)$/i;
 
 self.addEventListener('install', event => {
     // Kích hoạt worker mới; không thay đổi dữ liệu hay luồng chạy của website.
