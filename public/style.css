@@ -8743,3 +8743,40 @@ body.dark-mode .member-card-add-wife {
 #add-member-modal .avatar-preview {
     background-color: #e8eef5;
 }
+
+
+/* Reduce dashboard statistic card height on phones. */
+@media (max-width: 768px) {
+    #dashboard-tab .stats-grid {
+        row-gap: 7px !important;
+        column-gap: 8px !important;
+        margin-bottom: 10px !important;
+    }
+
+    #dashboard-tab .stat-card {
+        min-height: 0 !important;
+        gap: 6px !important;
+        padding: 7px 8px !important;
+        border-top-width: 2px !important;
+        border-radius: 9px !important;
+    }
+
+    #dashboard-tab .stat-icon {
+        flex: 0 0 30px !important;
+        width: 30px !important;
+        height: 30px !important;
+        border-radius: 8px !important;
+        font-size: 15px !important;
+    }
+
+    #dashboard-tab .stat-info h3 {
+        margin: 0 0 2px !important;
+        font-size: 9px !important;
+        line-height: 1.15 !important;
+    }
+
+    #dashboard-tab .stat-number {
+        font-size: 19px !important;
+        line-height: 1 !important;
+    }
+}
