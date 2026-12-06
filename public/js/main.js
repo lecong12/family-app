@@ -1356,21 +1356,35 @@ function showBranchMembers(branchName) {
 }
 
 function resetAllSearch() {
+    // Xóa trạng thái lọc nhanh theo đời/phái.
     currentGenerationFilter = null;
     currentBranchFilter = null;
-    const filterIds = ['member-filter-type', 'adv-gen', 'adv-branch', 'adv-gender', 'adv-status', 'adv-job', 'adv-address'];
-    filterIds.forEach(id => {
+
+    // Xóa cả từ khóa tìm kiếm và toàn bộ điều kiện trong bộ lọc nâng cao.
+    const searchInput = document.getElementById('member-search-input');
+    if (searchInput) searchInput.value = '';
+
+    const defaults = {
+        'member-filter-type': 'all',
+        'adv-gen': '',
+        'adv-branch': '',
+        'adv-gender': '',
+        'adv-status': '',
+        'adv-job': '',
+        'adv-address': ''
+    };
+    Object.entries(defaults).forEach(([id, defaultValue]) => {
         const field = document.getElementById(id);
-        if (field) {
-            field.value = id === 'member-filter-type' ? 'all' : '';
-            field.dispatchEvent(new Event('change', { bubbles: true }));
-        }
+        if (field) field.value = defaultValue;
     });
+
+    // Chạy lại đúng một lần sau khi tất cả trạng thái đã được xóa.
     if (typeof window.executeMemberSearch === 'function') {
         window.executeMemberSearch();
     } else if (typeof renderMembersTab === 'function') {
         renderMembersTab();
     }
+
     updateMemberFilterStatus();
 }
 window.resetAllSearch = resetAllSearch;
