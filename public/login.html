@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Đăng nhập - Quản lý Gia phả</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#111827">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/app-icon-192.png">
     <script>
         try {
             if (localStorage.getItem('theme') === 'dark') {
@@ -170,5 +173,14 @@
         }
     </script>
     
+    <script>
+        // Cùng một PWA cho trang đăng nhập và trang quản lý; website vẫn hoạt động bình thường.
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js', { scope: '/' })
+                    .catch(error => console.error('Không thể đăng ký PWA Service Worker:', error));
+            });
+        }
+    </script>
 </body>
 </html>
