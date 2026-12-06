@@ -9067,3 +9067,34 @@ body:not(.dark-mode) #members-tab .members-header > .btn-add:focus-visible {
 #add-member-modal .modal-body {
     padding-top: 16px !important;
 }
+
+
+/* Mobile: nút Up ảnh giữ màu trung tính khi đứng yên; chỉ đổi cam khi tương tác. */
+@media (max-width: 768px) {
+    html body.dashboard-page #members-tab .members-header > button#btn-batch-member-photos {
+        background: #1e293b !important;
+        background-image: none !important;
+        border: 1px solid #475569 !important;
+        color: #e2e8f0 !important;
+        box-shadow: none !important;
+    }
+
+    html body.dashboard-page #members-tab .members-header > button#btn-batch-member-photos i {
+        color: #cbd5e1 !important;
+    }
+
+    html body.dashboard-page #members-tab .members-header > button#btn-batch-member-photos:hover,
+    html body.dashboard-page #members-tab .members-header > button#btn-batch-member-photos:focus-visible,
+    html body.dashboard-page #members-tab .members-header > button#btn-batch-member-photos:active {
+        background: #b7793e !important;
+        background-image: none !important;
+        border-color: #d69a55 !important;
+        color: #fff !important;
+    }
+
+    html body.dashboard-page #members-tab .members-header > button#btn-batch-member-photos:hover i,
+    html body.dashboard-page #members-tab .members-header > button#btn-batch-member-photos:focus-visible i,
+    html body.dashboard-page #members-tab .members-header > button#btn-batch-member-photos:active i {
+        color: #fff !important;
+    }
+}
