@@ -2458,6 +2458,34 @@ window.openEditModal = function(memberId, event) {
     // SỬ DỤNG FORM SỬA RIÊNG BIỆT
     modalContent.innerHTML = renderEditMemberFormHTML();
 
+    // Bắt sự kiện Thêm con ở cấp modal để không phụ thuộc vào việc gắn onclick
+    // sau mỗi lần dựng lại form sửa thành viên.
+    if (!modalContent.dataset.addChildActionBound) {
+        modalContent.addEventListener('click', event => {
+            const button = event.target instanceof Element
+                ? event.target.closest('#btn-add-child')
+                : null;
+            if (!button) return;
+
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+
+            const parentId = document.getElementById('m-id')?.value || currentEditingId;
+            if (parentId) {
+                try {
+                    openAddChildModal(parentId);
+                } catch (error) {
+                    console.error('Không thể mở biểu mẫu thêm con:', error);
+                    showToast('Không thể mở biểu mẫu thêm con. Vui lòng thử lại.', 'error');
+                }
+            } else {
+                showToast('Không xác định được thành viên cha/mẹ.', 'error');
+            }
+        }, true);
+        modalContent.dataset.addChildActionBound = 'true';
+    }
+
     // Điền dữ liệu cơ bản
     document.getElementById('m-id').value = member.id;
     document.getElementById('m-name').value = member.full_name;
@@ -2617,10 +2645,6 @@ window.openEditModal = function(memberId, event) {
     // --- BỔ SUNG: Hiển thị danh sách con cái ---
     const childrenContainer = document.getElementById('children-list-container');
     if (childrenContainer) {
-        const addChildButton = document.getElementById('btn-add-child');
-        if (addChildButton) {
-            addChildButton.onclick = () => openAddChildModal(member.id);
-        }
         const children = allMembers.filter(c => String(c.fid) === String(memberId) || String(c.mid) === String(memberId))
                                    .sort((a, b) => (a.order || 99) - (b.order || 99)); // Sắp xếp theo thứ tự
 
