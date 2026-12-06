@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TRADITIONAL_HEADER_ARTWORK } from '../assets.mjs';
+import { DRAGON_PAIR_ARTWORK, TRADITIONAL_HEADER_ARTWORK } from '../assets.mjs';
 import {
     buildTraditionalGenealogyDocument,
     createA0TilePlan,
@@ -54,6 +54,23 @@ test('reserves traditional header artwork space when only hoành phi is enabled'
         * TRADITIONAL_HEADER_ARTWORK.displayHeightScale;
 
     assert.ok(firstCard.y >= TRADITIONAL_HEADER_ARTWORK.topOffsetMm
+        + artworkHeightMm + document.config.layout.marginMm);
+});
+
+test('reserves vertical space for the standalone dragon pair when hoành phi is disabled', () => {
+    const document = buildTraditionalGenealogyDocument(
+        [{ id: 'root', full_name: 'Tổ tiên', generation: 1 }],
+        { decoration: { hoanhPhi: false, dragon: true } }
+    );
+    const firstCard = document.layout.cards[0];
+    const artworkWidthMm = Math.min(
+        DRAGON_PAIR_ARTWORK.maxWidthMm,
+        document.layout.canvas.widthMm - document.config.layout.marginMm * 2
+    );
+    const artworkHeightMm = artworkWidthMm *
+        DRAGON_PAIR_ARTWORK.height / DRAGON_PAIR_ARTWORK.width;
+
+    assert.ok(firstCard.y >= DRAGON_PAIR_ARTWORK.topOffsetMm
         + artworkHeightMm + document.config.layout.marginMm);
 });
 
