@@ -2834,7 +2834,7 @@ function renderAddMemberFormHTML() {
             <div class="form-group">
                 <label for="m-pid">Vợ / Chồng</label>
                 <div class="smart-select-wrapper">
-                    <input type="text" id="m-pid-search" placeholder="Nhập tên vợ/chồng..." autocomplete="off">
+                    <input type="text" id="m-pid-search" placeholder="Nhập tên vợ/chồng, sau đó nhấn nút Thêm vợ/chồng" autocomplete="off">
                     <input type="hidden" id="m-pid">
                     <div class="smart-select-results" id="res-pid"></div>
                 </div>
@@ -2999,7 +2999,7 @@ function renderEditMemberFormHTML() {
             <div class="form-group">
                 <label for="m-pid">Vợ / Chồng</label>
                 <div class="smart-select-wrapper">
-                    <input type="text" id="m-pid-search" placeholder="Nhập tên vợ/chồng..." autocomplete="off">
+                    <input type="text" id="m-pid-search" placeholder="Nhập tên vợ/chồng, sau đó nhấn nút Thêm vợ/chồng" autocomplete="off">
                     <input type="hidden" id="m-pid">
                     <div class="smart-select-results" id="res-pid"></div>
                 </div>
