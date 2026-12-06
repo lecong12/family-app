@@ -2745,7 +2745,7 @@ function openViewMemberModal(memberId) {
 
         ${member.biography ? `
         <div class="member-biography" style="margin-top: 15px; background: #f0fdf4; padding: 12px; border-radius: 8px; font-size: 13px; color: #166534; white-space: pre-wrap;">
-            <strong><i class="fas fa-book-open"></i> Hồ sơ cuộc đời:</strong><br>${escapeManagedUserText(member.biography)}
+            <strong><i class="fas fa-book-open"></i> Hồ sơ - Tiểu sử:</strong><br>${escapeManagedUserText(member.biography)}
         </div>` : ''}
         ${member.note ? `
         <div class="member-note" style="margin-top: 15px; background: #fff7ed; padding: 10px; border-radius: 8px; font-size: 13px; color: #9a3412;">
@@ -2904,7 +2904,7 @@ function renderAddMemberFormHTML() {
             </div>
 
             <div class="form-group">
-                <label for="m-biography">Hồ sơ cuộc đời</label>
+                <label for="m-biography">Hồ sơ - Tiểu sử</label>
                 <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows="2"></textarea>
                 <small style="display:block; margin-top:4px; color:#64748b;">Lưu những câu chuyện và dấu mốc để các thế hệ sau hiểu hơn về cuộc đời thành viên.</small>
             </div>
@@ -3071,7 +3071,7 @@ function renderEditMemberFormHTML() {
             </div>
 
             <div class="form-group">
-                <label for="m-biography">Hồ sơ cuộc đời</label>
+                <label for="m-biography">Hồ sơ - Tiểu sử</label>
                 <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows="2"></textarea>
                 <small style="display:block; margin-top:4px; color:#64748b;">Lưu những câu chuyện và dấu mốc để các thế hệ sau hiểu hơn về cuộc đời thành viên.</small>
             </div>
