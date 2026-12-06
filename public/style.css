@@ -8619,3 +8619,50 @@ body.dark-mode #member-image-batch-modal .member-image-batch-dialog > .modal-hea
     min-width: 64px !important;
   }
 }
+
+
+/* Harmonize branch selector and title with the app theme */
+#branchListSidebar .gen-btn.active,
+#branchListSidebar .gen-btn.active:hover {
+    background: var(--primary) !important;
+    color: #fff !important;
+    border-color: var(--primary) !important;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.16) !important;
+}
+
+#branchListSidebar .gen-btn.active .gen-badge {
+    background: rgba(255, 255, 255, 0.16) !important;
+    color: #fff !important;
+}
+
+#branchTitle {
+    background: var(--gray-50) !important;
+    color: var(--gray-800) !important;
+    border: 1px solid var(--gray-200) !important;
+    border-left: 3px solid var(--primary) !important;
+    border-bottom: 1px solid var(--gray-200) !important;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-weight: 700;
+}
+
+body.dark-mode #branchListSidebar .gen-btn.active,
+body.dark-mode #branchListSidebar .gen-btn.active:hover {
+    background: #9a5b22 !important;
+    color: #f8fafc !important;
+    border-color: #b7793e !important;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22) !important;
+}
+
+body.dark-mode #branchListSidebar .gen-btn.active .gen-badge {
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: #f8fafc !important;
+}
+
+body.dark-mode #branchTitle {
+    background: #111827 !important;
+    color: #e2e8f0 !important;
+    border: 1px solid #334155 !important;
+    border-left: 3px solid #b7793e !important;
+    border-bottom: 1px solid #334155 !important;
+}
