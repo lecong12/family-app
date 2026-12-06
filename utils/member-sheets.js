@@ -32,12 +32,16 @@ function getMemberSequenceFloor(members, sheetName) {
 }
 
 function getMemberSheetName(member) {
+    // sheet_source là nguồn phân loại đã được lưu khi tạo thành viên.
+    // Không được suy đoán lại chỉ từ ID số hoặc pid/fid/mid vì có thể
+    // làm chuyển nhầm phối ngẫu giữa Data và dData khi đồng bộ.
+    if (member?.sheet_source === DATA_SHEET || member?.sheet_source === SPOUSE_DATA_SHEET) {
+        return member.sheet_source;
+    }
+
     const id = String(member?.id ?? '').trim();
     if (/^\d+$/.test(id)) {
         return getNewMemberSheetName(member);
-    }
-    if (member.sheet_source === DATA_SHEET || member.sheet_source === SPOUSE_DATA_SHEET) {
-        return member.sheet_source;
     }
 
     return DATA_SHEET;
@@ -122,10 +126,9 @@ function classifyMembersBySheetIds(members, dataIds, dDataIds) {
         const memberName = normalizeMemberName(member.full_name);
         const matchedSheetName = sheetById.get(id);
         let sheetName;
-        if (/^\d+$/.test(id)) {
-            sheetName = getNewMemberSheetName(member);
-        } else if ((matchedSheetName || sheetByName.has(memberName))
-            && (member.sheet_source === DATA_SHEET || member.sheet_source === SPOUSE_DATA_SHEET)) {
+        // Ưu tiên sheet_source đã lưu trong MongoDB cho mọi loại ID.
+        // Đây là thông tin phân loại chính thức của thành viên trên website.
+        if (member.sheet_source === DATA_SHEET || member.sheet_source === SPOUSE_DATA_SHEET) {
             sheetName = member.sheet_source;
         } else if (matchedSheetName) {
             const matchedName = normalizeMemberName(
