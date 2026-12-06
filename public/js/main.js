@@ -1923,34 +1923,42 @@ window.handleMemberDblClick = handleMemberDblClick;
 const memberNameClickTimers = new Map();
 const memberNameTouchStates = new Map();
 
-window.handleMemberCardNameTouchEnd = function(memberId, event) {
-    if (!event || !event.isTrusted) return;
-    const key = String(memberId);
+// Bắt pointerup ở capture phase để không bị các handler của thẻ cha chặn mất.
+const memberNamePointerStates = new Map();
+document.addEventListener('pointerup', event => {
+    if (!event.isTrusted || event.pointerType !== 'touch') return;
+    const link = event.target.closest?.('.member-card-name .jump-link[data-member-id]');
+    if (!link) return;
+
+    const key = String(link.dataset.memberId || '');
+    if (!key) return;
     const now = Date.now();
-    const previous = memberNameTouchStates.get(key);
+    const previous = memberNamePointerStates.get(key);
 
-    if (previous && now - previous.lastTapAt <= 500) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (previous && now - previous.lastTapAt <= 650) {
         clearTimeout(previous.timer);
-        memberNameTouchStates.delete(key);
+        memberNamePointerStates.delete(key);
         memberNameTouchStates.set(key, { suppressClick: true, lastTapAt: now });
-        event.preventDefault();
-        event.stopPropagation();
-
-        const member = allMembers.find(item => String(item.id) === key);
-        if (!member) return;
-        const branchCode = getInputBranch();
-        const canEdit = isAdmin() || (!!branchCode && String(member.branch) === String(branchCode));
-        if (canEdit) window.openEditModal(member.id, event);
-        else openViewMemberModal(member.id);
+        window.handleMemberCardNameDblClick(key, {
+            type: 'dblclick',
+            isTrusted: true,
+            preventDefault() {},
+            stopPropagation() {}
+        });
         return;
     }
 
+    if (previous?.timer) clearTimeout(previous.timer);
     const timer = setTimeout(() => {
-        memberNameTouchStates.delete(key);
+        memberNamePointerStates.delete(key);
         window.jumpToMemberCard(key);
-    }, 600);
-    memberNameTouchStates.set(key, { lastTapAt: now, timer, suppressClick: true });
-};
+    }, 700);
+    memberNamePointerStates.set(key, { lastTapAt: now, timer });
+    memberNameTouchStates.set(key, { suppressClick: true, lastTapAt: now });
+}, true);
 
 window.handleMemberCardNameClick = function(memberId, event) {
     if (event) {
@@ -2200,7 +2208,7 @@ function renderPagination() {
                 <div class="member-card-info">
                     <div class="member-card-title-row">
                         <h4 class="member-card-name">
-                            <a href="javascript:void(0)" class="jump-link" data-member-id="${escapeManagedUserText(m.id)}" onclick="handleMemberCardNameClick('${m.id}', event)" ontouchend="handleMemberCardNameTouchEnd('${m.id}', event)" ondblclick="handleMemberCardNameDblClick('${m.id}', event)" title="Nhấn để đến thẻ; chạm hai lần để sửa thông tin">${escapeManagedUserText(window.getMemberCardDisplayName(m))}</a>
+                            <a href="javascript:void(0)" class="jump-link" data-member-id="${escapeManagedUserText(m.id)}" onclick="handleMemberCardNameClick('${m.id}', event)" ondblclick="handleMemberCardNameDblClick('${m.id}', event)" title="Nhấn để đến thẻ; chạm hai lần để sửa thông tin">${escapeManagedUserText(window.getMemberCardDisplayName(m))}</a>
                         </h4>
                         <span class="member-card-id">${escapeManagedUserText(m.id)}</span>
                     </div>
