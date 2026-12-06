@@ -4028,3 +4028,11 @@ body.dark-mode #add-member-modal .smart-select-results .create-spouse-option:foc
         line-height: 1.05;
     }
 }
+
+
+/* Hạ nút ChatGPT gia phả một chút trên màn hình điện thoại. */
+@media (max-width: 600px) {
+    .genealogy-assistant {
+        bottom: max(4px, env(safe-area-inset-bottom)) !important;
+    }
+}
