@@ -2961,7 +2961,7 @@ function renderAddMemberFormHTML() {
                     <input type="text" id="m-branch" placeholder="VD: Phái Nhất">
                 </div>
                 <div class="form-group">
-                    <label for="m-order">Con thứ</label>
+                    <label for="m-order">Thứ tự</label>
                     <input type="number" id="m-order" min="1" placeholder="1">
                 </div>
             </div>
@@ -3126,7 +3126,7 @@ function renderEditMemberFormHTML() {
                     <input type="text" id="m-branch" placeholder="VD: Phái Nhất">
                 </div>
                 <div class="form-group">
-                    <label for="m-order">Con thứ</label>
+                    <label for="m-order">Thứ tự</label>
                     <input type="number" id="m-order" min="1" placeholder="1">
                 </div>
             </div>
