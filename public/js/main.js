@@ -7683,7 +7683,7 @@ function renderFamilyPrintTab() {
             <p style="margin:0 0 18px; color:#4b5563; line-height:1.6;">
                 Chọn phạm vi tất cả thành viên, theo phái hoặc theo đời; xuất thành một poster liên tục hoặc ghép từ nhiều tờ A0 ngang.
             </p>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:16px;">
+            <div class="traditional-genealogy-primary-options" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:16px;">
                 <label style="display:grid; gap:6px; color:#374151; font-weight:600;">
                     Phạm vi thành viên
                     <select id="traditional-genealogy-scope" class="form-control">
@@ -7726,7 +7726,7 @@ function renderFamilyPrintTab() {
                     Hiển thị đời
                 </label>
             </div>
-            <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:18px;">
+            <div class="traditional-genealogy-decoration-options" style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:18px;">
                 <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-frame" checked> Viền trang</label>
                 <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-background" checked> Nền hoa văn</label>
                 <label style="display:flex; align-items:center; gap:7px;">
