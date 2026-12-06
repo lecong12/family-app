@@ -9,6 +9,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-180.png?v=20261205">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=20261205">
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261205">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#111827">
     <meta name="apple-mobile-web-app-title" content="Gia Phả Họ Lê Công">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -542,5 +544,14 @@
     <script defer src="js/main.js?v=20261206-mobile-pointer-capture-v4"></script>
     <script defer src="js/family-chart-view.js?v=20261205-center-scale-075"></script>
     <script defer src="js/mobile-bottom-nav.js?v=20261205"></script>
+    <script>
+        // Đăng ký PWA nhưng không can thiệp luồng đăng nhập, API hoặc điều hướng website.
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js', { scope: '/' })
+                    .catch(error => console.error('Không thể đăng ký PWA Service Worker:', error));
+            });
+        }
+    </script>
 </body>
 </html>
