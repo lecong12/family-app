@@ -3910,6 +3910,21 @@ input[type="search"]::-webkit-search-results-decoration { display: none; }
 }
 
 /* 4. Footer Actions (Buttons) */
+/* Footer là phần tử độc lập cùng cấp với modal-body.
+   Hiển thị ngay trong cùng lượt render, không chờ hiệu ứng riêng. */
+#add-member-modal .modal-footer.form-actions {
+    flex: 0 0 auto;
+    opacity: 1;
+    visibility: visible;
+    animation: none;
+    transition: none;
+}
+
+#add-member-modal .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
 #add-member-modal .modal-footer {
     display: flex;
     align-items: center;
