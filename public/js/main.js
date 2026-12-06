@@ -2458,32 +2458,21 @@ window.openEditModal = function(memberId, event) {
     // SỬ DỤNG FORM SỬA RIÊNG BIỆT
     modalContent.innerHTML = renderEditMemberFormHTML();
 
-    // Bắt sự kiện Thêm con ở cấp modal để không phụ thuộc vào việc gắn onclick
-    // sau mỗi lần dựng lại form sửa thành viên.
-    if (!modalContent.dataset.addChildActionBound) {
-        modalContent.addEventListener('click', event => {
-            const button = event.target instanceof Element
-                ? event.target.closest('#btn-add-child')
-                : null;
-            if (!button) return;
-
+    // Gắn trực tiếp vào nút sau mỗi lần dựng form sửa.
+    // Nút này chỉ mở form thêm con, tuyệt đối không kích hoạt lưu form cha.
+    const addChildButton = modalContent.querySelector('#btn-add-child');
+    if (addChildButton) {
+        addChildButton.type = 'button';
+        addChildButton.addEventListener('click', event => {
             event.preventDefault();
             event.stopPropagation();
-            event.stopImmediatePropagation();
-
-            const parentId = document.getElementById('m-id')?.value || currentEditingId;
-            if (parentId) {
-                try {
-                    openAddChildModal(parentId);
-                } catch (error) {
-                    console.error('Không thể mở biểu mẫu thêm con:', error);
-                    showToast('Không thể mở biểu mẫu thêm con. Vui lòng thử lại.', 'error');
-                }
-            } else {
-                showToast('Không xác định được thành viên cha/mẹ.', 'error');
+            try {
+                openAddChildModal(member.id);
+            } catch (error) {
+                console.error('Không thể mở biểu mẫu thêm con:', error);
+                showToast('Không thể mở biểu mẫu thêm con. Vui lòng thử lại.', 'error');
             }
-        }, true);
-        modalContent.dataset.addChildActionBound = 'true';
+        });
     }
 
     // Điền dữ liệu cơ bản
