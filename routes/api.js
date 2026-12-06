@@ -695,7 +695,7 @@ async function syncToSheetRealtime(member) {
     try {
         let PRIVATE_KEY = process.env.GOOGLE_PRIVATE_KEY;
         if (PRIVATE_KEY.startsWith('"') && PRIVATE_KEY.endsWith('"')) PRIVATE_KEY = PRIVATE_KEY.slice(1, -1);
-        PRIVATE_KEY = PRIVATE_KEY.replace(/\\\\n/g, '\\n');
+        PRIVATE_KEY = PRIVATE_KEY.replace(/\\n/g, '\n');
         const auth = new google.auth.GoogleAuth({
             credentials: { client_email: process.env.GOOGLE_CLIENT_EMAIL, private_key: PRIVATE_KEY },
             scopes: ['https://www.googleapis.com/auth/spreadsheets'],
