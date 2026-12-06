@@ -9134,3 +9134,47 @@ body:not(.dark-mode) #members-tab .members-header > .btn-add:focus-visible {
         outline: none !important;
     }
 }
+
+
+/* Nút thao tác trong mục In phả đồ: nổi bật hơn nhãn và dùng vàng nhạt khi tương tác. */
+#traditional-genealogy-export-section #btn-prepare-traditional-genealogy,
+#traditional-genealogy-export-section #btn-export-traditional-genealogy,
+#btn-prepare-traditional-genealogy,
+#btn-export-traditional-genealogy {
+    color: #f2d79a !important;
+    background: rgba(180, 138, 62, .10) !important;
+    border: 1px solid rgba(211, 174, 105, .62) !important;
+    font-weight: 650 !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .12) !important;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease !important;
+}
+
+#traditional-genealogy-export-section #btn-prepare-traditional-genealogy:hover,
+#traditional-genealogy-export-section #btn-export-traditional-genealogy:hover,
+#traditional-genealogy-export-section #btn-prepare-traditional-genealogy:focus-visible,
+#traditional-genealogy-export-section #btn-export-traditional-genealogy:focus-visible,
+#traditional-genealogy-export-section #btn-prepare-traditional-genealogy:active,
+#traditional-genealogy-export-section #btn-export-traditional-genealogy:active,
+#btn-prepare-traditional-genealogy:hover,
+#btn-export-traditional-genealogy:hover,
+#btn-prepare-traditional-genealogy:focus-visible,
+#btn-export-traditional-genealogy:focus-visible,
+#btn-prepare-traditional-genealogy:active,
+#btn-export-traditional-genealogy:active {
+    color: #30230b !important;
+    background: #f4dfaa !important;
+    border-color: #ffe8b8 !important;
+    box-shadow: 0 0 0 3px rgba(244, 223, 170, .20), 0 4px 12px rgba(0, 0, 0, .18) !important;
+    outline: none !important;
+}
+
+#traditional-genealogy-export-section #btn-prepare-traditional-genealogy:hover i,
+#traditional-genealogy-export-section #btn-export-traditional-genealogy:hover i,
+#traditional-genealogy-export-section #btn-prepare-traditional-genealogy:focus-visible i,
+#traditional-genealogy-export-section #btn-export-traditional-genealogy:focus-visible i,
+#btn-prepare-traditional-genealogy:hover i,
+#btn-export-traditional-genealogy:hover i,
+#btn-prepare-traditional-genealogy:focus-visible i,
+#btn-export-traditional-genealogy:focus-visible i {
+    color: #30230b !important;
+}
