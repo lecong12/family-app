@@ -21,6 +21,8 @@ const {
     getMemberSheetName,
     isSpouseMember,
     getMemberSequenceFloor,
+    getSpouseSequenceFloor,
+    isValidSpouseMemberId,
     findMemberSheetRows,
     orderMembersBySheetRows,
     classifyMembersBySheetIds
@@ -971,7 +973,12 @@ const createMember = async (req, res) => {
         const newSheetName = isSpouse ? 'dData' : 'Data';
         const sequenceId = `member-${newSheetName}`;
         const existingIds = await Member.find().select('id').lean();
-        const sequenceFloor = getMemberSequenceFloor(existingIds, newSheetName);
+        // Phối ngẫu luôn dùng dData và dãy ID riêng bắt đầu sau 5000.
+        // Lấy mốc lớn nhất từ toàn bộ ID phối ngẫu đã tồn tại để tránh trùng
+        // kể cả khi bộ đếm sequence bị cũ hoặc bị lệch.
+        const sequenceFloor = isSpouse
+            ? getSpouseSequenceFloor(existingIds)
+            : getMemberSequenceFloor(existingIds, newSheetName);
         if (newSheetName === 'Data' && sequenceFloor >= MEMBER_SHEET_ID_BOUNDARY) {
             return res.status(409).json({
                 message: 'Đã hết mã thành viên dành cho sheet Data (ID phải nhỏ hơn 5001).'
@@ -999,6 +1006,11 @@ const createMember = async (req, res) => {
         if (newSheetName === 'Data' && Number(newId) > MEMBER_SHEET_ID_BOUNDARY) {
             return res.status(409).json({
                 message: 'Đã hết mã thành viên dành cho sheet Data (ID phải nhỏ hơn 5001).'
+            });
+        }
+        if (isSpouse && !isValidSpouseMemberId(newId, newPid, existingIds)) {
+            return res.status(409).json({
+                message: 'Không thể cấp mã phối ngẫu hợp lệ. Mã phải lớn hơn 5000 và không được trùng với bất kỳ thành viên nào. Vui lòng thử lại.'
             });
         }
         const allowMultipleWives = (req.body.allow_multiple_wives === true
