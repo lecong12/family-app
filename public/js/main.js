@@ -5910,8 +5910,10 @@ async function renderBookTab() {
          return;
     }
 
-    // Xác định thiết bị Mobile để tối ưu hiển thị (Bỏ trang trắng)
-    const isMobile = window.innerWidth < 768;
+    // Xác định chế độ hiển thị theo chiều rộng vùng nội dung thực tế.
+    // Không dùng window.innerWidth vì sidebar làm vùng Sổ gia phả hẹp hơn cửa sổ.
+    const availableWidth = container.clientWidth || window.innerWidth;
+    const isMobile = availableWidth < 900;
 
     // Nút in ấn cho Admin
     let adminControls = '';
@@ -6047,23 +6049,26 @@ async function renderBookTab() {
     // 4. Khởi tạo PageFlip
     // Kích thước sách: Mobile thì full màn hình trừ lề, PC thì cố định đẹp
     const bookStage = document.getElementById('so-gia-pha-content');
-    const minWidth = isMobile ? 220 : 300;
+    const stageWidth = bookStage?.clientWidth || availableWidth;
+    const minWidth = isMobile ? 180 : 300;
+    // Chiều rộng mỗi trang không vượt quá vùng hiển thị sau khi trừ lề.
     const width = isMobile
-        ? Math.max(minWidth, Math.min((bookStage?.clientWidth || window.innerWidth) - 16, 400))
+        ? Math.max(minWidth, Math.min(stageWidth - 24, 400))
         : 450;
     const height = isMobile ? Math.max(320, Math.min(window.innerHeight - 180, 600)) : 650;
 
     bookInstance = new St.PageFlip(bookEl, {
         width: width,
         height: height,
-        size: isMobile ? "stretch" : "fixed", // Khôi phục: Mobile co giãn, PC cố định
+        size: isMobile ? "stretch" : "fixed",
         minWidth: minWidth,
         maxWidth: isMobile ? 400 : 600,
         minHeight: isMobile ? 320 : 400,
         maxHeight: 800,
-        maxShadowOpacity: 0.5, // Độ đậm bóng đổ
+        maxShadowOpacity: 0.5,
         showCover: true,
-        mobileScrollSupport: true, // Khôi phục: Cho phép scroll
+        usePortrait: true,
+        mobileScrollSupport: true,
         startPage: 0
     });
 
