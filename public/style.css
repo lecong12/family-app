@@ -8666,3 +8666,41 @@ body.dark-mode #branchTitle {
     border-left: 3px solid #b7793e !important;
     border-bottom: 1px solid #334155 !important;
 }
+
+
+/* Add-wife action on male bloodline member cards */
+.member-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+}
+
+.member-card-add-wife {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 32px;
+    padding: 6px 11px;
+    border: 1px solid var(--primary, #b7793e);
+    border-radius: 8px;
+    background: rgba(183, 121, 62, 0.10);
+    color: var(--primary, #b7793e);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease;
+}
+
+.member-card-add-wife:hover,
+.member-card-add-wife:focus-visible {
+    background: rgba(183, 121, 62, 0.18);
+    border-color: var(--primary, #b7793e);
+    outline: none;
+}
+
+body.dark-mode .member-card-add-wife {
+    color: #e8b477;
+    border-color: #9a6a3d;
+    background: rgba(154, 106, 61, 0.16);
+}
