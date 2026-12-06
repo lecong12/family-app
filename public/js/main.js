@@ -2169,27 +2169,30 @@ function renderPagination() {
             });
         });
 
-        // Chỉ mở form sửa bằng nhấp đúp vào thẻ thành viên.
+        // Bắt dblclick ở pha capture để không bị jumpToMemberCard()
+        // trên liên kết tên chính chặn bởi stopPropagation().
+        // Các liên kết vợ/chồng được xử lý riêng để mở đúng hồ sơ liên quan.
         card.style.cursor = 'pointer';
         card.title = 'Nhấp để làm nổi bật; nhấp đúp để mở thông tin thành viên';
         card.onclick = () => {
             scrollToAndHighlight(`member-card-${m.id}`);
         };
         card.addEventListener('dblclick', event => {
-            const branchCode = getInputBranch();
-            const isBranch = !!branchCode;
-            
-            let canEdit = isAdmin();
-            if (isBranch) {
-                if (String(m.branch) === String(branchCode)) canEdit = true;
+            if (event.target instanceof Element
+                && event.target.closest('.member-card-related-link')) {
+                return;
             }
+
+            const branchCode = getInputBranch();
+            const canEdit = isAdmin()
+                || (branchCode && String(m.branch) === String(branchCode));
 
             if (canEdit) {
                 openEditModal(m.id, event);
             } else {
                 openViewMemberModal(m.id);
             }
-        });
+        }, true);
         
         container.appendChild(card);
     });
