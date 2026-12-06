@@ -13,7 +13,12 @@ function isSpouseMember(member) {
 function getNewMemberSheetName(member) {
     const rawId = String(member?.id ?? '').trim();
     const id = /^\d+$/.test(rawId) ? Number(rawId) : NaN;
-    return isSpouseMember(member) && Number.isSafeInteger(id) && id > MEMBER_SHEET_ID_BOUNDARY
+
+    // Hai dãy ID được tách bằng mốc 5000:
+    // Data dùng ID <= 5000; dData dùng ID > 5000.
+    // Không suy luận sheet từ pid/fid/mid vì các trường quan hệ có thể
+    // thay đổi hoặc thiếu nhưng không làm thay đổi nguồn ID đã cấp.
+    return Number.isSafeInteger(id) && id > MEMBER_SHEET_ID_BOUNDARY
         ? SPOUSE_DATA_SHEET
         : DATA_SHEET;
 }
@@ -32,16 +37,12 @@ function getMemberSequenceFloor(members, sheetName) {
 }
 
 function getMemberSheetName(member) {
-    // sheet_source là nguồn phân loại đã được lưu khi tạo thành viên.
-    // Không được suy đoán lại chỉ từ ID số hoặc pid/fid/mid vì có thể
-    // làm chuyển nhầm phối ngẫu giữa Data và dData khi đồng bộ.
-    if (member?.sheet_source === DATA_SHEET || member?.sheet_source === SPOUSE_DATA_SHEET) {
-        return member.sheet_source;
-    }
-
     const id = String(member?.id ?? '').trim();
     if (/^\d+$/.test(id)) {
         return getNewMemberSheetName(member);
+    }
+    if (member?.sheet_source === DATA_SHEET || member?.sheet_source === SPOUSE_DATA_SHEET) {
+        return member.sheet_source;
     }
 
     return DATA_SHEET;
@@ -126,9 +127,11 @@ function classifyMembersBySheetIds(members, dataIds, dDataIds) {
         const memberName = normalizeMemberName(member.full_name);
         const matchedSheetName = sheetById.get(id);
         let sheetName;
-        // Ưu tiên sheet_source đã lưu trong MongoDB cho mọi loại ID.
-        // Đây là thông tin phân loại chính thức của thành viên trên website.
-        if (member.sheet_source === DATA_SHEET || member.sheet_source === SPOUSE_DATA_SHEET) {
+        // ID số thuộc dãy nào thì phải vào sheet tương ứng, không phụ thuộc
+        // pid/fid/mid hay sheet_source cũ có thể đã bị ghi sai ở lần đồng bộ trước.
+        if (/^\d+$/.test(id)) {
+            sheetName = getNewMemberSheetName(member);
+        } else if (member.sheet_source === DATA_SHEET || member.sheet_source === SPOUSE_DATA_SHEET) {
             sheetName = member.sheet_source;
         } else if (matchedSheetName) {
             const matchedName = normalizeMemberName(
