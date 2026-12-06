@@ -8817,3 +8817,44 @@ body.dark-mode .member-card-add-wife {
         max-width: 150px !important;
     }
 }
+
+
+/* Họ tên, giới tính và ID cùng một hàng trong Modal sửa */
+#add-member-modal .edit-member-identity-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 0.95fr) minmax(76px, 0.7fr);
+    gap: 14px;
+    align-items: end;
+    margin-bottom: 16px;
+}
+
+#add-member-modal .edit-member-identity-row .form-group {
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+#add-member-modal .edit-member-identity-row input,
+#add-member-modal .edit-member-identity-row select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+    #add-member-modal .edit-member-identity-row {
+        grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr) minmax(58px, 0.65fr);
+        gap: 8px;
+    }
+
+    #add-member-modal .edit-member-identity-row .form-group label {
+        margin-left: 2px;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    #add-member-modal .edit-member-identity-row input,
+    #add-member-modal .edit-member-identity-row select {
+        padding: 9px 7px;
+        font-size: 13px;
+    }
+}

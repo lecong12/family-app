@@ -3038,23 +3038,22 @@ function renderEditMemberFormHTML() {
                 </label>
             </div>
 
-            <div class="form-group member-id-row">
-                <label for="m-id">Mã thành viên</label>
-                <input type="text" id="m-id" readonly>
-            </div>
-
-            <!-- Hàng 1: Họ tên + Giới tính -->
-            <div class="form-row-compact">
-                <div class="form-group" style="flex: 2;">
+            <!-- Họ tên, giới tính và ID trên cùng một hàng -->
+            <div class="edit-member-identity-row">
+                <div class="form-group edit-member-name-field">
                     <label for="m-name">Họ và tên <span style="color:red">*</span></label>
                     <input type="text" id="m-name" placeholder="Nhập họ tên đầy đủ" required>
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group edit-member-gender-field">
                     <label for="m-gender">Giới tính</label>
                     <select id="m-gender">
                         <option value="Nam">Nam</option>
                         <option value="Nữ">Nữ</option>
                     </select>
+                </div>
+                <div class="form-group edit-member-id-field">
+                    <label for="m-id">ID</label>
+                    <input type="text" id="m-id" readonly>
                 </div>
             </div>
 
