@@ -8873,3 +8873,40 @@ body.dark-mode .member-card-add-wife {
         font-size: 13px;
     }
 }
+
+
+/* Căn giữa đồng đều ba nút Xóa / Hủy / Lưu trong modal sửa thành viên trên điện thoại.
+   Ghi đè quy tắc chiều rộng cố định cũ của nút Xóa để cả ba nút có cùng kích thước. */
+@media (max-width: 768px) {
+  #add-member-modal .modal-footer.form-actions:has(#btn-delete-member) {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    position: relative !important;
+    z-index: 20 !important;
+  }
+
+  #add-member-modal .modal-footer.form-actions:has(#btn-delete-member) > #btn-delete-member,
+  #add-member-modal .modal-footer.form-actions:has(#btn-delete-member) > .btn-cancel,
+  #add-member-modal .modal-footer.form-actions:has(#btn-delete-member) > .btn-save {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 120px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 0 6px !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+  }
+}
