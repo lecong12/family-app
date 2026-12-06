@@ -9061,3 +9061,9 @@ body:not(.dark-mode) #members-tab .members-header > .btn-add:focus-visible {
 .header-right > .btn-logout i {
     font-size: 12px !important;
 }
+
+
+/* Giảm khoảng trống phía trên ảnh đại diện trong hộp thoại thành viên. */
+#add-member-modal .modal-body {
+    padding-top: 16px !important;
+}
