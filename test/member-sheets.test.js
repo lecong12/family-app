@@ -90,7 +90,7 @@ test('allows an intentionally empty sheet when every member ID matches the other
     assert.deepEqual(groups.dData, []);
 });
 
-test('routes new unmatched website records by spouse status, not old sheet-source values', () => {
+test('preserves the saved sheet source for new numeric members', () => {
     const groups = classifyMembersBySheetIds(
         [
             { id: '6001', full_name: 'New descendant', fid: '1', sheet_source: 'dData' },
@@ -100,11 +100,11 @@ test('routes new unmatched website records by spouse status, not old sheet-sourc
         [['5001', 'Existing spouse']]
     );
 
-    assert.deepEqual(groups.Data.map(member => member.id), ['6001']);
-    assert.deepEqual(groups.dData.map(member => member.id), ['6002']);
+    assert.deepEqual(groups.Data.map(member => member.id), ['6001', '6002']);
+    assert.deepEqual(groups.dData, []);
 });
 
-test('moves numeric members to the sheet required by their role even if currently stored in the other sheet', () => {
+test('uses saved sheet source instead of reclassifying numeric IDs during synchronization', () => {
     const groups = classifyMembersBySheetIds(
         [
             { id: '6001', full_name: 'Descendant', fid: '1', sheet_source: 'dData' },
@@ -114,8 +114,8 @@ test('moves numeric members to the sheet required by their role even if currentl
         [['6002', 'Spouse']]
     );
 
-    assert.deepEqual(groups.Data.map(member => member.id), ['6001']);
-    assert.deepEqual(groups.dData.map(member => member.id), ['6002']);
+    assert.deepEqual(groups.Data.map(member => member.id), ['6001', '6002']);
+    assert.deepEqual(groups.dData, []);
 });
 
 test('allows sheet-only IDs to be cleaned up and rejects duplicate or ambiguous IDs', () => {
