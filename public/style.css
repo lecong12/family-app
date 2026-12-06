@@ -8780,3 +8780,40 @@ body.dark-mode .member-card-add-wife {
         line-height: 1 !important;
     }
 }
+
+
+/* Rút gọn ô Mã thành viên trên cả máy tính và điện thoại */
+#add-member-modal .member-id-row {
+    display: grid !important;
+    grid-template-columns: minmax(125px, 170px) minmax(110px, 180px) !important;
+    align-items: center !important;
+    justify-content: start !important;
+    column-gap: 12px !important;
+    width: fit-content !important;
+    max-width: 100% !important;
+}
+
+#add-member-modal .member-id-row label {
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+}
+
+#add-member-modal .member-id-row input {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 180px !important;
+    box-sizing: border-box !important;
+}
+
+@media (max-width: 768px) {
+    #add-member-modal .member-id-row {
+        grid-template-columns: minmax(112px, 38%) minmax(100px, 150px) !important;
+        column-gap: 10px !important;
+    }
+
+    #add-member-modal .member-id-row input {
+        max-width: 150px !important;
+    }
+}
