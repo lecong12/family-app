@@ -3,7 +3,7 @@ const MEMBER_SHEET_ID_BOUNDARY = 5000;
 function getSpouseSequenceFloor(members) {
     return members.reduce((maximum, member) => {
         const rawId = String(member?.id ?? '').trim();
-        if (!/^\\d+$/.test(rawId)) return maximum;
+        if (!/^[0-9]+$/.test(rawId)) return maximum;
         const numericId = Number(rawId);
         return Number.isSafeInteger(numericId) && numericId > MEMBER_SHEET_ID_BOUNDARY
             ? Math.max(maximum, numericId)
@@ -13,7 +13,7 @@ function getSpouseSequenceFloor(members) {
 
 function isValidSpouseMemberId(candidateId, spouseId, existingMembers) {
     const rawId = String(candidateId ?? '').trim();
-    if (!/^\\d+$/.test(rawId)) return false;
+    if (!/^[0-9]+$/.test(rawId)) return false;
     const numericId = Number(rawId);
     if (!Number.isSafeInteger(numericId) || numericId <= MEMBER_SHEET_ID_BOUNDARY) return false;
     if (rawId === String(spouseId ?? '').trim()) return false;
