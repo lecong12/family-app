@@ -668,7 +668,6 @@ function TraditionalArtwork({ document, view }) {
                     y={DRAGON_PAIR_ARTWORK.topOffsetMm}
                     width={dragonPairWidthMm}
                     height={dragonPairHeightMm}
-                    preserveAspectRatio="contain"
                 />
             )}
             <Text
