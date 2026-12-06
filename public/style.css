@@ -8445,3 +8445,41 @@ html.dark-mode #add-member-modal #extra-spouses-list .extra-spouse-name {
     font-size: 15px !important;
   }
 }
+
+
+/* Tiêu đề và điều kiện lọc nằm trên cùng một hàng */
+.member-filter-panel-heading {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100%;
+}
+.member-filter-panel-heading strong {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.member-filter-result-count {
+  flex: 0 1 auto;
+  margin-left: auto;
+  text-align: right;
+  justify-content: flex-end;
+  white-space: normal;
+  max-width: 65%;
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .member-filter-panel-heading {
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+  }
+  .member-filter-panel-heading strong {
+    font-size: 17px !important;
+  }
+  .member-filter-result-count {
+    max-width: 58%;
+    padding: 4px 7px;
+    font-size: 11px !important;
+    line-height: 1.25;
+  }
+}

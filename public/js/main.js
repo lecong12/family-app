@@ -1384,7 +1384,7 @@ function createMemberFilterPanel() {
     panel.style.display = 'none';
     const generations = Array.from({length: 40}, (_, i) => '<option value="' + (i + 1) + '">Đời thứ ' + (i + 1) + '</option>').join('');
     panel.innerHTML =
-      '<div class="member-filter-panel-head"><div class="member-filter-panel-heading"><strong>Bộ lọc thành viên</strong><span id="member-filter-result-count" class="member-filter-result-count" aria-live="polite">Đang tính kết quả...</span></div><button type="button" class="member-filter-close" aria-label="Đóng bộ lọc" onclick="toggleMemberFilterPanel(false)">×</button></div>' +
+      '<div class="member-filter-panel-head"><div class="member-filter-panel-heading"><strong>Bộ lọc thành viên</strong><span id="member-filter-result-count" class="member-filter-result-count" aria-live="polite">Tất cả thành viên: đang tính...</span></div><button type="button" class="member-filter-close" aria-label="Đóng bộ lọc" onclick="toggleMemberFilterPanel(false)">×</button></div>' +
       '<label class="member-filter-type-field">Đối tượng' +
       '<select id="member-filter-type"><option value="all">Tất cả thành viên</option><option value="bloodline">Huyết thống</option><option value="inlaw">Dâu/Rể</option></select></label>' +
       '<div class="member-filter-fields">' +
@@ -1834,7 +1834,7 @@ function renderMembersTab() {
             });
             renderMemberList(searchResults);
             const count = document.getElementById('member-filter-result-count');
-            if (count) count.textContent = searchResults.length.toLocaleString('vi-VN') + ' kết quả tìm kiếm toàn bộ';
+            if (count) count.textContent = 'Tìm kiếm: ' + searchResults.length.toLocaleString('vi-VN') + ' người';
             return;
         }
 
@@ -1869,7 +1869,23 @@ function renderMembersTab() {
         });
         renderMemberList(filteredMembers);
         const count = document.getElementById('member-filter-result-count');
-        if (count) count.textContent = filteredMembers.length.toLocaleString('vi-VN') + ' kết quả lọc';
+        if (count) {
+            const branchNames = {'0': 'Gốc', '1': 'Phái Nhất', '2': 'Phái Nhì', '3': 'Phái Ba', '4': 'Phái Bốn'};
+            const conditions = [];
+            if (branchFilter != null) conditions.push(branchNames[String(branchFilter)] || ('Phái ' + branchFilter));
+            if (adv.branch) conditions.push(branchNames[String(adv.branch)] || ('Phái ' + adv.branch));
+            if (generationFilter != null) conditions.push('Đời thứ ' + generationFilter);
+            if (adv.generation) conditions.push('Đời thứ ' + adv.generation);
+            if (filterType === 'bloodline') conditions.push('Huyết thống');
+            else if (filterType === 'inlaw') conditions.push('Dâu/Rể');
+            if (adv.gender) conditions.push(adv.gender);
+            if (adv.status === 'deceased') conditions.push('Đã mất');
+            else if (adv.status === 'alive') conditions.push('Còn sống');
+            if (adv.job) conditions.push('Nghề nghiệp: ' + value('adv-job').trim());
+            if (adv.address) conditions.push('Địa chỉ: ' + value('adv-address').trim());
+            const conditionLabel = conditions.length ? conditions.join(' · ') : 'Tất cả thành viên';
+            count.textContent = conditionLabel + ': ' + filteredMembers.length.toLocaleString('vi-VN') + ' người';
+        }
     };
     window.executeMemberSearch = executeSearch;
 
