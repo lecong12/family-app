@@ -8847,3 +8847,59 @@ body.dark-mode .member-card-add-wife {
     justify-content: center !important;
     line-height: 1 !important;
 }
+
+
+/* Khống chế ảnh trong thẻ Bài viết & Thông báo, tránh tràn khung và cắt mất nội dung ảnh. */
+#posts-tab .posts-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+#posts-tab .post-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+#posts-tab .post-thumb {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+    background: #111827;
+}
+
+#posts-tab .post-thumb img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+}
+
+@media (min-width: 1024px) {
+    #posts-tab .post-card.featured .post-thumb {
+        flex: 0 1 55%;
+        width: 55%;
+        min-width: 0;
+        max-width: 55%;
+        height: auto;
+        align-self: stretch;
+    }
+}
+
+@media (max-width: 1023px) {
+    #posts-tab .post-card.featured {
+        flex-direction: column;
+    }
+
+    #posts-tab .post-card.featured .post-thumb {
+        width: 100%;
+        max-width: 100%;
+        height: 200px;
+        flex: 0 0 200px;
+    }
+}
