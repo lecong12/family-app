@@ -2155,8 +2155,6 @@ function renderPagination() {
             avatarContent = avatarLetter;
         }
 
-        const canAddWife = m.gender === 'Nam' && !isInLaw && canEditTreeMember(m.id);
-
         card.innerHTML = `
             <div class="member-card-header">
                 <div class="member-card-avatar" style="background-color: ${avatarColor};">
@@ -2187,17 +2185,8 @@ function renderPagination() {
                 <p><i class="fas fa-birthday-cake icon-birth"></i> <span>${escapeManagedUserText(m.birth_date || 'Không rõ')}</span></p>
                 ${isDeceased ? `<p><i class="fas fa-star-of-life icon-death"></i> <span>Mất (âm lịch): ${escapeManagedUserText(m.death_date || 'Không rõ')}</span></p>` : ''}
                 ${m.job ? `<p><i class="fas fa-briefcase icon-job"></i> <span>${escapeManagedUserText(m.job)}</span></p>` : ''}
-                ${canAddWife ? `<div class="member-card-actions"><button type="button" class="member-card-add-wife" data-member-id="${escapeManagedUserText(m.id)}"><i class="fas fa-user-plus" aria-hidden="true"></i> Thêm vợ</button></div>` : ''}
             </div>
         `;
-
-        card.querySelectorAll('.member-card-add-wife').forEach(button => {
-            button.addEventListener('click', event => {
-                event.preventDefault();
-                event.stopPropagation();
-                openAddSpouseMemberModal(button.dataset.memberId);
-            });
-        });
 
         card.querySelectorAll('.member-card-related-link').forEach(button => {
             button.addEventListener('click', event => {
@@ -2531,9 +2520,9 @@ window.openEditModal = function(memberId, event) {
     }
     const addSpouseButton = document.getElementById('btn-add-spouse-full');
     if (addSpouseButton) {
-        addSpouseButton.style.display = member.gender === 'Nam' && spouseList.length === 0
-            ? 'flex'
-            : 'none';
+        // Nút chỉ nằm trong Modal sửa và luôn hiện với thành viên nam,
+        // kể cả khi đã có một hoặc nhiều vợ.
+        addSpouseButton.style.display = member.gender === 'Nam' ? 'flex' : 'none';
         addSpouseButton.onclick = () => openAddSpouseMemberModal(member.id);
     }
 
