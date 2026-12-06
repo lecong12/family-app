@@ -30,7 +30,7 @@
 - Quản lý hoạt động thay đổi dữ liệu thành viên.
 - Tra cứu và thống kê thông tin gia phả.
 
-### Công nghệ
+### Công nghệ.
 
 | Nhóm | Công nghệ |
 |---|---|
