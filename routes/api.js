@@ -369,7 +369,11 @@ const authorizeMemberEdit = async (req, res, next) => {
 };
 
 const authorizeMemberCreate = (req, res, next) => {
-    if (!canCreateMember(req.user, req.query.branch)) {
+    // Chấp nhận branch từ query hoặc body. Luồng tạo phối ngẫu nhanh gửi
+    // branch trong JSON body; chỉ kiểm tra query sẽ từ chối trước khi tới
+    // validateCreatedMemberBranch dù người dùng có quyền với đúng phái đó.
+    const requestedBranch = req.query.branch ?? req.body?.branch;
+    if (!canCreateMember(req.user, requestedBranch)) {
         return res.status(403).json({ message: 'Bạn không có quyền thêm thành viên vào phái này.' });
     }
     next();
