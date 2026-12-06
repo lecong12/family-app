@@ -1919,14 +1919,51 @@ function handleMemberDblClick(memberId, event) {
 }
 window.handleMemberDblClick = handleMemberDblClick;
 
-// Trì hoãn hành động nhấp đơn trên tên để phân biệt chính xác với nhấp đúp.
+// Phân biệt nhấp đơn/nhấp đúp trên desktop và chạm đơn/chạm hai lần trên điện thoại.
 const memberNameClickTimers = new Map();
+const memberNameTouchStates = new Map();
+
+window.handleMemberCardNameTouchEnd = function(memberId, event) {
+    if (!event || !event.isTrusted) return;
+    const key = String(memberId);
+    const now = Date.now();
+    const previous = memberNameTouchStates.get(key);
+
+    if (previous && now - previous.lastTapAt <= 500) {
+        clearTimeout(previous.timer);
+        memberNameTouchStates.delete(key);
+        memberNameTouchStates.set(key, { suppressClick: true, lastTapAt: now });
+        event.preventDefault();
+        event.stopPropagation();
+
+        const member = allMembers.find(item => String(item.id) === key);
+        if (!member) return;
+        const branchCode = getInputBranch();
+        const canEdit = isAdmin() || (!!branchCode && String(member.branch) === String(branchCode));
+        if (canEdit) window.openEditModal(member.id, event);
+        else openViewMemberModal(member.id);
+        return;
+    }
+
+    const timer = setTimeout(() => {
+        memberNameTouchStates.delete(key);
+        window.jumpToMemberCard(key);
+    }, 600);
+    memberNameTouchStates.set(key, { lastTapAt: now, timer, suppressClick: true });
+};
+
 window.handleMemberCardNameClick = function(memberId, event) {
     if (event) {
         event.preventDefault();
         event.stopPropagation();
     }
     const key = String(memberId);
+    const touchState = memberNameTouchStates.get(key);
+    if (touchState?.suppressClick) {
+        touchState.suppressClick = false;
+        return;
+    }
+
     const previous = memberNameClickTimers.get(key);
     if (previous) clearTimeout(previous);
     const timer = setTimeout(() => {
@@ -2163,7 +2200,7 @@ function renderPagination() {
                 <div class="member-card-info">
                     <div class="member-card-title-row">
                         <h4 class="member-card-name">
-                            <a href="javascript:void(0)" class="jump-link" data-member-id="${escapeManagedUserText(m.id)}" onclick="handleMemberCardNameClick('${m.id}', event)" ondblclick="handleMemberCardNameDblClick('${m.id}', event)" title="Nhấn để đến thẻ; nhấp đúp để sửa thông tin">${escapeManagedUserText(window.getMemberCardDisplayName(m))}</a>
+                            <a href="javascript:void(0)" class="jump-link" data-member-id="${escapeManagedUserText(m.id)}" onclick="handleMemberCardNameClick('${m.id}', event)" ontouchend="handleMemberCardNameTouchEnd('${m.id}', event)" ondblclick="handleMemberCardNameDblClick('${m.id}', event)" title="Nhấn để đến thẻ; chạm hai lần để sửa thông tin">${escapeManagedUserText(window.getMemberCardDisplayName(m))}</a>
                         </h4>
                         <span class="member-card-id">${escapeManagedUserText(m.id)}</span>
                     </div>
