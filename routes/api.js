@@ -799,7 +799,6 @@ const createMember = async (req, res) => {
         const newMemberData = { ...req.body, pid: newPid };
         const isSpouse = isSpouseMember(newMemberData);
         const newSheetName = isSpouse ? 'dData' : 'Data';
-        const sequenceId = `member-${newSheetName}`;
         const existingIds = await Member.find().select('id').lean();
         // Phối ngẫu luôn dùng dData và dãy ID riêng bắt đầu sau 5000.
         // Lấy mốc lớn nhất từ toàn bộ ID phối ngẫu đã tồn tại để tránh trùng
