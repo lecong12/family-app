@@ -10,10 +10,10 @@ const {
     classifyMembersBySheetIds
 } = require('../utils/member-sheets');
 
-test('preserves an assigned sheet for non-numeric IDs while applying spouse rules to numeric IDs', () => {
+test('routes numeric IDs by their dedicated sheet range and preserves non-numeric sheet source', () => {
     assert.equal(getMemberSheetName({ id: 'member-A', sheet_source: 'dData' }), 'dData');
-    assert.equal(getMemberSheetName({ id: '6000', sheet_source: 'Data', fid: '1' }), 'Data');
-    assert.equal(getMemberSheetName({ id: '6000', sheet_source: 'Data', pid: '2' }), 'Data');
+    assert.equal(getMemberSheetName({ id: '6000', sheet_source: 'Data', fid: '1' }), 'dData');
+    assert.equal(getMemberSheetName({ id: 'member-B', sheet_source: 'Data', pid: '2' }), 'Data');
 });
 
 test('routes only spouses with IDs above 5000 to dData when sheet source is not recorded', () => {
@@ -28,8 +28,8 @@ test('classifies a spouse as a spouse-only record and ignores non-spouse IDs abo
     assert.equal(isSpouseMember({ pid: '2' }), true);
     assert.equal(isSpouseMember({ pid: '2', fid: '1' }), false);
     assert.equal(getNewMemberSheetName({ id: '5001', pid: '2' }), 'dData');
-    assert.equal(getNewMemberSheetName({ id: '6001', fid: '1' }), 'Data');
-    assert.equal(getNewMemberSheetName({ id: '5001', pid: '2', mid: '3' }), 'Data');
+    assert.equal(getNewMemberSheetName({ id: '6001', fid: '1' }), 'dData');
+    assert.equal(getNewMemberSheetName({ id: '5001', pid: '2', mid: '3' }), 'dData');
 });
 
 test('keeps new member ID sequences separate from the other sheet range', () => {
@@ -93,29 +93,29 @@ test('allows an intentionally empty sheet when every member ID matches the other
 test('preserves the saved sheet source for new numeric members', () => {
     const groups = classifyMembersBySheetIds(
         [
-            { id: '6001', full_name: 'New descendant', fid: '1', sheet_source: 'dData' },
+            { id: '4001', full_name: 'New descendant', fid: '1', sheet_source: 'dData' },
             { id: '6002', full_name: 'New spouse', pid: '2', sheet_source: 'Data' }
         ],
         [['1', 'Existing']],
         [['5001', 'Existing spouse']]
     );
 
-    assert.deepEqual(groups.Data.map(member => member.id), ['6002']);
-    assert.deepEqual(groups.dData.map(member => member.id), ['6001']);
+    assert.deepEqual(groups.Data.map(member => member.id), ['4001']);
+    assert.deepEqual(groups.dData.map(member => member.id), ['6002']);
 });
 
 test('uses saved sheet source instead of reclassifying numeric IDs during synchronization', () => {
     const groups = classifyMembersBySheetIds(
         [
-            { id: '6001', full_name: 'Descendant', fid: '1', sheet_source: 'dData' },
+            { id: '4001', full_name: 'Descendant', fid: '1', sheet_source: 'dData' },
             { id: '6002', full_name: 'Spouse', pid: '2', sheet_source: 'Data' }
         ],
-        [['6001', 'Descendant']],
+        [['4001', 'Descendant']],
         [['6002', 'Spouse']]
     );
 
-    assert.deepEqual(groups.Data.map(member => member.id), ['6002']);
-    assert.deepEqual(groups.dData.map(member => member.id), ['6001']);
+    assert.deepEqual(groups.Data.map(member => member.id), ['4001']);
+    assert.deepEqual(groups.dData.map(member => member.id), ['6002']);
 });
 
 test('allows sheet-only IDs to be cleaned up and rejects duplicate or ambiguous IDs', () => {
