@@ -12,7 +12,7 @@ import {
     pdf
 } from '@react-pdf/renderer';
 import { displayMember } from './data-adapter.mjs';
-import { TRADITIONAL_HEADER_ARTWORK } from './assets.mjs';
+import { DRAGON_PAIR_ARTWORK, TRADITIONAL_HEADER_ARTWORK } from './assets.mjs';
 import vietnameseSerifFont from '../../fonts/NotoSerif-Vietnamese.ttf';
 import charmFont from '../../fonts/name-charm-400.ttf';
 import cormorantFont from '../../fonts/name-cormorant-600.ttf';
@@ -22,7 +22,7 @@ import playfairFont from '../../fonts/name-playfair-600.ttf';
 const PT_PER_MM = 72 / 25.4;
 const mmToPt = value => value * PT_PER_MM;
 const NAME_SIZE_INCREASE = 0.25;
-let dragonAssetDataUrlPromise = null;
+let dragonPairDataUrlPromise = null;
 let headerArtworkDataUrlPromise = null;
 let phoenixAssetDataUrlPromise = null;
 let dragonWatermarkDataUrlPromise = null;
@@ -53,19 +53,19 @@ async function rasterizeSvgDataUrl(svgMarkup, width, height) {
     }
 }
 
-async function loadSvgDragonArtworkDataUrl() {
+async function loadDragonPairArtworkDataUrl() {
     if (typeof window === 'undefined') return null;
-    const response = await fetch('/mascot/dragon-traditional.svg', { cache: 'no-store' });
-    if (!response.ok) throw new Error(`Không tải được tài nguyên rồng: ${response.status}`);
-    const svgText = await response.text();
-    const parser = new DOMParser();
-    const svgDocument = parser.parseFromString(svgText, 'image/svg+xml');
-    if (svgDocument.querySelector('parsererror')) throw new Error('Tệp dragon.svg không hợp lệ.');
-
-    const dragonGroup = svgDocument.querySelector('[id="dragon"]');
-    if (!dragonGroup) throw new Error('Tệp dragon.svg chưa có thẻ <g id="dragon">.');
-    const isolatedSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="700" viewBox="-190 -120 380 260">${dragonGroup.outerHTML}</svg>`;
-    return rasterizeSvgDataUrl(isolatedSvg, 700, 700);
+    const response = await fetch(DRAGON_PAIR_ARTWORK.src, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Không tải được họa tiết rồng đôi: ${response.status}`);
+    const blob = await response.blob();
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === 'string'
+            ? resolve(reader.result)
+            : reject(new Error('Không thể đọc họa tiết rồng đôi.'));
+        reader.onerror = () => reject(reader.error || new Error('Không thể đọc họa tiết rồng đôi.'));
+        reader.readAsDataURL(blob);
+    });
 }
 
 async function loadHeaderArtworkImageDataUrl() {
@@ -89,13 +89,13 @@ async function loadHeaderArtworkImageDataUrl() {
     });
 }
 
-function loadSvgDragonDataUrl() {
-    if (dragonAssetDataUrlPromise) return dragonAssetDataUrlPromise;
-    dragonAssetDataUrlPromise = loadSvgDragonArtworkDataUrl().catch(error => {
-        dragonAssetDataUrlPromise = null;
+function loadDragonPairDataUrl() {
+    if (dragonPairDataUrlPromise) return dragonPairDataUrlPromise;
+    dragonPairDataUrlPromise = loadDragonPairArtworkDataUrl().catch(error => {
+        dragonPairDataUrlPromise = null;
         throw error;
     });
-    return dragonAssetDataUrlPromise;
+    return dragonPairDataUrlPromise;
 }
 
 function loadHeaderArtworkDataUrl() {
@@ -428,11 +428,19 @@ function TraditionalArtwork({ document, view }) {
     );
     const hasHeaderArtwork = config.decoration.hoanhPhi
         && document.printAssets?.headerPng;
+    const dragonPairWidthMm = Math.min(
+        DRAGON_PAIR_ARTWORK.maxWidthMm,
+        Math.max(1, canvas.widthMm - config.layout.marginMm * 2)
+    );
+    const dragonPairHeightMm = dragonPairWidthMm *
+        DRAGON_PAIR_ARTWORK.height / DRAGON_PAIR_ARTWORK.width;
     const visibleHeaderBottomMm = hasHeaderArtwork
         ? headerYOffsetMm + headerHeightMm
-        : config.decoration.hoanhPhi || config.decoration.dragon
-            ? titleY + 20
-            : config.layout.headerMm;
+        : config.decoration.dragon
+            ? DRAGON_PAIR_ARTWORK.topOffsetMm + dragonPairHeightMm
+            : config.decoration.hoanhPhi
+                ? titleY + 20
+                : config.layout.headerMm;
     const branchTitleY = Number.isFinite(firstCardY)
         ? (visibleHeaderBottomMm + firstCardY) / 2 + 1.5
         : null;
@@ -653,23 +661,15 @@ function TraditionalArtwork({ document, view }) {
                     {config.branchTitle}
                 </Text>
             )}
-            {config.decoration.dragon && !document.printAssets?.headerPng && document.printAssets?.dragonPng && (
-                <>
-                    <Image
-                        src={document.printAssets.dragonPng}
-                        x={centerX - plaqueWidth / 2 - 45}
-                        y={titleY - 52}
-                        width={72}
-                        height={72}
-                    />
-                    <Image
-                        src={document.printAssets.dragonPng}
-                        x={centerX + plaqueWidth / 2 - 27}
-                        y={titleY - 52}
-                        width={72}
-                        height={72}
-                    />
-                </>
+            {config.decoration.dragon && !document.printAssets?.headerPng && document.printAssets?.dragonPairPng && (
+                <Image
+                    src={document.printAssets.dragonPairPng}
+                    x={centerX - dragonPairWidthMm / 2}
+                    y={DRAGON_PAIR_ARTWORK.topOffsetMm}
+                    width={dragonPairWidthMm}
+                    height={dragonPairHeightMm}
+                    preserveAspectRatio="contain"
+                />
             )}
             <Text
                 x={centerX}
@@ -898,12 +898,13 @@ export async function createTraditionalGenealogyPdfBlob(document, plan) {
             ...(document.printAssets || {}),
             headerPng
         };
-    } else if (document.config.decoration.dragon) {
-        const dragonPng = await loadSvgDragonDataUrl();
-        if (!dragonPng) throw new Error('Không thể nạp tài nguyên rồng dragon.svg.');
+    }
+    if (document.config.decoration.dragon && !document.config.decoration.hoanhPhi) {
+        const dragonPairPng = await loadDragonPairDataUrl();
+        if (!dragonPairPng) throw new Error('Không thể nạp họa tiết rồng đôi.');
         document.printAssets = {
             ...(document.printAssets || {}),
-            dragonPng
+            dragonPairPng
         };
     }
 
