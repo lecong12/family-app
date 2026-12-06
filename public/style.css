@@ -8780,3 +8780,52 @@ body.dark-mode .member-card-add-wife {
         line-height: 1 !important;
     }
 }
+
+
+/* Hàng thông tin chính trong form sửa: Họ tên, Giới tính và ID */
+#add-member-modal .member-primary-info-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: nowrap;
+}
+#add-member-modal .member-primary-info-row .member-name-field {
+    flex: 2 1 0;
+    min-width: 0;
+}
+#add-member-modal .member-primary-info-row .member-gender-field {
+    flex: 1 1 0;
+    min-width: 110px;
+}
+#add-member-modal .member-primary-info-row .member-id-field {
+    flex: 0 0 110px;
+    min-width: 90px;
+}
+#add-member-modal .member-primary-info-row .form-group {
+    margin-bottom: 12px;
+}
+#add-member-modal .member-primary-info-row .member-id-field input {
+    width: 100%;
+}
+@media (max-width: 520px) {
+    #add-member-modal .modal-body {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+    #add-member-modal .member-primary-info-row {
+        gap: 8px;
+    }
+    #add-member-modal .member-primary-info-row .member-gender-field {
+        min-width: 82px;
+    }
+    #add-member-modal .member-primary-info-row .member-id-field {
+        flex-basis: 64px;
+        min-width: 64px;
+    }
+    #add-member-modal .member-primary-info-row .form-group input,
+    #add-member-modal .member-primary-info-row .form-group select {
+        padding-left: 8px;
+        padding-right: 8px;
+        font-size: 14px;
+    }
+}
