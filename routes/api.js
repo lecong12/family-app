@@ -27,7 +27,12 @@ const {
 } = require('../utils/member-sheets');
 const { getSpouseSequenceFloor, isValidSpouseMemberId } = require('../utils/member-id');
 const { syncArchiveItemsToSheet, ARCHIVE_SHEET_NAME } = require('../utils/archive-sheets');
-const { ensureBiographyHeaders } = require('../utils/biography-sheets');
+const {
+    buildMemberSheetHeaderMap,
+    columnIndexToLetter,
+    getMemberSheetValues,
+    findMemberRowsById
+} = require('../utils/member-sheet-mapping');
 const Post = require('../models/Post'); // Thêm Model Post
 const ContributionRequest = require('../models/ContributionRequest');
 const fs = require('fs');
@@ -678,106 +683,70 @@ router.delete('/contributions/:id', auth, adminOnly, async (req, res) => {
     }
 });
 
-function mapMemberToRow(m, type) {
-    const fmtLive = (v) => {
-        if (v === true || v === 'true' || v === 1 || v === '1') return '1';
-        return '0';
-    };
-    const val = (v) => (v === null || v === undefined) ? '' : String(v);
-
-    // --- FIX: Hàm làm sạch ID cha/mẹ (loại bỏ ngày tháng bị lưu nhầm và đời 1) ---
-    const valParent = (v) => {
-        const s = val(v);
-        if (m.generation == 1) return ''; // Đời 1 không có cha mẹ
-        if (s.includes('/')) return '';   // Nếu chứa dấu '/' (ngày tháng) thì bỏ
-        return s;
-    };
-
-    if (type === 'Data') {
-        // Sheet Data (16 cột cơ bản: A -> P); biography is written to its header column.
-        return [
-            val(m.id), val(m.full_name), val(m.gender),
-            valParent(m.fid), valParent(m.mid),
-            val(m.birth_date), val(m.death_date), fmtLive(m.is_live),
-            val(m.branch), val(m.generation), val(m.order),
-            val(m.phone), val(m.address), val(m.job), val(m.note), val(m.image)
-        ];
-    } else {
-        // Sheet dData (15 cột cơ bản: A -> O); biography is written to its header column.
-        return [
-            val(m.id), val(m.full_name), val(m.gender), val(m.pid),
-            val(m.birth_date), val(m.death_date), fmtLive(m.is_live),
-            val(m.branch), val(m.generation), val(m.order), val(m.phone), val(m.address), val(m.job), val(m.note), val(m.image)
-        ];
-    }
-}
-
 async function syncToSheetRealtime(member) {
-    if (!process.env.GOOGLE_SHEET_ID && !process.env.GOOGLE_CLIENT_EMAIL && !process.env.GOOGLE_PRIVATE_KEY) {
-        return true;
+    const hasAnyGoogleConfig = process.env.GOOGLE_SHEET_ID
+        || process.env.GOOGLE_CLIENT_EMAIL
+        || process.env.GOOGLE_PRIVATE_KEY;
+    if (!hasAnyGoogleConfig) return true;
+    if (!google || !process.env.GOOGLE_SHEET_ID || !process.env.GOOGLE_CLIENT_EMAIL || !process.env.GOOGLE_PRIVATE_KEY) {
+        throw new Error('Cấu hình Google Sheets chưa đầy đủ.');
     }
+
     try {
         let PRIVATE_KEY = process.env.GOOGLE_PRIVATE_KEY;
-        if (PRIVATE_KEY) {
-            if (PRIVATE_KEY.startsWith('"') && PRIVATE_KEY.endsWith('"')) PRIVATE_KEY = PRIVATE_KEY.slice(1, -1);
-            PRIVATE_KEY = PRIVATE_KEY.replace(/\\n/g, '\n');
-        }
+        if (PRIVATE_KEY.startsWith('"') && PRIVATE_KEY.endsWith('"')) PRIVATE_KEY = PRIVATE_KEY.slice(1, -1);
+        PRIVATE_KEY = PRIVATE_KEY.replace(/\\\\n/g, '\\n');
         const auth = new google.auth.GoogleAuth({
             credentials: { client_email: process.env.GOOGLE_CLIENT_EMAIL, private_key: PRIVATE_KEY },
             scopes: ['https://www.googleapis.com/auth/spreadsheets'],
         });
         const sheets = google.sheets({ version: 'v4', auth });
-        const SHEET_ID = process.env.GOOGLE_SHEET_ID;
-
+        const spreadsheetId = process.env.GOOGLE_SHEET_ID;
         const sheetName = getMemberSheetName(member);
-        const isData = sheetName === 'Data';
         const id = String(member.id ?? '').trim();
-        if (!id) return false;
-        const biographyColumns = await ensureBiographyHeaders(sheets, SHEET_ID, [sheetName]);
-        const rowData = mapMemberToRow(member, sheetName);
+        if (!id) throw new Error('Thành viên đồng bộ không có ID.');
 
-        const res = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: `${sheetName}!A:A` });
-        const rows = res.data.values || [];
-        const matchingRows = findMemberSheetRows(rows, id);
+        // Đọc toàn bộ bảng để lấy header thực tế và tìm ID theo đúng cột ID,
+        // không giả định ID luôn nằm ở cột A.
+        const response = await sheets.spreadsheets.values.get({
+            spreadsheetId,
+            range: `${sheetName}!A:ZZ`
+        });
+        const values = response.data.values || [];
+        const headers = values[0] || [];
+        const headerMap = buildMemberSheetHeaderMap(headers, sheetName);
+        const matchingRows = findMemberRowsById(values, id, headerMap.id);
         if (matchingRows.length > 1) {
             throw new Error(`Mã thành viên "${id}" xuất hiện nhiều lần trong sheet ${sheetName}.`);
         }
-        const rowIndex = matchingRows[0] || -1;
 
-        if (rowIndex > 0) {
-            const rangeEnd = isData ? 'P' : 'O';
-            await sheets.spreadsheets.values.batchUpdate({
-                spreadsheetId: SHEET_ID,
-                requestBody: {
-                    valueInputOption: 'USER_ENTERED',
-                    data: [
-                        { range: `${sheetName}!A${rowIndex}:${rangeEnd}${rowIndex}`, values: [rowData] },
-                        { range: `${sheetName}!${biographyColumns[sheetName]}${rowIndex}`, values: [[member.biography || '']] }
-                    ]
-                }
-            });
-            console.log(`✅ [Real-time] Đã cập nhật ID ${id} tại dòng ${rowIndex} sheet ${sheetName}`);
-        } else {
-            const response = await sheets.spreadsheets.values.append({
-                spreadsheetId: SHEET_ID,
-                range: `${sheetName}!A:${isData ? 'P' : 'O'}`,
+        const lastColumn = columnIndexToLetter(headers.length - 1);
+        const rowIndex = matchingRows[0];
+        if (rowIndex) {
+            const existingRow = values[rowIndex - 1] || [];
+            const rowData = getMemberSheetValues(member, sheetName, headers, headerMap, existingRow);
+            await sheets.spreadsheets.values.update({
+                spreadsheetId,
+                range: `${sheetName}!A${rowIndex}:${lastColumn}${rowIndex}`,
                 valueInputOption: 'USER_ENTERED',
                 requestBody: { values: [rowData] }
             });
-            const appendedRange = response.data.updates?.updatedRange || '';
-            const appendedRow = appendedRange.match(/![A-Z]+(\d+):/i)?.[1];
-            if (!appendedRow) throw new Error('Không xác định được dòng vừa thêm vào Google Sheets.');
-            await sheets.spreadsheets.values.update({
-                spreadsheetId: SHEET_ID,
-                range: `${sheetName}!${biographyColumns[sheetName]}${appendedRow}`,
+            console.log(`✅ [Real-time] Đã cập nhật ID ${id} tại dòng ${rowIndex} sheet ${sheetName} theo header.`);
+        } else {
+            const rowData = getMemberSheetValues(member, sheetName, headers, headerMap);
+            const appendResponse = await sheets.spreadsheets.values.append({
+                spreadsheetId,
+                range: `${sheetName}!A:${lastColumn}`,
                 valueInputOption: 'USER_ENTERED',
-                requestBody: { values: [[member.biography || '']] }
+                requestBody: { values: [rowData] }
             });
-            console.log(`✅ [Real-time] Đã thêm mới ID ${id} vào sheet ${sheetName}`);
+            const appendedRange = appendResponse.data.updates?.updatedRange || '';
+            if (!appendedRange) throw new Error('Google Sheets không trả về vị trí dòng vừa thêm.');
+            console.log(`✅ [Real-time] Đã thêm mới ID ${id} vào sheet ${sheetName} theo header.`);
         }
         return true;
-    } catch (e) {
-        console.error('❌ [Real-time] Lỗi:', e.message);
+    } catch (error) {
+        console.error('❌ [Real-time] Lỗi đồng bộ Google Sheets:', error.message);
         return false;
     }
 }
