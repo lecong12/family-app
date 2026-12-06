@@ -799,7 +799,12 @@ const exportGenealogyDiagnostics = async (req, res) => {
 
 const createMember = async (req, res) => {
     try {
-        const newPid = req.body.pid || null;
+        // Chuẩn hóa PID ngay tại máy chủ để bản ghi phối ngẫu luôn lưu ID
+        // của người được ghép, không phụ thuộc kiểu dữ liệu từ client.
+        const newPidValue = req.body.pid;
+        const newPid = newPidValue == null || String(newPidValue).trim() === ''
+            ? null
+            : String(newPidValue).trim();
         const newMemberData = { ...req.body, pid: newPid };
         const isSpouse = isSpouseMember(newMemberData);
         const newSheetName = isSpouse ? 'dData' : 'Data';
@@ -852,7 +857,9 @@ const createMember = async (req, res) => {
                 return res.status(409).json({ message: 'Người được chọn đã có liên kết PID. Vui lòng chọn người chưa có PID.' });
             }
         }
-        const memberData = { ...req.body };
+        // Ghi PID trực tiếp vào payload lưu MongoDB; không chỉ dùng PID
+        // tạm để xác định sheet hoặc cập nhật chiều liên kết của người còn lại.
+        const memberData = { ...req.body, pid: newPid };
         delete memberData.allow_multiple_wives;
         
         // Xử lý ảnh upload
@@ -864,6 +871,8 @@ const createMember = async (req, res) => {
 
         const newMember = new Member({
             ...memberData,
+            // Đặt sau spread để bảo đảm PID không bị giá trị từ req.body ghi đè.
+            pid: newPid,
             sheet_source: newSheetName,
             image: imagePath, // Lưu đường dẫn ảnh
             id: newId
