@@ -9028,3 +9028,22 @@ body:not(.dark-mode) #members-tab .members-header > .btn-add:focus-visible {
     border-color: #94a3b8 !important;
     color: #1e293b !important;
 }
+
+
+/* Thanh công cụ thành viên: nút đang được rê chuột chuyển sang màu cam. */
+#members-tab .members-header > button:hover,
+#members-tab .members-header > button:focus-visible,
+#members-tab .members-header > button:active {
+    background: #b7793e !important;
+    background-image: none !important;
+    border-color: #d69a55 !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 2px rgba(183, 121, 62, .20) !important;
+    outline: none !important;
+}
+
+#members-tab .members-header > button:hover i,
+#members-tab .members-header > button:focus-visible i,
+#members-tab .members-header > button:active i {
+    color: #ffffff !important;
+}
