@@ -2988,7 +2988,6 @@ function renderAddMemberFormHTML() {
             <div class="form-group">
                 <label for="m-biography">Hồ sơ - Tiểu sử</label>
                 <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows="2"></textarea>
-                <small style="display:block; margin-top:4px; color:#64748b;">Lưu những câu chuyện và dấu mốc để các thế hệ sau hiểu hơn về cuộc đời thành viên.</small>
             </div>
 
             <div class="form-group">
@@ -3154,7 +3153,6 @@ function renderEditMemberFormHTML() {
             <div class="form-group">
                 <label for="m-biography">Hồ sơ - Tiểu sử</label>
                 <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows="2"></textarea>
-                <small style="display:block; margin-top:4px; color:#64748b;">Lưu những câu chuyện và dấu mốc để các thế hệ sau hiểu hơn về cuộc đời thành viên.</small>
             </div>
 
             <div class="form-group">
