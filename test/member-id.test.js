@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
     getSpouseSequenceFloor,
+    getNextAvailableMemberId,
     isValidSpouseMemberId
 } = require('../utils/member-id');
 
@@ -17,4 +18,16 @@ test('chỉ chấp nhận ID phối ngẫu số, lớn hơn 5000 và chưa tồn
     assert.equal(isValidSpouseMemberId('5001', '624', existing), false);
     assert.equal(isValidSpouseMemberId('5000', '624', existing), false);
     assert.equal(isValidSpouseMemberId('abc', '624', existing), false);
+});
+
+
+test('allocates the next ID from the current MongoDB maximum without stale sequence gaps', () => {
+    const members = [{ id: '100' }, { id: '101' }, { id: '5001' }, { id: '5003' }];
+    assert.equal(getNextAvailableMemberId(members, 101), '102');
+    assert.equal(getNextAvailableMemberId(members, 5003), '5004');
+});
+
+test('skips an already-used ID when allocating the next candidate', () => {
+    const members = [{ id: '100' }, { id: '101' }, { id: '102' }];
+    assert.equal(getNextAvailableMemberId(members, 100), '103');
 });
