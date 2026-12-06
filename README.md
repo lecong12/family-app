@@ -1,6 +1,6 @@
 # Family App - Quản lý gia phả họ Lê Công
 
-Ứng dụng web quản lý thành viên, quan hệ gia đình, cây gia phả, sổ gia phả, tin tức, sự kiện và kho tư liệu của dòng họ Lê Công..
+Ứng dụng web quản lý thành viên, quan hệ gia đình, cây gia phả, sổ gia phả, tin tức, sự kiện và kho tư liệu của dòng họ Lê Công.
 
 ## Chức năng
 
@@ -30,7 +30,7 @@
 - Quản lý hoạt động thay đổi dữ liệu thành viên.
 - Tra cứu và thống kê thông tin gia phả.
 
-## Công nghệ
+### Công nghệ
 
 | Nhóm | Công nghệ |
 |---|---|
