@@ -683,75 +683,6 @@ router.delete('/contributions/:id', auth, adminOnly, async (req, res) => {
     }
 });
 
-    const syncPromise = Promise.all(members.map(async member => ({
-        id: String(member.id),
-        success: await syncToSheetRealtime(member)
-    }))).then(results => {
-        const failedIds = results.filter(result => !result.success).map(result => result.id);
-        if (failedIds.length) {
-            console.error(`Không thể đồng bộ thành viên lên Google Sheets: ${failedIds.join(', ')}`);
-        }
-        return failedIds.length === 0;
-    }).catch(error => {
-        console.error('Lỗi đồng bộ thành viên lên Google Sheets:', error);
-        return false;
-    });
-
-    if (process.env.VERCEL) {
-        try {
-            waitUntil(syncPromise);
-            res.set('X-Sheet-Sync-Pending', 'true');
-            return;
-        } catch (error) {
-            console.error('Không thể đặt lịch đồng bộ Google Sheets chạy nền:', error);
-        }
-    }
-
-    if (!await syncPromise) {
-        res.set('X-Sheet-Sync-Warning', 'true');
-    }
-}
-
-async function deleteMemberFromSheetRealtime(member) {
-    const hasAnyGoogleConfig = process.env.GOOGLE_SHEET_ID
-        || process.env.GOOGLE_CLIENT_EMAIL
-        || process.env.GOOGLE_PRIVATE_KEY;
-    if (!hasAnyGoogleConfig) {
-        return true;
-    }
-    if (!google || !process.env.GOOGLE_SHEET_ID || !process.env.GOOGLE_CLIENT_EMAIL || !process.env.GOOGLE_PRIVATE_KEY) {
-        throw new Error('Cấu hình Google Sheets chưa đầy đủ.');
-    }
-
-    let PRIVATE_KEY = process.env.GOOGLE_PRIVATE_KEY;
-    if (PRIVATE_KEY.startsWith('"') && PRIVATE_KEY.endsWith('"')) PRIVATE_KEY = PRIVATE_KEY.slice(1, -1);
-    PRIVATE_KEY = PRIVATE_KEY.replace(/\\n/g, '\n');
-    const auth = new google.auth.GoogleAuth({
-        credentials: { client_email: process.env.GOOGLE_CLIENT_EMAIL, private_key: PRIVATE_KEY },
-        scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-    });
-    const sheets = google.sheets({ version: 'v4', auth });
-    const SHEET_ID = process.env.GOOGLE_SHEET_ID;
-    const sheetName = getMemberSheetName(member);
-    const id = String(member.id ?? '').trim();
-    const response = await sheets.spreadsheets.values.get({
-        spreadsheetId: SHEET_ID,
-        range: `${sheetName}!A:A`
-    });
-    const matchingRows = findMemberSheetRows(response.data.values || [], id);
-
-    if (matchingRows.length > 1) {
-        throw new Error(`Mã thành viên "${id}" xuất hiện nhiều lần trong sheet ${sheetName}.`);
-    }
-    if (matchingRows.length === 0) return true;
-
-    await sheets.spreadsheets.values.clear({
-        spreadsheetId: SHEET_ID,
-        range: `${sheetName}!A${matchingRows[0]}:${sheetName === 'Data' ? 'Q' : 'P'}${matchingRows[0]}`
-    });
-    return true;
-}
-
 // --- Logic Xử lý Trực tiếp (Thay thế memberController) ---
 
 const getMembers = async (req, res) => {
@@ -1118,7 +1049,7 @@ const updateMemberImage = async (req, res) => {
         }
 
         await cleanupPreviousMemberImage(req.memberToEdit, updatedMember, res);
-        syncToSheetRealtime(updatedMember);
+
         await logToDB(req, 'update', `cập nhật ảnh thành viên ${updatedMember.full_name}`);
         return res.json(updatedMember);
     } catch (error) {
@@ -1155,7 +1086,7 @@ const deleteMember = async (req, res) => {
         const updatedRelatedById = new Map(updatedRelatedMembers.map(member => [String(member.id), member]));
         let sheetSyncWarning = '';
         try {
-            await deleteMemberFromSheetRealtime(memberToDelete);
+
         } catch (error) {
             console.error('Lỗi xóa thành viên khỏi Google Sheets:', error);
             sheetSyncWarning = ' Không thể xóa thành viên khỏi Google Sheets; hãy đồng bộ lên Sheets trước khi nạp dữ liệu từ Sheets.';
@@ -1164,9 +1095,7 @@ const deleteMember = async (req, res) => {
             const updatedMember = updatedRelatedById.get(String(previousMember.id));
             if (updatedMember) {
                 await logMemberChanges(req, previousMember, updatedMember);
-                if (!await syncToSheetRealtime(updatedMember)) {
-                    sheetSyncWarning = ' Không thể cập nhật đầy đủ Google Sheets; hãy đồng bộ lên Sheets trước khi nạp dữ liệu từ Sheets.';
-                }
+
             }
         }
 
