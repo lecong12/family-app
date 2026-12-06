@@ -371,22 +371,21 @@ document.addEventListener('DOMContentLoaded', () => {
             clearTimeout(pendingChildClick);
             childMemberClickTimers.delete(childMemberTarget);
         }
+        // Bắt nhấp đúp tập trung cho cả thẻ ở tab Thành viên,
+        // Phả hệ và Chi phái; không phụ thuộc listener gắn riêng từng thẻ.
         const editableMemberTarget = e.target.closest([
-            '.member-card-red .main-info > .avatar-circle-small',
-            '.member-card-red .member-name-red',
-            '.member-card-red .child-member-edit-target',
-            '.member-card-blue .main-info > .avatar-circle-small',
-            '.member-card-blue .member-name-blue',
-            '.member-card-blue .child-member-edit-target'
+            '.member-card',
+            '.member-card-red',
+            '.member-card-blue'
         ].join(','));
-        const memberId = editableMemberTarget?.dataset.memberId
-            || editableMemberTarget?.closest('.member-card-red, .member-card-blue')?.dataset.memberId;
+        const memberId = editableMemberTarget?.dataset.memberId;
         if (!memberId || typeof window.openEditModal !== 'function') return;
 
         e.preventDefault();
         e.stopPropagation();
+        e.stopImmediatePropagation();
         window.openEditModal(memberId, e);
-    });
+    }, true);
 
     const memberModalObserver = new MutationObserver(() => {
         const modal = document.getElementById('add-member-modal');
