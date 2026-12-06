@@ -8829,3 +8829,21 @@ body.dark-mode .member-card-add-wife {
         font-size: 14px;
     }
 }
+
+
+/* Đồng nhất chiều cao các nút Xóa / Hủy / Lưu trong modal thành viên
+   trên cả máy tính và điện thoại. */
+#add-member-modal .modal-footer.form-actions > #btn-delete-member,
+#add-member-modal .modal-footer.form-actions > .btn-cancel,
+#add-member-modal .modal-footer.form-actions > .btn-save {
+    box-sizing: border-box !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+}
