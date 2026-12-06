@@ -576,7 +576,8 @@ function TraditionalArtwork({ document, view }) {
                         y={headerYOffsetMm + 218 * headerScale}
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 34 * headerScale,
+                            // Thu gọn tên họ để nằm gọn trong mặt nguyệt của họa tiết.
+                        fontSize: 27 * headerScale,
                             fontWeight: 700,
                             fill: '#e60000',
                             textAnchor: 'middle'
