@@ -3042,7 +3042,7 @@ function renderEditMemberFormHTML() {
                     <div class="smart-select-results" id="res-pid"></div>
                 </div>
                 <button type="button" id="btn-add-spouse-full" class="btn-control" hidden style="margin-top:8px; height:auto; min-height:36px; padding:8px 12px; color:#c2410c; border-color:#fb923c;">
-                    <i class="fas fa-user-plus"></i> Thêm vợ với đầy đủ thông tin
+                    <i class="fas fa-user-plus"></i> Thêm vợ
                 </button>
                 <div id="extra-spouses-list" style="display:none;"></div>
             </div>
