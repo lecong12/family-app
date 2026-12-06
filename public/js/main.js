@@ -2129,6 +2129,8 @@ function renderPagination() {
             avatarContent = avatarLetter;
         }
 
+        const canAddWife = m.gender === 'Nam' && !isInLaw && canEditTreeMember(m.id);
+
         card.innerHTML = `
             <div class="member-card-header">
                 <div class="member-card-avatar" style="background-color: ${avatarColor};">
@@ -2159,8 +2161,17 @@ function renderPagination() {
                 <p><i class="fas fa-birthday-cake icon-birth"></i> <span>${escapeManagedUserText(m.birth_date || 'Không rõ')}</span></p>
                 ${isDeceased ? `<p><i class="fas fa-star-of-life icon-death"></i> <span>Mất (âm lịch): ${escapeManagedUserText(m.death_date || 'Không rõ')}</span></p>` : ''}
                 ${m.job ? `<p><i class="fas fa-briefcase icon-job"></i> <span>${escapeManagedUserText(m.job)}</span></p>` : ''}
+                ${canAddWife ? `<div class="member-card-actions"><button type="button" class="member-card-add-wife" data-member-id="${escapeManagedUserText(m.id)}"><i class="fas fa-user-plus" aria-hidden="true"></i> Thêm vợ</button></div>` : ''}
             </div>
         `;
+
+        card.querySelectorAll('.member-card-add-wife').forEach(button => {
+            button.addEventListener('click', event => {
+                event.preventDefault();
+                event.stopPropagation();
+                openAddSpouseMemberModal(button.dataset.memberId);
+            });
+        });
 
         card.querySelectorAll('.member-card-related-link').forEach(button => {
             button.addEventListener('click', event => {
@@ -2644,13 +2655,21 @@ function openAddSpouseMemberModal(memberId) {
         return;
     }
 
+    // Cho phép thêm nhiều vợ; xác định thứ tự tiếp theo mà không ghi đè các PID hiện có.
     const existingWives = allMembers.filter(member =>
         member.gender === 'Nữ' &&
         (String(member.pid) === String(husband.id) || String(husband.pid) === String(member.id))
     );
-    if (existingWives.length > 0) {
-        showToast('Thành viên này đã có vợ trong dữ liệu.', 'error');
-        return;
+    const nextOrder = existingWives.reduce((maxOrder, wife) =>
+        Math.max(maxOrder, Number.parseInt(wife.order, 10) || 0), 0
+    ) + 1;
+
+    if (!isAdmin()) {
+        const branchCode = getInputBranch();
+        if (!branchCode || String(husband.branch) !== String(branchCode)) {
+            showToast('Bạn không có quyền thêm vợ cho thành viên thuộc phái này.', 'error');
+            return;
+        }
     }
 
     openAddModal();
@@ -2659,7 +2678,7 @@ function openAddSpouseMemberModal(memberId) {
     document.getElementById('m-pid-search').value = husband.full_name;
     document.getElementById('m-generation').value = husband.generation || 1;
     document.getElementById('m-branch').value = husband.branch || getInputBranch() || '';
-    document.getElementById('m-order').value = '1';
+    document.getElementById('m-order').value = String(nextOrder);
 
     const title = document.getElementById('modal-title');
     if (title) title.textContent = `Thêm vợ của ${husband.full_name}`;
