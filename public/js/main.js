@@ -2547,9 +2547,14 @@ window.openEditModal = function(memberId, event) {
             extraDiv.innerHTML = extras.map((spouse, index) => `
                 <div class="extra-spouse-row" style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:8px; padding:9px 12px; border:1px solid var(--app-border, #334155); border-radius:8px; background:var(--app-surface-soft, rgba(148,163,184,.08));">
                     <span class="extra-spouse-label" style="color:var(--app-muted, #94a3b8); font-size:12px; font-weight:600; white-space:nowrap;">Vợ thứ ${index + 2}</span>
-                    <span class="extra-spouse-name" style="flex:1; min-width:0; color:var(--app-text, inherit); overflow-wrap:anywhere;">${escapeManagedUserText(spouse.full_name || 'Chưa rõ tên')}</span>
+                    <a href="javascript:void(0)" class="extra-spouse-name extra-spouse-jump-link" data-member-id="${escapeManagedUserText(spouse.id)}" style="flex:1; min-width:0; color:var(--app-link, #8db8ff); font-weight:400; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; cursor:pointer;">${escapeManagedUserText(spouse.full_name || 'Chưa rõ tên')}</a>
                     <span class="extra-spouse-id" style="color:var(--app-muted, #94a3b8); font-size:11px;">ID: ${escapeManagedUserText(spouse.id)}</span>
                 </div>`).join('');
+            extraDiv.querySelectorAll('.extra-spouse-jump-link').forEach(link => {
+                link.addEventListener('click', event => {
+                    window.jumpToMemberCard(link.dataset.memberId, event);
+                });
+            });
             extraDiv.style.display = 'block';
         } else {
             extraDiv.innerHTML = '';
