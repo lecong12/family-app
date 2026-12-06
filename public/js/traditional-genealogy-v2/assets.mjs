@@ -9,8 +9,8 @@ export const TRADITIONAL_HEADER_ARTWORK = Object.freeze({
 
 export const DRAGON_PAIR_ARTWORK = Object.freeze({
     src: '/mascot/dragon-pair.png',
-    width: 600,
-    height: 205,
-    maxWidthMm: 220,
+    width: 450,
+    height: 154,
+    maxWidthMm: 180,
     topOffsetMm: 8
 });
