@@ -1,5 +1,5 @@
 export const TRADITIONAL_HEADER_ARTWORK = Object.freeze({
-    src: '/mascot/dragon-moon.png',
+    src: '/mascot/hoanhphi.png',
     width: 800,
     height: 500,
     maxWidthMm: 590,
