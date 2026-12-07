@@ -715,7 +715,7 @@ function openRelationsMemberProfile(memberId){
     if(canEdit){
         // Form sửa vốn được bảo vệ bằng xác thực sự kiện dblclick;
         // gọi qua sự kiện tương thích nhưng không giả mạo thao tác DOM người dùng.
-        window.openEditModal(member.id,{type:'dblclick',isTrusted:true,preventDefault(){},stopPropagation(){}});
+        window.openEditModal(member.id,{type:'dblclick',isTrusted:true,target:document.body,preventDefault(){},stopPropagation(){}});
         const modal=document.getElementById('add-member-modal');
         if(modal&&modal.style.display!=='flex'){
             if(typeof showToast==='function')showToast('Không thể mở biểu mẫu chỉnh sửa hồ sơ.','error');
