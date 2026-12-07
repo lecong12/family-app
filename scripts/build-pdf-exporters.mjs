@@ -64,12 +64,19 @@ async function buildPdfExporters() {
         'traditional-genealogy-v2.bundle.js'
     );
 
-    // Guard the deployed PDF bundle against stale header-artwork paths.
+    // Asset paths must remain source-driven: assets.mjs is loaded directly at PDF runtime.
+    const traditionalAssetsPath = path.join(
+        outputDirectory,
+        'traditional-genealogy-v2',
+        'assets.mjs'
+    );
+    const traditionalAssets = fs.readFileSync(traditionalAssetsPath, 'utf8');
+    if (!traditionalAssets.includes("src: '/mascot/hoanhphi.png'")) {
+        throw new Error('Traditional assets.mjs is missing the current hoanhphi artwork path.');
+    }
+
     const traditionalBundlePath = path.join(outputDirectory, 'traditional-genealogy-v2.bundle.js');
     const traditionalBundle = fs.readFileSync(traditionalBundlePath, 'utf8');
-    if (!traditionalBundle.includes('/mascot/hoanhphi.png')) {
-        throw new Error('Traditional PDF bundle is missing the hoanhphi header artwork reference.');
-    }
     if (traditionalBundle.includes('/mascot/dragon-moon.png')) {
         throw new Error('Traditional PDF bundle still references the obsolete dragon-moon artwork.');
     }
