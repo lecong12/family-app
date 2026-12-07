@@ -600,8 +600,9 @@ function TraditionalArtwork({ document, view }) {
     // Poster liên tục có thể được thu nhỏ để nằm trong giới hạn PDF.
     // Tính tọa độ ảnh trên lớp View theo đúng tỷ lệ đầu ra; không đặt Image
     // trang trí trong Svg vì tọa độ Image SVG không đồng nhất với viewBox của cây.
-    const artworkScaleX = outputWidthMm / canvas.widthMm;
-    const artworkScaleY = outputHeightMm / canvas.heightMm;
+    const isContinuousPoster = view.outputWidthMm != null;
+    const artworkScaleX = isContinuousPoster ? outputWidthMm / canvas.widthMm : 1;
+    const artworkScaleY = isContinuousPoster ? outputHeightMm / canvas.heightMm : 1;
     const artworkLocalX = x => (x - view.x) * artworkScaleX;
     const artworkLocalY = y => (y - view.y) * artworkScaleY;
     const plaqueWidth = Math.min(390, canvas.widthMm - config.layout.marginMm * 2);
