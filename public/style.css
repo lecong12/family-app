@@ -9417,3 +9417,49 @@ body.dark-mode #relations-tab .relations-empty {
 body.dark-mode #relations-tab .relations-summary {
     border-color: #3b4b61 !important;
 }
+
+
+/* Trang hồ sơ thành viên — bố cục tương ứng PersonDetail của app gốc */
+.member-detail-page{position:fixed;inset:0;z-index:1800;overflow-y:auto;background:#171513;color:#eee9df;padding:14px 22px 48px}
+.member-detail-page[hidden]{display:none!important}
+.member-detail-shell{width:min(100%,1248px);margin:0 auto}
+.member-detail-breadcrumb{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 12px;color:#c9bda9;font-size:13px}
+.member-detail-breadcrumb button{padding:0;border:0;background:none;color:#c9bda9;cursor:pointer}
+.member-detail-breadcrumb strong{color:#f3eee5;font-weight:600}
+.member-detail-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.member-detail-identity{display:flex;align-items:center;gap:12px;min-width:0}
+.member-detail-identity>img{width:56px;height:56px;flex:0 0 56px;border-radius:50%;object-fit:cover;background:#3b7184}
+.member-detail-identity h1{margin:0;color:#f4eee5;font:600 28px/1.2 Georgia,serif;overflow-wrap:anywhere}
+.member-detail-identity p{margin:4px 0 0;color:#b9b0a4;font-size:13px}
+.member-detail-actions{display:flex;gap:8px}
+.member-detail-edit{border:1px solid #51483e;border-radius:8px;padding:9px 14px;background:transparent;color:#eee9df;font-weight:600;cursor:pointer}
+.member-detail-missing{margin:0 0 12px;padding:10px 12px;border:1px dashed #51483e;border-radius:7px;background:#211e1b;color:#cfc5b8;font-size:13px}
+.member-detail-missing button{border:0;background:none;color:#e17d75;cursor:pointer;font-weight:600}
+.member-detail-card{margin:0 0 12px;border:1px solid #403a33;border-radius:13px;background:#24211d;overflow:hidden;box-shadow:0 2px 5px #0002}
+.member-detail-card-heading{width:100%;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;border:0;border-bottom:1px solid #403a33;background:#28241f;color:#f0e9df;text-align:left;font:600 17px Georgia,serif;cursor:pointer}
+.member-detail-card-heading>span{display:flex;align-items:center;gap:10px}
+.member-detail-card-heading>i{color:#b9b0a4}
+.member-detail-card-content{padding:18px 20px 20px}
+.member-detail-card-content[hidden]{display:none}
+.member-detail-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}
+.member-detail-field{min-width:0;display:flex;flex-direction:column;gap:4px}
+.member-detail-field>span{color:#b8afa3;font-size:13px}
+.member-detail-field>strong{color:#eee9df;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.member-detail-wide{grid-column:1/-1}
+.member-detail-preserve{white-space:pre-wrap;font-weight:400!important;line-height:1.55}
+.member-detail-group-title{margin:2px 0 9px;color:#f1e9de;font:600 16px Georgia,serif}
+.member-detail-group-title:not(:first-child){margin-top:20px}
+.member-detail-group-title+.member-detail-card{margin-bottom:0;border-radius:9px}
+.member-detail-group-title+.member-detail-card .member-detail-card-heading{display:none}
+.member-detail-group-title+.member-detail-card .member-detail-card-content{padding:0}
+.member-detail-person{width:100%;display:flex;align-items:center;gap:12px;padding:8px 12px;border:0;border-bottom:1px solid #403a33;background:transparent;color:#eee9df;text-align:left;cursor:pointer}
+.member-detail-person:last-child{border-bottom:0}
+.member-detail-person:hover{background:#302a24}
+.member-detail-person img{width:40px;height:40px;flex:0 0 40px;border-radius:50%;object-fit:cover;background:#3b7184}
+.member-detail-person>span{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.member-detail-person strong{font-size:14px;font-weight:600}
+.member-detail-person small{color:#b8afa3;font-size:12px}
+.member-detail-person>i{color:#b8afa3}
+.member-detail-empty,.member-detail-not-found{padding:16px;color:#b8afa3;font-size:14px}
+body.member-detail-open{overflow:hidden}
+@media(max-width:640px){.member-detail-page{padding:12px 12px 32px}.member-detail-identity>img{width:48px;height:48px;flex-basis:48px}.member-detail-identity h1{font-size:22px}.member-detail-card-content{padding:15px 14px}.member-detail-card-heading{padding:12px 14px}.member-detail-fields{grid-template-columns:1fr;gap:12px}.member-detail-wide{grid-column:auto}.member-detail-person{padding:8px 9px}}
