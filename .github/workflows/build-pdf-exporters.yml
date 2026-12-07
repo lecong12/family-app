@@ -5,7 +5,8 @@ on:
     branches:
       - main
     paths:
-      - 'public/js/traditional-genealogy-v2/**'
+      # Rebuild whenever source code, the asset manifest, or any public asset changes.
+      - 'public/**'
       - 'scripts/build-pdf-exporters.mjs'
       - 'package.json'
       - 'package-lock.json'
