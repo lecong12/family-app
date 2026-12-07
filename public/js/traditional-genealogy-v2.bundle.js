@@ -77972,7 +77972,7 @@ function BgA(A, B, g) {
   };
 }
 const Os = Object.freeze({
-  src: "/backgrounds/dragon-moon.png",
+  src: "/mascot/dragon-moon.png",
   width: 800,
   height: 500,
   maxWidthMm: 590,
@@ -78251,10 +78251,10 @@ function s9({ document: A, view: B }) {
   ), H = (E.widthMm - a) / 2, J = a * Os.height / Os.width * Os.displayHeightScale, S = a / Os.width, q = Os.topOffsetMm, V = g.cards.reduce(
     (VA, lB) => Math.min(VA, lB.y),
     1 / 0
-  ), $ = Q.decoration.hoanhPhi && !Q.decoration.dragon && A.printAssets?.headerPng, EA = Math.min(
+  ), $ = Q.decoration.hoanhPhi && A.printAssets?.headerPng, EA = Math.min(
     Lc.maxWidthMm,
     Math.max(1, E.widthMm - Q.layout.marginMm * 2)
-  ), Z = EA * Lc.height / Lc.width, IA = Q.decoration.dragon ? Lc.topOffsetMm + Z : $ ? q + J : Q.decoration.hoanhPhi ? r + 20 : Q.layout.headerMm, YA = Number.isFinite(V) ? (IA + V) / 2 + 1.5 : null, lA = Q.decoration.watermark === "phoenix" ? 1200 / 1502 : 1602 / 731, PA = Math.min(
+  ), Z = EA * Lc.height / Lc.width, IA = $ ? q + J : Q.decoration.dragon ? Lc.topOffsetMm + Z : Q.decoration.hoanhPhi ? r + 20 : Q.layout.headerMm, YA = Number.isFinite(V) ? (IA + V) / 2 + 1.5 : null, lA = Q.decoration.watermark === "phoenix" ? 1200 / 1502 : 1602 / 731, PA = Math.min(
     E.widthMm * 0.72,
     E.heightMm * 0.72 * lA
   ), UA = PA / lA, yA = Q.decoration.watermark === "phoenix" ? 0.06 : 0.11, vA = Q.decoration.watermark === "phoenix" ? 80 : 0, oB = Math.min(
@@ -78480,7 +78480,7 @@ function s9({ document: A, view: B }) {
             children: Q.branchTitle
           }
         ),
-        Q.decoration.dragon && A.printAssets?.dragonPairPng && /* @__PURE__ */ CQ.jsx(
+        Q.decoration.dragon && !A.printAssets?.headerPng && A.printAssets?.dragonPairPng && /* @__PURE__ */ CQ.jsx(
           ni,
           {
             src: A.printAssets.dragonPairPng,
@@ -78716,19 +78716,19 @@ async function jgA(A, B) {
     throw new Error("Kế hoạch xuất PDF không khớp dữ liệu bố trí.");
   if (B.mode === "continuous" && !B.page.withinPdfPageLimit)
     throw new Error("Bản liên tục vượt giới hạn kích thước một trang PDF. Hãy chọn chế độ chia nhiều tờ A0.");
-  if (A.config.decoration.dragon) {
-    const g = await MgA();
-    if (!g) throw new Error("Không thể nạp họa tiết rồng đôi.");
-    A.printAssets = {
-      ...A.printAssets || {},
-      dragonPairPng: g
-    };
-  } else if (A.config.decoration.hoanhPhi) {
+  if (A.config.decoration.hoanhPhi) {
     const g = await igA();
     if (!g) throw new Error("Không thể nạp họa tiết hoành phi rồng chầu mặt nguyệt.");
     A.printAssets = {
       ...A.printAssets || {},
       headerPng: g
+    };
+  } else if (A.config.decoration.dragon) {
+    const g = await MgA();
+    if (!g) throw new Error("Không thể nạp họa tiết rồng đôi.");
+    A.printAssets = {
+      ...A.printAssets || {},
+      dragonPairPng: g
     };
   }
   if (A.config.decoration.watermark === "dragon") {

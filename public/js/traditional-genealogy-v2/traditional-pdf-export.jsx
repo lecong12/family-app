@@ -426,10 +426,9 @@ function TraditionalArtwork({ document, view }) {
         (top, card) => Math.min(top, card.y),
         Infinity
     );
-    // Khi bật rồng đôi, ưu tiên họa tiết rồng chầu mặt nguyệt ở đầu trang.
-    // Hoành phi chỉ dùng khi người dùng tắt tùy chọn rồng đôi.
+    // Khi bật hoành phi, ưu tiên họa tiết hoành phi rồng chầu mặt nguyệt ở đầu trang.
+    // Họa tiết rồng đôi dùng khi người dùng tắt tùy chọn hoành phi.
     const hasHeaderArtwork = config.decoration.hoanhPhi
-        && !config.decoration.dragon
         && document.printAssets?.headerPng;
     const dragonPairWidthMm = Math.min(
         DRAGON_PAIR_ARTWORK.maxWidthMm,
@@ -437,10 +436,10 @@ function TraditionalArtwork({ document, view }) {
     );
     const dragonPairHeightMm = dragonPairWidthMm *
         DRAGON_PAIR_ARTWORK.height / DRAGON_PAIR_ARTWORK.width;
-    const visibleHeaderBottomMm = config.decoration.dragon
-        ? DRAGON_PAIR_ARTWORK.topOffsetMm + dragonPairHeightMm
-        : hasHeaderArtwork
-            ? headerYOffsetMm + headerHeightMm
+    const visibleHeaderBottomMm = hasHeaderArtwork
+        ? headerYOffsetMm + headerHeightMm
+        : config.decoration.dragon
+            ? DRAGON_PAIR_ARTWORK.topOffsetMm + dragonPairHeightMm
             : config.decoration.hoanhPhi
                 ? titleY + 20
                 : config.layout.headerMm;
@@ -664,7 +663,7 @@ function TraditionalArtwork({ document, view }) {
                     {config.branchTitle}
                 </Text>
             )}
-            {config.decoration.dragon && document.printAssets?.dragonPairPng && (
+            {config.decoration.dragon && !document.printAssets?.headerPng && document.printAssets?.dragonPairPng && (
                 <Image
                     src={document.printAssets.dragonPairPng}
                     x={centerX - dragonPairWidthMm / 2}
@@ -893,19 +892,19 @@ export async function createTraditionalGenealogyPdfBlob(document, plan) {
         throw new Error('Bản liên tục vượt giới hạn kích thước một trang PDF. Hãy chọn chế độ chia nhiều tờ A0.');
     }
 
-    if (document.config.decoration.dragon) {
-        const dragonPairPng = await loadDragonPairDataUrl();
-        if (!dragonPairPng) throw new Error('Không thể nạp họa tiết rồng đôi.');
-        document.printAssets = {
-            ...(document.printAssets || {}),
-            dragonPairPng
-        };
-    } else if (document.config.decoration.hoanhPhi) {
+    if (document.config.decoration.hoanhPhi) {
         const headerPng = await loadHeaderArtworkDataUrl();
         if (!headerPng) throw new Error('Không thể nạp họa tiết hoành phi rồng chầu mặt nguyệt.');
         document.printAssets = {
             ...(document.printAssets || {}),
             headerPng
+        };
+    } else if (document.config.decoration.dragon) {
+        const dragonPairPng = await loadDragonPairDataUrl();
+        if (!dragonPairPng) throw new Error('Không thể nạp họa tiết rồng đôi.');
+        document.printAssets = {
+            ...(document.printAssets || {}),
+            dragonPairPng
         };
     }
 

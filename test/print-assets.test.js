@@ -26,7 +26,7 @@ test('print asset library exposes SVG, font and runtime decoration', async () =>
         fs.existsSync(path.join(publicRoot, DRAGON_PAIR_ARTWORK.src.replace(/^\/+/, ''))),
         true
     );
-    assert.equal(fs.existsSync(path.join(publicRoot, 'backgrounds', 'dragon-moon.png')), true);
+    assert.equal(fs.existsSync(path.join(publicRoot, 'mascot', 'dragon-moon.png')), true);
     assert.equal(fs.existsSync(path.join(publicRoot, 'mascot', 'dragon-traditional.jpeg')), true);
     assert.equal(fs.existsSync(path.join(publicRoot, 'mascot', 'phoenix.svg')), true);
     assert.equal(fs.existsSync(path.join(publicRoot, 'watermarks', 'dragon.png')), true);
