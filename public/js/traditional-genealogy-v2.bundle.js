@@ -78498,7 +78498,7 @@ function F9({ document: A, view: B }) {
                     y: GA + 168 * vA,
                     style: {
                       fontFamily: "TraditionalGenealogySerif",
-                      fontSize: 22 * vA,
+                      fontSize: 25 * vA,
                       fontWeight: 700,
                       fill: "#b00000",
                       textAnchor: "middle",
