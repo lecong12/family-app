@@ -5,7 +5,7 @@ export const TRADITIONAL_HEADER_ARTWORK = Object.freeze({
     height: 500,
     maxWidthMm: 590,
     displayHeightScale: 0.9,
-    topOffsetMm: 4
+    topOffsetMm: 22
 });
 
 export const DRAGON_PAIR_ARTWORK = Object.freeze({
@@ -13,7 +13,7 @@ export const DRAGON_PAIR_ARTWORK = Object.freeze({
     width: 450,
     height: 154,
     maxWidthMm: 180,
-    topOffsetMm: 8
+    topOffsetMm: 18
 });
 
 export const HEADER_ARTWORK_GAP_MM = 6;
