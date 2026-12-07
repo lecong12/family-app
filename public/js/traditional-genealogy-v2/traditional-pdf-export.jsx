@@ -786,14 +786,19 @@ function TraditionalArtwork({ document, view }) {
             )}
             {config.decoration.hoanhPhi && document.printAssets?.headerPng && (
                 <>
+                    {/* Lớp chữ độc lập, được vẽ sau ảnh hoành phi để nổi rõ ở phía trước. */}
                     <Text
                         x={centerX}
                         y={headerYOffsetMm + 168 * headerScale}
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
                             fontSize: 22 * headerScale,
-                            fill: '#e60000',
-                            textAnchor: 'middle'
+                            fontWeight: 700,
+                            fill: '#b00000',
+                            textAnchor: 'middle',
+                            stroke: '#fff4d6',
+                            strokeWidth: 0.35,
+                            paintOrder: 'stroke'
                         }}
                     >
                         GIA PHẢ
@@ -803,11 +808,13 @@ function TraditionalArtwork({ document, view }) {
                         y={headerYOffsetMm + 218 * headerScale}
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
-                            // Thu gọn tên họ để nằm gọn trong mặt nguyệt của họa tiết.
-                        fontSize: 27 * headerScale,
+                            fontSize: 27 * headerScale,
                             fontWeight: 700,
-                            fill: '#e60000',
-                            textAnchor: 'middle'
+                            fill: '#b00000',
+                            textAnchor: 'middle',
+                            stroke: '#fff4d6',
+                            strokeWidth: 0.45,
+                            paintOrder: 'stroke'
                         }}
                     >
                         HỌ LÊ CÔNG
