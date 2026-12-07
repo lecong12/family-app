@@ -78342,19 +78342,19 @@ function HgA(A, B, g) {
   ] }, `card-${A.id}-${g}`);
 }
 function F9({ document: A, view: B }) {
-  const { layout: g, config: Q } = A, { canvas: E } = g, C = B.outputWidthMm ?? B.width, I = B.outputHeightMm ?? B.height, M = E.widthMm / 2, r = Math.min(390, E.widthMm - Q.layout.marginMm * 2), Y = M - r / 2, {
-    dragonPairWidthMm: f,
-    dragonPairHeightMm: a,
-    dragonPairYOffsetMm: H,
-    headerWidthMm: J,
-    headerHeightMm: S,
-    headerScale: q,
-    headerYOffsetMm: p,
-    titleY: $
-  } = c9(E.widthMm, Q), EA = (E.widthMm - J) / 2, Z = g.cards.reduce(
+  const { layout: g, config: Q } = A, { canvas: E } = g, C = B.outputWidthMm ?? B.width, I = B.outputHeightMm ?? B.height, M = E.widthMm / 2, r = B.outputWidthMm != null ? C / 2 : M - B.x, Y = Math.min(390, E.widthMm - Q.layout.marginMm * 2), f = M - Y / 2, {
+    dragonPairWidthMm: a,
+    dragonPairHeightMm: H,
+    dragonPairYOffsetMm: J,
+    headerWidthMm: S,
+    headerHeightMm: q,
+    headerScale: p,
+    headerYOffsetMm: $,
+    titleY: EA
+  } = c9(E.widthMm, Q), Z = g.cards.reduce(
     (wB, GB) => Math.min(wB, GB.y),
     1 / 0
-  ), cA = Q.decoration.hoanhPhi && A.printAssets?.headerPng ? p + S : Q.decoration.hoanhPhi ? $ + 20 : Q.decoration.dragon ? H + a : Q.layout.headerMm, hA = Number.isFinite(Z) ? (cA + Z) / 2 + 1.5 : null, PA = Q.decoration.watermark === "phoenix" ? 1200 / 1502 : 1602 / 731, UA = Math.min(
+  ), cA = Q.decoration.hoanhPhi && A.printAssets?.headerPng ? $ + q : Q.decoration.hoanhPhi ? EA + 20 : Q.decoration.dragon ? J + H : Q.layout.headerMm, hA = Number.isFinite(Z) ? (cA + Z) / 2 + 1.5 : null, PA = Q.decoration.watermark === "phoenix" ? 1200 / 1502 : 1602 / 731, UA = Math.min(
     E.widthMm * 0.72,
     E.heightMm * 0.72 * PA
   ), zA = UA / PA, vA = Q.decoration.watermark === "phoenix" ? 0.06 : 0.11, oB = Q.decoration.watermark === "phoenix" ? 80 : 0, cB = Math.min(
@@ -78377,10 +78377,10 @@ function F9({ document: A, view: B }) {
             src: A.printAssets.headerPng,
             style: {
               position: "absolute",
-              left: Nt(EA - B.x),
-              top: Nt(p - B.y),
-              width: Nt(J),
-              height: Nt(S)
+              left: Nt(r - S / 2),
+              top: Nt($ - B.y),
+              width: Nt(S),
+              height: Nt(q)
             }
           }
         ),
@@ -78390,10 +78390,10 @@ function F9({ document: A, view: B }) {
             src: A.printAssets.dragonPairPng,
             style: {
               position: "absolute",
-              left: Nt(M - f / 2 - B.x),
-              top: Nt(H - B.y),
-              width: Nt(f),
-              height: Nt(a)
+              left: Nt(r - a / 2),
+              top: Nt(J - B.y),
+              width: Nt(a),
+              height: Nt(H)
             }
           }
         ),
@@ -78495,10 +78495,10 @@ function F9({ document: A, view: B }) {
                   re,
                   {
                     x: M,
-                    y: p + 168 * q,
+                    y: $ + 168 * p,
                     style: {
                       fontFamily: "TraditionalGenealogySerif",
-                      fontSize: 22 * q,
+                      fontSize: 22 * p,
                       fill: "#e60000",
                       textAnchor: "middle"
                     },
@@ -78509,11 +78509,11 @@ function F9({ document: A, view: B }) {
                   re,
                   {
                     x: M,
-                    y: p + 218 * q,
+                    y: $ + 218 * p,
                     style: {
                       fontFamily: "TraditionalGenealogySerif",
                       // Thu gọn tên họ để nằm gọn trong mặt nguyệt của họa tiết.
-                      fontSize: 27 * q,
+                      fontSize: 27 * p,
                       fontWeight: 700,
                       fill: "#e60000",
                       textAnchor: "middle"
@@ -78526,9 +78526,9 @@ function F9({ document: A, view: B }) {
                 /* @__PURE__ */ CQ.jsx(
                   ri,
                   {
-                    x: Y,
-                    y: $ - 20,
-                    width: r,
+                    x: f,
+                    y: EA - 20,
+                    width: Y,
                     height: 36,
                     rx: 3,
                     ry: 3,
@@ -78540,9 +78540,9 @@ function F9({ document: A, view: B }) {
                 /* @__PURE__ */ CQ.jsx(
                   ri,
                   {
-                    x: Y + 3,
-                    y: $ - 17,
-                    width: r - 6,
+                    x: f + 3,
+                    y: EA - 17,
+                    width: Y - 6,
                     height: 30,
                     rx: 2,
                     ry: 2,
@@ -78555,7 +78555,7 @@ function F9({ document: A, view: B }) {
                   re,
                   {
                     x: M,
-                    y: $ - 10,
+                    y: EA - 10,
                     style: {
                       fontFamily: "TraditionalGenealogySerif",
                       fontSize: 5.5,
@@ -78569,7 +78569,7 @@ function F9({ document: A, view: B }) {
                   re,
                   {
                     x: M,
-                    y: $ + 1,
+                    y: EA + 1,
                     style: {
                       fontFamily: "TraditionalGenealogySerif",
                       fontSize: 8,
