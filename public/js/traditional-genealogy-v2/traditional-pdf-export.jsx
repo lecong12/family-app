@@ -12,7 +12,11 @@ import {
     pdf
 } from '@react-pdf/renderer';
 import { displayMember } from './data-adapter.mjs';
-import { DRAGON_PAIR_ARTWORK, TRADITIONAL_HEADER_ARTWORK } from './assets.mjs';
+import {
+    DRAGON_PAIR_ARTWORK,
+    TRADITIONAL_HEADER_ARTWORK,
+    computeHeaderArtworkLayout
+} from './assets.mjs';
 import vietnameseSerifFont from '../../fonts/NotoSerif-Vietnamese.ttf';
 import charmFont from '../../fonts/name-charm-400.ttf';
 import cormorantFont from '../../fonts/name-cormorant-600.ttf';
@@ -53,19 +57,120 @@ async function rasterizeSvgDataUrl(svgMarkup, width, height) {
     }
 }
 
+function blobToDataUrl(blob, errorMessage) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === 'string'
+            ? resolve(reader.result)
+            : reject(new Error(errorMessage));
+        reader.onerror = () => reject(reader.error || new Error(errorMessage));
+        reader.readAsDataURL(blob);
+    });
+}
+
+async function stripWhiteBackgroundToPngDataUrl(blob) {
+    if (typeof document === 'undefined' || typeof URL?.createObjectURL !== 'function') {
+        return blobToDataUrl(blob, 'Không thể đọc họa tiết rồng đôi.');
+    }
+    const image = document.createElement('img');
+    const objectUrl = URL.createObjectURL(blob);
+    try {
+        await new Promise((resolve, reject) => {
+            image.onload = resolve;
+            image.onerror = () => reject(new Error('Không thể tải ảnh họa tiết rồng đôi.'));
+            image.src = objectUrl;
+        });
+        const width = image.naturalWidth || image.width;
+        const height = image.naturalHeight || image.height;
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d');
+        if (!context || !width || !height) {
+            return blobToDataUrl(blob, 'Không thể đọc họa tiết rồng đôi.');
+        }
+        context.drawImage(image, 0, 0, width, height);
+        const imageData = context.getImageData(0, 0, width, height);
+        const data = imageData.data;
+        const total = width * height;
+        const visited = new Uint8Array(total);
+        const queue = new Int32Array(total);
+        let head = 0;
+        let tail = 0;
+
+        const isNearWhite = idx => {
+            const offset = idx * 4;
+            const r = data[offset];
+            const g = data[offset + 1];
+            const b = data[offset + 2];
+            const minChannel = Math.min(r, g, b);
+            const maxChannel = Math.max(r, g, b);
+            return minChannel >= 232 && (maxChannel - minChannel) <= 24;
+        };
+        const enqueueIfWhite = idx => {
+            if (visited[idx] || !isNearWhite(idx)) return;
+            visited[idx] = 1;
+            queue[tail++] = idx;
+        };
+
+        for (let x = 0; x < width; x++) {
+            enqueueIfWhite(x);
+            enqueueIfWhite((height - 1) * width + x);
+        }
+        for (let y = 1; y < height - 1; y++) {
+            enqueueIfWhite(y * width);
+            enqueueIfWhite(y * width + (width - 1));
+        }
+
+        while (head < tail) {
+            const idx = queue[head++];
+            data[idx * 4 + 3] = 0;
+            const x = idx % width;
+            const y = (idx - x) / width;
+            if (x > 0) enqueueIfWhite(idx - 1);
+            if (x + 1 < width) enqueueIfWhite(idx + 1);
+            if (y > 0) enqueueIfWhite(idx - width);
+            if (y + 1 < height) enqueueIfWhite(idx + width);
+        }
+
+        // Làm mềm viền 1px tiếp giáp nền trong suốt để tránh răng cưa trắng.
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                const idx = y * width + x;
+                if (visited[idx]) continue;
+                const offset = idx * 4;
+                const r = data[offset];
+                const g = data[offset + 1];
+                const b = data[offset + 2];
+                const minChannel = Math.min(r, g, b);
+                const maxChannel = Math.max(r, g, b);
+                if (minChannel < 205 || (maxChannel - minChannel) > 28) continue;
+                const touchesBg = (x > 0 && visited[idx - 1])
+                    || (x + 1 < width && visited[idx + 1])
+                    || (y > 0 && visited[idx - width])
+                    || (y + 1 < height && visited[idx + width]);
+                if (touchesBg) {
+                    const fade = Math.max(0, Math.min(1, (238 - minChannel) / 33));
+                    data[offset + 3] = Math.round(data[offset + 3] * fade);
+                }
+            }
+        }
+
+        context.putImageData(imageData, 0, 0);
+        return canvas.toDataURL('image/png');
+    } catch {
+        return blobToDataUrl(blob, 'Không thể đọc họa tiết rồng đôi.');
+    } finally {
+        URL.revokeObjectURL(objectUrl);
+    }
+}
+
 async function loadDragonPairArtworkDataUrl() {
     if (typeof window === 'undefined') return null;
     const response = await fetch(DRAGON_PAIR_ARTWORK.src, { cache: 'no-store' });
     if (!response.ok) throw new Error(`Không tải được họa tiết rồng đôi: ${response.status}`);
     const blob = await response.blob();
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => typeof reader.result === 'string'
-            ? resolve(reader.result)
-            : reject(new Error('Không thể đọc họa tiết rồng đôi.'));
-        reader.onerror = () => reject(reader.error || new Error('Không thể đọc họa tiết rồng đôi.'));
-        reader.readAsDataURL(blob);
-    });
+    return stripWhiteBackgroundToPngDataUrl(blob);
 }
 
 async function loadHeaderArtworkImageDataUrl() {
@@ -409,39 +514,32 @@ function TraditionalArtwork({ document, view }) {
     const outputWidthMm = view.outputWidthMm ?? view.width;
     const outputHeightMm = view.outputHeightMm ?? view.height;
     const centerX = canvas.widthMm / 2;
-    const titleY = 37;
     const plaqueWidth = Math.min(390, canvas.widthMm - config.layout.marginMm * 2);
     const plaqueX = centerX - plaqueWidth / 2;
-    const headerWidthMm = Math.min(
-        TRADITIONAL_HEADER_ARTWORK.maxWidthMm,
-        Math.max(1, canvas.widthMm - config.layout.marginMm * 2)
-    );
+    const {
+        dragonPairWidthMm,
+        dragonPairHeightMm,
+        dragonPairYOffsetMm,
+        headerWidthMm,
+        headerHeightMm,
+        headerScale,
+        headerYOffsetMm,
+        titleY
+    } = computeHeaderArtworkLayout(canvas.widthMm, config);
     const headerX = (canvas.widthMm - headerWidthMm) / 2;
-    const headerHeightMm = headerWidthMm *
-        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width
-        * TRADITIONAL_HEADER_ARTWORK.displayHeightScale;
-    const headerScale = headerWidthMm / TRADITIONAL_HEADER_ARTWORK.width;
-    const headerYOffsetMm = TRADITIONAL_HEADER_ARTWORK.topOffsetMm;
     const firstCardY = layout.cards.reduce(
         (top, card) => Math.min(top, card.y),
         Infinity
     );
-    // Khi bật hoành phi, ưu tiên họa tiết hoành phi rồng chầu mặt nguyệt ở đầu trang.
-    // Họa tiết rồng đôi dùng khi người dùng tắt tùy chọn hoành phi.
+    // Khi bật cả họa tiết rồng đôi và hoành phi, xếp dọc rồng đôi ở trên và hoành phi ngay bên dưới.
     const hasHeaderArtwork = config.decoration.hoanhPhi
         && document.printAssets?.headerPng;
-    const dragonPairWidthMm = Math.min(
-        DRAGON_PAIR_ARTWORK.maxWidthMm,
-        Math.max(1, canvas.widthMm - config.layout.marginMm * 2)
-    );
-    const dragonPairHeightMm = dragonPairWidthMm *
-        DRAGON_PAIR_ARTWORK.height / DRAGON_PAIR_ARTWORK.width;
     const visibleHeaderBottomMm = hasHeaderArtwork
         ? headerYOffsetMm + headerHeightMm
-        : config.decoration.dragon
-            ? DRAGON_PAIR_ARTWORK.topOffsetMm + dragonPairHeightMm
-            : config.decoration.hoanhPhi
-                ? titleY + 20
+        : config.decoration.hoanhPhi
+            ? titleY + 20
+            : config.decoration.dragon
+                ? dragonPairYOffsetMm + dragonPairHeightMm
                 : config.layout.headerMm;
     const branchTitleY = Number.isFinite(firstCardY)
         ? (visibleHeaderBottomMm + firstCardY) / 2 + 1.5
@@ -663,11 +761,11 @@ function TraditionalArtwork({ document, view }) {
                     {config.branchTitle}
                 </Text>
             )}
-            {config.decoration.dragon && !document.printAssets?.headerPng && document.printAssets?.dragonPairPng && (
+            {config.decoration.dragon && document.printAssets?.dragonPairPng && (
                 <Image
                     src={document.printAssets.dragonPairPng}
                     x={centerX - dragonPairWidthMm / 2}
-                    y={DRAGON_PAIR_ARTWORK.topOffsetMm}
+                    y={dragonPairYOffsetMm}
                     width={dragonPairWidthMm}
                     height={dragonPairHeightMm}
                 />
@@ -899,7 +997,8 @@ export async function createTraditionalGenealogyPdfBlob(document, plan) {
             ...(document.printAssets || {}),
             headerPng
         };
-    } else if (document.config.decoration.dragon) {
+    }
+    if (document.config.decoration.dragon) {
         const dragonPairPng = await loadDragonPairDataUrl();
         if (!dragonPairPng) throw new Error('Không thể nạp họa tiết rồng đôi.');
         document.printAssets = {

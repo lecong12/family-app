@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DRAGON_PAIR_ARTWORK, TRADITIONAL_HEADER_ARTWORK } from '../assets.mjs';
+import {
+    DRAGON_PAIR_ARTWORK,
+    HEADER_ARTWORK_GAP_MM,
+    TRADITIONAL_HEADER_ARTWORK,
+    computeHeaderArtworkLayout
+} from '../assets.mjs';
 import {
     buildTraditionalGenealogyDocument,
     createA0TilePlan,
@@ -22,23 +27,26 @@ function people(count = 300) {
     return members;
 }
 
-test('prioritizes the traditional hoành phi dragon-moon artwork in the default header and reserves its space', () => {
+test('stacks dragon pair above hoành phi without overlapping and reserves combined space', () => {
     const document = buildTraditionalGenealogyDocument([
         { id: 'root', full_name: 'Tổ tiên', generation: 1 }
     ]);
     const firstCard = document.layout.cards[0];
-    const artworkWidthMm = Math.min(
-        TRADITIONAL_HEADER_ARTWORK.maxWidthMm,
-        document.layout.canvas.widthMm - document.config.layout.marginMm * 2
+    const headerLayout = computeHeaderArtworkLayout(
+        document.layout.canvas.widthMm,
+        document.config
     );
-    const artworkHeightMm = artworkWidthMm *
-        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width
-        * TRADITIONAL_HEADER_ARTWORK.displayHeightScale;
 
     assert.equal(document.config.decoration.dragon, true);
     assert.equal(document.config.decoration.hoanhPhi, true);
-    assert.ok(firstCard.y >= TRADITIONAL_HEADER_ARTWORK.topOffsetMm
-        + artworkHeightMm + document.config.layout.marginMm);
+    assert.ok(
+        headerLayout.headerYOffsetMm >= headerLayout.dragonPairYOffsetMm
+            + headerLayout.dragonPairHeightMm + HEADER_ARTWORK_GAP_MM
+    );
+    assert.ok(
+        firstCard.y >= headerLayout.headerYOffsetMm
+            + headerLayout.headerHeightMm + document.config.layout.marginMm
+    );
 });
 
 test('reserves traditional header artwork space when only hoành phi is enabled', () => {

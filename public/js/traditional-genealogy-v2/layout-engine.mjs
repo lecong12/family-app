@@ -1,5 +1,5 @@
 import { branchLabelOf, comparePdfBranches } from '../pdf-family-data.mjs';
-import { DRAGON_PAIR_ARTWORK, TRADITIONAL_HEADER_ARTWORK } from './assets.mjs';
+import { computeHeaderArtworkLayout } from './assets.mjs';
 import { resolveConfig } from './config.mjs';
 
 function estimatedCardSize(member, config, generation) {
@@ -333,28 +333,7 @@ export function calculateLayout(graph, inputConfig) {
         config.paper.widthMm,
         rootsWidth + layoutConfig.marginMm * 2
     );
-    const artworkWidthMm = Math.min(
-        TRADITIONAL_HEADER_ARTWORK.maxWidthMm,
-        Math.max(1, canvasWidthMm - layoutConfig.marginMm * 2)
-    );
-    const artworkHeightMm = artworkWidthMm *
-        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width
-        * TRADITIONAL_HEADER_ARTWORK.displayHeightScale;
-    const headerYOffsetMm = TRADITIONAL_HEADER_ARTWORK.topOffsetMm;
-    const dragonPairWidthMm = Math.min(
-        DRAGON_PAIR_ARTWORK.maxWidthMm,
-        Math.max(1, canvasWidthMm - layoutConfig.marginMm * 2)
-    );
-    const dragonPairHeightMm = dragonPairWidthMm *
-        DRAGON_PAIR_ARTWORK.height / DRAGON_PAIR_ARTWORK.width;
-    const headerMm = config.decoration.hoanhPhi
-        ? Math.max(layoutConfig.headerMm, headerYOffsetMm + artworkHeightMm)
-        : config.decoration.dragon
-            ? Math.max(
-                layoutConfig.headerMm,
-                DRAGON_PAIR_ARTWORK.topOffsetMm + dragonPairHeightMm
-            )
-            : layoutConfig.headerMm;
+    const { reservedHeaderMm: headerMm } = computeHeaderArtworkLayout(canvasWidthMm, config);
 
     const membersByGeneration = new Map(graph.generations.map(generation => [generation, []]));
     graph.members.forEach(member => {
