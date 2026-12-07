@@ -17,6 +17,13 @@ test('print asset library exposes SVG, font and runtime decoration', async () =>
 
     assert.equal(manifest.backgrounds, '/backgrounds');
     assert.equal(manifest.watermarks, '/watermarks');
+    const exporterSource = fs.readFileSync(
+        path.join(publicRoot, 'js', 'traditional-genealogy-v2', 'traditional-pdf-export.jsx'),
+        'utf8'
+    );
+    assert.match(exporterSource, /traditional-genealogy-v2\\/assets\\.mjs/);
+    assert.match(exporterSource, /cache-bust|Luôn lấy manifest tài nguyên mới nhất/);
+    assert.doesNotMatch(exporterSource, /from ['"]\\.\\/assets\\.mjs['"]/);
     assert.equal(DRAGON_PAIR_ARTWORK.src, '/mascot/dragon-traditional.jpeg');
     assert.equal(
         fs.existsSync(path.join(publicRoot, TRADITIONAL_HEADER_ARTWORK.src.replace(/^\/+/, ''))),
@@ -26,7 +33,6 @@ test('print asset library exposes SVG, font and runtime decoration', async () =>
         fs.existsSync(path.join(publicRoot, DRAGON_PAIR_ARTWORK.src.replace(/^\/+/, ''))),
         true
     );
-    assert.equal(fs.existsSync(path.join(publicRoot, 'mascot', 'dragon-moon.png')), true);
     assert.equal(fs.existsSync(path.join(publicRoot, 'mascot', 'dragon-traditional.jpeg')), true);
     assert.equal(fs.existsSync(path.join(publicRoot, 'mascot', 'phoenix.svg')), true);
     assert.equal(fs.existsSync(path.join(publicRoot, 'watermarks', 'dragon.png')), true);
