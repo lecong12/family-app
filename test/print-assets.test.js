@@ -22,7 +22,9 @@ test('print asset library exposes SVG, font and runtime decoration', async () =>
         'utf8'
     );
     assert.match(exporterSource, /traditional-genealogy-v2\\/assets\\.mjs/);
-    assert.match(exporterSource, /cache-bust|Luôn lấy manifest tài nguyên mới nhất/);
+    assert.match(exporterSource, /traditional-genealogy-v2\\/assets\\.mjs/);
+    assert.match(exporterSource, /await response\\.text\\(\\)/);
+    assert.match(exporterSource, /TRADITIONAL_HEADER_ARTWORK/);
     assert.doesNotMatch(exporterSource, /from ['"]\\.\\/assets\\.mjs['"]/);
     assert.equal(DRAGON_PAIR_ARTWORK.src, '/mascot/dragon-traditional.jpeg');
     assert.equal(
