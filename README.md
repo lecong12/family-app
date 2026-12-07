@@ -1,4 +1,4 @@
-# Family App - Quản lý gia phả họ Lê Công..
+# Family App - Quản lý gia phả họ Lê Công
 
 Ứng dụng web quản lý thành viên, quan hệ gia đình, cây gia phả, sổ gia phả, tin tức, sự kiện và kho tư liệu của dòng họ Lê Công.
 
