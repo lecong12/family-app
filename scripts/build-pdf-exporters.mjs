@@ -64,6 +64,16 @@ async function buildPdfExporters() {
         'traditional-genealogy-v2.bundle.js'
     );
 
+    // Guard the deployed PDF bundle against stale header-artwork paths.
+    const traditionalBundlePath = path.join(outputDirectory, 'traditional-genealogy-v2.bundle.js');
+    const traditionalBundle = fs.readFileSync(traditionalBundlePath, 'utf8');
+    if (!traditionalBundle.includes('/mascot/hoanhphi.png')) {
+        throw new Error('Traditional PDF bundle is missing the hoanhphi header artwork reference.');
+    }
+    if (traditionalBundle.includes('/mascot/dragon-moon.png')) {
+        throw new Error('Traditional PDF bundle still references the obsolete dragon-moon artwork.');
+    }
+
     fs.mkdirSync(pdfDataDirectory, { recursive: true });
     fs.copyFileSync(
         path.join(pdfKitDirectory, 'data', 'sRGB_IEC61966_2_1.icc'),
