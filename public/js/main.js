@@ -8045,6 +8045,22 @@ function initializeTraditionalGenealogyControls() {
     };
     prepareButton.addEventListener('click', prepareLayout);
     exportButton.addEventListener('click', async () => {
+        // Safari trên iPhone/iPad không xử lý ổn định liên kết tải xuống blob: có download.
+        // Mở tab đồng bộ ngay trong thao tác chạm, sau đó điều hướng tab tới PDF khi tạo xong.
+        const isAppleMobileBrowser = /iPad|iPhone|iPod/.test(navigator.userAgent)
+            || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        let pdfPreviewWindow = null;
+        if (isAppleMobileBrowser) {
+            pdfPreviewWindow = window.open('about:blank', '_blank');
+            if (pdfPreviewWindow) {
+                try {
+                    pdfPreviewWindow.document.title = 'Đang tạo PDF phả đồ';
+                    pdfPreviewWindow.document.body.textContent = 'Đang tạo tệp PDF, vui lòng chờ…';
+                } catch (error) {
+                    console.warn('Không thể hiển thị trạng thái tạo PDF:', error);
+                }
+            }
+        }
         if (!prepared || prepared.membersSignature !== getMemberExportSignature(allMembers)) {
             const ready = await prepareLayout();
             if (!ready || !prepared?.plan || exportButton.disabled) return;
@@ -8072,14 +8088,28 @@ function initializeTraditionalGenealogyControls() {
                 throw new Error('Dữ liệu thành viên đã thay đổi trong lúc tạo PDF; vui lòng kiểm tra và xuất lại.');
             }
             const downloadUrl = URL.createObjectURL(blob);
-            const link = window.document.createElement('a');
-            link.href = downloadUrl;
-            link.download = `PhaDo_TruyenThong_${new Date().toISOString().slice(0, 10)}.pdf`;
-            window.document.body.appendChild(link);
-            link.click();
-            link.remove();
-            window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60_000);
-            showToast('Đã tạo PDF phả đồ truyền thống.', 'success');
+            const fileName = `PhaDo_TruyenThong_${new Date().toISOString().slice(0, 10)}.pdf`;
+            if (isAppleMobileBrowser) {
+                if (pdfPreviewWindow && !pdfPreviewWindow.closed) {
+                    // Mở PDF trực tiếp thay vì dùng <a download="..."> với blob: URL.
+                    pdfPreviewWindow.location.replace(downloadUrl);
+                } else {
+                    // Trường hợp iOS chặn tab mới: điều hướng tab hiện tại tới PDF để người dùng vẫn lưu được.
+                    window.location.assign(downloadUrl);
+                }
+                // Giữ blob URL đủ lâu để Safari tải và hiển thị PDF dung lượng lớn.
+                window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 5 * 60_000);
+                showToast('Đã tạo PDF. Dùng nút Chia sẻ của Safari để lưu vào Tệp.', 'success');
+            } else {
+                const link = window.document.createElement('a');
+                link.href = downloadUrl;
+                link.download = fileName;
+                window.document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60_000);
+                showToast('Đã tạo PDF phả đồ truyền thống.', 'success');
+            }
         } catch (error) {
             console.error('Không thể xuất PDF phả đồ truyền thống:', error);
             alert(`Không thể xuất PDF phả đồ truyền thống: ${error.message}`);
