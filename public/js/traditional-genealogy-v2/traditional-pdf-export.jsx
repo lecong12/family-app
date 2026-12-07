@@ -643,20 +643,45 @@ function TraditionalArtwork({ document, view }) {
     );
 
     return (
-        <Svg
-            fixed
-            width={mmToPt(outputWidthMm)}
-            height={mmToPt(outputHeightMm)}
-            viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
-            preserveAspectRatio="none"
+        <View
+            style={{
+                position: 'relative',
+                width: mmToPt(outputWidthMm),
+                height: mmToPt(outputHeightMm),
+                backgroundColor: config.decoration.background ? COLORS.paper : '#ffffff'
+            }}
         >
-            <Rect
-                x={0}
-                y={0}
-                width={canvas.widthMm}
-                height={canvas.heightMm}
-                fill={config.decoration.background ? COLORS.paper : '#ffffff'}
-            />
+            {config.decoration.hoanhPhi && document.printAssets?.headerPng && (
+                <Image
+                    src={document.printAssets.headerPng}
+                    style={{
+                        position: 'absolute',
+                        left: mmToPt(headerX - view.x),
+                        top: mmToPt(headerYOffsetMm - view.y),
+                        width: mmToPt(headerWidthMm),
+                        height: mmToPt(headerHeightMm)
+                    }}
+                />
+            )}
+            {config.decoration.dragon && document.printAssets?.dragonPairPng && (
+                <Image
+                    src={document.printAssets.dragonPairPng}
+                    style={{
+                        position: 'absolute',
+                        left: mmToPt(centerX - dragonPairWidthMm / 2 - view.x),
+                        top: mmToPt(dragonPairYOffsetMm - view.y),
+                        width: mmToPt(dragonPairWidthMm),
+                        height: mmToPt(dragonPairHeightMm)
+                    }}
+                />
+            )}
+            <Svg
+                fixed
+                width={mmToPt(outputWidthMm)}
+                height={mmToPt(outputHeightMm)}
+                viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
+                preserveAspectRatio="none"
+            >
             {config.decoration.background && document.printAssets?.backgroundPng && (
                 <Image
                     src={document.printAssets.backgroundPng}
@@ -743,13 +768,6 @@ function TraditionalArtwork({ document, view }) {
             )}
             {config.decoration.hoanhPhi && document.printAssets?.headerPng && (
                 <>
-                    <Image
-                        src={document.printAssets.headerPng}
-                        x={headerX}
-                        y={headerYOffsetMm}
-                        width={headerWidthMm}
-                        height={headerHeightMm}
-                    />
                     <Text
                         x={centerX}
                         y={headerYOffsetMm + 168 * headerScale}
@@ -844,15 +862,6 @@ function TraditionalArtwork({ document, view }) {
                     {config.branchTitle}
                 </Text>
             )}
-            {config.decoration.dragon && document.printAssets?.dragonPairPng && (
-                <Image
-                    src={document.printAssets.dragonPairPng}
-                    x={centerX - dragonPairWidthMm / 2}
-                    y={dragonPairYOffsetMm}
-                    width={dragonPairWidthMm}
-                    height={dragonPairHeightMm}
-                />
-            )}
             <Text
                 x={centerX}
                 y={canvas.heightMm - 14}
@@ -926,7 +935,8 @@ function TraditionalArtwork({ document, view }) {
                 </React.Fragment>
             ))}
             {layout.cards.map((card, index) => memberCard(card, config, index))}
-        </Svg>
+            </Svg>
+        </View>
     );
 }
 
