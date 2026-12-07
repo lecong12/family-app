@@ -12,11 +12,38 @@ import {
     pdf
 } from '@react-pdf/renderer';
 import { displayMember } from './data-adapter.mjs';
-import {
-    DRAGON_PAIR_ARTWORK,
-    TRADITIONAL_HEADER_ARTWORK,
-    computeHeaderArtworkLayout
-} from './assets.mjs';
+let DRAGON_PAIR_ARTWORK = null;
+let TRADITIONAL_HEADER_ARTWORK = null;
+let computeHeaderArtworkLayout = null;
+let traditionalAssetsModulePromise = null;
+
+async function loadTraditionalAssetsModule() {
+    if (!traditionalAssetsModulePromise) {
+        traditionalAssetsModulePromise = (async () => {
+            if (typeof window === 'undefined') {
+                throw new Error('Không thể nạp tài nguyên PDF ngoài trình duyệt.');
+            }
+            const assetUrl = new URL(
+                '/js/traditional-genealogy-v2/assets.mjs',
+                window.location.origin
+            );
+            // Luôn lấy manifest tài nguyên mới nhất, không dùng bản cache cũ.
+            assetUrl.searchParams.set('v', String(Date.now()));
+            return import(/* @vite-ignore */ assetUrl.href);
+        })().catch(error => {
+            traditionalAssetsModulePromise = null;
+            throw error;
+        });
+    }
+    const assets = await traditionalAssetsModulePromise;
+    DRAGON_PAIR_ARTWORK = assets.DRAGON_PAIR_ARTWORK;
+    TRADITIONAL_HEADER_ARTWORK = assets.TRADITIONAL_HEADER_ARTWORK;
+    computeHeaderArtworkLayout = assets.computeHeaderArtworkLayout;
+    if (!DRAGON_PAIR_ARTWORK?.src || !TRADITIONAL_HEADER_ARTWORK?.src
+        || typeof computeHeaderArtworkLayout !== 'function') {
+        throw new Error('Tệp assets.mjs thiếu khai báo tài nguyên PDF bắt buộc.');
+    }
+}
 import vietnameseSerifFont from '../../fonts/NotoSerif-Vietnamese.ttf';
 import charmFont from '../../fonts/name-charm-400.ttf';
 import cormorantFont from '../../fonts/name-cormorant-600.ttf';
@@ -980,6 +1007,7 @@ function TraditionalPdfDocument({ document, plan }) {
 }
 
 export async function createTraditionalGenealogyPdfBlob(document, plan) {
+    await loadTraditionalAssetsModule();
     if (!document?.integrity?.allSourceMembersHaveCards) {
         throw new Error('Dữ liệu chưa được bố trí đầy đủ; PDF không được tạo để tránh bỏ sót thành viên.');
     }
