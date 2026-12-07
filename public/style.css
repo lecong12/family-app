@@ -9387,3 +9387,11 @@ body.dark-mode #relations-tab .relations-open-profile:focus-visible {
     .relations-card-actions { padding: 10px 12px 12px; }
     .relations-open-profile { width: 100%; min-height: 44px; }
 }
+
+/* Nút xuất PDF hồ sơ của người đang tra cứu */
+.relations-export-pdf { white-space: nowrap; }
+.relations-export-pdf i { margin-right: 5px; }
+@media (max-width: 600px) {
+  .relations-page-header { flex-wrap: wrap; }
+  .relations-export-pdf { width: 100%; justify-content: center; }
+}
