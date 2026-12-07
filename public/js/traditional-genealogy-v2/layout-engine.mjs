@@ -347,13 +347,13 @@ export function calculateLayout(graph, inputConfig) {
     );
     const dragonPairHeightMm = dragonPairWidthMm *
         DRAGON_PAIR_ARTWORK.height / DRAGON_PAIR_ARTWORK.width;
-    const headerMm = config.decoration.hoanhPhi
-        ? Math.max(layoutConfig.headerMm, headerYOffsetMm + artworkHeightMm)
-        : config.decoration.dragon
-            ? Math.max(
-                layoutConfig.headerMm,
-                DRAGON_PAIR_ARTWORK.topOffsetMm + dragonPairHeightMm
-            )
+    const headerMm = config.decoration.dragon
+        ? Math.max(
+            layoutConfig.headerMm,
+            DRAGON_PAIR_ARTWORK.topOffsetMm + dragonPairHeightMm
+        )
+        : config.decoration.hoanhPhi
+            ? Math.max(layoutConfig.headerMm, headerYOffsetMm + artworkHeightMm)
             : layoutConfig.headerMm;
 
     const membersByGeneration = new Map(graph.generations.map(generation => [generation, []]));
