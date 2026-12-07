@@ -21,11 +21,10 @@ test('print asset library exposes SVG, font and runtime decoration', async () =>
         path.join(publicRoot, 'js', 'traditional-genealogy-v2', 'traditional-pdf-export.jsx'),
         'utf8'
     );
-    assert.match(exporterSource, /traditional-genealogy-v2\\/assets\\.mjs/);
-    assert.match(exporterSource, /traditional-genealogy-v2\\/assets\\.mjs/);
-    assert.match(exporterSource, /await response\\.text\\(\\)/);
-    assert.match(exporterSource, /TRADITIONAL_HEADER_ARTWORK/);
-    assert.doesNotMatch(exporterSource, /from ['"]\\.\\/assets\\.mjs['"]/);
+    assert.ok(exporterSource.includes("'/js/traditional-genealogy-v2/assets.mjs'"));
+    assert.ok(exporterSource.includes('await response.text()'));
+    assert.ok(exporterSource.includes("readAsset('TRADITIONAL_HEADER_ARTWORK')"));
+    assert.ok(!exporterSource.includes("from './assets.mjs'"));
     assert.equal(DRAGON_PAIR_ARTWORK.src, '/mascot/dragon-traditional.jpeg');
     assert.equal(
         fs.existsSync(path.join(publicRoot, TRADITIONAL_HEADER_ARTWORK.src.replace(/^\/+/, ''))),
