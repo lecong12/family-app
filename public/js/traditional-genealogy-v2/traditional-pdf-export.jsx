@@ -44,42 +44,17 @@ async function loadTraditionalAssetsModule() {
             }
             const source = await response.text();
             const readAsset = name => {
-                const escapedName = name.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\let DRAGON_PAIR_ARTWORK = null;
-let TRADITIONAL_HEADER_ARTWORK = null;
-let computeHeaderArtworkLayout = null;
-let traditionalAssetsModulePromise = null;
-
-async function loadTraditionalAssetsModule() {
-    if (!traditionalAssetsModulePromise) {
-        traditionalAssetsModulePromise = (async () => {
-            if (typeof window === 'undefined') {
-                throw new Error('Không thể nạp tài nguyên PDF ngoài trình duyệt.');
-            }
-            const assetUrl = new URL(
-                '/js/traditional-genealogy-v2/assets.mjs',
-                window.location.origin
-            );
-            // Luôn lấy manifest tài nguyên mới nhất, không dùng bản cache cũ.
-            assetUrl.searchParams.set('v', String(Date.now()));
-            return import(/* @vite-ignore */ assetUrl.href);
-        })().catch(error => {
-            traditionalAssetsModulePromise = null;
-            throw error;
-        });
-    }
-    const assets = await traditionalAssetsModulePromise;
-    DRAGON_PAIR_ARTWORK = assets.DRAGON_PAIR_ARTWORK;
-    TRADITIONAL_HEADER_ARTWORK = assets.TRADITIONAL_HEADER_ARTWORK;
-    computeHeaderArtworkLayout = assets.computeHeaderArtworkLayout;
-    if (!DRAGON_PAIR_ARTWORK?.src || !TRADITIONAL_HEADER_ARTWORK?.src
-        || typeof computeHeaderArtworkLayout !== 'function') {
-        throw new Error('Tệp assets.mjs thiếu khai báo tài nguyên PDF bắt buộc.');
-    }
-}');
-                const match = source.match(new RegExp(
-                    `export\\\\s+const\\\\s+${escapedName}\\\\s*=\\\\s*Object\\\\.freeze\\\\(\\\\{[\\\\s\\\\S]*?src:\\\\s*['"]([^'"]+)['"]`
-                ));
-                if (!match) throw new Error(`Không tìm thấy đường dẫn ${name} trong assets.mjs.`);
+                const declaration = `export const ${name}`;
+                const declarationIndex = source.indexOf(declaration);
+                if (declarationIndex < 0) {
+                    throw new Error(`Không tìm thấy khai báo ${name} trong assets.mjs.`);
+                }
+                const objectEnd = source.indexOf('});', declarationIndex);
+                const objectSource = source.slice(declarationIndex, objectEnd < 0 ? undefined : objectEnd);
+                const match = objectSource.match(/src:\\s*['"]([^'"]+)['"]/);
+                if (!match) {
+                    throw new Error(`Không tìm thấy đường dẫn ${name} trong assets.mjs.`);
+                }
                 return match[1];
             };
             return {
