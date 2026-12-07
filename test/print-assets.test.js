@@ -25,6 +25,14 @@ test('print asset library exposes SVG, font and runtime decoration', async () =>
     assert.ok(exporterSource.includes('await response.text()'));
     assert.ok(exporterSource.includes("readAsset('TRADITIONAL_HEADER_ARTWORK')"));
     assert.ok(!exporterSource.includes("from './assets.mjs'"));
+    // React-PDF Image is a page-level component, not a supported SVG primitive.
+    // Keep both decorative images as absolutely positioned siblings before the SVG.
+    assert.ok(exporterSource.includes('left: mmToPt(headerX - view.x)'));
+    assert.ok(exporterSource.includes('top: mmToPt(headerYOffsetMm - view.y)'));
+    assert.ok(exporterSource.includes('top: mmToPt(dragonPairYOffsetMm - view.y)'));
+    assert.ok(exporterSource.includes('backgroundColor: config.decoration.background ? COLORS.paper :'));
+    assert.ok(!exporterSource.includes('src={document.printAssets.headerPng}\n                        x='));
+    assert.ok(!exporterSource.includes('src={document.printAssets.dragonPairPng}\n                    x='));
     assert.equal(DRAGON_PAIR_ARTWORK.src, '/mascot/dragon-traditional.jpeg');
     assert.equal(
         fs.existsSync(path.join(publicRoot, TRADITIONAL_HEADER_ARTWORK.src.replace(/^\/+/, ''))),
