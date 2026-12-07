@@ -802,8 +802,8 @@ function renderMemberDetailPage(memberId) {
     root.innerHTML = '<div class="member-detail-shell">' +
         '<nav class="member-detail-breadcrumb"><button type="button" data-profile-back>Họ Lê Công</button><span>›</span><button type="button" data-profile-back>Danh bạ</button><span>›</span><strong>' + memberDetailEscape(member.full_name) + '</strong></nav>' +
         '<header class="member-detail-header"><div class="member-detail-identity"><img src="' + memberDetailEscape(avatar) + '" alt="" onerror="this.src=\'https://via.placeholder.com/64\'"><div><h1>' + memberDetailEscape(member.full_name) + '</h1><p>' + memberDetailEscape(member.gender || '') + (member.generation ? ' · Đời thứ ' + memberDetailEscape(member.generation) : '') + (deceased ? ' · đã mất' : '') + '</p></div></div>' +
-        '<div class="member-detail-actions">' + (canEdit ? '<button type="button" class="member-detail-edit" data-profile-edit="' + memberDetailEscape(member.id) + '"><i class="bi bi-pencil" aria-hidden="true"></i> Sửa</button>' : '') + '</div></header>' +
-        (missing.length && canEdit ? '<div class="member-detail-missing">Hồ sơ này còn thiếu: <strong>' + memberDetailEscape(missing.join(' · ')) + '</strong> <button type="button" data-profile-edit="' + memberDetailEscape(member.id) + '">→ Sửa</button></div>' : '') +
+        '<div class="member-detail-actions">' + (canEdit ? '<button type="button" class="member-detail-edit member-data-table-action-edit" data-profile-edit="' + memberDetailEscape(member.id) + '"><i class="bi bi-pencil" aria-hidden="true"></i> Sửa</button>' : '') + '</div></header>' +
+        (missing.length && canEdit ? '<div class="member-detail-missing">Hồ sơ này còn thiếu: <strong>' + memberDetailEscape(missing.join(' · ')) + '</strong> <button type="button" class="member-data-table-action-edit" data-profile-edit="' + memberDetailEscape(member.id) + '">→ Sửa</button></div>' : '') +
         '<section class="member-detail-card"><button type="button" class="member-detail-card-heading" aria-expanded="true"><span><i class="bi bi-person" aria-hidden="true"></i>Thông tin cơ bản</span><i class="bi bi-chevron-up" aria-hidden="true"></i></button><div class="member-detail-card-content">' + basic + '</div></section>' +
         '<section class="member-detail-card"><button type="button" class="member-detail-card-heading" aria-expanded="true"><span><i class="bi bi-people" aria-hidden="true"></i>Quan hệ</span><i class="bi bi-chevron-up" aria-hidden="true"></i></button><div class="member-detail-card-content">' +
         '<h3 class="member-detail-group-title">Cha mẹ</h3>' + memberDetailRelationCard('Cha mẹ', parents, 'Chưa ghi nhận cha mẹ.') +
@@ -841,6 +841,7 @@ function openMemberDetailPage(memberId) {
                 if (!person || !memberDetailCanEdit(person)) return;
                 const trustedEvent = event;
                 closeMemberDetailPage(false);
+                history.replaceState({}, '', '/');
                 if (typeof window.openEditModal === 'function') window.openEditModal(id, trustedEvent);
             }
         });
