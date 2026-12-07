@@ -143,6 +143,23 @@
             <div class="members-grid" id="membersGrid"></div>
         </div>
 
+        <div id="relations-tab" class="tab-content">
+            <section class="relations-page" aria-labelledby="relations-title">
+                <div class="relations-page-header">
+                    <div><h2 id="relations-title"><i class="bi bi-diagram-3" aria-hidden="true"></i> Tra cứu quan hệ</h2>
+                    <p>Chọn một người để xem tổ tiên, vợ/chồng, anh chị em, bác – chú – cô – cậu – dì và toàn bộ con cháu.</p></div>
+                    <button type="button" class="btn-control" id="relations-export-csv"><i class="bi bi-filetype-csv"></i> Xuất CSV</button>
+                </div>
+                <div class="relations-picker">
+                    <label for="relations-person-search"><i class="bi bi-person"></i> Người cần tra cứu</label>
+                    <input id="relations-person-search" type="search" autocomplete="off" placeholder="Gõ tên hoặc mã ID để tìm (không cần dấu)">
+                    <div id="relations-person-results" class="relations-search-results" role="listbox" aria-label="Kết quả tìm người"></div>
+                    <div id="relations-selected-person" class="relations-selected-person" aria-live="polite">Chưa chọn người cần tra cứu.</div>
+                </div>
+                <div id="relations-report" class="relations-report"><div class="relations-empty">Chọn một người để xem thông tin quan hệ.</div></div>
+            </section>
+        </div>
+
         <div id="member-data-table-tab" class="tab-content">
             <section class="tree-section member-data-table-section" aria-labelledby="member-data-table-title">
                 <div class="member-data-table-header">
