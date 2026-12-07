@@ -597,6 +597,12 @@ function TraditionalArtwork({ document, view }) {
     const outputWidthMm = view.outputWidthMm ?? view.width;
     const outputHeightMm = view.outputHeightMm ?? view.height;
     const centerX = canvas.widthMm / 2;
+    // Ở chế độ poster thu nhỏ, ảnh trang trí là View tuyệt đối (không nằm trong SVG),
+    // vì vậy phải căn theo chiều rộng trang PDF đầu ra, không theo canvas nguồn.
+    // Với chế độ ghép A0, giữ tọa độ toàn cục để họa tiết không bị lặp ở từng ô.
+    const artworkCenterX = view.outputWidthMm != null
+        ? outputWidthMm / 2
+        : centerX - view.x;
     const plaqueWidth = Math.min(390, canvas.widthMm - config.layout.marginMm * 2);
     const plaqueX = centerX - plaqueWidth / 2;
     const {
@@ -656,7 +662,7 @@ function TraditionalArtwork({ document, view }) {
                     src={document.printAssets.headerPng}
                     style={{
                         position: 'absolute',
-                        left: mmToPt(headerX - view.x),
+                        left: mmToPt(artworkCenterX - headerWidthMm / 2),
                         top: mmToPt(headerYOffsetMm - view.y),
                         width: mmToPt(headerWidthMm),
                         height: mmToPt(headerHeightMm)
@@ -668,7 +674,7 @@ function TraditionalArtwork({ document, view }) {
                     src={document.printAssets.dragonPairPng}
                     style={{
                         position: 'absolute',
-                        left: mmToPt(centerX - dragonPairWidthMm / 2 - view.x),
+                        left: mmToPt(artworkCenterX - dragonPairWidthMm / 2),
                         top: mmToPt(dragonPairYOffsetMm - view.y),
                         width: mmToPt(dragonPairWidthMm),
                         height: mmToPt(dragonPairHeightMm)
