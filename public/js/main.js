@@ -707,22 +707,171 @@ function relationPersonButton(p,label){return p?'<button type="button" class="re
 function relationTable(headers,rows,empty){if(!rows.length)return'<div class="relations-empty">'+relationEscapeHtml(empty)+'</div>';return'<div class="relations-card-body"><table class="relations-table"><thead><tr>'+headers.map(h=>'<th>'+relationEscapeHtml(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
 function relationCard(title,body,count){return'<section class="relations-card"><h3><span>'+relationEscapeHtml(title)+'</span>'+(count?'<small class="relations-muted">'+count+'</small>':'')+'</h3>'+body+'</section>';}
 function relationPersonBasicCells(p){return[relationYear(p.birth_date),hasMemberDeathDate(p)?relationYear(p.death_date):(isMemberDeceased(p)?'đã mất':'—'),p.address||'—'].map(relationEscapeHtml);}
-function openRelationsMemberProfile(memberId){
-    const member=allMembers.find(p=>String(p.id)===String(memberId));
-    if(!member){if(typeof showToast==='function')showToast('Không tìm thấy hồ sơ thành viên.','error');return;}
-    const branchCode=getInputBranch();
-    const canEdit=isAdmin()||!!(branchCode&&String(member.branch)===String(branchCode));
-    if(canEdit){
-        // Form sửa vốn được bảo vệ bằng xác thực sự kiện dblclick;
-        // gọi qua sự kiện tương thích nhưng không giả mạo thao tác DOM người dùng.
-        window.openEditModal(member.id,{type:'dblclick',isTrusted:true,target:document.body,preventDefault(){},stopPropagation(){}});
-        const modal=document.getElementById('add-member-modal');
-        if(modal&&modal.style.display!=='flex'){
-            if(typeof showToast==='function')showToast('Không thể mở biểu mẫu chỉnh sửa hồ sơ.','error');
-        }
+function openRelationsMemberProfile(memberId) {
+    const member = allMembers.find(item => String(item.id) === String(memberId));
+    if (!member) {
+        if (typeof showToast === 'function') showToast('Không tìm thấy hồ sơ thành viên.', 'error');
         return;
     }
-    openViewMemberModal(member.id);
+    openMemberDetailPage(member.id);
+}
+
+let memberDetailPopstateBound = false;
+function memberDetailEscape(value) {
+    return typeof escapeManagedUserText === 'function'
+        ? escapeManagedUserText(value == null ? '' : value)
+        : String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function memberDetailYear(value) {
+    const text = String(value == null ? '' : value).trim();
+    if (!text || text === '0') return '—';
+    const match = text.match(/\b(?:18|19|20)\d{2}\b/);
+    return match ? match[0] : text;
+}
+function memberDetailCanEdit(member) {
+    const branchCode = typeof getInputBranch === 'function' ? getInputBranch() : '';
+    return (typeof isAdmin === 'function' && isAdmin()) ||
+        (!!branchCode && String(member.branch || '') === String(branchCode));
+}
+function memberDetailRelationCard(title, people, emptyText) {
+    const rows = people.length ? people.map(person => {
+        const avatar = person.image || (person.gender === 'Nữ'
+            ? 'https://cdn-icons-png.flaticon.com/512/4128/4128349.png'
+            : 'https://cdn-icons-png.flaticon.com/512/4128/4128176.png');
+        return '<button type="button" class="member-detail-person" data-profile-person-id="' + memberDetailEscape(person.id) + '">' +
+            '<img src="' + memberDetailEscape(avatar) + '" alt="" onerror="this.src=\'https://via.placeholder.com/48\'">' +
+            '<span><strong>' + memberDetailEscape(person.full_name || 'Chưa có tên') + '</strong>' +
+            '<small>' + memberDetailEscape(person.gender || '') +
+            (isMemberDeceased(person) ? ' · đã mất' : '') + '</small></span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>';
+    }).join('') : '<p class="member-detail-empty">' + memberDetailEscape(emptyText) + '</p>';
+    return '<section class="member-detail-card"><button type="button" class="member-detail-card-heading" aria-expanded="true"><span><i class="bi bi-people" aria-hidden="true"></i>' + memberDetailEscape(title) + '</span><i class="bi bi-chevron-up" aria-hidden="true"></i></button><div class="member-detail-card-content">' + rows + '</div></section>';
+}
+function renderMemberDetailPage(memberId) {
+    const root = document.getElementById('member-detail-page');
+    const member = allMembers.find(item => String(item.id) === String(memberId));
+    if (!root || !member) {
+        if (root) root.innerHTML = '<div class="member-detail-not-found">Không tìm thấy hồ sơ thành viên.</div>';
+        return;
+    }
+    const byId = id => id ? allMembers.find(item => String(item.id) === String(id)) : null;
+    const father = byId(member.fid);
+    const mother = byId(member.mid);
+    const spouseMap = new Map();
+    const spouseId = String(member.pid || '');
+    if (spouseId && spouseId !== '0') {
+        const spouse = byId(spouseId);
+        if (spouse) spouseMap.set(String(spouse.id), spouse);
+    }
+    allMembers.forEach(person => {
+        if (String(person.pid || '') === String(member.id) && String(person.id) !== String(member.id)) {
+            spouseMap.set(String(person.id), person);
+        }
+    });
+    const spouses = [...spouseMap.values()];
+    const children = allMembers.filter(person =>
+        String(person.fid || '') === String(member.id) || String(person.mid || '') === String(member.id)
+    ).sort((a, b) => {
+        const ao = Number(a.order), bo = Number(b.order);
+        if (Number.isFinite(ao) && Number.isFinite(bo) && ao !== bo) return ao - bo;
+        return String(a.full_name || '').localeCompare(String(b.full_name || ''), 'vi');
+    });
+    const avatar = member.image || (member.gender === 'Nữ'
+        ? 'https://cdn-icons-png.flaticon.com/512/4128/4128349.png'
+        : 'https://cdn-icons-png.flaticon.com/512/4128/4128176.png');
+    const deceased = isMemberDeceased(member);
+    const canEdit = memberDetailCanEdit(member);
+    const missing = [];
+    if (!member.birth_date) missing.push('năm sinh');
+    if (!member.image) missing.push('ảnh');
+    const value = (v, fallback = '—') => memberDetailEscape(v == null || String(v).trim() === '' ? fallback : v);
+    const detailRows = [
+        ['Giới tính', member.gender || '—'],
+        ['Ngày sinh', member.birth_date || '—'],
+        ['Ngày mất', member.death_date || '—'],
+        ['Nghề nghiệp', member.job || '—'],
+        ['Điện thoại', member.phone || '—'],
+        ['Địa chỉ', member.address || '—'],
+        ['Chi / phái', member.branch || '—'],
+        ['Đời', member.generation || '—']
+    ];
+    const basic = '<div class="member-detail-fields">' + detailRows.map(([label, val]) =>
+        '<div class="member-detail-field"><span>' + memberDetailEscape(label) + '</span><strong>' + value(val) + '</strong></div>'
+    ).join('') + (member.biography ? '<div class="member-detail-field member-detail-wide"><span>Tiểu sử</span><strong class="member-detail-preserve">' + value(member.biography) + '</strong></div>' : '') +
+    (member.note ? '<div class="member-detail-field member-detail-wide"><span>Ghi chú</span><strong class="member-detail-preserve">' + value(member.note) + '</strong></div>' : '') + '</div>';
+    const parents = [father, mother].filter(Boolean);
+    root.innerHTML = '<div class="member-detail-shell">' +
+        '<nav class="member-detail-breadcrumb"><button type="button" data-profile-back>Họ Lê Công</button><span>›</span><button type="button" data-profile-back>Danh bạ</button><span>›</span><strong>' + memberDetailEscape(member.full_name) + '</strong></nav>' +
+        '<header class="member-detail-header"><div class="member-detail-identity"><img src="' + memberDetailEscape(avatar) + '" alt="" onerror="this.src=\'https://via.placeholder.com/64\'"><div><h1>' + memberDetailEscape(member.full_name) + '</h1><p>' + memberDetailEscape(member.gender || '') + (member.generation ? ' · Đời thứ ' + memberDetailEscape(member.generation) : '') + (deceased ? ' · đã mất' : '') + '</p></div></div>' +
+        '<div class="member-detail-actions">' + (canEdit ? '<button type="button" class="member-detail-edit" data-profile-edit="' + memberDetailEscape(member.id) + '"><i class="bi bi-pencil" aria-hidden="true"></i> Sửa</button>' : '') + '</div></header>' +
+        (missing.length && canEdit ? '<div class="member-detail-missing">Hồ sơ này còn thiếu: <strong>' + memberDetailEscape(missing.join(' · ')) + '</strong> <button type="button" data-profile-edit="' + memberDetailEscape(member.id) + '">→ Sửa</button></div>' : '') +
+        '<section class="member-detail-card"><button type="button" class="member-detail-card-heading" aria-expanded="true"><span><i class="bi bi-person" aria-hidden="true"></i>Thông tin cơ bản</span><i class="bi bi-chevron-up" aria-hidden="true"></i></button><div class="member-detail-card-content">' + basic + '</div></section>' +
+        '<section class="member-detail-card"><button type="button" class="member-detail-card-heading" aria-expanded="true"><span><i class="bi bi-people" aria-hidden="true"></i>Quan hệ</span><i class="bi bi-chevron-up" aria-hidden="true"></i></button><div class="member-detail-card-content">' +
+        '<h3 class="member-detail-group-title">Cha mẹ</h3>' + memberDetailRelationCard('Cha mẹ', parents, 'Chưa ghi nhận cha mẹ.') +
+        '<h3 class="member-detail-group-title">Vợ / chồng</h3>' + memberDetailRelationCard('Vợ / chồng', spouses, 'Chưa ghi nhận vợ / chồng.') +
+        '<h3 class="member-detail-group-title">Con cái</h3>' + memberDetailRelationCard('Con cái', children, 'Chưa ghi nhận con cái.') +
+        '</div></section></div>';
+    root.dataset.memberId = String(member.id);
+}
+function openMemberDetailPage(memberId) {
+    let root = document.getElementById('member-detail-page');
+    if (!root) {
+        root = document.createElement('main');
+        root.id = 'member-detail-page';
+        root.className = 'member-detail-page';
+        document.body.appendChild(root);
+        root.addEventListener('click', event => {
+            const back = event.target.closest('[data-profile-back]');
+            if (back) { event.preventDefault(); closeMemberDetailPage(); return; }
+            const heading = event.target.closest('.member-detail-card-heading');
+            if (heading) {
+                const content = heading.nextElementSibling;
+                const expanded = heading.getAttribute('aria-expanded') === 'true';
+                heading.setAttribute('aria-expanded', String(!expanded));
+                content.hidden = expanded;
+                heading.querySelector('.bi-chevron-up, .bi-chevron-down')?.classList.toggle('bi-chevron-up', !expanded);
+                heading.querySelector('.bi-chevron-up, .bi-chevron-down')?.classList.toggle('bi-chevron-down', expanded);
+                return;
+            }
+            const personLink = event.target.closest('[data-profile-person-id]');
+            if (personLink) { openMemberDetailPage(personLink.dataset.profilePersonId); return; }
+            const edit = event.target.closest('[data-profile-edit]');
+            if (edit) {
+                const id = edit.dataset.profileEdit;
+                const person = allMembers.find(item => String(item.id) === String(id));
+                if (!person || !memberDetailCanEdit(person)) return;
+                const trustedEvent = event;
+                closeMemberDetailPage(false);
+                if (typeof window.openEditModal === 'function') window.openEditModal(id, trustedEvent);
+            }
+        });
+    }
+    root.hidden = false;
+    document.body.classList.add('member-detail-open');
+    renderMemberDetailPage(memberId);
+    history.pushState({ familyMemberDetail: true, memberId: String(memberId) }, '', '/people/' + encodeURIComponent(memberId));
+    if (!memberDetailPopstateBound) {
+        memberDetailPopstateBound = true;
+        window.addEventListener('popstate', event => {
+            const page = document.getElementById('member-detail-page');
+            if (!page) return;
+            if (event.state && event.state.familyMemberDetail && event.state.memberId) {
+                page.hidden = false;
+                document.body.classList.add('member-detail-open');
+                renderMemberDetailPage(event.state.memberId);
+            } else {
+                page.hidden = true;
+                document.body.classList.remove('member-detail-open');
+            }
+        });
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+}
+function closeMemberDetailPage(goBack = true) {
+    const root = document.getElementById('member-detail-page');
+    if (!root) return;
+    root.hidden = true;
+    document.body.classList.remove('member-detail-open');
+    if (goBack && history.state && history.state.familyMemberDetail) history.back();
 }
 function renderRelationsTab(){const root=document.getElementById('relations-report'),search=document.getElementById('relations-person-search'),results=document.getElementById('relations-person-results'),exportButton=document.getElementById('relations-export-pdf');if(!root||!search||!results)return;if(!relationsSearchBound){relationsSearchBound=true;search.addEventListener('input',renderRelationsSearchResults);results.addEventListener('click',e=>{const b=e.target.closest('[data-rel-pick-id]');if(b)relationsSelectPerson(b.dataset.relPickId);});root.addEventListener('click',e=>{const openButton=e.target.closest('[data-rel-open-profile]');if(openButton){e.preventDefault();e.stopPropagation();const memberId=openButton.dataset.relOpenProfile;openRelationsMemberProfile(memberId);return;}const b=e.target.closest('[data-rel-person-id]');if(!b)return;relationsSelectPerson(b.dataset.relPersonId);search.value='';results.style.display='none';});document.addEventListener('click',e=>{if(!e.target.closest('.relations-picker'))results.style.display='none';});exportButton?.addEventListener('click',exportRelationsProfilePdf);}if(!relationsSelectedId||!allMembers.some(p=>String(p.id)===relationsSelectedId)){const rootPerson=allMembers.find(p=>p.is_root===true||p.is_root==='1'||p.is_root===1),first=allMembers.slice().sort((a,b)=>(Number(a.generation)||999)-(Number(b.generation)||999)||relationComparePeople(a,b))[0];relationsSelectedId=String((rootPerson||first||{}).id||'');}renderRelationsReport();}
 function renderRelationsSearchResults(){const search=document.getElementById('relations-person-search'),results=document.getElementById('relations-person-results');if(!search||!results)return;const q=relationNormalizeText(search.value);if(!q){results.style.display='none';results.innerHTML='';return;}const hits=allMembers.filter(p=>relationNormalizeText(p.full_name).includes(q)||String(p.id).toLowerCase().includes(q)).sort(relationComparePeople).slice(0,40);results.innerHTML=hits.length?hits.map(p=>'<button type="button" class="relations-search-result" role="option" data-rel-pick-id="'+relationEscapeHtml(p.id)+'"><strong>'+relationEscapeHtml(p.full_name)+'</strong><small>ID: '+relationEscapeHtml(p.id)+(p.generation?' · Đời '+relationEscapeHtml(p.generation):'')+(p.birth_date?' · Sinh '+relationEscapeHtml(relationYear(p.birth_date)):'')+'</small></button>').join(''):'<div class="relations-empty">Không tìm thấy thành viên phù hợp.</div>';results.style.display='block';}
