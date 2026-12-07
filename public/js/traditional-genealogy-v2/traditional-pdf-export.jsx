@@ -12,7 +12,39 @@ import {
     pdf
 } from '@react-pdf/renderer';
 import { displayMember } from './data-adapter.mjs';
-let DRAGON_PAIR_ARTWORK = null;
+let DRAGON_PAIR_ARTWORK = {
+    src: '/mascot/dragon-traditional.jpeg',
+    width: 450,
+    height: 154,
+    maxWidthMm: 180,
+    topOffsetMm: 8
+};
+let TRADITIONAL_HEADER_ARTWORK = {
+    src: '/mascot/hoanhphi.png',
+    width: 800,
+    height: 500,
+    maxWidthMm: 590,
+    displayHeightScale: 0.9,
+    topOffsetMm: 4
+};
+let computeHeaderArtworkLayout = null;
+let traditionalAssetsPromise = null;
+
+async function loadTraditionalAssetsModule() {
+    if (!traditionalAssetsPromise) {
+        traditionalAssetsPromise = (async () => {
+            const manifestUrl = new URL(
+                '/js/traditional-genealogy-v2/assets.mjs',
+                window.location.origin
+            );
+            manifestUrl.searchParams.set('v', String(Date.now()));
+            const response = await fetch(manifestUrl.href, { cache: 'no-store' });
+            if (!response.ok) {
+                throw new Error(`Không tải được assets.mjs: ${response.status}`);
+            }
+            const source = await response.text();
+            const readAsset = name => {
+                const escapedName = name.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\let DRAGON_PAIR_ARTWORK = null;
 let TRADITIONAL_HEADER_ARTWORK = null;
 let computeHeaderArtworkLayout = null;
 let traditionalAssetsModulePromise = null;
@@ -43,6 +75,55 @@ async function loadTraditionalAssetsModule() {
         || typeof computeHeaderArtworkLayout !== 'function') {
         throw new Error('Tệp assets.mjs thiếu khai báo tài nguyên PDF bắt buộc.');
     }
+}');
+                const match = source.match(new RegExp(
+                    `export\\\\s+const\\\\s+${escapedName}\\\\s*=\\\\s*Object\\\\.freeze\\\\(\\\\{[\\\\s\\\\S]*?src:\\\\s*['"]([^'"]+)['"]`
+                ));
+                if (!match) throw new Error(`Không tìm thấy đường dẫn ${name} trong assets.mjs.`);
+                return match[1];
+            };
+            return {
+                headerSrc: readAsset('TRADITIONAL_HEADER_ARTWORK'),
+                dragonSrc: readAsset('DRAGON_PAIR_ARTWORK')
+            };
+        })().catch(error => {
+            traditionalAssetsPromise = null;
+            throw error;
+        });
+    }
+    const assets = await traditionalAssetsPromise;
+    TRADITIONAL_HEADER_ARTWORK = { ...TRADITIONAL_HEADER_ARTWORK, src: assets.headerSrc };
+    DRAGON_PAIR_ARTWORK = { ...DRAGON_PAIR_ARTWORK, src: assets.dragonSrc };
+    computeHeaderArtworkLayout = (canvasWidthMm, config) => {
+        const marginMm = config?.layout?.marginMm ?? 24;
+        const baseHeaderMm = config?.layout?.headerMm ?? 112;
+        const availableWidthMm = Math.max(1, canvasWidthMm - marginMm * 2);
+        const hasHoanhPhi = Boolean(config?.decoration?.hoanhPhi);
+        const hasDragon = Boolean(config?.decoration?.dragon);
+        const dragonPairWidthMm = Math.min(DRAGON_PAIR_ARTWORK.maxWidthMm, availableWidthMm);
+        const dragonPairHeightMm = dragonPairWidthMm * DRAGON_PAIR_ARTWORK.height / DRAGON_PAIR_ARTWORK.width;
+        const dragonPairYOffsetMm = DRAGON_PAIR_ARTWORK.topOffsetMm;
+        const headerWidthMm = Math.min(TRADITIONAL_HEADER_ARTWORK.maxWidthMm, availableWidthMm);
+        const headerHeightMm = headerWidthMm * TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width
+            * TRADITIONAL_HEADER_ARTWORK.displayHeightScale;
+        const headerScale = headerWidthMm / TRADITIONAL_HEADER_ARTWORK.width;
+        const headerYOffsetMm = hasDragon
+            ? dragonPairYOffsetMm + dragonPairHeightMm + 6
+            : TRADITIONAL_HEADER_ARTWORK.topOffsetMm;
+        const titleY = hasDragon
+            ? dragonPairYOffsetMm + dragonPairHeightMm + 26
+            : 37;
+        const reservedHeaderMm = hasHoanhPhi
+            ? Math.max(baseHeaderMm, headerYOffsetMm + headerHeightMm)
+            : hasDragon
+                ? Math.max(baseHeaderMm, dragonPairYOffsetMm + dragonPairHeightMm)
+                : baseHeaderMm;
+        return {
+            dragonPairWidthMm, dragonPairHeightMm, dragonPairYOffsetMm,
+            headerWidthMm, headerHeightMm, headerScale, headerYOffsetMm,
+            titleY, reservedHeaderMm
+        };
+    };
 }
 import vietnameseSerifFont from '../../fonts/NotoSerif-Vietnamese.ttf';
 import charmFont from '../../fonts/name-charm-400.ttf';
