@@ -9334,3 +9334,56 @@ body.dark-mode #relations-tab .relations-empty {
 body.dark-mode #relations-tab .relations-summary {
     border-color: #3b4b61 !important;
 }
+
+
+/* ===== RELATIONS: OPEN MEMBER PROFILE ACTION ===== */
+.relations-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: 10px 14px 13px;
+    border-top: 1px solid var(--border-color, #e5e7eb);
+}
+.relations-open-profile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 15px;
+    border: 1px solid #b45309;
+    border-radius: 9px;
+    background: #fef3c7;
+    color: #78350f;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+.relations-open-profile:hover,
+.relations-open-profile:focus-visible {
+    background: #fde68a;
+    border-color: #92400e;
+    color: #451a03;
+    outline: 2px solid #f59e0b;
+    outline-offset: 2px;
+}
+.relations-open-profile:active { transform: translateY(1px); }
+body.dark-mode #relations-tab .relations-card-actions {
+    border-color: #3b4b61;
+}
+body.dark-mode #relations-tab .relations-open-profile {
+    background: #fef3c7 !important;
+    border-color: #fbbf24 !important;
+    color: #422006 !important;
+}
+body.dark-mode #relations-tab .relations-open-profile:hover,
+body.dark-mode #relations-tab .relations-open-profile:focus-visible {
+    background: #fde68a !important;
+    border-color: #f59e0b !important;
+    color: #29200b !important;
+}
+@media (max-width: 600px) {
+    .relations-card-actions { padding: 10px 12px 12px; }
+    .relations-open-profile { width: 100%; min-height: 44px; }
+}
