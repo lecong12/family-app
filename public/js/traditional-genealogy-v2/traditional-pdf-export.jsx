@@ -792,7 +792,7 @@ function TraditionalArtwork({ document, view }) {
                         y={headerYOffsetMm + 168 * headerScale}
                         style={{
                             fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 22 * headerScale,
+                            fontSize: 25 * headerScale,
                             fontWeight: 700,
                             fill: '#b00000',
                             textAnchor: 'middle',
