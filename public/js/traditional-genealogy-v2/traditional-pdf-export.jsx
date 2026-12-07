@@ -615,7 +615,6 @@ function TraditionalArtwork({ document, view }) {
         headerYOffsetMm,
         titleY
     } = computeHeaderArtworkLayout(canvas.widthMm, config);
-    const headerX = (canvas.widthMm - headerWidthMm) / 2;
     const firstCardY = layout.cards.reduce(
         (top, card) => Math.min(top, card.y),
         Infinity
