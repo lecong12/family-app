@@ -8063,7 +8063,10 @@ function initializeTraditionalGenealogyControls() {
         }
         if (!prepared || prepared.membersSignature !== getMemberExportSignature(allMembers)) {
             const ready = await prepareLayout();
-            if (!ready || !prepared?.plan || exportButton.disabled) return;
+            if (!ready || !prepared?.plan || exportButton.disabled) {
+                if (pdfPreviewWindow && !pdfPreviewWindow.closed) pdfPreviewWindow.close();
+                return;
+            }
         }
         if (!prepared?.plan || exportButton.disabled) return;
         const exportPrepared = prepared;
@@ -8111,6 +8114,7 @@ function initializeTraditionalGenealogyControls() {
                 showToast('Đã tạo PDF phả đồ truyền thống.', 'success');
             }
         } catch (error) {
+            if (pdfPreviewWindow && !pdfPreviewWindow.closed) pdfPreviewWindow.close();
             console.error('Không thể xuất PDF phả đồ truyền thống:', error);
             alert(`Không thể xuất PDF phả đồ truyền thống: ${error.message}`);
         } finally {
