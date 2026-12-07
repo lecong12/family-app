@@ -78499,8 +78499,12 @@ function F9({ document: A, view: B }) {
                     style: {
                       fontFamily: "TraditionalGenealogySerif",
                       fontSize: 22 * vA,
-                      fill: "#e60000",
-                      textAnchor: "middle"
+                      fontWeight: 700,
+                      fill: "#b00000",
+                      textAnchor: "middle",
+                      stroke: "#fff4d6",
+                      strokeWidth: 0.35,
+                      paintOrder: "stroke"
                     },
                     children: "GIA PHẢ"
                   }
@@ -78512,11 +78516,13 @@ function F9({ document: A, view: B }) {
                     y: GA + 218 * vA,
                     style: {
                       fontFamily: "TraditionalGenealogySerif",
-                      // Thu gọn tên họ để nằm gọn trong mặt nguyệt của họa tiết.
                       fontSize: 27 * vA,
                       fontWeight: 700,
-                      fill: "#e60000",
-                      textAnchor: "middle"
+                      fill: "#b00000",
+                      textAnchor: "middle",
+                      stroke: "#fff4d6",
+                      strokeWidth: 0.45,
+                      paintOrder: "stroke"
                     },
                     children: "HỌ LÊ CÔNG"
                   }
