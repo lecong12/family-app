@@ -597,12 +597,6 @@ function TraditionalArtwork({ document, view }) {
     const outputWidthMm = view.outputWidthMm ?? view.width;
     const outputHeightMm = view.outputHeightMm ?? view.height;
     const centerX = canvas.widthMm / 2;
-    // Ở chế độ poster thu nhỏ, ảnh trang trí là View tuyệt đối (không nằm trong SVG),
-    // vì vậy phải căn theo chiều rộng trang PDF đầu ra, không theo canvas nguồn.
-    // Với chế độ ghép A0, giữ tọa độ toàn cục để họa tiết không bị lặp ở từng ô.
-    const artworkCenterX = view.outputWidthMm != null
-        ? outputWidthMm / 2
-        : centerX - view.x;
     const plaqueWidth = Math.min(390, canvas.widthMm - config.layout.marginMm * 2);
     const plaqueX = centerX - plaqueWidth / 2;
     const {
@@ -656,30 +650,6 @@ function TraditionalArtwork({ document, view }) {
                 backgroundColor: config.decoration.background ? COLORS.paper : '#ffffff'
             }}
         >
-            {config.decoration.hoanhPhi && document.printAssets?.headerPng && (
-                <Image
-                    src={document.printAssets.headerPng}
-                    style={{
-                        position: 'absolute',
-                        left: mmToPt(artworkCenterX - headerWidthMm / 2),
-                        top: mmToPt(headerYOffsetMm - view.y),
-                        width: mmToPt(headerWidthMm),
-                        height: mmToPt(headerHeightMm)
-                    }}
-                />
-            )}
-            {config.decoration.dragon && document.printAssets?.dragonPairPng && (
-                <Image
-                    src={document.printAssets.dragonPairPng}
-                    style={{
-                        position: 'absolute',
-                        left: mmToPt(artworkCenterX - dragonPairWidthMm / 2),
-                        top: mmToPt(dragonPairYOffsetMm - view.y),
-                        width: mmToPt(dragonPairWidthMm),
-                        height: mmToPt(dragonPairHeightMm)
-                    }}
-                />
-            )}
             <Svg
                 fixed
                 width={mmToPt(outputWidthMm)}
@@ -687,6 +657,24 @@ function TraditionalArtwork({ document, view }) {
                 viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
                 preserveAspectRatio="none"
             >
+            {config.decoration.hoanhPhi && document.printAssets?.headerPng && (
+                <Image
+                    src={document.printAssets.headerPng}
+                    x={centerX - headerWidthMm / 2}
+                    y={headerYOffsetMm}
+                    width={headerWidthMm}
+                    height={headerHeightMm}
+                />
+            )}
+            {config.decoration.dragon && document.printAssets?.dragonPairPng && (
+                <Image
+                    src={document.printAssets.dragonPairPng}
+                    x={centerX - dragonPairWidthMm / 2}
+                    y={dragonPairYOffsetMm}
+                    width={dragonPairWidthMm}
+                    height={dragonPairHeightMm}
+                />
+            )}
             {config.decoration.background && document.printAssets?.backgroundPng && (
                 <Image
                     src={document.printAssets.backgroundPng}
