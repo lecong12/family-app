@@ -104,7 +104,7 @@ Chỉ cấu hình tích hợp đang sử dụng. Không commit `.env` hoặc sec
 | `npm run build` | Build các bộ xuất PDF |
 | `npm test` | Chạy bộ kiểm thử |
 
-## Kiến trúc
+## Kiến trúc.
 
 ```text
 Trình duyệt
