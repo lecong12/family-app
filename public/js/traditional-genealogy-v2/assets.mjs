@@ -1,3 +1,4 @@
+/* PDF artwork paths are read from this manifest at export time. */
 export const TRADITIONAL_HEADER_ARTWORK = Object.freeze({
     src: '/mascot/hoanhphi.png',
     width: 800,
