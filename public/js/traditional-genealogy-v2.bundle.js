@@ -77977,14 +77977,14 @@ let bs = {
   width: 450,
   height: 154,
   maxWidthMm: 180,
-  topOffsetMm: 8
+  topOffsetMm: 18
 }, Vn = {
   src: "/mascot/hoanhphi.png",
   width: 800,
   height: 500,
   maxWidthMm: 590,
   displayHeightScale: 0.9,
-  topOffsetMm: 4
+  topOffsetMm: 22
 }, c9 = null, CF = null;
 async function DgA() {
   CF || (CF = (async () => {
