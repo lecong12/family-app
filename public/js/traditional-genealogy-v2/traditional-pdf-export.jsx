@@ -51,7 +51,7 @@ async function loadTraditionalAssetsModule() {
                 }
                 const objectEnd = source.indexOf('});', declarationIndex);
                 const objectSource = source.slice(declarationIndex, objectEnd < 0 ? undefined : objectEnd);
-                const match = objectSource.match(/src:\\s*['"]([^'"]+)['"]/);
+                const match = objectSource.match(/src:\s*['"]([^'"]+)['"]/);
                 if (!match) {
                     throw new Error(`Không tìm thấy đường dẫn ${name} trong assets.mjs.`);
                 }
