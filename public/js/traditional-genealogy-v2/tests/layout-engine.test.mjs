@@ -22,20 +22,21 @@ function people(count = 300) {
     return members;
 }
 
-test('reserves vertical space for the traditional header artwork', () => {
+test('prioritizes the dragon-pair artwork in the default header and reserves its space', () => {
     const document = buildTraditionalGenealogyDocument([
         { id: 'root', full_name: 'Tổ tiên', generation: 1 }
     ]);
     const firstCard = document.layout.cards[0];
     const artworkWidthMm = Math.min(
-        TRADITIONAL_HEADER_ARTWORK.maxWidthMm,
+        DRAGON_PAIR_ARTWORK.maxWidthMm,
         document.layout.canvas.widthMm - document.config.layout.marginMm * 2
     );
     const artworkHeightMm = artworkWidthMm *
-        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width
-        * TRADITIONAL_HEADER_ARTWORK.displayHeightScale;
+        DRAGON_PAIR_ARTWORK.height / DRAGON_PAIR_ARTWORK.width;
 
-    assert.ok(firstCard.y >= TRADITIONAL_HEADER_ARTWORK.topOffsetMm
+    assert.equal(document.config.decoration.dragon, true);
+    assert.equal(document.config.decoration.hoanhPhi, true);
+    assert.ok(firstCard.y >= DRAGON_PAIR_ARTWORK.topOffsetMm
         + artworkHeightMm + document.config.layout.marginMm);
 });
 
