@@ -7781,7 +7781,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261207-hoanhphi-verified-v3',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261207-artwork-outside-svg-v4',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);
