@@ -9395,3 +9395,25 @@ body.dark-mode #relations-tab .relations-open-profile:focus-visible {
   .relations-page-header { flex-wrap: wrap; }
   .relations-export-pdf { width: 100%; justify-content: center; }
 }
+
+/* Tên thành viên là liên kết: dùng vàng kem sáng thay xanh lam để tăng tương phản */
+body.dark-mode #relations-tab .relations-person-link {
+    color: #fff1b8 !important;
+    font-weight: 750 !important;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, .28);
+}
+body.dark-mode #relations-tab .relations-person-link:hover,
+body.dark-mode #relations-tab .relations-person-link:focus-visible {
+    color: #ffffff !important;
+    text-decoration: underline !important;
+    text-decoration-thickness: 2px !important;
+    text-underline-offset: 3px;
+}
+body.dark-mode #relations-tab .relations-empty {
+    color: #cbd5e1 !important;
+    background: #111c2e !important;
+    border-color: #52627a !important;
+}
+body.dark-mode #relations-tab .relations-summary {
+    border-color: #3b4b61 !important;
+}
