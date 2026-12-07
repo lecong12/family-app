@@ -17,7 +17,7 @@ let DRAGON_PAIR_ARTWORK = {
     width: 450,
     height: 154,
     maxWidthMm: 180,
-    topOffsetMm: 8
+    topOffsetMm: 18
 };
 let TRADITIONAL_HEADER_ARTWORK = {
     src: '/mascot/hoanhphi.png',
@@ -25,7 +25,7 @@ let TRADITIONAL_HEADER_ARTWORK = {
     height: 500,
     maxWidthMm: 590,
     displayHeightScale: 0.9,
-    topOffsetMm: 4
+    topOffsetMm: 22
 };
 let computeHeaderArtworkLayout = null;
 let traditionalAssetsPromise = null;
