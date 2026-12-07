@@ -605,6 +605,17 @@ function TraditionalArtwork({ document, view }) {
     const artworkScaleY = isContinuousPoster ? outputHeightMm / canvas.heightMm : 1;
     const artworkLocalX = x => (x - view.x) * artworkScaleX;
     const artworkLocalY = y => (y - view.y) * artworkScaleY;
+
+    // Dùng một trục giữa duy nhất cho ảnh trang trí: tâm trang PDF.
+    // Với bản PDF liên tục (view bắt đầu từ x = 0 và phủ toàn bộ canvas),
+    // trục này cũng chính là tâm phả đồ sau khi áp dụng tỷ lệ thu phóng.
+    // Phần hiệu chỉnh giúp ảnh vẫn bám đúng tâm trang nếu view có offset.
+    const pageCenterX = outputWidthMm / 2;
+    const chartCenterX = artworkLocalX(centerX);
+    const centerAxisCorrectionX = pageCenterX - chartCenterX;
+    const centeredArtworkLeft = artworkWidthMm =>
+        chartCenterX + centerAxisCorrectionX - artworkWidthMm * artworkScaleX / 2;
+
     const plaqueWidth = Math.min(390, canvas.widthMm - config.layout.marginMm * 2);
     const plaqueX = centerX - plaqueWidth / 2;
     const {
@@ -663,7 +674,7 @@ function TraditionalArtwork({ document, view }) {
                     src={document.printAssets.headerPng}
                     style={{
                         position: 'absolute',
-                        left: mmToPt(artworkLocalX(centerX - headerWidthMm / 2)),
+                        left: mmToPt(centeredArtworkLeft(headerWidthMm)),
                         top: mmToPt(artworkLocalY(headerYOffsetMm)),
                         width: mmToPt(headerWidthMm * artworkScaleX),
                         height: mmToPt(headerHeightMm * artworkScaleY)
@@ -675,7 +686,7 @@ function TraditionalArtwork({ document, view }) {
                     src={document.printAssets.dragonPairPng}
                     style={{
                         position: 'absolute',
-                        left: mmToPt(artworkLocalX(centerX - dragonPairWidthMm / 2)),
+                        left: mmToPt(centeredArtworkLeft(dragonPairWidthMm)),
                         top: mmToPt(artworkLocalY(dragonPairYOffsetMm)),
                         width: mmToPt(dragonPairWidthMm * artworkScaleX),
                         height: mmToPt(dragonPairHeightMm * artworkScaleY)
