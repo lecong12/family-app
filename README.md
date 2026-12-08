@@ -20,7 +20,7 @@
 
 - Đăng tin tức và quản lý sự kiện dòng họ.
 - Lưu trữ hình ảnh, văn bản, PDF và video.
-- Gắn thông tin mô tả cho từng tư liệu.
+- Gắn thông tin mô tả cho từng tư liệu...
 
 ### Nhập, xuất và đồng bộ...
 
