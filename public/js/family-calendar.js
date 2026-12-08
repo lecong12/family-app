@@ -58,7 +58,7 @@ function renderDay(){
  '<section class="family-cal-tear-main"><div class="family-cal-date-number">'+a[2]+'</div><div class="family-cal-weekday">'+wdLong[dow(selected)].toUpperCase()+'</div>'+
  (holiday.length?'<div class="family-cal-holiday">'+esc(holiday[0].title)+'</div>':'')+
  (anniversaries.length?'<div class="family-cal-anniversary">'+esc(anniversaries[0].title)+'</div>':'')+
- '<div class="family-cal-lunar-panel"><div class="family-cal-lunar-side"><small>THÁNG ÂM</small><b>'+esc(r[6])+'</b><span>'+esc(ccMonth)+'</span></div><div class="family-cal-lunar-core"><small>NGÀY ÂM LỊCH</small><strong>'+r[0]+'</strong><span>THÁNG '+esc(monthName.toUpperCase())+(r[3]?' · NHUẬN':'')+'</span></div><div class="family-cal-lunar-side"><small>NĂM ÂM</small><b>'+esc(r[2])+'</b><span>'+esc(r[7])+'</span></div></div>'+
+ '<div class="family-cal-lunar-panel"><div class="family-cal-lunar-side"><small>THÁNG ÂM</small><b>'+esc(S[r[6]]||r[1])+'</b><span>'+esc(ccMonth)+'</span></div><div class="family-cal-lunar-core"><small>NGÀY ÂM LỊCH</small><strong>'+r[0]+'</strong><span>THÁNG '+esc(monthName.toUpperCase())+(r[3]?' · NHUẬN':'')+'</span></div><div class="family-cal-lunar-side"><small>NĂM ÂM</small><b>'+esc(r[2])+'</b><span>'+esc(S[r[7]]||'')+'</span></div></div>'+
  '<div class="family-cal-can-chi">'+details.slice(0,3).map(x=>'<span><small>'+esc(x[0])+'</small><b>'+esc(x[1]||'—')+'</b></span>').join('')+'</div>'+
  '<div class="family-cal-day-events">'+(eventHtml||'<span class="family-cal-no-event">Ngày thường</span>')+'</div></section>'+
  '<section class="family-cal-tear-info"><div class="family-cal-info-grid">'+details.slice(3).map(x=>'<div><small>'+esc(x[0])+'</small><b>'+esc(x[1]||'—')+'</b></div>').join('')+
