@@ -118,7 +118,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  };
  $('family-cal-prev').addEventListener('click',()=>move(-1));
  $('family-cal-next').addEventListener('click',()=>move(1));
- $('family-cal-today').addEventListener('click',()=>goTo(todayIndex()));
+ 
  $('family-cal-date').addEventListener('change',e=>{if(e.target.value){const a=e.target.value.split('-').map(Number);goTo(idx(a[0],a[1],a[2]));}});
  document.querySelector('[data-target="#family-calendar-tab"]')?.addEventListener('click',()=>{loadMembers();setView(view);});
  renderDay();
