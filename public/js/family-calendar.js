@@ -79,7 +79,10 @@ function renderMonth(){
  $('family-calendar-month').querySelectorAll('[data-cal-index]').forEach(b=>b.addEventListener('click',()=>{goTo(+b.dataset.calIndex);setView('day');}));
 }
 function annList(){
- const ly=D[selected]&&D[selected][2]||Y0,out=[];members.forEach(p=>[ly-1,ly,ly+1,ly+2].forEach(y=>{const x=annYear(p,y);if(x&&x.index>=today)out.push(x);}));return out.sort((a,b)=>a.index-b.index);
+ // Chỉ liệt kê các ngày giỗ còn lại trong năm dương lịch hiện tại tại Việt Nam.
+ const currentYear=ymd(today)[0],out=[];
+ members.forEach(p=>{const x=annYear(p,currentYear);if(x&&x.index>=today)out.push(x);});
+ return out.sort((a,b)=>a.index-b.index);
 }
 function renderAnniversaries(){
  const list=annList();$('family-calendar-anniversaries').innerHTML='<div class="family-cal-block"><div class="family-cal-anniv-head"><h3>Ngày giỗ sắp tới</h3><button type="button" class="btn-control" id="family-cal-export-ics">Xuất lịch điện thoại (.ics)</button></div>'+
