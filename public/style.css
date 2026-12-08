@@ -10017,3 +10017,78 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
     flex: 1 1 auto;
   }
 }
+
+
+/* Lịch âm dương trên điện thoại: thu gọn phần điều khiển phía trên tờ lịch */
+@media (max-width: 640px) {
+  #family-calendar-tab .family-calendar-heading {
+    display: block;
+    margin: 0 0 8px;
+  }
+  #family-calendar-tab .family-calendar-heading p,
+  #family-calendar-tab .family-calendar-range,
+  #family-calendar-tab > .tree-section > .family-calendar-note {
+    display: none !important;
+  }
+  #family-calendar-tab .family-calendar-heading h2 {
+    font-size: 18px;
+    line-height: 1.25;
+  }
+  #family-calendar-tab .family-calendar-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    margin: 8px 0;
+  }
+  #family-calendar-tab .family-calendar-tabs button {
+    min-width: 0;
+    padding: 7px 3px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  #family-calendar-tab .family-calendar-nav {
+    display: grid;
+    grid-template-columns: 38px 82px minmax(0, 1fr) 38px;
+    gap: 5px;
+    margin: 8px 0 10px;
+  }
+  #family-calendar-tab .family-calendar-nav button {
+    min-width: 0;
+    min-height: 38px;
+    padding: 5px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  #family-calendar-tab .family-calendar-nav input {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: 38px;
+    padding: 5px 7px;
+    font-size: 13px;
+    text-align: center;
+  }
+  .family-cal-tear-main {
+    padding: 8px 12px 13px;
+  }
+  /* Lining + tabular numerals giữ mọi chữ số cùng chiều cao và căn chung một baseline */
+  .family-cal-lunar-core strong {
+    display: block;
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: clamp(64px, 15vw, 82px) !important;
+    font-weight: 800;
+    font-variant-numeric: lining-nums tabular-nums;
+    font-feature-settings: "lnum" 1, "tnum" 1;
+    line-height: 1 !important;
+    letter-spacing: -0.035em;
+    font-synthesis: none;
+    text-align: center;
+  }
+  .family-cal-lunar-core {
+    align-content: center;
+    justify-items: center;
+    min-height: 116px;
+  }
+}
