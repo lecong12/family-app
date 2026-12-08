@@ -9991,8 +9991,9 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
 .family-cal-tear-off.sunday,
 .family-cal-tear-off.sunday *{color:#b3261e}
 .family-cal-tear-off.sunday .family-cal-tear-header,
+.family-cal-tear-off.sunday .family-cal-tear-header *{color:#fff}
 .family-cal-tear-off.sunday .family-cal-holiday,
-.family-cal-tear-off.sunday .family-cal-anniversary{color:#fff}
+.family-cal-tear-off.sunday .family-cal-anniversary{color:#b3261e}
 .family-cal-tear-off.sunday .family-cal-tear-info{color:#b3261e}
 .family-cal-tear-off.sunday .family-cal-tag,
 .family-cal-tear-off.sunday .family-cal-good-bad>div,
