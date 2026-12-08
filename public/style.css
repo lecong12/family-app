@@ -9920,3 +9920,29 @@ body.dark-mode .family-cal-tear-info{background:#fffdf8}
  .family-cal-hours-grid>div b{font-size:15px}
  .family-cal-good-bad{grid-template-columns:1fr}
 }
+
+
+/* Font chữ tiếng Việt ổn định cho các nhãn và thông tin trên tờ lịch */
+.family-cal-tear-off,
+.family-cal-tear-off .family-cal-tear-info,
+.family-cal-tear-off .family-cal-lunar-side,
+.family-cal-tear-off .family-cal-can-chi,
+.family-cal-tear-off .family-cal-info-grid,
+.family-cal-tear-off .family-cal-hours-grid,
+.family-cal-tear-off .family-cal-good-bad {
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  font-kerning: normal;
+  font-variant-ligatures: none;
+}
+.family-cal-tear-off .family-cal-date-number,
+.family-cal-tear-off .family-cal-lunar-core strong {
+  font-family: Georgia, "Times New Roman", serif;
+}
+.family-cal-tear-off .family-cal-lunar-side b,
+.family-cal-tear-off .family-cal-lunar-core span,
+.family-cal-tear-off .family-cal-can-chi b,
+.family-cal-tear-off .family-cal-info-grid b,
+.family-cal-tear-off .family-cal-hours-grid b {
+  letter-spacing: normal;
+  word-spacing: normal;
+}
