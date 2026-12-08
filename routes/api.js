@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Member = require('../models/Member');
+const MemberAudit = require('../models/MemberAudit');
 const { recordMemberAudit } = require('../utils/member-audit');
 const ArchiveItem = require('../models/ArchiveItem');
 const ClanBookContent = require('../models/ClanBookContent');
@@ -1061,8 +1062,6 @@ const updateMember = async (req, res) => {
             updateData, 
             { new: true } // Trả về dữ liệu mới sau khi update
         );
-        await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
-
         await logMemberChanges(req, memberM_before, updatedMember);
         const relatedMembersAfter = await Member.find({
             id: { $in: [...new Set(relatedMembersBefore.map(member => String(member.id)))].filter(memberId => memberId !== String(id)) }
@@ -1087,6 +1086,7 @@ const updateMember = async (req, res) => {
             summary: 'Chỉnh sửa hồ sơ và quan hệ vợ/chồng liên quan',
             snapshots: updateAuditSnapshots
         });
+        await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
         const relatedMembersLogged = new Set();
         for (const previousMember of relatedMembersBefore) {
             const memberId = String(previousMember.id);
@@ -1222,6 +1222,15 @@ async function cleanupMemberImageIfUnused(imageUrl, excludedMemberId, res) {
             image: imageUrl
         });
         if (stillReferenced) return;
+
+        // Giữ ảnh cũ nếu còn được nhật ký phiên bản tham chiếu để có thể khôi phục hồ sơ.
+        const retainedByAudit = await MemberAudit.exists({
+            $or: [
+                { 'snapshots.before.image': imageUrl },
+                { 'snapshots.after.image': imageUrl }
+            ]
+        });
+        if (retainedByAudit) return;
 
         const result = await cloudinary.uploader.destroy(publicId);
         if (result.result !== 'ok' && result.result !== 'not found') {
