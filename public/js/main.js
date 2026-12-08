@@ -891,7 +891,6 @@ function openMemberDetailPage(memberId) {
         root.className = 'member-detail-page';
         document.body.appendChild(root);
         root.addEventListener('click', event => {
-            if (event.target.closest('#member-timeline-form')) return;
 
             const timelineForm = event.target.closest('#member-timeline-form');
             if (timelineForm && event.target.matches('[data-timeline-cancel]')) {
