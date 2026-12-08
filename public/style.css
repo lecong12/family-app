@@ -9946,3 +9946,24 @@ body.dark-mode .family-cal-tear-info{background:#fffdf8}
   letter-spacing: normal;
   word-spacing: normal;
 }
+
+
+/* Thu gọn tờ lịch bloc một mức nhẹ, giữ nguyên bố cục và khả năng đọc */
+.family-cal-tear-off{max-width:700px}
+.family-cal-tear-header{padding-top:11px;padding-bottom:9px}
+.family-cal-tear-main{padding-top:6px;padding-bottom:14px}
+.family-cal-date-number{font-size:clamp(138px,29vw,225px)}
+.family-cal-weekday{font-size:clamp(22px,4.6vw,33px)}
+.family-cal-lunar-panel{margin-top:14px;padding-top:11px;padding-bottom:11px}
+.family-cal-lunar-core strong{font-size:clamp(70px,14vw,104px)}
+.family-cal-can-chi{margin-top:10px}
+.family-cal-tear-info{padding-top:12px;padding-bottom:13px}
+.family-cal-hours-grid{gap:5px}
+.family-cal-hours-grid>div{padding:6px 3px}
+.family-cal-good-bad{margin-top:8px}
+.family-cal-tear-foot{margin-top:11px}
+@media(max-width:640px){
+ .family-cal-tear-off{max-width:100%}
+ .family-cal-date-number{font-size:min(52vw,215px)}
+ .family-cal-lunar-core strong{font-size:104px}
+}
