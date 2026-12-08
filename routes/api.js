@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const Member = require('../models/Member');
+const MemberTimeline = require('../models/MemberTimeline');
+const { buildDerivedLifeEvents } = require('../utils/member-timeline');
 const MemberAudit = require('../models/MemberAudit');
 const { recordMemberAudit } = require('../utils/member-audit');
 const ArchiveItem = require('../models/ArchiveItem');
@@ -1615,6 +1617,95 @@ const importSheets = async (req, res) => {
         res.status(500).json({ message: 'Lỗi khi nạp dữ liệu từ Google Sheets: ' + error.message });
     }
 };
+
+// --- DÒNG THỜI GIAN CUỘC ĐỜI THÀNH VIÊN ---
+router.get('/members/:id/timeline', auth, async (req, res) => {
+    try {
+        const member = await Member.findOne({ id: String(req.params.id) }).lean();
+        if (!member) return res.status(404).json({ success: false, message: 'Không tìm thấy thành viên.' });
+        const members = await Member.find().select('id full_name birth_date death_date fid mid address').lean();
+        const milestones = await MemberTimeline.find({ member_id: String(member.id) })
+            .sort({ year: 1, sort_order: 1, createdAt: 1 }).lean();
+        const derived = buildDerivedLifeEvents(member, members);
+        const saved = milestones.map(item => ({
+            id: String(item._id), year: item.year, title: item.title, body: item.body || '',
+            sort_order: item.sort_order || 0, derived: false,
+            created_at: item.createdAt || null
+        }));
+        const events = [...derived, ...saved].sort((a, b) =>
+            a.year - b.year || (a.sort_order || 0) - (b.sort_order || 0)
+        );
+        res.json({ success: true, member: { id: member.id, full_name: member.full_name }, events });
+    } catch (error) {
+        console.error('Lỗi tải dòng thời gian thành viên:', error);
+        res.status(500).json({ success: false, message: 'Không thể tải dòng thời gian.' });
+    }
+});
+
+router.post('/members/:id/timeline', auth, async (req, res) => {
+    try {
+        const member = await Member.findOne({ id: String(req.params.id) });
+        if (!member) return res.status(404).json({ success: false, message: 'Không tìm thấy thành viên.' });
+        if (!canEditMember(req.user, member)) return res.status(403).json({ success: false, message: 'Bạn không có quyền cập nhật hồ sơ này.' });
+        const year = Number(req.body.year);
+        const title = String(req.body.title || '').trim();
+        const body = String(req.body.body || '').trim();
+        if (!Number.isInteger(year) || year < -3000 || year > 9999 || !title || title.length > 200 || body.length > 2000) {
+            return res.status(400).json({ success: false, message: 'Năm, tiêu đề hoặc nội dung mốc thời gian không hợp lệ.' });
+        }
+        const milestone = await MemberTimeline.create({
+            member_id: String(member.id), year, title, body,
+            sort_order: Number.isInteger(Number(req.body.sort_order)) ? Number(req.body.sort_order) : 0,
+            created_by: req.user?.username || req.user?.id || '',
+            updated_by: req.user?.username || req.user?.id || ''
+        });
+        await logToDB(req, 'create', 'thêm mốc dòng thời gian "' + title + '" cho ' + member.full_name + ' (ID ' + member.id + ')');
+        res.status(201).json({ success: true, event: { id: String(milestone._id), year, title, body, sort_order: milestone.sort_order, derived: false } });
+    } catch (error) {
+        console.error('Lỗi thêm mốc dòng thời gian:', error);
+        res.status(500).json({ success: false, message: 'Không thể thêm mốc dòng thời gian.' });
+    }
+});
+
+router.put('/members/:id/timeline/:milestoneId', auth, async (req, res) => {
+    try {
+        const member = await Member.findOne({ id: String(req.params.id) });
+        if (!member) return res.status(404).json({ success: false, message: 'Không tìm thấy thành viên.' });
+        if (!canEditMember(req.user, member)) return res.status(403).json({ success: false, message: 'Bạn không có quyền cập nhật hồ sơ này.' });
+        const year = Number(req.body.year);
+        const title = String(req.body.title || '').trim();
+        const body = String(req.body.body || '').trim();
+        if (!Number.isInteger(year) || year < -3000 || year > 9999 || !title || title.length > 200 || body.length > 2000) {
+            return res.status(400).json({ success: false, message: 'Năm, tiêu đề hoặc nội dung mốc thời gian không hợp lệ.' });
+        }
+        const event = await MemberTimeline.findOneAndUpdate(
+            { _id: req.params.milestoneId, member_id: String(member.id) },
+            { $set: { year, title, body, updated_by: req.user?.username || req.user?.id || '' } },
+            { new: true, runValidators: true }
+        ).lean();
+        if (!event) return res.status(404).json({ success: false, message: 'Không tìm thấy mốc thời gian.' });
+        await logToDB(req, 'update', 'sửa mốc dòng thời gian "' + title + '" của ' + member.full_name + ' (ID ' + member.id + ')');
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Lỗi sửa mốc dòng thời gian:', error);
+        res.status(500).json({ success: false, message: 'Không thể sửa mốc dòng thời gian.' });
+    }
+});
+
+router.delete('/members/:id/timeline/:milestoneId', auth, async (req, res) => {
+    try {
+        const member = await Member.findOne({ id: String(req.params.id) });
+        if (!member) return res.status(404).json({ success: false, message: 'Không tìm thấy thành viên.' });
+        if (!canEditMember(req.user, member)) return res.status(403).json({ success: false, message: 'Bạn không có quyền cập nhật hồ sơ này.' });
+        const event = await MemberTimeline.findOneAndDelete({ _id: req.params.milestoneId, member_id: String(member.id) });
+        if (!event) return res.status(404).json({ success: false, message: 'Không tìm thấy mốc thời gian.' });
+        await logToDB(req, 'delete', 'xóa mốc dòng thời gian "' + event.title + '" của ' + member.full_name + ' (ID ' + member.id + ')');
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Lỗi xóa mốc dòng thời gian:', error);
+        res.status(500).json({ success: false, message: 'Không thể xóa mốc dòng thời gian.' });
+    }
+});
 
 // --- Định nghĩa Routes ---
 
