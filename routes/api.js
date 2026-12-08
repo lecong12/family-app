@@ -1618,6 +1618,26 @@ const importSheets = async (req, res) => {
     }
 };
 
+// --- PHÁT HIỆN THÀNH VIÊN CÓ KHẢ NĂNG TRÙNG LẶP ---
+router.get('/members/duplicate-candidates', auth, adminOnly, async (req, res) => {
+    try {
+        const { findDuplicateMemberCandidates } = require('../utils/member-duplicates');
+        const members = await Member.find()
+            .select('id full_name gender birth_date death_date fid mid generation branch')
+            .lean();
+        const candidates = findDuplicateMemberCandidates(members);
+        const summary = {
+            high: candidates.filter(item => item.level === 'high').length,
+            medium: candidates.filter(item => item.level === 'medium').length,
+            low: candidates.filter(item => item.level === 'low').length
+        };
+        res.json({ success: true, total_members: members.length, total_pairs: candidates.length, summary, candidates });
+    } catch (error) {
+        console.error('Lỗi phát hiện thành viên trùng lặp:', error);
+        res.status(500).json({ success: false, message: 'Không thể phân tích thành viên trùng lặp.' });
+    }
+});
+
 // --- DÒNG THỜI GIAN CUỘC ĐỜI THÀNH VIÊN ---
 router.get('/members/:id/timeline', auth, async (req, res) => {
     try {
