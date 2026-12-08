@@ -9655,7 +9655,8 @@ window.jumpToBranchMember = function(memberId) {
                     <span><kbd>Ctrl</kbd> + <kbd>K</kbd> Mở tìm kiếm</span>
                 </footer>
             </section>`;
-        document.body.appendChild(searchOverlay);
+        // Đưa overlay ra khỏi body để tránh bị giới hạn bởi ancestor có transform/filter.
+        document.documentElement.appendChild(searchOverlay);
 
         const input = searchOverlay.querySelector('#global-member-search-input');
         const results = searchOverlay.querySelector('#global-member-search-results');
