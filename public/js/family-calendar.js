@@ -22,7 +22,11 @@ function annOf(p){
 }
 function annYear(p,ly){
  const a=annOf(p);if(!a||a.year&&ly-a.year<=0)return null;
- const first=D.findIndex(r=>r[2]===ly&&r[1]===a.month&&!r[3]&&r[0]===1);if(first<0)return null;
+ let first=D.findIndex(r=>r[2]===ly&&r[1]===a.month&&!!r[3]===!!a.leap&&r[0]===1);
+ // If a family records a leap-month anniversary but the target year has no
+ // matching leap month, observe it in the regular month rather than dropping it.
+ if(first<0&&a.leap)first=D.findIndex(r=>r[2]===ly&&r[1]===a.month&&!r[3]&&r[0]===1);
+ if(first<0)return null;
  const day=Math.min(a.day,D[first][4]),at=first+day-1;if(!inRange(at))return null;
  const delta=a.year?ly-a.year:0,kind=delta===1?'Giỗ đầu (Tiểu tường)':delta===2?'Giỗ hết (Đại tường)':delta>2?'Giỗ năm thứ '+delta:'Ngày giỗ';
  return {index:at,kind,ann:a,member:p,adjusted:day!==a.day};
@@ -37,7 +41,9 @@ function events(i){const e=annAt(i).map(x=>({title:'Giỗ '+x.member.full_name,k
 function setView(v){view=v;document.querySelectorAll('[data-family-cal-view]').forEach(b=>b.classList.toggle('active',b.dataset.familyCalView===v));['day','month','anniversaries','convert'].forEach(x=>{$('family-calendar-'+x).hidden=x!==v;});if(v==='day')renderDay();if(v==='month')renderMonth();if(v==='anniversaries')renderAnniversaries();if(v==='convert')renderConverter();}
 function renderDay(){
  if(!inRange(selected)){$('family-calendar-day').innerHTML='<div class="family-cal-block">Ngày ngoài phạm vi dữ liệu chi tiết 2024–2035.</div>';return;}
- const r=D[selected],a=ymd(selected),ccDay=cal.getCanChiDay(a[2],a[1],a[0]),ccMonth=cal.lunarMonthCanChi(r[1],r[2]),ev=events(selected);
+ const r=D[selected],a=ymd(selected);
+ if(!cal){$('family-calendar-day').innerHTML='<div class="family-cal-block">Chưa tải được bộ chuyển đổi lịch âm. Hãy tải lại trang.</div>';return;}
+ const ccDay=cal.getCanChiDay(a[2],a[1],a[0]),ccMonth=cal.lunarMonthCanChi(r[1],r[2]),ev=events(selected);
  const meta=[['Can Chi ngày',ccDay],['Can Chi tháng',ccMonth],['Can Chi năm',r[7]],['Tiết khí',r[25]?S[r[25][0]]:S[r[24]]],['Trực',S[r[13]]],['Nhị thập bát tú',S[r[15]]],['Ngày',S[r[11]]||S[r[9]]],['Nạp âm',S[r[8]]]];
  const hours=(r[23]||[]).map((h,i)=>'<span class="family-cal-hour '+(h[2]?'good':'')+'"><b>'+['Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'][i]+'</b> '+['23–1','1–3','3–5','5–7','7–9','9–11','11–13','13–15','15–17','17–19','19–21','21–23'][i]+'h · '+esc(S[h[1]])+'</span>').join('');
  $('family-calendar-day').innerHTML='<article class="family-cal-day-card"><div class="family-cal-date-head"><div><div class="family-cal-solar">'+a[2]+'</div><div class="family-cal-weekday">'+wdLong[dow(selected)]+', '+dmy(selected)+'</div></div><div class="family-cal-lunar"><small>ÂM LỊCH</small><div><strong>'+r[0]+'/'+r[1]+(r[3]?' nhuận':'')+'</strong></div><span>Năm '+esc(r[7])+' · tháng '+esc(r[6])+'</span></div></div>'+
@@ -83,8 +89,16 @@ async function loadMembers(){
 document.addEventListener('DOMContentLoaded',()=>{
  $('family-cal-date').value=iso(selected);
  document.querySelectorAll('[data-family-cal-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.familyCalView)));
- $('family-cal-prev').addEventListener('click',()=>goTo(selected+(view==='month'?-31:-1)));
- $('family-cal-next').addEventListener('click',()=>goTo(selected+(view==='month'?31:1)));
+ const move=(direction)=>{
+  if(view!=='month'){goTo(selected+direction);return;}
+  const target=new Date(Date.UTC(viewY,viewM-1+direction,1));
+  const year=target.getUTCFullYear(),month=target.getUTCMonth()+1;
+  const lastDay=new Date(Date.UTC(year,month,0)).getUTCDate();
+  const currentDay=ymd(selected)[2],day=Math.min(currentDay,lastDay);
+  goTo(idx(year,month,day));
+ };
+ $('family-cal-prev').addEventListener('click',()=>move(-1));
+ $('family-cal-next').addEventListener('click',()=>move(1));
  $('family-cal-today').addEventListener('click',()=>goTo(todayIndex()));
  $('family-cal-date').addEventListener('change',e=>{if(e.target.value){const a=e.target.value.split('-').map(Number);goTo(idx(a[0],a[1],a[2]));}});
  document.querySelector('[data-target="#family-calendar-tab"]')?.addEventListener('click',()=>{loadMembers();setView(view);});
