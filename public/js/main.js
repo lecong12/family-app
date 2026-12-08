@@ -2275,62 +2275,20 @@ window.handleMemberDblClick = handleMemberDblClick;
 const memberNameClickTimers = new Map();
 const memberNameTouchStates = new Map();
 
-// Bắt pointerup ở capture phase để không bị các handler của thẻ cha chặn mất.
-const memberNamePointerStates = new Map();
-document.addEventListener('pointerup', event => {
-    if (!event.isTrusted || event.pointerType !== 'touch') return;
-    const link = event.target.closest?.('.member-card-name .jump-link[data-member-id]');
-    if (!link) return;
+// Nhấn tên thành viên mở trang hồ sơ chi tiết trên cả máy tính và điện thoại.
 
-    const key = String(link.dataset.memberId || '');
-    if (!key) return;
-    const now = Date.now();
-    const previous = memberNamePointerStates.get(key);
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    if (previous && now - previous.lastTapAt <= 650) {
-        clearTimeout(previous.timer);
-        memberNamePointerStates.delete(key);
-        memberNameTouchStates.set(key, { suppressClick: true, lastTapAt: now });
-        window.handleMemberCardNameDblClick(key, {
-            type: 'dblclick',
-            isTrusted: true,
-            preventDefault() {},
-            stopPropagation() {}
-        });
-        return;
-    }
-
-    if (previous?.timer) clearTimeout(previous.timer);
-    const timer = setTimeout(() => {
-        memberNamePointerStates.delete(key);
-        window.jumpToMemberCard(key);
-    }, 700);
-    memberNamePointerStates.set(key, { lastTapAt: now, timer });
-    memberNameTouchStates.set(key, { suppressClick: true, lastTapAt: now });
-}, true);
 
 window.handleMemberCardNameClick = function(memberId, event) {
     if (event) {
         event.preventDefault();
         event.stopPropagation();
     }
-    const key = String(memberId);
-    const touchState = memberNameTouchStates.get(key);
-    if (touchState?.suppressClick) {
-        touchState.suppressClick = false;
+    const member = allMembers.find(item => String(item.id) === String(memberId));
+    if (!member) {
+        if (typeof showToast === 'function') showToast('Không tìm thấy hồ sơ thành viên.', 'warning');
         return;
     }
-
-    const previous = memberNameClickTimers.get(key);
-    if (previous) clearTimeout(previous);
-    const timer = setTimeout(() => {
-        memberNameClickTimers.delete(key);
-        window.jumpToMemberCard(key);
-    }, 600);
-    memberNameClickTimers.set(key, timer);
+    openMemberDetailPage(member.id);
 };
 
 // Xử lý trực tiếp dblclick trên chính tên thành viên.
@@ -2581,7 +2539,7 @@ function renderPagination() {
                 <div class="member-card-info">
                     <div class="member-card-title-row">
                         <h4 class="member-card-name">
-                            <a href="javascript:void(0)" class="jump-link" data-member-id="${escapeManagedUserText(m.id)}" onclick="handleMemberCardNameClick('${m.id}', event)" ondblclick="handleMemberCardNameDblClick('${m.id}', event)" title="Nhấn để đến thẻ; chạm hai lần để sửa thông tin">${escapeManagedUserText(window.getMemberCardDisplayName(m))}</a>
+                            <a href="javascript:void(0)" class="jump-link" data-member-id="${escapeManagedUserText(m.id)}" onclick="handleMemberCardNameClick('${m.id}', event)" title="Nhấn để xem hồ sơ chi tiết">${escapeManagedUserText(window.getMemberCardDisplayName(m))}</a>
                         </h4>
                         <span class="member-card-id">${escapeManagedUserText(m.id)}</span>
                     </div>
