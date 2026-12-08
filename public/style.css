@@ -9728,3 +9728,42 @@ body.dark-mode #relations-tab .relations-card-actions .relations-open-profile-li
     .global-member-search-footer { gap: 8px 12px; }
 }
 body.global-member-search-open { overflow: hidden; }
+
+
+/* Bản đồ ba lớp */
+.family-map-toolbar,.family-map-layer-toggles{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.family-map-toolbar{justify-content:space-between;margin:0 0 14px}
+.family-map-layer-toggles label{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid var(--app-border,#d9e0e8);border-radius:999px;font-size:13px}
+.family-map-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+.family-map-canvas{width:100%;height:min(68vh,680px);min-height:420px;border:1px solid var(--app-border,#d9e0e8);border-radius:14px;z-index:1}
+.family-map-side{border:1px solid var(--app-border,#d9e0e8);border-radius:14px;overflow:hidden;max-height:680px;display:flex;flex-direction:column}
+.family-map-side h3{font-size:15px;margin:0;padding:13px;border-bottom:1px solid var(--app-border,#d9e0e8)}
+.map-location-list{overflow:auto;padding:6px}
+.map-list-item{display:flex;align-items:center;gap:9px;width:100%;padding:10px 8px;border:0;border-bottom:1px solid var(--app-border,#e5e7eb);background:transparent;color:inherit;text-align:left}
+.map-list-item>span:nth-child(2){min-width:0;flex:1;display:grid;gap:3px}
+.map-list-item strong,.map-list-item small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-list-item small,.map-list-item em{font-size:11px;color:var(--app-muted,#768398);font-style:normal}
+.map-list-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:var(--pin-color)}
+.family-map-pin-wrap{background:none;border:0}
+.family-map-pin{display:grid;place-items:center;width:29px;height:34px;border:2px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--pin-color);color:white;box-shadow:0 2px 7px #0005}
+.family-map-pin i{transform:rotate(45deg);font-size:13px}
+.family-map-popup{display:grid;gap:5px;min-width:180px}
+.family-map-popup>span,.family-map-popup small{color:#64748b;font-size:12px}
+.family-map-popup p{margin:4px 0;font-size:12px}
+.family-map-popup button{padding:6px 8px;border:1px solid #cbd5e1;border-radius:7px;background:#f8fafc;color:#0f172a}
+.family-map-stats{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.family-map-stat{padding:7px 10px;border-radius:9px;background:var(--app-surface-muted,#f1f5f9);font-size:12px}
+.family-map-editor{margin-top:14px;padding:16px;border:1px solid var(--app-border,#d9e0e8);border-radius:14px;background:var(--app-surface,#fff)}
+.family-map-editor[hidden]{display:none}
+.family-map-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.family-map-form-grid label{display:grid;gap:5px;font-size:12px;color:var(--app-muted,#64748b)}
+.family-map-form-grid input,.family-map-form-grid textarea,.family-map-form-grid select{width:100%;padding:9px;border:1px solid var(--app-border,#cbd5e1);border-radius:8px;background:var(--app-surface,#fff);color:inherit}
+.family-map-form-grid .wide{grid-column:1/-1}
+.family-map-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}
+.family-map-actions button{padding:8px 13px;border-radius:8px;border:1px solid var(--app-border,#cbd5e1)}
+.family-map-actions .primary{background:var(--app-accent,#198754);color:white;border-color:transparent}
+.map-empty{padding:18px;text-align:center;color:var(--app-muted,#64748b);font-size:13px}
+body.dark-mode .family-map-editor,body.dark-mode .family-map-side{background:#111827;color:#e5e7eb;border-color:#334155}
+body.dark-mode .family-map-form-grid input,body.dark-mode .family-map-form-grid textarea{background:#0f172a;border-color:#334155;color:#f8fafc}
+@media(max-width:900px){.family-map-layout{grid-template-columns:1fr}.family-map-side{max-height:260px}.family-map-canvas{height:55vh;min-height:360px}}
+@media(max-width:600px){.family-map-form-grid{grid-template-columns:1fr}.family-map-canvas{height:58vh;min-height:340px}.family-map-layer-toggles{gap:6px}.family-map-layer-toggles label{padding:7px 8px;font-size:12px}}

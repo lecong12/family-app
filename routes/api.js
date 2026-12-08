@@ -64,6 +64,7 @@ const { answerWithOpenAI } = require('../utils/openai-genealogy');
 const { findRelationship } = require('../utils/genealogy-relationships');
 const { areBloodRelated } = require('../utils/blood-relationship');
 const auth = require('../middleware/auth');
+const mapRouter = require('./map');
 const { cloudinary } = require('../middleware/cloudinary');
 const { waitUntil } = require('@vercel/functions');
 
@@ -1762,6 +1763,8 @@ router.get('/members/relationship', auth, async (req, res) => {
         });
     }
 });
+router.use('/map', mapRouter);
+
 router.get('/members', auth, getMembers);
 
 // Thêm thành viên mới (Cần đăng nhập)
