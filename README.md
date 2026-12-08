@@ -145,7 +145,7 @@ family-app/
   render.yaml
 ```
 
-## Triển khai
+## Triển khai...
 
 Repository có cấu hình cho Vercel và Render.
 
