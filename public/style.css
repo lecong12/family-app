@@ -9665,9 +9665,9 @@ body.dark-mode #relations-tab .relations-card-actions .relations-open-profile-li
 
 /* ===== GIAI ĐOẠN 2.3: TÌM KIẾM TOÀN CỤC Ctrl+K ===== */
 .global-member-search[hidden] { display: none !important; }
-.global-member-search { position: fixed; inset: 0; z-index: 12000; display: flex; justify-content: center; align-items: flex-start; padding: min(14vh, 110px) 16px 24px; }
+.global-member-search { position: fixed !important; inset: 0 !important; left: 0 !important; right: 0 !important; width: 100vw !important; height: 100dvh; box-sizing: border-box !important; z-index: 2147483000 !important; display: flex; justify-content: center; align-items: flex-start; padding: min(14vh, 110px) 16px 24px; margin: 0 !important; transform: none !important; }
 .global-member-search-backdrop { position: absolute; inset: 0; background: rgba(10, 16, 28, .68); backdrop-filter: blur(4px); }
-.global-member-search-dialog { position: relative; width: min(680px, 100%); max-height: min(72vh, 680px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--app-border, #d5dce6); border-radius: 16px; background: var(--app-surface, #fff); color: var(--app-text, #263244); box-shadow: 0 24px 80px rgba(0,0,0,.34); }
+.global-member-search-dialog { position: relative; box-sizing: border-box; flex: 0 1 680px; width: min(680px, calc(100vw - 32px)); max-width: 680px; min-width: 0; max-height: min(72vh, 680px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--app-border, #d5dce6); border-radius: 16px; background: var(--app-surface, #fff); color: var(--app-text, #263244); box-shadow: 0 24px 80px rgba(0,0,0,.34); }
 .global-member-search-top { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--app-border, #d5dce6); }
 .global-member-search-top > i { color: var(--app-accent, #d99a32); font-size: 18px; }
 .global-member-search-top input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-size: 17px; }
