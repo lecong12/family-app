@@ -413,6 +413,7 @@ document.addEventListener('DOMContentLoaded', () => {
             { target: '#genealogy-tab', icon: 'bi bi-diagram-2', label: 'Phả hệ' },
             { target: '#branches-tab', icon: 'bi bi-signpost-split', label: 'Chi phái' },
             { target: '#member-data-table-tab', icon: 'bi bi-table', label: 'Dữ liệu' },
+            { target: '#family-map-tab', icon: 'bi bi-geo-alt', label: 'Bản đồ' },
             { target: '#posts-tab', icon: 'bi bi-megaphone', label: 'Bản tin' },
             { target: '#archive-tab', icon: 'bi bi-archive', label: 'Tư liệu' },
             { target: '#contributions-tab', icon: 'bi bi-inbox', label: 'Đóng góp' },
@@ -486,6 +487,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Khởi tạo giao diện tab
     initTabs();
+
+    // Tải dữ liệu và khởi tạo bản đồ khi người dùng mở tab Bản đồ.
+    document.querySelector('.tab-btn[data-target="#family-map-tab"]')?.addEventListener('click', () => {
+        window.openFamilyMap?.();
+    });
 
     // Chọn tab Thành viên làm tab mặc định khi tải trang.
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
