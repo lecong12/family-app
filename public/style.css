@@ -9516,8 +9516,8 @@ body.dark-mode #relations-tab .relations-action-button:focus-visible {
 
 /* Nút trợ lý tra cứu chỉ còn biểu tượng. */
 .genealogy-assistant-toggle > span { display:none !important; }
-.genealogy-assistant-toggle { width:42px;min-width:42px;height:42px;min-height:42px;padding:0!important;justify-content:center;border-radius:50%; }
-.genealogy-assistant-toggle > i { font-size:18px; }
+.genealogy-assistant-toggle { width:36px;min-width:36px;height:36px;min-height:36px;padding:0!important;justify-content:center;border-radius:50%; }
+.genealogy-assistant-toggle > i { font-size:15px; }
 /* Tra cứu quan hệ: nút PDF nhỏ và màu chìm; liên kết Mở không có nền button. */
 #relations-tab .relations-picker-actions { display:flex;justify-content:flex-end;margin-top:8px; }
 #relations-tab .relations-action-button { width:auto!important;min-width:0!important;min-height:32px!important;padding:5px 10px!important;border:1px solid rgba(148,163,184,.34)!important;border-radius:7px!important;background:rgba(100,116,139,.10)!important;color:#b9c5d5!important;box-shadow:none!important;font-size:12px!important;font-weight:600!important;opacity:.88; }
