@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const memberSchema = new mongoose.Schema({
     id: { type: String, required: true, unique: true },
     full_name: { type: String, required: true },
+    other_names: { type: String, default: '' },
     gender: { type: String, enum: ['Nam', 'Nữ'], default: 'Nam' },
     birth_date: String,
     death_date: String,

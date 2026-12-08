@@ -64,6 +64,8 @@ const {
 } = require('../utils/genealogy-assistant');
 const { answerWithOpenAI } = require('../utils/openai-genealogy');
 const { findRelationship } = require('../utils/genealogy-relationships');
+const { previewMemberMerge } = require('../utils/member-merge');
+const MapFeature = require('../models/MapFeature');
 const { areBloodRelated } = require('../utils/blood-relationship');
 const auth = require('../middleware/auth');
 const mapRouter = require('./map');
@@ -1772,6 +1774,41 @@ router.get('/members/duplicate-candidates', auth, adminOnly, async (req, res) =>
         console.error('Lỗi phát hiện thành viên trùng lặp:', error);
         res.status(500).json({ success: false, message: 'Không thể phân tích thành viên trùng lặp.' });
     }
+});
+
+// --- XEM TRƯỚC VÀ GỘP HỒ SƠ TRÙNG LẶP (CHỈ QUẢN TRỊ VIÊN) ---
+router.post('/members/merge-preview',auth,adminOnly,async(req,res)=>{
+ try{const keepId=String(req.body?.keepId||'').trim(),dropId=String(req.body?.dropId||'').trim();if(!keepId||!dropId||keepId===dropId)return res.status(400).json({success:false,message:'Hãy chọn hai hồ sơ khác nhau.'});
+ const [members,maps,archives,timelines,requests]=await Promise.all([Member.find().lean(),MapFeature.find({member_ids:dropId}).select('member_ids').lean(),ArchiveItem.find({member_id:dropId}).select('member_id').lean(),MemberTimeline.find({member_id:dropId}).select('member_id').lean(),ContributionRequest.find({member_id:dropId}).select('member_id').lean()]);
+ const byId=new Map(members.map(m=>[String(m.id),m])),keep=byId.get(keepId),drop=byId.get(dropId);if(!keep||!drop)return res.status(404).json({success:false,message:'Không tìm thấy một trong hai hồ sơ.'});
+ res.json({success:true,preview:previewMemberMerge(keep,drop,members,maps,archives,timelines,requests)});
+ }catch(e){console.error('Lỗi xem trước gộp hồ sơ:',e);res.status(500).json({success:false,message:'Không thể tạo bản xem trước gộp hồ sơ.'});}
+});
+router.post('/members/merge',auth,adminOnly,async(req,res)=>{
+ const keepId=String(req.body?.keepId||'').trim(),dropId=String(req.body?.dropId||'').trim(),confirmName=String(req.body?.confirmName||'').trim();if(!keepId||!dropId||keepId===dropId)return res.status(400).json({success:false,message:'Hãy chọn hai hồ sơ khác nhau.'});
+ const session=await mongoose.startSession();let result;
+ try{await session.withTransaction(async()=>{
+  const members=await Member.find().session(session).lean(),byId=new Map(members.map(m=>[String(m.id),m])),keep=byId.get(keepId),drop=byId.get(dropId);
+  if(!keep||!drop){const e=new Error('Không tìm thấy một trong hai hồ sơ.');e.status=404;throw e;}if(confirmName!==String(drop.full_name||'').trim()){const e=new Error('Tên xác nhận không khớp với hồ sơ sẽ gộp.');e.status=400;throw e;}
+  const [maps,archives,timelines,requests]=await Promise.all([MapFeature.find({member_ids:dropId}).select('member_ids').session(session).lean(),ArchiveItem.find({member_id:dropId}).select('member_id').session(session).lean(),MemberTimeline.find({member_id:dropId}).select('member_id').session(session).lean(),ContributionRequest.find({member_id:dropId}).select('member_id').session(session).lean()]);
+  const preview=previewMemberMerge(keep,drop,members,maps,archives,timelines,requests);if(!preview.valid){const e=new Error('Không thể gộp an toàn do có xung đột quan hệ. Hãy xử lý cảnh báo trước.');e.status=409;e.preview=preview;throw e;}
+  const changed=members.filter(p=>String(p.id)!==dropId&&['fid','mid','pid'].some(f=>String(p[f]||'')===dropId)),beforeById=new Map([[keepId,keep],[dropId,drop],...changed.map(p=>[String(p.id),p])]),keepUpdate={};
+  for(const x of preview.fills)keepUpdate[x.field]=x.value;
+  const aliases=[keep.other_names,drop.other_names,drop.full_name!==keep.full_name?drop.full_name:''].flatMap(v=>String(v||'').split(/[,;\n]/)).map(v=>v.trim()).filter(Boolean);
+  const unique=[...new Map(aliases.filter(v=>v.toLocaleLowerCase('vi')!==String(keep.full_name||'').trim().toLocaleLowerCase('vi')).map(v=>[v.toLocaleLowerCase('vi'),v])).values()];if(unique.length)keepUpdate.other_names=unique.join('; ');
+  for(const f of ['fid','mid'])if(!keep[f]&&drop[f])keepUpdate[f]=drop[f];
+  const kp=String(keep.pid||''),dp=String(drop.pid||'');if(kp===dropId)keepUpdate.pid=dp&&dp!==keepId?dp:null;else if(!kp&&dp&&dp!==keepId)keepUpdate.pid=dp;if(drop.is_live===false&&keep.is_live!==false)keepUpdate.is_live=false;
+  const updates=changed.map(p=>{const set={};for(const f of ['fid','mid','pid'])if(String(p[f]||'')===dropId)set[f]=f==='pid'&&String(p.id)===keepId?null:keepId;return{id:String(p.id),set};});
+  if(updates.some(x=>x.set.fid&&x.set.mid&&x.set.fid===x.set.mid)){const e=new Error('Việc chuyển quan hệ sẽ làm một thành viên có cùng mã cha và mẹ.');e.status=409;throw e;}
+  if(Object.keys(keepUpdate).length)await Member.updateOne({id:keepId},{$set:keepUpdate},{session,runValidators:true});for(const x of updates)if(Object.keys(x.set).length)await Member.updateOne({id:x.id},{$set:x.set},{session,runValidators:true});await Member.deleteOne({id:dropId},{session});
+  const mapRows=await MapFeature.find({member_ids:dropId}).session(session);for(const row of mapRows){row.member_ids=[...new Set((row.member_ids||[]).map(id=>String(id)===dropId?keepId:String(id)))];await row.save({session});}
+  await ArchiveItem.updateMany({member_id:dropId},{$set:{member_id:keepId}},{session});await MemberTimeline.updateMany({member_id:dropId},{$set:{member_id:keepId}},{session});await ContributionRequest.updateMany({member_id:dropId},{$set:{member_id:keepId,member_name:String(keep.full_name||'')}},{session});
+  const afterRows=await Member.find({id:{$in:[...beforeById.keys()].filter(id=>id!==dropId)}}).session(session).lean(),afterById=new Map(afterRows.map(p=>[String(p.id),p])),snapshots=[...beforeById.entries()].map(([id,before])=>({member_id:id,before,after:id===dropId?null:(afterById.get(id)||null)})),updatedKeep=afterById.get(keepId)||{...keep,...keepUpdate};
+  await MemberAudit.create([{action_type:'update',target_member_id:keepId,target_member_name:updatedKeep.full_name,summary:'Gộp hồ sơ ID '+dropId+' ('+drop.full_name+') vào ID '+keepId+'; chuyển '+changed.length+' hồ sơ liên quan, tư liệu, bản đồ, dòng thời gian và phiếu đóng góp.',actor_id:String(req.user?.id||''),actor_name:String(req.user?.username||'Không rõ'),actor_role:String(req.user?.role||'admin'),snapshots}],{session});
+  result={keep:{id:keepId,full_name:updatedKeep.full_name},removed:{id:dropId,full_name:drop.full_name},movedReferences:preview.movedReferences,message:'Đã gộp hồ sơ. Google Sheets chưa được đồng bộ tự động; hãy kiểm tra và đồng bộ theo quy trình hiện tại.'};
+ });await logToDB(req,'update','gộp hồ sơ thành viên '+dropId+' vào '+keepId);res.json({success:true,...result});
+ }catch(e){console.error('Lỗi gộp hồ sơ thành viên:',e);res.status(e.status||500).json({success:false,message:e.message||'Không thể gộp hồ sơ.',...(e.preview?{preview:e.preview}:{})});}
+ finally{await session.endSession();}
 });
 
 // --- DÒNG THỜI GIAN CUỘC ĐỜI THÀNH VIÊN ---
