@@ -11,13 +11,9 @@
 - Hiển thị cây gia phả theo thế hệ.
 - Tra cứu thành viên và quan hệ gia đình.
 - Quản lý nội dung sổ gia phả điện tử.
-
-<<<<<<< HEAD
 ### Tin tức và tư liệu 
 =======
 ### Tin tức và tư liệu .n
->>>>>>> Thu-nghiem
-
 - Đăng tin tức và quản lý sự kiện dòng họ.
 - Lưu trữ hình ảnh, văn bản, PDF và video.
 - Gắn thông tin mô tả cho từng tư liệu.
