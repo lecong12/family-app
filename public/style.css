@@ -9635,3 +9635,29 @@ body.dark-mode #relations-tab .relations-card-actions { border-color:#3b4b61!imp
 body.dark-mode #relations-tab .relations-card-actions .relations-open-profile-link { color:#f5b64b!important; }
 body.dark-mode #relations-tab .relations-card-actions .relations-open-profile-link:hover,
 body.dark-mode #relations-tab .relations-card-actions .relations-open-profile-link:focus-visible { color:#ffd078!important; }
+
+
+/* ===== DÒNG THỜI GIAN CUỘC ĐỜI THÀNH VIÊN ===== */
+.member-life-timeline { margin: 4px 0 18px; }
+.member-life-timeline-list { list-style: none; margin: 0; padding: 0 0 0 8px; position: relative; }
+.member-life-timeline-list::before { content: ""; position: absolute; left: 62px; top: 8px; bottom: 8px; width: 2px; background: var(--app-border, #d8dee8); }
+.member-life-timeline-list > li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 28px; position: relative; padding: 0 0 18px; }
+.member-life-timeline-list > li::before { content: ""; position: absolute; left: 49px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--app-accent, #d99a32); border: 2px solid var(--app-surface, #fff); box-shadow: 0 0 0 1px var(--app-accent, #d99a32); }
+.member-timeline-year { font-weight: 700; color: var(--app-accent, #d99a32); font-variant-numeric: tabular-nums; }
+.member-timeline-event { min-width: 0; padding: 0 0 12px; border-bottom: 1px solid var(--app-border, #e5e7eb); color: var(--app-text, #263244); }
+.member-timeline-event p { margin: 4px 0 0; color: var(--app-muted, #687589); white-space: pre-wrap; overflow-wrap: anywhere; }
+.member-timeline-source { display: inline-block; margin-top: 5px; color: var(--app-muted, #8490a0); font-size: .78rem; }
+.member-timeline-controls { display: inline-flex; gap: 6px; margin-left: 10px; }
+.member-timeline-controls button, .member-timeline-form-actions button { border: 1px solid var(--app-border, #d5dce6); border-radius: 6px; padding: 4px 9px; background: var(--app-surface-muted, #f3f5f8); color: var(--app-text, #334155); cursor: pointer; font-size: .82rem; }
+.member-timeline-form { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--app-border, #d5dce6); border-radius: 10px; background: var(--app-surface-muted, #f7f8fa); color: var(--app-text, #263244); }
+.member-timeline-form-grid { display: grid; grid-template-columns: minmax(90px, .35fr) minmax(0, 1fr); gap: 10px; }
+.member-timeline-form label { display: grid; gap: 5px; font-size: .85rem; font-weight: 600; }
+.member-timeline-form input, .member-timeline-form textarea { width: 100%; min-width: 0; border: 1px solid var(--app-border, #cbd5e1); border-radius: 7px; padding: 8px 10px; background: var(--app-surface, #fff); color: var(--app-text, #263244); font: inherit; }
+.member-timeline-form-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.member-timeline-form-actions .member-detail-edit { background: var(--app-accent, #d99a32); border-color: var(--app-accent, #d99a32); color: #fff; }
+@media (max-width: 600px) {
+    .member-life-timeline-list > li { grid-template-columns: 42px minmax(0, 1fr); gap: 22px; }
+    .member-life-timeline-list::before { left: 55px; }
+    .member-life-timeline-list > li::before { left: 42px; }
+    .member-timeline-form-grid { grid-template-columns: 1fr; }
+}
