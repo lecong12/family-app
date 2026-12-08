@@ -9593,3 +9593,221 @@ window.jumpToBranchMember = function(memberId) {
         scrollToAndHighlight(`branch-card-${memberId}`);
     }, 150);
 };
+
+// ============================================================
+// GIAI ĐOẠN 2.3: TÌM KIẾM TOÀN CỤC (Ctrl+K)
+// Tìm trực tiếp trên dữ liệu thành viên đã được tải vào allMembers.
+// Không tạo API mới và không thay đổi dữ liệu hồ sơ.
+// ============================================================
+(function initGlobalMemberSearch() {
+    let activeIndex = -1;
+    let currentResults = [];
+    let searchOverlay = null;
+
+    function normalizeGlobalSearch(value) {
+        return String(value == null ? '' : value)
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[đĐ]/g, 'd')
+            .toLocaleLowerCase('vi')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function escapeGlobalSearch(value) {
+        if (typeof escapeManagedUserText === 'function') return escapeManagedUserText(value);
+        return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[ch]);
+    }
+
+    function getSearchFields(member) {
+        return [
+            member.full_name, member.id, member.generation, member.branch,
+            member.gender, member.birth_date, member.death_date,
+            member.fid, member.mid, member.job, member.address
+        ].map(normalizeGlobalSearch).filter(Boolean);
+    }
+
+    function ensureOverlay() {
+        if (searchOverlay) return searchOverlay;
+        searchOverlay = document.createElement('div');
+        searchOverlay.id = 'global-member-search';
+        searchOverlay.className = 'global-member-search';
+        searchOverlay.hidden = true;
+        searchOverlay.innerHTML = `
+            <div class="global-member-search-backdrop" data-global-search-close></div>
+            <section class="global-member-search-dialog" role="dialog" aria-modal="true" aria-labelledby="global-member-search-title">
+                <div class="global-member-search-top">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <label id="global-member-search-title" class="sr-only" for="global-member-search-input">Tìm kiếm toàn cục</label>
+                    <input id="global-member-search-input" type="search" autocomplete="off" spellcheck="false"
+                        placeholder="Tìm tên, mã, đời, phái, năm sinh..." aria-controls="global-member-search-results"
+                        aria-autocomplete="list">
+                    <kbd>ESC</kbd>
+                </div>
+                <div id="global-member-search-results" class="global-member-search-results" role="listbox" aria-label="Kết quả tìm kiếm">
+                    <p class="global-member-search-hint">Nhập từ khóa để tìm thành viên trong toàn bộ gia phả.</p>
+                </div>
+                <footer class="global-member-search-footer">
+                    <span><kbd>↑</kbd><kbd>↓</kbd> Di chuyển</span>
+                    <span><kbd>Enter</kbd> Mở hồ sơ</span>
+                    <span><kbd>Ctrl</kbd> + <kbd>K</kbd> Mở tìm kiếm</span>
+                </footer>
+            </section>`;
+        document.body.appendChild(searchOverlay);
+
+        const input = searchOverlay.querySelector('#global-member-search-input');
+        const results = searchOverlay.querySelector('#global-member-search-results');
+        input.addEventListener('input', renderResults);
+        results.addEventListener('click', event => {
+            const option = event.target.closest('[data-global-member-id]');
+            if (option) selectResult(option.dataset.globalMemberId);
+        });
+        searchOverlay.addEventListener('click', event => {
+            if (event.target.closest('[data-global-search-close]')) closeSearch();
+        });
+        return searchOverlay;
+    }
+
+    function openSearch() {
+        const overlay = ensureOverlay();
+        overlay.hidden = false;
+        document.body.classList.add('global-member-search-open');
+        const input = overlay.querySelector('#global-member-search-input');
+        input.value = '';
+        activeIndex = -1;
+        currentResults = [];
+        renderResults();
+        requestAnimationFrame(() => input.focus());
+    }
+
+    function closeSearch() {
+        if (!searchOverlay || searchOverlay.hidden) return;
+        searchOverlay.hidden = true;
+        document.body.classList.remove('global-member-search-open');
+        activeIndex = -1;
+    }
+
+    function renderResults() {
+        if (!searchOverlay) return;
+        const input = searchOverlay.querySelector('#global-member-search-input');
+        const container = searchOverlay.querySelector('#global-member-search-results');
+        const query = normalizeGlobalSearch(input.value);
+        if (!query) {
+            currentResults = [];
+            activeIndex = -1;
+            container.innerHTML = '<p class="global-member-search-hint">Nhập tên, mã thành viên hoặc thông tin như đời, phái, năm sinh để tra cứu.</p>';
+            input.removeAttribute('aria-activedescendant');
+            return;
+        }
+
+        const terms = query.split(' ').filter(Boolean);
+        const source = Array.isArray(allMembers) ? allMembers : [];
+        currentResults = source.map(member => {
+            if (!member || typeof member !== 'object') return null;
+            const fields = getSearchFields(member);
+            const combined = fields.join(' ');
+            if (!terms.every(term => combined.includes(term))) return null;
+            let score = 0;
+            const id = normalizeGlobalSearch(member.id);
+            const name = normalizeGlobalSearch(member.full_name);
+            if (id === query) score += 100;
+            else if (id.startsWith(query)) score += 45;
+            if (name === query) score += 80;
+            else if (name.startsWith(query)) score += 35;
+            else if (name.includes(query)) score += 15;
+            return { member, score };
+        }).filter(Boolean)
+          .sort((a, b) => b.score - a.score || String(a.member.full_name || '').localeCompare(String(b.member.full_name || ''), 'vi'))
+          .slice(0, 12)
+          .map(item => item.member);
+
+        activeIndex = currentResults.length ? 0 : -1;
+        if (!source.length) {
+            container.innerHTML = '<p class="global-member-search-hint">Dữ liệu thành viên chưa tải xong. Vui lòng thử lại sau giây lát.</p>';
+            return;
+        }
+        if (!currentResults.length) {
+            container.innerHTML = '<p class="global-member-search-hint">Không tìm thấy thành viên phù hợp.</p>';
+            input.removeAttribute('aria-activedescendant');
+            return;
+        }
+
+        container.innerHTML = currentResults.map((member, index) => {
+            const id = escapeGlobalSearch(member.id);
+            const name = escapeGlobalSearch(member.full_name || 'Chưa có tên');
+            const generation = member.generation ? 'Đời ' + escapeGlobalSearch(member.generation) : '';
+            const branch = member.branch ? escapeGlobalSearch(member.branch) : 'Gốc';
+            const gender = escapeGlobalSearch(member.gender || '');
+            const birth = escapeGlobalSearch(member.birth_date || '');
+            const meta = [id ? 'Mã ' + id : '', generation, branch, gender, birth].filter(Boolean).join(' · ');
+            return `<button type="button" class="global-member-search-option${index === activeIndex ? ' is-active' : ''}"
+                id="global-member-search-option-${index}" role="option" aria-selected="${index === activeIndex}"
+                data-global-member-id="${id}">
+                <span class="global-member-search-avatar"><i class="fas fa-user" aria-hidden="true"></i></span>
+                <span class="global-member-search-person"><strong>${name}</strong><small>${meta}</small></span>
+                <i class="fas fa-arrow-turn-up global-member-search-enter" aria-hidden="true"></i>
+            </button>`;
+        }).join('') + `<p class="global-member-search-count">Hiển thị ${currentResults.length} kết quả phù hợp${source.length > 12 ? ' · tối đa 12 kết quả' : ''}</p>`;
+        updateActiveOption();
+    }
+
+    function updateActiveOption() {
+        if (!searchOverlay) return;
+        const input = searchOverlay.querySelector('#global-member-search-input');
+        const options = searchOverlay.querySelectorAll('.global-member-search-option');
+        options.forEach((option, index) => {
+            const active = index === activeIndex;
+            option.classList.toggle('is-active', active);
+            option.setAttribute('aria-selected', String(active));
+        });
+        if (activeIndex >= 0 && options[activeIndex]) {
+            input.setAttribute('aria-activedescendant', options[activeIndex].id);
+            options[activeIndex].scrollIntoView({ block: 'nearest' });
+        } else {
+            input.removeAttribute('aria-activedescendant');
+        }
+    }
+
+    function selectResult(memberId) {
+        const member = (Array.isArray(allMembers) ? allMembers : []).find(item => String(item.id) === String(memberId));
+        if (!member) return;
+        closeSearch();
+        if (typeof openMemberDetailPage === 'function') {
+            openMemberDetailPage(member.id);
+        } else if (typeof openViewMemberModal === 'function') {
+            openViewMemberModal(member.id);
+        }
+    }
+
+    document.addEventListener('keydown', event => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+            event.preventDefault();
+            if (searchOverlay && !searchOverlay.hidden) {
+                searchOverlay.querySelector('#global-member-search-input').focus();
+            } else {
+                openSearch();
+            }
+            return;
+        }
+        if (!searchOverlay || searchOverlay.hidden) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeSearch();
+        } else if (event.key === 'ArrowDown' && currentResults.length) {
+            event.preventDefault();
+            activeIndex = (activeIndex + 1) % currentResults.length;
+            updateActiveOption();
+        } else if (event.key === 'ArrowUp' && currentResults.length) {
+            event.preventDefault();
+            activeIndex = (activeIndex - 1 + currentResults.length) % currentResults.length;
+            updateActiveOption();
+        } else if (event.key === 'Enter' && activeIndex >= 0 && currentResults[activeIndex]) {
+            event.preventDefault();
+            selectResult(currentResults[activeIndex].id);
+        }
+    });
+
+    window.openGlobalMemberSearch = openSearch;
+})();
