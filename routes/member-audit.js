@@ -3,6 +3,13 @@ const mongoose = require('mongoose');
 const router = express.Router();
 const Member = require('../models/Member');
 const MemberAudit = require('../models/MemberAudit');
+const Activity = mongoose.models.Activity || mongoose.model('Activity', new mongoose.Schema({
+    actor_name: String,
+    actor_role: String,
+    action_type: { type: String, enum: ['create', 'update', 'delete'] },
+    description: String,
+    created_at: { type: Date, default: Date.now }
+}));
 const auth = require('../middleware/auth');
 
 const adminOnly = (req, res, next) => {
@@ -201,6 +208,12 @@ router.post('/:id/restore', auth, adminOnly, async (req, res) => {
             audit.restored_at = new Date();
             audit.restored_by = String(actor.username || actor.id || 'Không rõ');
             await audit.save({ session });
+            await Activity.create([{
+                actor_name: String(actor.username || 'Không rõ'),
+                actor_role: String(actor.role || 'viewer'),
+                action_type: 'update',
+                description: `${String(actor.username || 'Người dùng')} đã khôi phục hồ sơ thành viên ID ${audit.target_member_id} và các quan hệ liên quan.`
+            }], { session });
             response = { success: true, message: 'Đã khôi phục dữ liệu và các quan hệ liên quan.', restore_log_id: restoreLog[0]._id };
         });
 
