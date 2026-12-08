@@ -418,6 +418,7 @@ document.addEventListener('DOMContentLoaded', () => {
             { target: '#branches-tab', icon: 'bi bi-signpost-split', label: 'Chi phái' },
             { target: '#member-data-table-tab', icon: 'bi bi-table', label: 'Dữ liệu' },
             { target: '#family-map-tab', icon: 'bi bi-geo-alt', label: 'Bản đồ' },
+            { target: '#family-calendar-tab', icon: 'bi bi-calendar3', label: 'Lịch âm' },
             { target: '#posts-tab', icon: 'bi bi-megaphone', label: 'Bản tin' },
             { target: '#archive-tab', icon: 'bi bi-archive', label: 'Tư liệu' },
             { target: '#contributions-tab', icon: 'bi bi-inbox', label: 'Đóng góp' },
