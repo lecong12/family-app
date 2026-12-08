@@ -775,9 +775,9 @@ router.post('/assistant/query', auth, async (req, res) => {
 const getGenealogyDiagnostics = async (req, res) => {
     try {
         const members = await Member.find()
-            .select('id full_name fid mid pid generation birth_date death_date is_live')
+            .select('id full_name fid mid pid generation order gender birth_date birth_calendar birth_lunar_year birth_lunar_month birth_lunar_day birth_lunar_is_leap death_date death_calendar death_lunar_year death_lunar_month death_lunar_day death_lunar_is_leap is_live')
             .lean();
-        const diagnostics = validateGenealogy(members);
+        const diagnostics = validateGenealogy(members, { extended: true });
         const issueLimit = 200;
         res.json({
             ...diagnostics,
@@ -793,9 +793,9 @@ const getGenealogyDiagnostics = async (req, res) => {
 const exportGenealogyDiagnostics = async (req, res) => {
     try {
         const members = await Member.find()
-            .select('id full_name fid mid pid generation birth_date death_date is_live')
+            .select('id full_name fid mid pid generation order gender birth_date birth_calendar birth_lunar_year birth_lunar_month birth_lunar_day birth_lunar_is_leap death_date death_calendar death_lunar_year death_lunar_month death_lunar_day death_lunar_is_leap is_live')
             .lean();
-        const { issues } = validateGenealogy(members);
+        const { issues } = validateGenealogy(members, { extended: true });
         const date = new Date().toISOString().slice(0, 10);
         res.set('Content-Type', 'text/csv; charset=utf-8');
         res.set('Content-Disposition', `attachment; filename="genealogy-diagnostics-${date}.csv"`);

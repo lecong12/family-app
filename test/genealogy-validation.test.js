@@ -159,3 +159,38 @@ test('reports invalid calendar dates, death before birth, and conflicting living
     );
     assert.equal(result.summary.warningCount, 4);
 });
+
+test('extended checks flag missing dates, missing gender and isolated members', () => {
+    const result = validateGenealogy([
+        { id: 'unknown', full_name: 'Thiếu dữ liệu', gender: '', is_live: false },
+        { id: 'future', full_name: 'Ngày tương lai', gender: 'Nam', birth_date: '01/01/9999', is_live: true }
+    ], { extended: true });
+    const codes = result.issues.map(issue => issue.code);
+    assert.ok(codes.includes('missing-birth-year'));
+    assert.ok(codes.includes('missing-death-year'));
+    assert.ok(codes.includes('missing-gender'));
+    assert.ok(codes.includes('isolated-member'));
+    assert.ok(codes.includes('future-birth-date'));
+});
+
+test('extended checks flag implausible parent age and parent death before child birth', () => {
+    const result = validateGenealogy([
+        { id: 'father', full_name: 'Cha', gender: 'Nam', birth_date: '01/01/1980', death_date: '01/01/1988', death_calendar: 'solar', is_live: false },
+        { id: 'child', full_name: 'Con', gender: 'Nam', birth_date: '01/01/1990', fid: 'father', is_live: true }
+    ], { extended: true });
+    const childIssues = result.issues.filter(issue => issue.memberId === 'child').map(issue => issue.code);
+    assert.ok(childIssues.includes('implausible-parent-age'));
+    assert.ok(childIssues.includes('parent-died-before-birth'));
+});
+
+test('extended checks flag duplicate birth order and order-date conflict among siblings', () => {
+    const result = validateGenealogy([
+        { id: 'father', full_name: 'Cha', gender: 'Nam' },
+        { id: 'older', full_name: 'Con lớn', gender: 'Nam', fid: 'father', order: 1, birth_date: '01/01/1990' },
+        { id: 'same-order', full_name: 'Con cùng thứ tự', gender: 'Nam', fid: 'father', order: 1, birth_date: '01/01/1995' },
+        { id: 'younger', full_name: 'Con nhỏ', gender: 'Nam', fid: 'father', order: 2, birth_date: '01/01/1985' }
+    ], { extended: true });
+    const codes = result.issues.map(issue => issue.code);
+    assert.ok(codes.includes('duplicate-birth-order'));
+    assert.ok(codes.includes('birth-order-date-conflict'));
+});

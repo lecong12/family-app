@@ -73,7 +73,8 @@ const getLifeStatus = value => {
     return null;
 };
 
-const validateGenealogy = members => {
+const validateGenealogy = (members, options = {}) => {
+    const extended = options.extended === true;
     const records = Array.isArray(members) ? members : [];
     const memberById = new Map();
     const issues = [];
@@ -185,6 +186,127 @@ const validateGenealogy = members => {
         if (deathDateValue && getLifeStatus(member.is_live) === true) {
             addIssue('death-status-conflict', 'warning', member, null,
                 'Có ngày mất nhưng trạng thái thành viên đang là còn sống.');
+        }
+    }
+
+
+    if (extended) {
+        const now = new Date();
+        const today = { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+        const dateFor = (member, field) => {
+            const raw = String(member?.[field] ?? '').trim();
+            if (!raw) return null;
+            if (field === 'birth_date' && member.birth_calendar === 'lunar') return parseLunarGenealogyDate(raw);
+            if (field === 'death_date' && member.death_calendar !== 'solar') return parseLunarGenealogyDate(raw);
+            return parseGenealogyDate(raw);
+        };
+        const compareParts = (a, b) => {
+            if (!a || !b || a.invalid || b.invalid) return null;
+            return compareGenealogyDates(a, b);
+        };
+        const addMonths = (date, months) => {
+            const total = date.year * 12 + (date.month - 1) + months;
+            const year = Math.floor(total / 12);
+            const month = total % 12 + 1;
+            const day = Math.min(date.day, new Date(Date.UTC(year, month, 0)).getUTCDate());
+            return { year, month, day };
+        };
+
+        const parentChildren = new Map();
+        for (const [id, member] of memberById) {
+            const birth = dateFor(member, 'birth_date');
+            const death = dateFor(member, 'death_date');
+            if (!birth || birth.year == null) {
+                addIssue('missing-birth-year', 'warning', member, null, 'Chưa có năm sinh hoặc ngày sinh hợp lệ.');
+            }
+            if (getLifeStatus(member.is_live) === false && (!death || death.year == null)) {
+                addIssue('missing-death-year', 'warning', member, null, 'Thành viên đã mất nhưng chưa có năm mất.');
+            }
+            if (member.gender !== 'Nam' && member.gender !== 'Nữ') {
+                addIssue('missing-gender', 'warning', member, null, 'Chưa xác định giới tính thành viên.');
+            }
+            if (birth && !birth.invalid && compareParts(birth, today) > 0) {
+                addIssue('future-birth-date', 'warning', member, null, 'Ngày sinh nằm trong tương lai.');
+            }
+            if (death && !death.invalid && compareParts(death, today) > 0) {
+                addIssue('future-death-date', 'warning', member, null, 'Ngày mất nằm trong tương lai.');
+            }
+            if (birth && !birth.invalid) {
+                const endYear = death && !death.invalid ? death.year
+                    : getLifeStatus(member.is_live) !== false ? today.year : null;
+                if (endYear != null && endYear - birth.year > 120) {
+                    addIssue('implausible-age', 'warning', member, null,
+                        'Tuổi tính theo năm sinh và năm mất/hiện tại vượt quá 120; hãy kiểm tra ngày tháng.');
+                }
+            }
+
+            for (const [parentId, label] of [[getId(member.fid), 'cha'], [getId(member.mid), 'mẹ']]) {
+                if (!parentId) continue;
+                const parent = memberById.get(parentId);
+                if (!parent) continue;
+                const children = parentChildren.get(parentId) || [];
+                children.push(member);
+                parentChildren.set(parentId, children);
+                const parentBirth = dateFor(parent, 'birth_date');
+                const parentDeath = dateFor(parent, 'death_date');
+                if (birth && parentBirth && !birth.invalid && !parentBirth.invalid) {
+                    const age = birth.year - parentBirth.year;
+                    if (age < 12 || age > 70) {
+                        addIssue('implausible-parent-age', 'warning', member, parent,
+                            `${label === 'cha' ? 'Cha' : 'Mẹ'} có tuổi khoảng ${age} khi thành viên này sinh; cần kiểm tra lại.`);
+                    }
+                }
+                if (birth && parentDeath && !birth.invalid && !parentDeath.invalid) {
+                    let diedTooEarly = false;
+                    if (parent.gender === 'Nữ') {
+                        const order = compareParts(parentDeath, birth);
+                        diedTooEarly = order != null && order < 0;
+                    } else if (parent.gender === 'Nam') {
+                        if (parentDeath.month == null || parentDeath.day == null || birth.month == null || birth.day == null) {
+                            diedTooEarly = birth.year - parentDeath.year > 1;
+                        } else {
+                            diedTooEarly = compareParts(birth, addMonths(parentDeath, 10)) > 0;
+                        }
+                    }
+                    if (diedTooEarly) {
+                        addIssue('parent-died-before-birth', 'warning', member, parent,
+                            `${label === 'cha' ? 'Cha' : 'Mẹ'} đã mất trước thời điểm thành viên này sinh.`);
+                    }
+                }
+            }
+
+            const hasParent = Boolean(getId(member.fid) || getId(member.mid));
+            const hasSpouse = Boolean(getId(member.pid)
+                || [...memberById.values()].some(other => getId(other.pid) === id));
+            if (records.length > 1 && !hasParent && !hasSpouse) {
+                const hasChildren = [...memberById.values()].some(other =>
+                    getId(other.fid) === id || getId(other.mid) === id);
+                if (!hasChildren) addIssue('isolated-member', 'warning', member, null,
+                    'Thành viên chưa có liên kết cha, mẹ, vợ/chồng hoặc con trong cây gia phả.');
+            }
+        }
+
+        for (const [parentId, children] of parentChildren) {
+            const parent = memberById.get(parentId);
+            const ordered = children.filter(child => Number.isInteger(Number(child.order)) && Number(child.order) > 0);
+            const seenOrders = new Map();
+            for (const child of ordered) {
+                const order = Number(child.order);
+                if (seenOrders.has(order)) {
+                    addIssue('duplicate-birth-order', 'warning', child, seenOrders.get(order),
+                        `Hai người con của cùng cha/mẹ đang cùng ghi thứ tự ${order}.`);
+                } else seenOrders.set(order, child);
+            }
+            const dated = ordered.map(child => ({ child, date: dateFor(child, 'birth_date') }))
+                .filter(item => item.date && !item.date.invalid && item.date.year != null)
+                .sort((a, b) => Number(a.child.order) - Number(b.child.order));
+            for (let index = 1; index < dated.length; index++) {
+                const previous = dated[index - 1], current = dated[index];
+                if (compareParts(previous.date, current.date) > 0) {
+                    addIssue('birth-order-date-conflict', 'warning', current.child, previous.child,
+                        `Thứ tự con (${current.child.order}) không phù hợp ngày sinh so với ${previous.child.full_name || previous.child.id}.`);
+                }
+            }
         }
     }
 
