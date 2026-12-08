@@ -9529,9 +9529,109 @@ body.dark-mode #relations-tab .relations-action-button:focus-visible {
 @media(max-width:600px){#relations-tab .relations-picker-actions{justify-content:flex-end;}#relations-tab .relations-action-button{width:auto!important;min-height:32px!important;}}
 
 /* Tra cứu quan hệ: thứ tự nút PDF và Mở trên cùng hàng, PDF thấp gọn. */
-#relations-tab .relations-card-actions { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 14px 9px; }
+#relations-tab .relations-card-actions { display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:7px 14px 9px; }
 #relations-tab .relations-card-actions .relations-action-button { display:inline-flex;align-items:center;gap:5px;width:auto!important;min-width:0!important;min-height:27px!important;height:27px;padding:3px 8px!important;border:1px solid rgba(148,163,184,.30)!important;border-radius:6px!important;background:rgba(100,116,139,.08)!important;color:#aebaca!important;box-shadow:none!important;font-size:11px!important;line-height:1.2;font-weight:600!important;opacity:.82; }
 #relations-tab .relations-card-actions .relations-action-button:hover,#relations-tab .relations-card-actions .relations-action-button:focus-visible { background:rgba(148,163,184,.15)!important;border-color:rgba(148,163,184,.45)!important;color:#dce5ef!important; }
 #relations-tab .relations-card-actions .relations-action-button:disabled { opacity:.5;cursor:wait; }
 #relations-tab .relations-card-actions .relations-open-profile-link { margin-left:auto; }
 @media(max-width:600px){#relations-tab .relations-card-actions{gap:8px;}#relations-tab .relations-card-actions .relations-action-button{min-height:27px!important;height:27px;padding:3px 7px!important;font-size:11px!important;}}
+
+
+/* Tra cứu quan hệ: hệ màu đồng bộ cho cả giao diện sáng và tối. */
+#relations-tab {
+    --relations-accent: #b86a16;
+    --relations-accent-hover: #96510e;
+    --relations-accent-soft: #fff1d6;
+    --relations-text: #273449;
+    --relations-muted: #64748b;
+    --relations-surface: #ffffff;
+    --relations-surface-raised: #f8fafc;
+    --relations-border: #d8e0e9;
+    --relations-table-head: #eef2f7;
+}
+body:not(.dark-mode) #relations-tab { color:var(--relations-text); }
+body:not(.dark-mode) #relations-tab .relations-page-header h2 { color:var(--relations-accent)!important; }
+body:not(.dark-mode) #relations-tab .relations-page-header p,
+body:not(.dark-mode) #relations-tab .relations-muted,
+body:not(.dark-mode) #relations-tab .relations-selected-person,
+body:not(.dark-mode) #relations-tab .relations-summary { color:var(--relations-muted)!important; }
+body:not(.dark-mode) #relations-tab .relations-picker,
+body:not(.dark-mode) #relations-tab .relations-card { background:var(--relations-surface)!important;color:var(--relations-text)!important;border-color:var(--relations-border)!important; }
+body:not(.dark-mode) #relations-tab .relations-picker label,
+body:not(.dark-mode) #relations-tab .relations-card h3 { color:#26364b!important;border-color:var(--relations-border)!important; }
+body:not(.dark-mode) #relations-tab .relations-picker input { background:#fff!important;color:#1e293b!important;border-color:#cbd5e1!important; }
+body:not(.dark-mode) #relations-tab .relations-picker input::placeholder { color:#94a3b8!important; }
+body:not(.dark-mode) #relations-tab .relations-search-results { background:#fff!important;border-color:#d8e0e9!important; }
+body:not(.dark-mode) #relations-tab .relations-search-result { color:#273449!important;border-color:#e2e8f0!important; }
+body:not(.dark-mode) #relations-tab .relations-search-result small { color:#64748b!important; }
+body:not(.dark-mode) #relations-tab .relations-search-result:hover,
+body:not(.dark-mode) #relations-tab .relations-search-result:focus-visible { background:#fff4df!important;color:#7c3f0b!important;outline:2px solid #e9a23b;outline-offset:-2px; }
+body:not(.dark-mode) #relations-tab .relations-table th { background:#edf2f8!important;color:#475569!important; }
+body:not(.dark-mode) #relations-tab .relations-table td { color:#334155!important;border-color:#e2e8f0!important; }
+body:not(.dark-mode) #relations-tab .relations-person-link { color:#a85e12!important; }
+body:not(.dark-mode) #relations-tab .relations-person-link:hover,
+body:not(.dark-mode) #relations-tab .relations-person-link:focus-visible { color:#7c3f0b!important; }
+body:not(.dark-mode) #relations-tab .relations-empty { background:#f8fafc!important;color:#64748b!important;border-color:#cbd5e1!important; }
+body:not(.dark-mode) #relations-tab .relations-summary,
+body:not(.dark-mode) #relations-tab .relations-card-actions { border-color:#d8e0e9!important; }
+
+body.dark-mode #relations-tab {
+    --relations-accent:#f5b64b;
+    --relations-accent-hover:#ffd078;
+    --relations-accent-soft:rgba(245,182,75,.15);
+    --relations-text:#e5edf7;
+    --relations-muted:#b8c6d8;
+    --relations-surface:#172235;
+    --relations-surface-raised:#111c2e;
+    --relations-border:#3b4b61;
+    --relations-table-head:#243449;
+    color:var(--relations-text)!important;
+}
+body.dark-mode #relations-tab .relations-page-header h2 { color:#fdba74!important; }
+body.dark-mode #relations-tab .relations-page-header p,
+body.dark-mode #relations-tab .relations-muted,
+body.dark-mode #relations-tab .relations-selected-person,
+body.dark-mode #relations-tab .relations-summary { color:var(--relations-muted)!important; }
+body.dark-mode #relations-tab .relations-picker,
+body.dark-mode #relations-tab .relations-card { background:var(--relations-surface)!important;color:var(--relations-text)!important;border-color:var(--relations-border)!important; }
+body.dark-mode #relations-tab .relations-picker label,
+body.dark-mode #relations-tab .relations-card h3 { color:#f8fafc!important;border-color:var(--relations-border)!important; }
+body.dark-mode #relations-tab .relations-picker input { background:#0f172a!important;color:#f8fafc!important;border-color:#52627a!important;caret-color:#fdba74; }
+body.dark-mode #relations-tab .relations-picker input::placeholder { color:#94a3b8!important; }
+body.dark-mode #relations-tab .relations-search-results { background:#111c2e!important;border-color:#52627a!important; }
+body.dark-mode #relations-tab .relations-search-result { color:#f1f5f9!important;border-color:#334155!important; }
+body.dark-mode #relations-tab .relations-search-result small { color:#aebdd0!important; }
+body.dark-mode #relations-tab .relations-search-result:hover,
+body.dark-mode #relations-tab .relations-search-result:focus-visible { background:#29384d!important;color:#fff!important;outline:2px solid #fb923c;outline-offset:-2px; }
+body.dark-mode #relations-tab .relations-table { color:#e5edf7!important; }
+body.dark-mode #relations-tab .relations-table th { background:#243449!important;color:#dbeafe!important; }
+body.dark-mode #relations-tab .relations-table td { color:#e2e8f0!important;border-color:#334155!important; }
+body.dark-mode #relations-tab .relations-person-link { color:#fff1b8!important; }
+body.dark-mode #relations-tab .relations-person-link:hover,
+body.dark-mode #relations-tab .relations-person-link:focus-visible { color:#fff!important; }
+body.dark-mode #relations-tab .relations-empty { background:#111c2e!important;color:#cbd5e1!important;border-color:#52627a!important; }
+body.dark-mode #relations-tab .relations-summary,
+body.dark-mode #relations-tab .relations-card-actions { border-color:#3b4b61!important; }
+
+/* Nút PDF dùng vàng cam chủ đạo nhất quán ở cả hai chế độ. */
+#relations-tab .relations-card-actions .relations-action-button {
+    background:#f7d98b!important;
+    border:1px solid #d69a2d!important;
+    color:#59370a!important;
+    box-shadow:0 1px 2px rgba(120,75,10,.12)!important;
+    opacity:1!important;
+}
+#relations-tab .relations-card-actions .relations-action-button:hover,
+#relations-tab .relations-card-actions .relations-action-button:focus-visible {
+    background:#f2c45d!important;
+    border-color:#bd7b16!important;
+    color:#422006!important;
+    outline:2px solid rgba(217,148,36,.35)!important;
+    outline-offset:2px;
+}
+#relations-tab .relations-card-actions .relations-open-profile-link { color:#b86a16!important; }
+#relations-tab .relations-card-actions .relations-open-profile-link:hover,
+#relations-tab .relations-card-actions .relations-open-profile-link:focus-visible { color:#8a4b0d!important; }
+body.dark-mode #relations-tab .relations-card-actions .relations-open-profile-link { color:#f5b64b!important; }
+body.dark-mode #relations-tab .relations-card-actions .relations-open-profile-link:hover,
+body.dark-mode #relations-tab .relations-card-actions .relations-open-profile-link:focus-visible { color:#ffd078!important; }

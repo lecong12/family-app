@@ -2040,6 +2040,8 @@ body.dark-mode #members-tab .member-card {
     justify-content: flex-end;
     gap: 8px;
 }
+    /* Hạ riêng thanh tìm kiếm và nút Thêm, tránh bị thanh tiêu đề cố định che. */
+    margin-top: 18px;
 
 .member-data-table-add[hidden],
 #member-data-table-actions-heading[hidden] {
