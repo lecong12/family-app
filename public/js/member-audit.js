@@ -11,7 +11,7 @@ async function loadMemberAudit(loadOlder = false) {
     if (loadOlder && !memberAuditCursor) return;
     if (!loadOlder) {
         memberAuditCursor = null;
-        list.innerHTML = '<p style="text-align:center;color:var(--text-secondary,#6b7280);padding:16px;">Đang tải nhật ký...</p>';
+        list.innerHTML = '<p style="text-align:center;color:var(--app-muted,#9aaac0);padding:16px;">Đang tải nhật ký...</p>';
     } else if (moreButton) {
         moreButton.disabled = true;
         moreButton.textContent = 'Đang tải...';
@@ -41,7 +41,7 @@ async function loadMemberAudit(loadOlder = false) {
         if (!response.ok || !data.success) throw new Error(data.message || 'Không thể tải nhật ký thay đổi.');
 
         if (!data.logs?.length && !loadOlder) {
-            list.innerHTML = '<p style="text-align:center;color:var(--text-secondary,#6b7280);padding:16px;">Chưa có nhật ký thay đổi hồ sơ.</p>';
+            list.innerHTML = '<p style="text-align:center;color:var(--app-muted,#9aaac0);padding:16px;">Chưa có nhật ký thay đổi hồ sơ.</p>';
         } else if (data.logs?.length) {
             const html = data.logs.map(log => {
                 const actionLabel = memberAuditActionLabel(log.action_type);
@@ -55,20 +55,20 @@ async function loadMemberAudit(loadOlder = false) {
                 const id = escapeManagedUserText(String(log._id || ''));
                 const restored = Boolean(log.restored_at);
                 const restoreButton = !restored && ['create', 'update', 'delete'].includes(log.action_type)
-                    ? `<button type="button" onclick="restoreMemberAudit('${id}')" style="border:1px solid #d97706;color:#b45309;background:transparent;border-radius:6px;padding:5px 9px;cursor:pointer;">Khôi phục</button>`
+                    ? `<button type="button" onclick="restoreMemberAudit('${id}')" style="border:1px solid var(--app-accent,#f1ad43);color:var(--app-accent,#f1ad43);background:transparent;border-radius:6px;padding:5px 9px;cursor:pointer;">Khôi phục</button>`
                     : restored ? '<span style="color:#059669;font-size:.82em;">Đã khôi phục</span>' : '';
-                return `<article style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;border:1px solid var(--border-color,#e5e7eb);border-radius:9px;padding:11px 12px;background:var(--card-bg,#fff);">
+                return `<article style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;border:1px solid var(--border-color,#e5e7eb);border-radius:9px;padding:11px 12px;background:var(--app-surface,#192436);color:var(--app-text,#e5edf7);">
                     <div style="min-width:0;flex:1;">
                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                             <strong style="color:${color};">${actionLabel}</strong>
                             <strong>${title}</strong>
-                            <span style="font-size:.82em;color:var(--text-secondary,#6b7280);">ID ${escapeManagedUserText(String(log.target_member_id || ''))}</span>
+                            <span style="font-size:.82em;color:var(--app-muted,#9aaac0);">ID ${escapeManagedUserText(String(log.target_member_id || ''))}</span>
                         </div>
                         <div style="font-size:.9em;margin-top:4px;overflow-wrap:anywhere;">${summary}</div>
-                        <div style="font-size:.8em;color:var(--text-secondary,#6b7280);margin-top:5px;">${actor} · ${date}</div>
+                        <div style="font-size:.8em;color:var(--app-muted,#9aaac0);margin-top:5px;">${actor} · ${date}</div>
                     </div>
                     <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
-                        <button type="button" onclick="openMemberAuditDetail('${id}')" style="border:1px solid var(--border-color,#d1d5db);border-radius:6px;padding:5px 9px;background:transparent;color:inherit;cursor:pointer;">Chi tiết</button>
+                        <button type="button" onclick="openMemberAuditDetail('${id}')" style="border:1px solid var(--app-border,#3b4b61);border-radius:6px;padding:5px 9px;background:var(--app-surface-muted,#202d40);color:var(--app-text,#e5edf7);cursor:pointer;">Chi tiết</button>
                         ${restoreButton}
                     </div>
                 </article>`;
@@ -125,36 +125,36 @@ async function openMemberAuditDetail(logId) {
                 .filter(field => field !== '_id' && field !== '__v')
                 .filter(field => JSON.stringify(before[field] ?? null) !== JSON.stringify(after[field] ?? null));
             const rows = fields.map(field => `<tr>
-                <th style="text-align:left;padding:7px;border-bottom:1px solid var(--border-color,#e5e7eb);">${escapeManagedUserText(labels[field] || field)}</th>
-                <td style="padding:7px;border-bottom:1px solid var(--border-color,#e5e7eb);overflow-wrap:anywhere;">${escapeManagedUserText(formatMemberAuditValue(field, before[field]))}</td>
-                <td style="padding:7px;border-bottom:1px solid var(--border-color,#e5e7eb);overflow-wrap:anywhere;">${escapeManagedUserText(formatMemberAuditValue(field, after[field]))}</td>
+                <th style="text-align:left;padding:7px;border-bottom:1px solid var(--app-border,#2d3b50);color:var(--app-text,#e5edf7);">${escapeManagedUserText(labels[field] || field)}</th>
+                <td style="padding:7px;border-bottom:1px solid var(--app-border,#2d3b50);overflow-wrap:anywhere;">${escapeManagedUserText(formatMemberAuditValue(field, before[field]))}</td>
+                <td style="padding:7px;border-bottom:1px solid var(--app-border,#2d3b50);overflow-wrap:anywhere;">${escapeManagedUserText(formatMemberAuditValue(field, after[field]))}</td>
             </tr>`).join('');
             const beforeExists = Boolean(snapshot.before);
             const afterExists = Boolean(snapshot.after);
             return `<section style="margin:14px 0;">
                 <h4 style="margin:0 0 7px;">ID ${escapeManagedUserText(String(snapshot.member_id))} · ${escapeManagedUserText(before.full_name || after.full_name || 'Thành viên')}</h4>
                 ${beforeExists || afterExists
-                    ? `<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.9em;"><thead><tr><th></th><th style="text-align:left;padding:7px;">Trước</th><th style="text-align:left;padding:7px;">Sau</th></tr></thead><tbody>${rows || '<tr><td colspan="3" style="padding:8px;">Không có trường dữ liệu thay đổi.</td></tr>'}</tbody></table></div>`
-                    : `<p style="font-size:.9em;color:var(--text-secondary,#6b7280);">${beforeExists ? 'Hồ sơ đã bị xóa.' : afterExists ? 'Hồ sơ được tạo mới.' : 'Không có dữ liệu hồ sơ.'}</p>`}
+                    ? `<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.9em;color:var(--app-text,#e5edf7);"><thead><tr><th></th><th style="text-align:left;padding:7px;">Trước</th><th style="text-align:left;padding:7px;">Sau</th></tr></thead><tbody>${rows || '<tr><td colspan="3" style="padding:8px;">Không có trường dữ liệu thay đổi.</td></tr>'}</tbody></table></div>`
+                    : `<p style="font-size:.9em;color:var(--app-muted,#9aaac0);">${beforeExists ? 'Hồ sơ đã bị xóa.' : afterExists ? 'Hồ sơ được tạo mới.' : 'Không có dữ liệu hồ sơ.'}</p>`}
             </section>`;
         }).join('');
         const modal = document.createElement('div');
         modal.id = 'member-audit-detail-modal';
         modal.className = 'modal';
-        modal.style.cssText = 'display:block;position:fixed;inset:0;z-index:1200;overflow:auto;background:rgba(0,0,0,.58);padding:20px;';
+        modal.style.cssText = 'display:block;position:fixed;inset:0;z-index:1200;overflow:auto;background:rgba(2,8,18,.78);padding:20px;';
         const canRestore = !log.restored_at && ['create', 'update', 'delete'].includes(log.action_type);
-        modal.innerHTML = `<div class="modal-content" style="max-width:900px;margin:3vh auto;padding:20px;border-radius:12px;max-height:90vh;overflow:auto;">
+        modal.innerHTML = `<div class="modal-content" style="max-width:900px;margin:3vh auto;padding:20px;border-radius:12px;max-height:90vh;overflow:auto;background:var(--app-surface,#192436);color:var(--app-text,#e5edf7);border:1px solid var(--app-border,#2d3b50);box-shadow:0 18px 60px rgba(0,0,0,.35);">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
-                <div><h2 style="margin:0 0 5px;">Chi tiết nhật ký thay đổi</h2><p style="margin:0;color:var(--text-secondary,#6b7280);font-size:.9em;">${escapeManagedUserText(log.target_member_name || '')} · ID ${escapeManagedUserText(String(log.target_member_id || ''))}</p></div>
-                <button type="button" onclick="closeMemberAuditDetail()" aria-label="Đóng" style="border:0;background:transparent;font-size:26px;cursor:pointer;">&times;</button>
+                <div><h2 style="margin:0 0 5px;">Chi tiết nhật ký thay đổi</h2><p style="margin:0;color:var(--app-muted,#9aaac0);font-size:.9em;">${escapeManagedUserText(log.target_member_name || '')} · ID ${escapeManagedUserText(String(log.target_member_id || ''))}</p></div>
+                <button type="button" onclick="closeMemberAuditDetail()" aria-label="Đóng" style="border:0;background:transparent;color:var(--app-text,#e5edf7);font-size:26px;cursor:pointer;">&times;</button>
             </div>
-            <p style="font-size:.9em;color:var(--text-secondary,#6b7280);">${escapeManagedUserText(memberAuditActionLabel(log.action_type))} · ${escapeManagedUserText(log.actor_name || 'Không rõ')} · ${log.created_at ? new Date(log.created_at).toLocaleString('vi-VN') : ''}</p>
+            <p style="font-size:.9em;color:var(--app-muted,#9aaac0);">${escapeManagedUserText(memberAuditActionLabel(log.action_type))} · ${escapeManagedUserText(log.actor_name || 'Không rõ')} · ${log.created_at ? new Date(log.created_at).toLocaleString('vi-VN') : ''}</p>
             <p>${escapeManagedUserText(log.summary || '')}</p>
             ${snapshotsHtml}
             ${log.restored_at ? '<p style="color:#059669;">Nhật ký này đã được khôi phục.</p>' : ''}
             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;">
                 ${canRestore ? `<button type="button" onclick="restoreMemberAudit('${escapeManagedUserText(String(log._id))}')" class="btn btn-warning">Khôi phục dữ liệu</button>` : ''}
-                <button type="button" onclick="closeMemberAuditDetail()" class="btn btn-secondary">Đóng</button>
+                <button type="button" onclick="closeMemberAuditDetail()" class="btn btn-secondary" style="background:var(--app-surface-muted,#202d40);border-color:var(--app-border,#2d3b50);color:var(--app-text,#e5edf7);">Đóng</button>
             </div>
         </div>`;
         document.getElementById('member-audit-detail-modal')?.remove();
