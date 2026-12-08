@@ -13,7 +13,7 @@
 - Quản lý nội dung sổ gia phả điện tử.
 ### Tin tức và tư liệu 
 =======
-### Tin tức và tư liệu .n
+### Tin tức và tư liệu 
 - Đăng tin tức và quản lý sự kiện dòng họ.
 - Lưu trữ hình ảnh, văn bản, PDF và video.
 - Gắn thông tin mô tả cho từng tư liệu.
