@@ -32,6 +32,8 @@ const memberAuditSchema = new mongoose.Schema({
 
 memberAuditSchema.index({ created_at: -1, _id: -1 });
 memberAuditSchema.index({ target_member_id: 1, created_at: -1 });
+memberAuditSchema.index({ 'snapshots.member_id': 1, created_at: -1 });
+memberAuditSchema.index({ actor_name: 1, created_at: -1 });
 
 module.exports = mongoose.models.MemberAudit
     || mongoose.model('MemberAudit', memberAuditSchema);
