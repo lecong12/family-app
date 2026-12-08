@@ -10127,3 +10127,30 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
     line-height: 1.1;
   }
 }
+
+
+/* Lịch âm dương trên điện thoại: hạ chiều cao nút Hôm nay và đưa ngày dương lên */
+@media (max-width: 640px) {
+  #family-calendar-tab .family-calendar-nav button#family-cal-today {
+    align-self: center;
+    box-sizing: border-box;
+    width: auto;
+    min-height: 42px !important;
+    height: 42px !important;
+    max-height: 42px !important;
+    padding: 4px 10px !important;
+    line-height: 1.1 !important;
+  }
+
+  #family-calendar-tab .family-cal-date-number {
+    margin-top: -10px !important;
+    font-size: min(54vw, 215px) !important;
+    line-height: .80 !important;
+  }
+
+  #family-calendar-tab .family-cal-weekday {
+    position: relative;
+    z-index: 1;
+    margin-top: 3px !important;
+  }
+}
