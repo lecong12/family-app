@@ -79,6 +79,7 @@ async function loadMemberAudit(loadOlder = false) {
         memberAuditCursor = data.nextCursor || null;
         if (moreButton) {
             moreButton.hidden = !data.hasMore;
+            moreButton.style.display = data.hasMore ? 'block' : 'none';
             moreButton.disabled = false;
             moreButton.textContent = 'Xem nhật ký cũ hơn';
         }
@@ -130,7 +131,7 @@ async function openMemberAuditDetail(logId) {
             const afterExists = Boolean(snapshot.after);
             return `<section style="margin:14px 0;">
                 <h4 style="margin:0 0 7px;">ID ${escapeManagedUserText(String(snapshot.member_id))} · ${escapeManagedUserText(before.full_name || after.full_name || 'Thành viên')}</h4>
-                ${beforeExists && afterExists
+                ${beforeExists || afterExists
                     ? `<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.9em;"><thead><tr><th></th><th style="text-align:left;padding:7px;">Trước</th><th style="text-align:left;padding:7px;">Sau</th></tr></thead><tbody>${rows || '<tr><td colspan="3" style="padding:8px;">Không có trường dữ liệu thay đổi.</td></tr>'}</tbody></table></div>`
                     : `<p style="font-size:.9em;color:var(--text-secondary,#6b7280);">${beforeExists ? 'Hồ sơ đã bị xóa.' : afterExists ? 'Hồ sơ được tạo mới.' : 'Không có dữ liệu hồ sơ.'}</p>`}
             </section>`;
