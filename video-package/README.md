@@ -10,7 +10,7 @@ Bộ tài liệu dựng video giới thiệu ứng dụng, dùng được cho vi
 - `noi-dung-dang.md`: tiêu đề, mô tả và nội dung đăng Facebook/YouTube.
 - `title-card.svg`: đồ họa tiêu đề có thể mở bằng trình duyệt hoặc nhập vào phần mềm dựng.
 
-## Thông số đề xuất
+## Thông số đề xuấtxxxxxx
 
 - Bản YouTube: 16:9, 1920 × 1080, 30 fps.
 - Bản Facebook/Reels: 9:16, 1080 × 1920, 30 fps; quay lại màn hình theo khung dọc hoặc phóng to từng khu vực giao diện, không thu nhỏ toàn bộ giao diện ngang.
