@@ -131,7 +131,7 @@ test('distinguishes Bác, Chú, Bác gái and O by sibling order', () => {
         { id: 'sibling', full_name: 'Anh chị em của cha', gender: 'Nữ', fid: 'grandfather' },
         { id: 'child', full_name: 'Con', gender: 'Nam', fid: 'father' }
     ];
-    assert.equal(findRelationship('child', 'sibling', missingOrder).relationships[0].kinship, null);
+    assert.equal(findRelationship('child', 'sibling', missingOrder).relationships[0].kinship, 'Bác gái/O');
 });
 
 test('uses the confirmed cousin term for either sex when the fathers are full brothers', () => {
@@ -165,7 +165,7 @@ test('uses the confirmed cousin term for either sex when the fathers are full br
         { id: 'a', full_name: 'A', gender: 'Nam', fid: 'father-a', mid: 'mother-a' },
         { id: 'b', full_name: 'B', gender: 'Nam', fid: 'father-b', mid: 'mother-b' }
     ];
-    assert.equal(findRelationship('a', 'b', paternalHalfBrotherBranches).relationships[0].kinship, null);
+    assert.equal(findRelationship('a', 'b', paternalHalfBrotherBranches).relationships[0].relationshipType, 'cousins');
 });
 
 test('identifies grandchildren of two full brothers as anh em thúc bá lại', () => {
@@ -186,18 +186,21 @@ test('identifies grandchildren of two full brothers as anh em thúc bá lại', 
     assert.equal(relationship.secondGenerations, 3);
 });
 
-test('does not follow maternal links when finding a shared ancestor', () => {
+test('finds maternal cousins through the shared grandmother', () => {
     const family = [
-        { id: 'grandmother', full_name: 'Bà', gender: 'Nữ' },
-        { id: 'father-a', full_name: 'Cha A', gender: 'Nam', mid: 'grandmother' },
-        { id: 'father-b', full_name: 'Cha B', gender: 'Nam', mid: 'grandmother' },
-        { id: 'cousin-a', full_name: 'A', gender: 'Nam', fid: 'father-a' },
-        { id: 'cousin-b', full_name: 'B', gender: 'Nam', fid: 'father-b' }
+        { id: 'grandmother', full_name: 'Bà ngoại', gender: 'Nữ' },
+        { id: 'mother-a', full_name: 'Mẹ A', gender: 'Nữ', mid: 'grandmother' },
+        { id: 'mother-b', full_name: 'Mẹ B', gender: 'Nữ', mid: 'grandmother' },
+        { id: 'cousin-a', full_name: 'A', gender: 'Nam', mid: 'mother-a', birth_date: '1980-01-01' },
+        { id: 'cousin-b', full_name: 'B', gender: 'Nam', mid: 'mother-b', birth_date: '1985-01-01' }
     ];
 
     const result = findRelationship('cousin-a', 'cousin-b', family);
-    assert.equal(result.status, 'no-recorded-path');
-    assert.deepEqual(result.relationships, []);
+    assert.equal(result.status, 'related');
+    assert.equal(result.relationships[0].commonAncestor.id, 'grandmother');
+    assert.equal(result.relationships[0].commonAncestorTitle, 'Bà ngoại');
+    assert.equal(result.relationships[0].relationshipType, 'cousins');
+    assert.equal(result.relationships[0].firstToSecond, 'Em họ');
 });
 
 test('follows the recorded father line only when both parents are present', () => {
@@ -225,7 +228,7 @@ test('returns only the closest common ancestor to avoid contradictory relationsh
     assert.equal(result.relationships[0].commonAncestor.id, '4');
 });
 
-test('does not label people with the same father as cousins through a more distant ancestor', () => {
+test('classifies people with one recorded shared father as siblings', () => {
     const family = [
         { id: 'grandfather', full_name: 'Lê Công Tùng', gender: 'Nam' },
         { id: 'father', full_name: 'Lê Công Biên', gender: 'Nam', fid: 'grandfather' },
@@ -236,7 +239,8 @@ test('does not label people with the same father as cousins through a more dista
     const result = findRelationship('first', 'second', family);
     assert.equal(result.relationships.length, 1);
     assert.equal(result.relationships[0].commonAncestor.id, 'father');
-    assert.equal(result.relationships[0].kinship, null);
+    assert.equal(result.relationships[0].relationshipType, 'siblings');
+    assert.equal(result.relationships[0].kinship, 'Anh chị em cùng cha');
 });
 
 test('reports disconnected records without inventing a relationship', () => {
@@ -263,4 +267,54 @@ test('handles parent cycles without looping', () => {
 test('reports identical and missing member selections', () => {
     assert.equal(findRelationship('4', '4', members).status, 'same-member');
     assert.equal(findRelationship('missing', '4', members).status, 'member-not-found');
+});
+
+
+test('finds maternal direct ancestors and labels the ngoại side', () => {
+    const family = [
+        { id: 'grandmother', full_name: 'Bà ngoại', gender: 'Nữ' },
+        { id: 'mother', full_name: 'Mẹ', gender: 'Nữ', mid: 'grandmother' },
+        { id: 'child', full_name: 'Con', gender: 'Nam', mid: 'mother' }
+    ];
+    const result = findRelationship('child', 'grandmother', family);
+    assert.equal(result.status, 'related');
+    assert.equal(result.relationships[0].kinship, 'Bà ngoại');
+    assert.equal(result.relationships[0].firstToSecond, 'Bà ngoại');
+    assert.equal(result.relationships[0].secondToFirst, 'Hậu duệ đời thứ 2');
+});
+
+test('identifies maternal uncles and aunts as Cậu and Dì', () => {
+    const family = [
+        { id: 'grandmother', full_name: 'Bà ngoại', gender: 'Nữ' },
+        { id: 'mother', full_name: 'Mẹ', gender: 'Nữ', mid: 'grandmother', order: 2 },
+        { id: 'uncle', full_name: 'Cậu', gender: 'Nam', mid: 'grandmother', order: 1 },
+        { id: 'child', full_name: 'Cháu', gender: 'Nam', mid: 'mother' },
+        { id: 'aunt', full_name: 'Dì', gender: 'Nữ', mid: 'grandmother', order: 3 }
+    ];
+    assert.equal(findRelationship('child', 'uncle', family).relationships[0].kinship, 'Cậu');
+    assert.equal(findRelationship('child', 'aunt', family).relationships[0].kinship, 'Dì');
+});
+
+test('uses birth date to order half-siblings before falling back to birth order', () => {
+    const family = [
+        { id: 'father', full_name: 'Cha', gender: 'Nam' },
+        { id: 'mother-a', full_name: 'Mẹ A', gender: 'Nữ' },
+        { id: 'mother-b', full_name: 'Mẹ B', gender: 'Nữ' },
+        { id: 'older', full_name: 'Anh', gender: 'Nam', fid: 'father', mid: 'mother-a', order: 1, birth_date: '1980-01-01' },
+        { id: 'younger', full_name: 'Em', gender: 'Nam', fid: 'father', mid: 'mother-b', order: 1, birth_date: '1985-01-01' }
+    ];
+    const result = findRelationship('older', 'younger', family);
+    assert.equal(result.relationships[0].firstToSecond, 'Em trai cùng cha');
+    assert.equal(result.relationships[0].secondToFirst, 'Anh trai cùng cha');
+});
+
+test('uses birth order before birth date for full siblings', () => {
+    const family = [
+        { id: 'father', full_name: 'Cha', gender: 'Nam' },
+        { id: 'mother', full_name: 'Mẹ', gender: 'Nữ' },
+        { id: 'first', full_name: 'Anh', gender: 'Nam', fid: 'father', mid: 'mother', order: 1, birth_date: '1985-01-01' },
+        { id: 'second', full_name: 'Em', gender: 'Nam', fid: 'father', mid: 'mother', order: 2, birth_date: '1980-01-01' }
+    ];
+    const result = findRelationship('first', 'second', family);
+    assert.equal(result.relationships[0].firstToSecond, 'Em trai ruột');
 });

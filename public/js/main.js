@@ -9193,8 +9193,19 @@ function getRelationshipSummary(relationship, first, second) {
 }
 
 function getRelationshipEvidence(relationship, first, second) {
-    const linkCount = count => `${count} liên kết cha (fid)`;
-    return `Căn cứ: đường huyết thống bên nội qua tổ tiên chung ${relationship.commonAncestor.full_name}; ${first.full_name} cách ${linkCount(relationship.firstGenerations)}, ${second.full_name} cách ${linkCount(relationship.secondGenerations)}. Khoảng cách tính theo liên kết fid thực tế, không dựa vào trường đời.`;
+    const linkCount = count => `${count} liên kết cha/mẹ`;
+    const sideLabel = side => side === 'paternal' ? 'bên nội' : side === 'maternal' ? 'bên ngoại' : 'nhánh chưa xác định';
+    const sides = relationship.firstGenerations === 0
+        ? sideLabel(relationship.sideB)
+        : relationship.secondGenerations === 0
+            ? sideLabel(relationship.sideA)
+            : relationship.sideA === relationship.sideB
+                ? sideLabel(relationship.sideA)
+                : sideLabel(relationship.sideA) + ' và ' + sideLabel(relationship.sideB);
+    return 'Căn cứ: đường huyết thống qua cả cha và mẹ, tổ tiên chung ' + relationship.commonAncestor.full_name
+        + '; ' + first.full_name + ' cách ' + linkCount(relationship.firstGenerations)
+        + ', ' + second.full_name + ' cách ' + linkCount(relationship.secondGenerations)
+        + '; hai đường đi thuộc ' + sides + '. Khoảng cách tính theo liên kết cha/mẹ thực tế, không dựa vào trường đời.';
 }
 
 function renderRelationshipPath(path, selectedMember) {

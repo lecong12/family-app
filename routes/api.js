@@ -1880,7 +1880,7 @@ router.get('/members/relationship', auth, async (req, res) => {
 
     try {
         const members = await Member.find()
-            .select('id full_name gender generation order branch fid mid')
+            .select('id full_name gender generation order branch fid mid birth_date birth_calendar birth_lunar_year birth_lunar_month birth_lunar_day birth_lunar_is_leap')
             .lean();
         const result = findRelationship(firstId, secondId, members);
         if (result.status === 'member-not-found') {
