@@ -70,7 +70,7 @@ function renderConverter(){
  const run2=()=>{const v=$('family-conv-solar').value;if(!v)return;const a=v.split('-').map(Number),x=cal.solarToLunar(a[2],a[1],a[0]);$('family-conv-solar-result').textContent=x?x.day+'/'+x.month+(x.isLeapMonth?' nhuận':'')+'/'+x.year+' âm lịch':'Ngày dương không hợp lệ.';};
  $('family-conv-run').addEventListener('click',run);$('family-conv-solar').addEventListener('change',run2);run();run2();
 }
-function goTo(i){if(!inRange(i)){notify('Lịch chi tiết từ '+LD.tu+' đến '+LD.den+'.');return;}selected=i;viewY=ymd(i)[0];viewM=ymd(i)[1];$('family-cal-date').value=iso(i);if(view==='day')renderDay();else if(view==='month')renderMonth();}
+function goTo(i){if(!inRange(i)){notify('Lịch chi tiết từ '+LD.tu+' đến '+LD.den+'.');return;}selected=i;viewY=ymd(i)[0];viewM=ymd(i)[1];$('family-cal-date').value=iso(i);if(view==='day')renderDay();else if(view==='month')renderMonth();else if(view==='anniversaries')renderAnniversaries();else if(view==='convert')renderConverter();}
 function exportIcs(){
  const list=[];members.forEach(p=>{const ly=D[selected][2];for(let y=ly;y<=Math.min(2035,ly+5);y++){const x=annYear(p,y);if(x&&x.index>=today)list.push(x);}});
  const escIcs=v=>String(v).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1'),lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Family App Le Cong//VI','CALSCALE:GREGORIAN','X-WR-CALNAME:Ngày giỗ họ Lê Công'];
@@ -78,7 +78,7 @@ function exportIcs(){
  const url=URL.createObjectURL(new Blob([lines.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='lich-gio-ho-le-cong.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('Đã tạo lịch .ics gồm '+list.length+' ngày giỗ.');
 }
 async function loadMembers(){
- try{const port=location.port,base=(location.protocol==='file:'||(port&&port!=='3000'))?'http://localhost:3000':'';const r=await fetch(base+'/api/members',{headers:{Authorization:'Bearer '+(localStorage.getItem('token')||'')}});if(!r.ok)throw new Error('Không tải được hồ sơ thành viên.');members=await r.json();renderDay();}catch(e){console.warn(e);notify(e.message);}
+ try{const port=location.port,base=(location.protocol==='file:'||(port&&port!=='3000'))?'http://localhost:3000':'';const r=await fetch(base+'/api/members',{headers:{Authorization:'Bearer '+(localStorage.getItem('token')||'')}});if(!r.ok)throw new Error('Không tải được hồ sơ thành viên.');members=await r.json();if(view==='day')renderDay();else if(view==='month')renderMonth();else if(view==='anniversaries')renderAnniversaries();else if(view==='convert')renderConverter();}catch(e){console.warn(e);notify(e.message);}
 }
 document.addEventListener('DOMContentLoaded',()=>{
  $('family-cal-date').value=iso(selected);
