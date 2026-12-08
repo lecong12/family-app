@@ -15,7 +15,7 @@
 <<<<<<< HEAD
 ### Tin tức và tư liệu 
 =======
-### Tin tức và tư liệu 
+### Tin tức và tư liệu .n
 >>>>>>> Thu-nghiem
 
 - Đăng tin tức và quản lý sự kiện dòng họ.
