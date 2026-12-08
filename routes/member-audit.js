@@ -30,7 +30,14 @@ router.get('/', auth, adminOnly, async (req, res) => {
         const filter = {};
         if (req.query.member_id) filter['snapshots.member_id'] = String(req.query.member_id).trim();
         if (req.query.actor_id) filter.actor_id = String(req.query.actor_id).trim();
-        if (req.query.actor) filter.actor_name = String(req.query.actor).trim();
+        if (req.query.actor) {
+            const actorText = String(req.query.actor).trim().slice(0, 80);
+            const regexMeta = String.fromCharCode(92) + '^$.*+?()[]{}|';
+            const escapedActor = Array.from(actorText)
+                .map(character => regexMeta.includes(character) ? String.fromCharCode(92) + character : character)
+                .join('');
+            filter.actor_name = new RegExp(escapedActor, 'i');
+        }
         if (['create', 'update', 'delete', 'restore'].includes(req.query.action_type)) {
             filter.action_type = req.query.action_type;
         }
