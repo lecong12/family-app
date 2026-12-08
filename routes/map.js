@@ -31,13 +31,14 @@ router.get('/features', auth, async (req, res) => {
 router.get('/members', auth, async (req, res) => {
     try {
         const members = await Member.find()
-            .select('id full_name gender birth_date death_date is_live address latitude longitude generation branch image')
+            .select('id full_name gender birth_date death_date is_live address latitude longitude gps_province gps_province_code gps_ward gps_ward_code gps_hamlet gps_precision generation branch image')
             .sort({ generation: 1, order: 1 }).lean();
         res.json({ success: true, members: members.map(member => ({
             id: String(member.id), full_name: member.full_name, gender: member.gender,
             is_live: member.is_live, address: member.address || '',
             latitude: Number.isFinite(member.latitude) ? member.latitude : null,
             longitude: Number.isFinite(member.longitude) ? member.longitude : null,
+            gps_province:member.gps_province||'',gps_province_code:member.gps_province_code||'',gps_ward:member.gps_ward||'',gps_ward_code:member.gps_ward_code||'',gps_hamlet:member.gps_hamlet||'',gps_precision:member.gps_precision||'',
             generation: member.generation || null, branch: member.branch || '',
             image: member.image || ''
         })) });
@@ -59,8 +60,7 @@ router.post('/members/:id/location', auth, async (req, res) => {
         if (!canEditMember(req.user, member)) {
             return res.status(403).json({ success: false, message: 'Bạn không có quyền sửa thành viên thuộc phái này.' });
         }
-        member.latitude = latitude;
-        member.longitude = longitude;
+        member.latitude=latitude;member.longitude=longitude;member.gps_province=text(req.body.province,120);member.gps_province_code=text(req.body.province_code,12);member.gps_ward=text(req.body.ward,120);member.gps_ward_code=text(req.body.ward_code,12);member.gps_hamlet=text(req.body.hamlet,180);member.gps_precision=req.body.precision==='exact'?'exact':'ward';
         await member.save();
         res.json({ success: true, member_id: member.id, latitude, longitude });
     } catch (error) {
@@ -102,7 +102,7 @@ router.post('/features', auth, async (req, res) => {
             layer, title, category: text(req.body.category, 80),
             description: text(req.body.description, 3000), address: text(req.body.address, 500),
             province: text(req.body.province, 120), ward: text(req.body.ward, 120),
-            latitude, longitude,
+            hamlet:text(req.body.hamlet,180),province_code:text(req.body.province_code,12),ward_code:text(req.body.ward_code,12),location_precision:req.body.precision==='exact'?'exact':'ward',latitude,longitude,
             member_ids: Array.isArray(req.body.member_ids) ? req.body.member_ids.map(v => text(v, 32)).filter(Boolean).slice(0, 100) : [],
             image_url: text(req.body.image_url, 1000),
             created_by: req.user?.username || '', updated_by: req.user?.username || ''
@@ -118,7 +118,7 @@ router.put('/features/:id', auth, async (req, res) => {
     try {
         const feature = await MapFeature.findById(req.params.id);
         if (!feature) return res.status(404).json({ success: false, message: 'Không tìm thấy địa điểm.' });
-        const allowed = ['title', 'category', 'description', 'address', 'province', 'ward', 'image_url'];
+        const allowed = ['title', 'category', 'description', 'address', 'province', 'ward', 'hamlet', 'province_code', 'ward_code', 'location_precision', 'image_url'];
         for (const key of allowed) if (req.body[key] !== undefined) feature[key] = text(req.body[key], key === 'description' ? 3000 : key === 'title' ? 180 : 1000);
         if (req.body.latitude !== undefined) feature.latitude = coordinate(req.body.latitude);
         if (req.body.longitude !== undefined) feature.longitude = coordinate(req.body.longitude);

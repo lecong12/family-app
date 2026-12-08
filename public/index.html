@@ -240,9 +240,10 @@
                             <label>Loại địa điểm<select id="map-layer"><option value="grave">Mộ phần</option><option value="heritage">Di sản</option></select></label>
                             <label>Tên địa điểm<input id="map-title" maxlength="180" required></label>
                             <label>Phân loại<input id="map-category" maxlength="80" placeholder="Nghĩa trang, khu lăng mộ, nhà thờ họ…"></label>
-                            <label>Tỉnh / thành phố<input id="map-province" maxlength="120"></label>
-                            <label>Xã / phường<input id="map-ward" maxlength="120"></label>
-                            <label>Địa chỉ<input id="map-address" maxlength="500"></label>
+                            <label>Tỉnh / thành phố<select id="map-province"><option value="">Đang tải danh mục…</option></select></label>
+                            <label>Xã / phường<select id="map-ward" disabled><option value="">Chọn tỉnh trước</option></select></label>
+                            <label>Thôn / tổ dân phố<input id="map-hamlet" maxlength="180" placeholder="Nhập thôn, xóm, tổ dân phố"></label>
+                            <label>Địa chỉ chi tiết<input id="map-address" maxlength="500" placeholder="Số nhà, đường, nghĩa trang…"></label>
                             <label>Vĩ độ<input id="map-latitude" type="number" step="any" min="-90" max="90"></label>
                             <label>Kinh độ<input id="map-longitude" type="number" step="any" min="-180" max="180"></label>
                             <label class="wide">Mô tả<textarea id="map-description" rows="3" maxlength="3000"></textarea></label>

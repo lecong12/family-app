@@ -18,6 +18,9 @@ const memberSchema = new mongoose.Schema({
     address: { type: String, default: '' }, // Địa chỉ dạng văn bản
     latitude: { type: Number, min: -90, max: 90, default: null }, // GPS khai báo riêng, không suy đoán từ address
     longitude: { type: Number, min: -180, max: 180, default: null },
+    gps_province: { type: String, default: '' }, gps_province_code: { type: String, default: '' },
+    gps_ward: { type: String, default: '' }, gps_ward_code: { type: String, default: '' },
+    gps_hamlet: { type: String, default: '' }, gps_precision: { type: String, enum: ['ward','exact',''], default: '' },
     phone: { type: String, default: '' },   // Thêm số điện thoại
     job: { type: String, default: '' },     // Thêm nghề nghiệp
     biography: { type: String, default: '' },

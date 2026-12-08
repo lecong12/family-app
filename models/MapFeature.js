@@ -8,6 +8,8 @@ const mapFeatureSchema = new mongoose.Schema({
     address: { type: String, default: '', maxlength: 500 },
     province: { type: String, default: '', maxlength: 120 },
     ward: { type: String, default: '', maxlength: 120 },
+    hamlet: { type: String, default: '', maxlength: 180 }, province_code: { type: String, default: '', maxlength: 12 },
+    ward_code: { type: String, default: '', maxlength: 12 }, location_precision: { type: String, enum: ['ward','exact',''], default: '' },
     latitude: { type: Number, min: -90, max: 90, default: null },
     longitude: { type: Number, min: -180, max: 180, default: null },
     member_ids: { type: [String], default: [] },
