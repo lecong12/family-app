@@ -1,7 +1,7 @@
 function timelineYear(value) {
     const text = String(value == null ? '' : value).trim();
     if (!text || text === '0') return null;
-    const match = text.match(/(?:^|[^0-9])(-?\\d{3,4})(?:$|[^0-9])/);
+    const match = text.match(/(?:^|[^0-9])(-?\d{3,4})(?:$|[^0-9])/);
     if (!match) return null;
     const year = Number(match[1]);
     return Number.isInteger(year) && year >= -3000 && year <= 9999 ? year : null;
@@ -46,8 +46,8 @@ function buildDerivedLifeEvents(member, members) {
     }
 
     const biography = String(member.biography || '');
-    biography.split(/\\r?\\n/).forEach((line, index) => {
-        const match = /^[-•]\\s+Năm\\s+([^:()]*?)\\s*\\((\\d{3,4})\\)[^:]*:\\s*(.+)$/.exec(line.trim());
+    biography.split(/\r?\n/).forEach((line, index) => {
+        const match = /^[-•]\s+Năm\s+([^:()]*?)\s*\\((\d{3,4})\\)[^:]*:\s*(.+)$/.exec(line.trim());
         if (!match) return;
         const year = Number(match[2]);
         if (!Number.isInteger(year) || !inLife(year)) return;
