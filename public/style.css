@@ -10005,3 +10005,15 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
  .family-cal-date-number{font-size:min(58vw,235px)}
  .family-cal-lunar-core strong{font-size:88px}
 }
+
+
+/* Tạm ẩn mã ID ở góc thẻ thành viên trên điện thoại để ưu tiên không gian tên */
+@media (max-width: 640px) {
+  #members-tab .member-card-id {
+    display: none !important;
+  }
+  #members-tab .member-card-title-row .member-card-name {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+}
