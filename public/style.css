@@ -9749,9 +9749,8 @@ body.global-member-search-open { overflow: hidden; }
 .map-list-item small,.map-list-item em{font-size:11px;color:var(--app-muted,#768398);font-style:normal}
 .map-list-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:var(--pin-color)}
 .family-map-pin-wrap{background:none;border:0}
-.family-map-pin{display:grid;place-items:center;width:22px;height:22px;border:1.5px solid rgba(255,255,255,.96);border-radius:50%;background:var(--pin-color);color:#fff;box-shadow:0 1px 4px rgba(15,23,42,.38);transition:transform .15s ease,box-shadow .15s ease}
-.family-map-pin i{font-size:10px;line-height:1}
-.leaflet-marker-icon:hover .family-map-pin{transform:scale(1.16);box-shadow:0 2px 7px rgba(15,23,42,.42)}
+.family-map-pin{display:block;width:12px;height:12px;border:1.5px solid rgba(255,255,255,.96);border-radius:50%;background:var(--pin-color);box-shadow:0 0 2px rgba(15,23,42,.55);transition:transform .12s ease}
+.leaflet-marker-icon:hover .family-map-pin{transform:scale(1.35)}
 .family-map-pin-people{background:#2563eb}
 .family-map-pin-grave{background:#16a34a}
 .family-map-pin-heritage{background:#d97706}
