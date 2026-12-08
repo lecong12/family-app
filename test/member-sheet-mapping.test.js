@@ -47,3 +47,31 @@ test('converts column indexes to Google Sheets column letters', () => {
     assert.equal(columnIndexToLetter(25), 'Z');
     assert.equal(columnIndexToLetter(26), 'AA');
 });
+
+
+test('discovers schema fields and adds missing columns without changing existing headers', () => {
+    const headers = ['id', 'full_name', 'gender', 'fid', 'mid'];
+    const members = [
+        { id: '1', full_name: 'Người A', latitude: 16.1, longitude: 108.2, gps_ward: 'Hòa Xuân' }
+    ];
+    const plan = require('../utils/member-sheet-mapping').extendMemberSheetHeaders(
+        headers, members, 'Data', ['latitude', 'longitude', 'gps_ward', 'sheet_source', '_id', '__v']
+    );
+    assert.deepEqual(plan.headers.slice(0, headers.length), headers);
+    assert.deepEqual(plan.added, ['latitude', 'longitude', 'gps_ward']);
+});
+
+test('maps and serializes newly introduced primitive and nested fields dynamically', () => {
+    const { extendMemberSheetHeaders } = require('../utils/member-sheet-mapping');
+    const member = {
+        id: '5001', full_name: 'Người B', pid: '10',
+        latitude: 16.1, gps_meta: { precision: 'exact', source: 'manual' },
+        tags: ['founder', 'branch-a']
+    };
+    const plan = extendMemberSheetHeaders(['id', 'full_name', 'pid'], [member], 'dData');
+    const map = buildMemberSheetHeaderMap(plan.headers, 'dData');
+    const row = getMemberSheetValues(member, 'dData', plan.headers, map);
+    assert.equal(row[map.latitude], 16.1);
+    assert.equal(row[map.gps_meta], JSON.stringify(member.gps_meta));
+    assert.equal(row[map.tags], JSON.stringify(member.tags));
+});

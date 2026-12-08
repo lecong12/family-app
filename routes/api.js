@@ -38,6 +38,8 @@ const {
     buildMemberSheetHeaderMap,
     columnIndexToLetter,
     getMemberSheetValues,
+    getMemberSheetFields,
+    extendMemberSheetHeaders,
     findMemberRowsById
 } = require('../utils/member-sheet-mapping');
 const Post = require('../models/Post'); // Thêm Model Post
@@ -1373,6 +1375,16 @@ const exportToGoogleSheets = async (req, res) => {
         });
         const sheets = google.sheets({ version: 'v4', auth: googleAuth });
 
+        // Lấy sheetId và số cột hiện có để chủ động mở rộng grid trước khi ghi header mới.
+        sheetsStage = 'kiểm tra cấu trúc và dung lượng cột hai sheet';
+        const spreadsheetMeta = await sheets.spreadsheets.get({
+            spreadsheetId: SHEET_ID,
+            fields: 'sheets(properties(sheetId,title,gridProperties(columnCount)))'
+        });
+        const sheetPropertiesByTitle = new Map(
+            (spreadsheetMeta.data.sheets || []).map(sheet => [sheet.properties.title, sheet.properties])
+        );
+
         // Chỉ đồng bộ tại thao tác thủ công. Đọc header thực tế để ánh xạ theo tên cột.
         sheetsStage = 'đọc tiêu đề và dữ liệu hiện có trên hai sheet';
         const [dataResponse, dDataResponse] = await Promise.all([
@@ -1381,19 +1393,19 @@ const exportToGoogleSheets = async (req, res) => {
         ]);
         const dataValues = dataResponse.data.values || [];
         const dDataValues = dDataResponse.data.values || [];
-        const dataHeaders = dataValues[0] || [];
-        const dDataHeaders = dDataValues[0] || [];
-        const dataMap = buildMemberSheetHeaderMap(dataHeaders, 'Data');
-        const dDataMap = buildMemberSheetHeaderMap(dDataHeaders, 'dData');
+        const originalDataHeaders = dataValues[0] || [];
+        const originalDDataHeaders = dDataValues[0] || [];
+        const initialDataMap = buildMemberSheetHeaderMap(originalDataHeaders, 'Data');
+        const initialDDataMap = buildMemberSheetHeaderMap(originalDDataHeaders, 'dData');
         const dataRows = dataValues.slice(1);
         const dDataRows = dDataValues.slice(1);
         const dataIdentityRows = dataRows.map(row => [
-            row[dataMap.id] ?? '',
-            row[dataMap.full_name] ?? ''
+            row[initialDataMap.id] ?? '',
+            row[initialDataMap.full_name] ?? ''
         ]);
         const dDataIdentityRows = dDataRows.map(row => [
-            row[dDataMap.id] ?? '',
-            row[dDataMap.full_name] ?? ''
+            row[initialDDataMap.id] ?? '',
+            row[initialDDataMap.full_name] ?? ''
         ]);
         let groups;
         try {
@@ -1406,31 +1418,67 @@ const exportToGoogleSheets = async (req, res) => {
 
         const dataMembers = orderMembersBySheetRows(groups.Data, dataIdentityRows);
         const dDataMembers = orderMembersBySheetRows(groups.dData, dDataIdentityRows);
+        const schemaFields = Object.keys(Member.schema.paths || {});
+        const dataHeaderPlan = extendMemberSheetHeaders(originalDataHeaders, dataMembers, 'Data', schemaFields);
+        const dDataHeaderPlan = extendMemberSheetHeaders(originalDDataHeaders, dDataMembers, 'dData', schemaFields);
+        const dataHeaders = dataHeaderPlan.headers;
+        const dDataHeaders = dDataHeaderPlan.headers;
+        const dataMap = buildMemberSheetHeaderMap(dataHeaders, 'Data');
+        const dDataMap = buildMemberSheetHeaderMap(dDataHeaders, 'dData');
         const existingDataById = new Map(dataRows.map(row => [
-            String(row[dataMap.id] ?? '').trim(), row
+            String(row[initialDataMap.id] ?? '').trim(), row
         ]));
         const existingDDataById = new Map(dDataRows.map(row => [
-            String(row[dDataMap.id] ?? '').trim(), row
+            String(row[initialDDataMap.id] ?? '').trim(), row
         ]));
         const rowsData = dataMembers.map(member =>
             getMemberSheetValues(member, 'Data', dataHeaders, dataMap,
-                existingDataById.get(String(member.id).trim()) || [])
+                existingDataById.get(String(member.id).trim()) || [], schemaFields)
         );
         const rowsdData = dDataMembers.map(member =>
             getMemberSheetValues(member, 'dData', dDataHeaders, dDataMap,
-                existingDDataById.get(String(member.id).trim()) || [])
+                existingDDataById.get(String(member.id).trim()) || [], schemaFields)
         );
         const lastDataColumn = columnIndexToLetter(dataHeaders.length - 1);
         const lastDDataColumn = columnIndexToLetter(dDataHeaders.length - 1);
+        const columnGrowthRequests = [];
+        for (const [sheetName, headers] of [['Data', dataHeaders], ['dData', dDataHeaders]]) {
+            const properties = sheetPropertiesByTitle.get(sheetName);
+            if (!properties) throw new Error('Không tìm thấy sheet ' + sheetName + ' trong tệp Google Sheets.');
+            const currentColumnCount = Number(properties.gridProperties?.columnCount || 0);
+            if (headers.length > currentColumnCount) {
+                columnGrowthRequests.push({
+                    appendDimension: {
+                        sheetId: properties.sheetId,
+                        dimension: 'COLUMNS',
+                        length: headers.length - currentColumnCount
+                    }
+                });
+            }
+        }
+        if (columnGrowthRequests.length) {
+            sheetsStage = 'mở rộng số cột vật lý của hai sheet';
+            await sheets.spreadsheets.batchUpdate({
+                spreadsheetId: SHEET_ID,
+                requestBody: { requests: columnGrowthRequests }
+            });
+        }
+
         const updates = [];
+        if (dataHeaderPlan.added.length) {
+            updates.push({ range: `Data!A1:${lastDataColumn}1`, values: [dataHeaders] });
+        }
+        if (dDataHeaderPlan.added.length) {
+            updates.push({ range: `dData!A1:${lastDDataColumn}1`, values: [dDataHeaders] });
+        }
         if (rowsData.length) updates.push({ range: `Data!A2:${lastDataColumn}`, values: rowsData });
         if (rowsdData.length) updates.push({ range: `dData!A2:${lastDDataColumn}`, values: rowsdData });
 
         if (updates.length) {
-            sheetsStage = 'ghi dữ liệu đồng thời vào hai sheet theo tiêu đề cột';
+            sheetsStage = 'mở rộng cột và ghi dữ liệu vào hai sheet';
             await sheets.spreadsheets.values.batchUpdate({
                 spreadsheetId: SHEET_ID,
-                requestBody: { valueInputOption: 'USER_ENTERED', data: updates }
+                requestBody: { valueInputOption: 'RAW', data: updates }
             });
         }
 
@@ -1449,6 +1497,59 @@ const exportToGoogleSheets = async (req, res) => {
             });
         }
 
+
+        sheetsStage = 'đọc lại và xác minh dữ liệu sau sao lưu';
+        const [verifiedDataResponse, verifiedDDataResponse] = await Promise.all([
+            sheets.spreadsheets.values.get({
+                spreadsheetId: SHEET_ID,
+                range: `Data!A1:${lastDataColumn}`,
+                valueRenderOption: 'UNFORMATTED_VALUE'
+            }),
+            sheets.spreadsheets.values.get({
+                spreadsheetId: SHEET_ID,
+                range: `dData!A1:${lastDDataColumn}`,
+                valueRenderOption: 'UNFORMATTED_VALUE'
+            })
+        ]);
+        const verifySheet = (sheetName, response, headers, members, headerMap, expectedRows) => {
+            const values = response.data.values || [];
+            const actualHeaders = values[0] || [];
+            const actualHeaderMap = buildMemberSheetHeaderMap(actualHeaders, sheetName);
+            for (const field of getMemberSheetFields(members, sheetName, schemaFields)) {
+                if (headerMap[field] !== undefined && actualHeaderMap[field] === undefined) {
+                    throw new Error(`Xác minh thất bại: sheet ${sheetName} thiếu cột ${field}.`);
+                }
+            }
+            const actualRows = values.slice(1).filter(row => String(row[actualHeaderMap.id] ?? '').trim());
+            if (actualRows.length !== members.length) {
+                throw new Error(`Xác minh thất bại tại ${sheetName}: MongoDB có ${members.length} bản ghi nhưng Sheets đọc lại được ${actualRows.length}.`);
+            }
+            const actualById = new Map();
+            for (const row of actualRows) {
+                const id = String(row[actualHeaderMap.id] ?? '').trim();
+                if (actualById.has(id)) throw new Error(`Xác minh thất bại: ID ${id} bị trùng trong sheet ${sheetName}.`);
+                actualById.set(id, row);
+            }
+            for (let index = 0; index < members.length; index += 1) {
+                const member = members[index];
+                const id = String(member.id ?? '').trim();
+                const actual = actualById.get(id);
+                if (!actual) throw new Error(`Xác minh thất bại: thiếu ID ${id} trong sheet ${sheetName}.`);
+                const expected = expectedRows[index] || [];
+                for (const field of getMemberSheetFields([member], sheetName, schemaFields)) {
+                    const column = actualHeaderMap[field];
+                    if (column === undefined) continue;
+                    const expectedValue = String(expected[headerMap[field]] ?? '');
+                    const actualValue = String(actual[column] ?? '');
+                    if (expectedValue !== actualValue) {
+                        throw new Error(`Xác minh thất bại: dữ liệu ID ${id}, trường ${field} tại sheet ${sheetName} không khớp MongoDB.`);
+                    }
+                }
+            }
+        };
+        verifySheet('Data', verifiedDataResponse, dataHeaders, dataMembers, dataMap, rowsData);
+        verifySheet('dData', verifiedDDataResponse, dDataHeaders, dDataMembers, dDataMap, rowsdData);
+
         sheetsStage = `đồng bộ ${ARCHIVE_SHEET_NAME}`;
         await syncArchiveItemsToSheet(sheets, SHEET_ID, archiveItems);
 
@@ -1466,7 +1567,10 @@ const exportToGoogleSheets = async (req, res) => {
         await logToDB(req, 'update', `đồng bộ ${members.length} thành viên và ${archiveItems.length} tư liệu lên Google Sheets`);
         res.json({
             success: true,
-            message: `Đã đồng bộ ${dataMembers.length} dòng vào Data, ${dDataMembers.length} dòng vào dData và ${archiveItems.length} tư liệu vào sheet "${ARCHIVE_SHEET_NAME}".`
+            message: `Đã đồng bộ và xác minh ${dataMembers.length} dòng vào Data, ${dDataMembers.length} dòng vào dData và ${archiveItems.length} tư liệu vào sheet "${ARCHIVE_SHEET_NAME}". Cột mới: Data +${dataHeaderPlan.added.length}, dData +${dDataHeaderPlan.added.length}.`,
+            verified: true,
+            addedColumns: { Data: dataHeaderPlan.added, dData: dDataHeaderPlan.added },
+            verifiedRecords: { Data: dataMembers.length, dData: dDataMembers.length }
         });
 
     } catch (error) {
@@ -1485,8 +1589,8 @@ const exportToGoogleSheets = async (req, res) => {
                 : '';
             const permissionHint = sheetsStage === 'đọc tiêu đề và dữ liệu hiện có trên hai sheet'
                 ? 'Không đọc được tệp. Kiểm tra GOOGLE_SHEET_ID, chia sẻ tệp Google Sheets cho đúng email Service Account và bảo đảm Google Sheets API đã bật trong project của Service Account.'
-                : sheetsStage === 'ghi dữ liệu đồng thời vào hai sheet theo tiêu đề cột'
-                    ? 'Google từ chối ghi dữ liệu. Kiểm tra quyền Editor của Service Account và vùng được bảo vệ trên cả hai sheet.'
+                : sheetsStage.includes('ghi dữ liệu') || sheetsStage.includes('mở rộng cột')
+                    ? 'Google từ chối ghi dữ liệu hoặc mở rộng cột. Kiểm tra quyền Editor của Service Account và vùng được bảo vệ trên cả hai sheet.'
                     : `Google từ chối thao tác "${sheetsStage}". Kiểm tra quyền truy cập và cấu hình của sheet tương ứng.`;
             return res.status(403).json({
                 message: `Google từ chối yêu cầu tại bước "${sheetsStage}". ${permissionHint} `

@@ -23,14 +23,9 @@ const FIELD_ALIASES = Object.freeze({
 });
 
 function normalizeMemberSheetHeader(value) {
-    return String(value ?? '')
-        .trim()
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_+|_+$/g, '');
+    return String(value ?? '').trim().toLowerCase().normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
+        .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 }
 
 const ALIAS_TO_FIELD = new Map(
@@ -41,24 +36,68 @@ const ALIAS_TO_FIELD = new Map(
 
 function buildMemberSheetHeaderMap(headers, sheetName) {
     if (!Array.isArray(headers) || headers.length === 0) {
-        throw new Error(`Sheet ${sheetName} không có hàng tiêu đề.`);
+        throw new Error('Sheet ' + sheetName + ' không có hàng tiêu đề.');
     }
-
     const map = {};
     headers.forEach((header, index) => {
         const normalized = normalizeMemberSheetHeader(header);
-        const field = ALIAS_TO_FIELD.get(normalized);
+        const rawHeader = String(header ?? '').trim();
+        const field = ALIAS_TO_FIELD.get(normalized) || (rawHeader.includes('.') ? rawHeader : normalized);
         if (!field) return;
         if (map[field] !== undefined) {
-            throw new Error(`Sheet ${sheetName} có nhiều cột cùng ánh xạ tới trường "${field}".`);
+            throw new Error('Sheet ' + sheetName + ' có nhiều cột cùng ánh xạ tới trường "' + field + '".');
         }
         map[field] = index;
     });
-
     if (map.id === undefined || map.full_name === undefined) {
-        throw new Error(`Sheet ${sheetName} phải có tiêu đề ID và họ tên.`);
+        throw new Error('Sheet ' + sheetName + ' phải có tiêu đề ID và họ tên.');
     }
     return map;
+}
+
+const MEMBER_SHEET_BASE_FIELDS = [
+    'id', 'full_name', 'gender', 'birth_date', 'death_date',
+    'birth_calendar', 'birth_lunar_year', 'birth_lunar_month', 'birth_lunar_day', 'birth_lunar_is_leap',
+    'death_calendar', 'death_lunar_year', 'death_lunar_month', 'death_lunar_day', 'death_lunar_is_leap',
+    'death_anniv_lunar_month', 'death_anniv_lunar_day', 'death_anniv_lunar_is_leap',
+    'is_live', 'branch', 'generation', 'order', 'phone', 'address', 'job', 'note', 'image', 'biography'
+];
+
+function getMemberFieldValue(member, field) {
+    return String(field).split('.').reduce((value, part) => value == null ? undefined : value[part], member);
+}
+
+function getMemberSheetFields(members, sheetName, schemaFields = []) {
+    const relationFields = sheetName === 'Data' ? ['fid', 'mid'] : ['pid'];
+    const excluded = new Set(['_id', '__v', 'sheet_source', ...(sheetName === 'Data' ? ['pid'] : ['fid', 'mid'])]);
+    const fields = [...MEMBER_SHEET_BASE_FIELDS, ...relationFields];
+    const seen = new Set(fields);
+    for (const field of schemaFields || []) {
+        if (!field || excluded.has(field) || seen.has(field)) continue;
+        seen.add(field);
+        fields.push(field);
+    }
+    for (const member of members || []) {
+        for (const field of Object.keys(member || {})) {
+            if (excluded.has(field) || seen.has(field)) continue;
+            seen.add(field);
+            fields.push(field);
+        }
+    }
+    return fields.filter(field => !excluded.has(field));
+}
+
+function extendMemberSheetHeaders(headers, members, sheetName, schemaFields = []) {
+    const nextHeaders = [...(headers || [])];
+    const map = buildMemberSheetHeaderMap(nextHeaders, sheetName);
+    const added = [];
+    for (const field of getMemberSheetFields(members, sheetName, schemaFields)) {
+        if (map[field] !== undefined) continue;
+        map[field] = nextHeaders.length;
+        nextHeaders.push(field);
+        added.push(field);
+    }
+    return { headers: nextHeaders, added };
 }
 
 function columnIndexToLetter(index) {
@@ -72,31 +111,26 @@ function columnIndexToLetter(index) {
     return letters;
 }
 
-function getMemberSheetValues(member, sheetName, headers, headerMap, existingRow = []) {
+function getMemberSheetValues(member, sheetName, headers, headerMap, existingRow = [], schemaFields = []) {
     const row = Array.from({ length: headers.length }, (_, index) => existingRow[index] ?? '');
-    const fields = [
-        'id', 'full_name', 'gender', 'birth_date', 'death_date', 'birth_calendar', 'birth_lunar_year', 'birth_lunar_month', 'birth_lunar_day', 'birth_lunar_is_leap', 'death_calendar', 'death_lunar_year', 'death_lunar_month', 'death_lunar_day', 'death_lunar_is_leap', 'death_anniv_lunar_month', 'death_anniv_lunar_day', 'death_anniv_lunar_is_leap', 'is_live',
-        'branch', 'generation', 'order', 'phone', 'address', 'job', 'note',
-        'image', 'biography'
-    ];
-    if (sheetName === 'Data') fields.push('fid', 'mid');
-    else fields.push('pid');
-
-    const hasOwn = (field) => member != null && field in Object(member);
-    for (const field of fields) {
+    for (const field of getMemberSheetFields([member], sheetName, schemaFields)) {
         const index = headerMap[field];
-        if (index === undefined || (!hasOwn(field) && field !== 'id' && field !== 'full_name')) continue;
-
-        let value = member[field];
-        if (field === 'birth_lunar_is_leap' || field === 'death_lunar_is_leap' || field === 'death_anniv_lunar_is_leap') {
-            value = value === true || value === 'true' || value === 1 || value === '1' ? '1' : '0';
-        } else if (field === 'is_live') {
+        if (index === undefined) continue;
+        let value = getMemberFieldValue(member, field);
+        if (['birth_lunar_is_leap', 'death_lunar_is_leap', 'death_anniv_lunar_is_leap', 'is_live'].includes(field)) {
             value = value === true || value === 'true' || value === 1 || value === '1' ? '1' : '0';
         } else if (field === 'fid' || field === 'mid') {
             value = value == null ? '' : String(value);
             if (Number(member.generation) === 1 || value.includes('/')) value = '';
         } else if (value === null || value === undefined) {
             value = '';
+        } else if (value instanceof Date) {
+            value = value.toISOString();
+        } else if (Array.isArray(value) || (typeof value === 'object' && value !== null)) {
+            value = JSON.stringify(value);
+        } else if (typeof value === 'number' || typeof value === 'boolean') {
+            // RAW giữ nguyên kiểu số/boolean, tránh biến tọa độ và số thứ tự thành văn bản.
+            value = value;
         } else {
             value = String(value);
         }
@@ -110,17 +144,12 @@ function findMemberRowsById(values, id, idColumnIndex) {
     if (!targetId) return [];
     const matches = [];
     for (let index = 1; index < values.length; index += 1) {
-        if (String(values[index]?.[idColumnIndex] ?? '').trim() === targetId) {
-            matches.push(index + 1);
-        }
+        if (String(values[index]?.[idColumnIndex] ?? '').trim() === targetId) matches.push(index + 1);
     }
     return matches;
 }
 
 module.exports = {
-    normalizeMemberSheetHeader,
-    buildMemberSheetHeaderMap,
-    columnIndexToLetter,
-    getMemberSheetValues,
-    findMemberRowsById
+    normalizeMemberSheetHeader, buildMemberSheetHeaderMap, columnIndexToLetter,
+    getMemberSheetValues, getMemberSheetFields, extendMemberSheetHeaders, findMemberRowsById
 };
