@@ -30,9 +30,41 @@
     function ensureMap() {
         if (map) { map.invalidateSize(); return; }
         map = L.map('family-map-canvas', { scrollWheelZoom: true }).setView([16.2, 106.2], 5);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(map);
+        const tileProviders = [
+            {
+                url: 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+                options: { maxZoom: 20, attribution: '&copy; CARTO' }
+            },
+            {
+                url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                options: { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }
+            },
+            {
+                url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+                options: { maxZoom: 19, attribution: 'Tiles &copy; Esri' }
+            }
+        ];
+        let tileProviderIndex = 0;
+        let tileErrorCount = 0;
+        let baseTileLayer = null;
+        const addBaseTileLayer = () => {
+            const provider = tileProviders[tileProviderIndex];
+            const layer = L.tileLayer(provider.url, provider.options);
+            baseTileLayer = layer;
+            layer.on('tileload', () => { tileErrorCount = 0; });
+            layer.on('tileerror', () => {
+                if (baseTileLayer !== layer) return;
+                tileErrorCount += 1;
+                if (tileErrorCount >= 3 && tileProviderIndex < tileProviders.length - 1) {
+                    tileErrorCount = 0;
+                    tileProviderIndex += 1;
+                    map.removeLayer(layer);
+                    addBaseTileLayer();
+                }
+            });
+            layer.addTo(map);
+        };
+        addBaseTileLayer();
         markerLayer = L.layerGroup().addTo(map);
         map.on('click', event => {
             const lat = event.latlng.lat.toFixed(6);
