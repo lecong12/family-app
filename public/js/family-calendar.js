@@ -52,7 +52,7 @@ function renderDay(){
  const details=[['Can Chi ngày',ccDay],['Can Chi tháng',ccMonth],['Can Chi năm',r[7]],['Tiết khí',r[25]?S[r[25][0]]:S[r[24]]],['Trực',S[r[13]]],['Nhị thập bát tú',S[r[15]]],['Nạp âm',S[r[8]]]];
  const eventHtml=[...holiday,...anniversaries].map(x=>'<span class="family-cal-tag '+(anniversaries.includes(x)?'anniversary':'')+'">'+esc(x.title)+'</span>').join('');
  $('family-calendar-day').innerHTML=
- '<article class="family-cal-tear-off">'+
+ '<article class="family-cal-tear-off'+(dow(selected)===0?' sunday':'')+'">'+
  '<div class="family-cal-tear-edge"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>'+
  '<header class="family-cal-tear-header"><div class="family-cal-brand">GIA PHẢ HỌ LÊ CÔNG</div><div class="family-cal-month-name">THÁNG '+esc(monthName.toUpperCase())+'</div><div class="family-cal-year">'+a[0]+' · LỊCH ÂM DƯƠNG VIỆT NAM</div></header>'+
  '<section class="family-cal-tear-main"><div class="family-cal-date-number">'+a[2]+'</div><div class="family-cal-weekday">'+wdLong[dow(selected)].toUpperCase()+'</div>'+
