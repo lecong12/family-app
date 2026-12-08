@@ -9,6 +9,7 @@
     let active = { people: true, grave: true, heritage: true };
     let data = { people: [], grave: [], heritage: [] };
     let editing = null;
+    let selectedMember = null;
 
     const $ = id => document.getElementById(id);
     const token = () => localStorage.getItem('token') || '';
@@ -34,9 +35,15 @@
         map.on('click', event => {
             const lat = event.latlng.lat.toFixed(6);
             const lng = event.latlng.lng.toFixed(6);
-            $('map-latitude').value = lat;
-            $('map-longitude').value = lng;
-            $('map-coordinate-hint').textContent = 'Đã chọn vị trí trên bản đồ: ' + lat + ', ' + lng;
+            if (selectedMember) {
+                $('map-member-latitude').value = lat;
+                $('map-member-longitude').value = lng;
+                $('map-member-coordinate-hint').textContent = 'Đã chọn tọa độ cho ' + selectedMember.full_name + ': ' + lat + ', ' + lng;
+            } else if (!$('map-editor').hidden) {
+                $('map-latitude').value = lat;
+                $('map-longitude').value = lng;
+                $('map-coordinate-hint').textContent = 'Đã chọn vị trí trên bản đồ: ' + lat + ', ' + lng;
+            }
         });
     }
     function setTabVisible() {
@@ -66,12 +73,15 @@
                 escapeHtml(layerNames[item.layer]) + ' · ' + escapeHtml(item.subtitle) + '</span>' +
                 '<small>' + escapeHtml(fmt(item)) + '</small>' +
                 (item.description ? '<p>' + escapeHtml(item.description) + '</p>' : '') +
-                (item.layer === 'people' ? '<button type="button" class="map-edit-location" data-member-id="' + escapeHtml(item.id) + '">Cập nhật tọa độ</button>' : '<button type="button" class="map-edit-feature" data-feature-id="' + escapeHtml(item._id) + '">Sửa địa điểm</button>') +
+                (item.layer === 'people' ? '<button type="button" class="map-edit-location" data-member-id="' + escapeHtml(item.id) + '">Sửa tọa độ thành viên</button>' : '<button type="button" class="map-edit-feature" data-feature-id="' + escapeHtml(item._id) + '">Sửa địa điểm</button>') +
                 '</div>');
             marker.on('popupopen', event => {
                 const root = event.popup.getElement();
                 const btn = root?.querySelector('.map-edit-location, .map-edit-feature');
-                if (btn) btn.addEventListener('click', () => openEditor(item));
+                if (btn) btn.addEventListener('click', () => {
+                    if (item.layer === 'people') selectMemberForGps(item);
+                    else openEditor(item);
+                });
             });
         });
         const count = all.length;
@@ -99,7 +109,8 @@
             const item = all.find(x => String(x._id || x.id) === btn.dataset.id && x.layer === btn.dataset.layer);
             if (!item) return;
             if (hasPoint(item)) map.setView([Number(item.latitude), Number(item.longitude)], 16, { animate: true });
-            if (item.layer !== 'people') openEditor(item, true);
+            if (item.layer === 'people') selectMemberForGps(item);
+            else openEditor(item, true);
         }));
     }
     function openEditor(item = null, readonly = false) {
@@ -121,7 +132,124 @@
         $('map-editor').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
     function closeEditor() { $('map-editor').hidden = true; editing = null; }
+
+    function ensureMemberGpsTools() {
+        if ($('map-member-tools')) return;
+        const stats = document.querySelector('.family-map-stats');
+        if (!stats) return;
+        const section = document.createElement('section');
+        section.id = 'map-member-tools';
+        section.className = 'family-map-member-tools';
+        section.innerHTML = '<h3>Bổ sung GPS cho thành viên</h3>' +
+            '<p>Tìm thành viên, chọn vị trí trên bản đồ hoặc nhập tọa độ lấy từ Google Maps. Chỉ lưu khi bạn xác nhận.</p>' +
+            '<div class="family-map-member-search"><input id="map-member-search" type="search" placeholder="Nhập tên hoặc mã ID thành viên..." autocomplete="off" aria-label="Tìm thành viên để bổ sung GPS"><div id="map-member-results" class="family-map-member-results" hidden></div></div>' +
+            '<div id="map-member-editor" class="family-map-member-editor" hidden>' +
+            '<div class="family-map-selected-member"><strong id="map-member-name"></strong><span id="map-member-id"></span></div>' +
+            '<div class="family-map-form-grid"><label>Vĩ độ (Latitude)<input id="map-member-latitude" type="number" step="any" min="-90" max="90" placeholder="Ví dụ: 16.0678"></label><label>Kinh độ (Longitude)<input id="map-member-longitude" type="number" step="any" min="-180" max="180" placeholder="Ví dụ: 108.2208"></label></div>' +
+            '<p id="map-member-coordinate-hint">Bấm lên bản đồ để chọn tọa độ hoặc nhập thủ công.</p>' +
+            '<div class="family-map-actions"><button type="button" id="map-member-use-device">Lấy GPS thiết bị hiện tại</button><button type="button" id="map-member-open-google">Mở Google Maps</button><button type="button" id="map-member-clear" hidden>Xóa tọa độ</button><button type="button" id="map-member-cancel">Bỏ chọn</button><button type="button" id="map-member-save" class="primary">Lưu tọa độ</button></div></div>';
+        stats.insertAdjacentElement('afterend', section);
+        const style = document.createElement('style');
+        style.id = 'family-map-member-tools-style';
+        style.textContent = '.family-map-member-tools{margin:18px 0;padding:16px;border:1px solid var(--app-border,#334155);border-radius:14px;background:var(--app-panel,#172033)}.family-map-member-tools h3{margin:0 0 6px;color:var(--app-text,#e5e7eb)}.family-map-member-tools>p,.family-map-member-editor>p{margin:0 0 12px;color:var(--app-muted,#94a3b8);font-size:13px}.family-map-member-search{position:relative;max-width:560px}.family-map-member-search>input{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--app-border,#475569);border-radius:9px;background:var(--app-surface,#0f172a);color:var(--app-text,#e5e7eb)}.family-map-member-results{position:absolute;z-index:1200;top:calc(100% + 4px);left:0;right:0;max-height:280px;overflow:auto;border:1px solid var(--app-border,#475569);border-radius:10px;background:var(--app-panel,#1e293b);box-shadow:0 12px 30px #0004}.family-map-member-results[hidden],.family-map-member-editor[hidden]{display:none!important}.family-map-member-results button{display:flex;width:100%;flex-direction:column;gap:3px;padding:10px 12px;text-align:left;border:0;border-bottom:1px solid var(--app-border,#334155);background:transparent;color:var(--app-text,#e5e7eb);cursor:pointer}.family-map-member-results button:hover{background:var(--app-hover,#334155)}.family-map-member-results small,.family-map-selected-member span{color:var(--app-muted,#94a3b8);font-size:12px}.family-map-member-editor{margin-top:14px;padding:14px;border:1px solid var(--app-border,#475569);border-radius:10px}.family-map-selected-member{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}.family-map-member-editor .family-map-form-grid{max-width:700px}@media(max-width:640px){.family-map-selected-member{align-items:flex-start;flex-direction:column;gap:3px}.family-map-member-editor .family-map-actions{flex-wrap:wrap}}';
+        document.head.appendChild(style);
+    }
+    function renderMemberSearchResults() {
+        const root = $('map-member-results');
+        const query = $('map-member-search').value.trim().toLocaleLowerCase('vi');
+        if (!query) { root.hidden = true; root.innerHTML = ''; return; }
+        const matches = data.people.filter(member =>
+            String(member.full_name || '').toLocaleLowerCase('vi').includes(query) ||
+            String(member.id || '').toLocaleLowerCase('vi').includes(query)
+        ).slice(0, 30);
+        root.innerHTML = matches.map(member =>
+            '<button type="button" data-map-member-id="' + escapeHtml(member.id) + '"><strong>' +
+            escapeHtml(member.full_name) + '</strong><small>ID: ' + escapeHtml(member.id) +
+            (hasPoint(member) ? ' · Đã có GPS' : ' · Chưa có GPS') + '</small></button>'
+        ).join('') || '<p class="map-empty">Không tìm thấy thành viên phù hợp.</p>';
+        root.hidden = false;
+    }
+    function selectMemberForGps(member) {
+        selectedMember = member;
+        $('map-member-search').value = member.full_name + ' (ID: ' + member.id + ')';
+        $('map-member-results').hidden = true;
+        $('map-member-editor').hidden = false;
+        $('map-member-name').textContent = member.full_name;
+        $('map-member-id').textContent = 'ID: ' + member.id;
+        $('map-member-latitude').value = hasPoint(member) ? member.latitude : '';
+        $('map-member-longitude').value = hasPoint(member) ? member.longitude : '';
+        $('map-member-clear').hidden = !hasPoint(member);
+        $('map-member-coordinate-hint').textContent = hasPoint(member)
+            ? 'Đã có tọa độ. Bấm vị trí mới trên bản đồ hoặc nhập tọa độ để thay đổi.'
+            : 'Chưa có GPS. Bấm vào vị trí cần đánh dấu trên bản đồ hoặc nhập tọa độ thủ công.';
+        $('map-member-editor').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (hasPoint(member)) map.setView([Number(member.latitude), Number(member.longitude)], 16, { animate: true });
+    }
+    function clearMemberSelection() {
+        selectedMember = null;
+        $('map-member-search').value = '';
+        $('map-member-editor').hidden = true;
+        $('map-member-results').hidden = true;
+    }
+    async function saveMemberCoordinates() {
+        if (!selectedMember) return;
+        const latitude = $('map-member-latitude').value.trim();
+        const longitude = $('map-member-longitude').value.trim();
+        if (!latitude || !longitude || !Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude)) ||
+            Number(latitude) < -90 || Number(latitude) > 90 || Number(longitude) < -180 || Number(longitude) > 180) {
+            return window.showToast?.('Vui lòng nhập đủ vĩ độ (-90 đến 90) và kinh độ (-180 đến 180).', 'warning');
+        }
+        try {
+            const id = String(selectedMember.id);
+            await request('/members/' + encodeURIComponent(id) + '/location', {
+                method: 'POST', body: JSON.stringify({ latitude: Number(latitude), longitude: Number(longitude) })
+            });
+            await load();
+            const updated = data.people.find(item => String(item.id) === id);
+            if (updated) selectMemberForGps(updated);
+            window.showToast?.('Đã lưu tọa độ GPS cho thành viên.', 'success');
+        } catch (error) { window.showToast?.(error.message, 'error'); }
+    }
+    async function clearMemberCoordinates() {
+        if (!selectedMember || !confirm('Xóa tọa độ GPS của thành viên này?')) return;
+        try {
+            const id = String(selectedMember.id);
+            await request('/members/' + encodeURIComponent(id) + '/location', { method: 'DELETE' });
+            await load();
+            const updated = data.people.find(item => String(item.id) === id);
+            if (updated) selectMemberForGps(updated);
+            window.showToast?.('Đã xóa tọa độ GPS.', 'success');
+        } catch (error) { window.showToast?.(error.message, 'error'); }
+    }
+
     function bindEvents() {
+        ensureMemberGpsTools();
+        $('map-member-search').addEventListener('input', renderMemberSearchResults);
+        $('map-member-results').addEventListener('click', event => {
+            const button = event.target.closest('[data-map-member-id]');
+            if (!button) return;
+            const member = data.people.find(item => String(item.id) === button.dataset.mapMemberId);
+            if (member) selectMemberForGps(member);
+            $('map-member-results').hidden = true;
+        });
+        $('map-member-cancel').addEventListener('click', clearMemberSelection);
+        $('map-member-save').addEventListener('click', saveMemberCoordinates);
+        $('map-member-clear').addEventListener('click', clearMemberCoordinates);
+        $('map-member-open-google').addEventListener('click', () => {
+            const lat = $('map-member-latitude').value, lng = $('map-member-longitude').value;
+            if (!lat || !lng) return window.showToast?.('Chưa có tọa độ để mở Google Maps.', 'warning');
+            window.open('https://www.google.com/maps?q=' + encodeURIComponent(lat + ',' + lng), '_blank', 'noopener');
+        });
+        $('map-member-use-device').addEventListener('click', () => {
+            if (!selectedMember) return;
+            if (!navigator.geolocation) return window.showToast?.('Thiết bị không hỗ trợ định vị.', 'warning');
+            navigator.geolocation.getCurrentPosition(position => {
+                $('map-member-latitude').value = position.coords.latitude.toFixed(6);
+                $('map-member-longitude').value = position.coords.longitude.toFixed(6);
+                $('map-member-coordinate-hint').textContent = 'GPS thiết bị hiện tại. Chỉ lưu nếu đây đúng là vị trí cần ghi cho thành viên.';
+                ensureMap(); map.setView([position.coords.latitude, position.coords.longitude], 16);
+            }, error => window.showToast?.('Không lấy được GPS: ' + error.message, 'error'), { enableHighAccuracy: true, timeout: 15000 });
+        });
         document.querySelectorAll('[data-map-layer]').forEach(button => button.addEventListener('change', () => {
             active[button.value] = button.checked;
             renderMarkers(); renderList();
@@ -159,20 +287,7 @@
             }, error => window.showToast?.('Không lấy được vị trí: ' + error.message, 'error'), { enableHighAccuracy: true, timeout: 12000 });
         });
         $('map-refresh').addEventListener('click', load);
-        document.addEventListener('click', event => {
-            const target = event.target.closest('.map-edit-location');
-            if (!target) return;
-            const member = data.people.find(x => String(x.id) === target.dataset.memberId);
-            if (!member || !navigator.geolocation) return window.showToast?.('Không thể định vị thiết bị.', 'warning');
-            navigator.geolocation.getCurrentPosition(async position => {
-                try {
-                    await request('/members/' + encodeURIComponent(member.id) + '/location', {
-                        method: 'POST', body: JSON.stringify({ latitude: position.coords.latitude, longitude: position.coords.longitude })
-                    });
-                    await load(); window.showToast?.('Đã cập nhật tọa độ thành viên.', 'success');
-                } catch (error) { window.showToast?.(error.message, 'error'); }
-            }, error => window.showToast?.('Không lấy được vị trí: ' + error.message, 'error'));
-        });
+
     }
     function openEditorForItem(item) { openEditor(item, false); }
     async function load() {
