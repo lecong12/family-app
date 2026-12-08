@@ -215,18 +215,20 @@
 
         <div id="family-map-tab" class="tab-content">
             <section class="tree-section" style="padding:20px">
-                <div class="members-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-                    <div><h2 style="margin:0;color:var(--app-accent)"><i class="bi bi-geo-alt"></i> Bản đồ dòng họ</h2><p style="margin:5px 0 0;color:var(--app-muted)">Ba lớp dữ liệu: thành viên, mộ phần và di sản.</p></div>
-                    <div class="family-map-toolbar">
-                        <button type="button" class="btn-control" id="map-refresh"><i class="bi bi-arrow-clockwise"></i> Làm mới</button>
-                        <select id="map-create-layer" class="form-input"><option value="grave">Thêm mộ phần</option><option value="heritage">Thêm di sản</option></select>
-                        <button type="button" class="btn-add" id="map-add-feature"><i class="bi bi-plus-lg"></i> Thêm địa điểm</button>
+                <div class="members-header family-map-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                    <h2 style="margin:0;color:var(--app-accent)"><i class="bi bi-geo-alt"></i> Bản đồ dòng họ</h2>
+                    <div class="family-map-header-controls">
+                        <div class="family-map-layer-toggles">
+                            <label><input type="checkbox" data-map-layer value="people" checked> <span style="color:#2563eb">●</span> Thành viên</label>
+                            <label><input type="checkbox" data-map-layer value="grave" checked> <span style="color:#16a34a">●</span> Mộ phần</label>
+                            <label><input type="checkbox" data-map-layer value="heritage" checked> <span style="color:#d97706">●</span> Di sản</label>
+                        </div>
+                        <div class="family-map-toolbar">
+                            <button type="button" class="btn-control" id="map-refresh"><i class="bi bi-arrow-clockwise"></i> Làm mới</button>
+                            <select id="map-create-layer" class="form-input"><option value="grave">Thêm mộ phần</option><option value="heritage">Thêm di sản</option></select>
+                            <button type="button" class="btn-add" id="map-add-feature"><i class="bi bi-plus-lg"></i> Thêm địa điểm</button>
+                        </div>
                     </div>
-                </div>
-                <div class="family-map-layer-toggles" style="margin:14px 0">
-                    <label><input type="checkbox" data-map-layer value="people" checked> <span style="color:#2563eb">●</span> Thành viên</label>
-                    <label><input type="checkbox" data-map-layer value="grave" checked> <span style="color:#16a34a">●</span> Mộ phần</label>
-                    <label><input type="checkbox" data-map-layer value="heritage" checked> <span style="color:#d97706">●</span> Di sản</label>
                 </div>
                 <div class="family-map-stats"><span class="family-map-stat" id="map-summary">Đang tải dữ liệu bản đồ…</span><span class="family-map-stat" id="map-missing-summary"></span></div>
                 <div class="family-map-layout">

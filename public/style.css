@@ -9731,8 +9731,12 @@ body.global-member-search-open { overflow: hidden; }
 
 
 /* Bản đồ ba lớp */
-.family-map-toolbar,.family-map-layer-toggles{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.family-map-toolbar{justify-content:space-between;margin:0 0 14px}
+.family-map-toolbar,.family-map-layer-toggles,.family-map-header-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.family-map-header-controls{justify-content:flex-end;min-width:0}
+.family-map-toolbar{justify-content:flex-end;margin:0}
+.family-map-layer-toggles{margin:0!important}
+.family-map-layer-toggles label{padding:6px 9px}
+@media(max-width:900px){.family-map-header-controls{width:100%;justify-content:flex-start}.family-map-toolbar{justify-content:flex-start}}
 .family-map-layer-toggles label{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid var(--app-border,#d9e0e8);border-radius:999px;font-size:13px}
 .family-map-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:12px;align-items:stretch}
 .family-map-canvas{width:100%;height:min(78vh,820px);min-height:520px;border:1px solid var(--app-border,#d9e0e8);border-radius:14px;z-index:1}
