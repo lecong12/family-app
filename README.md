@@ -4,7 +4,7 @@
 
 ## Chức năng
 
-### Gia phả đm
+### Gia phả 
 
 - Quản lý hồ sơ thành viên, ảnh và thông tin cuộc đời.
 - Quản lý quan hệ cha, mẹ, vợ/chồng và con.
