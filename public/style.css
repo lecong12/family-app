@@ -9513,3 +9513,17 @@ body.dark-mode #relations-tab .relations-action-button:focus-visible {
     .relations-picker-actions { justify-content: flex-start; }
     #relations-tab .relations-action-button { min-height: 42px; }
 }
+
+/* Nút trợ lý tra cứu chỉ còn biểu tượng. */
+.genealogy-assistant-toggle > span { display:none !important; }
+.genealogy-assistant-toggle { width:42px;min-width:42px;height:42px;min-height:42px;padding:0!important;justify-content:center;border-radius:50%; }
+.genealogy-assistant-toggle > i { font-size:18px; }
+/* Tra cứu quan hệ: nút PDF nhỏ và màu chìm; liên kết Mở không có nền button. */
+#relations-tab .relations-picker-actions { display:flex;justify-content:flex-end;margin-top:8px; }
+#relations-tab .relations-action-button { width:auto!important;min-width:0!important;min-height:32px!important;padding:5px 10px!important;border:1px solid rgba(148,163,184,.34)!important;border-radius:7px!important;background:rgba(100,116,139,.10)!important;color:#b9c5d5!important;box-shadow:none!important;font-size:12px!important;font-weight:600!important;opacity:.88; }
+#relations-tab .relations-action-button:hover,#relations-tab .relations-action-button:focus-visible { background:rgba(148,163,184,.18)!important;border-color:rgba(148,163,184,.50)!important;color:#e2e8f0!important;outline:1px solid rgba(148,163,184,.24);outline-offset:1px; }
+#relations-tab .relations-action-button:disabled { opacity:.55;cursor:wait; }
+#relations-tab .relations-card-actions { justify-content:flex-end;padding:8px 14px 10px; }
+#relations-tab .relations-open-profile-link { display:inline-flex;align-items:center;gap:5px;padding:0;border:0;background:none;color:var(--app-accent,#c28a48);font:inherit;font-size:13px;font-weight:650;cursor:pointer; }
+#relations-tab .relations-open-profile-link:hover,#relations-tab .relations-open-profile-link:focus-visible { color:var(--text-primary,#e5edf7);text-decoration:underline;text-underline-offset:3px;outline:none; }
+@media(max-width:600px){#relations-tab .relations-picker-actions{justify-content:flex-end;}#relations-tab .relations-action-button{width:auto!important;min-height:32px!important;}}
