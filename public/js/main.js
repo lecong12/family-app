@@ -809,9 +809,80 @@ function renderMemberDetailPage(memberId) {
         '<h3 class="member-detail-group-title">Cha mẹ</h3>' + memberDetailRelationCard('Cha mẹ', parents, 'Chưa ghi nhận cha mẹ.') +
         '<h3 class="member-detail-group-title">Vợ / chồng</h3>' + memberDetailRelationCard('Vợ / chồng', spouses, 'Chưa ghi nhận vợ / chồng.') +
         '<h3 class="member-detail-group-title">Con cái</h3>' + memberDetailRelationCard('Con cái', children, 'Chưa ghi nhận con cái.') +
+        '</div></section>' +
+        '<section class="member-detail-card member-timeline-card"><button type="button" class="member-detail-card-heading" aria-expanded="true"><span><i class="bi bi-hourglass-split" aria-hidden="true"></i>Dòng thời gian cuộc đời</span><i class="bi bi-chevron-up" aria-hidden="true"></i></button><div class="member-detail-card-content">' +
+        '<div id="member-life-timeline" class="member-life-timeline"><p class="member-detail-empty">Đang tải các mốc cuộc đời...</p></div>' +
+        (canEdit ? '<form id="member-timeline-form" class="member-timeline-form" data-member-id="' + memberDetailEscape(member.id) + '">' +
+            '<strong id="member-timeline-form-title">Thêm mốc cuộc đời</strong>' +
+            '<div class="member-timeline-form-grid"><label>Năm <input name="year" type="number" min="-3000" max="9999" required placeholder="Ví dụ: 1980"></label>' +
+            '<label>Sự kiện <input name="title" type="text" maxlength="200" required placeholder="Ví dụ: Tốt nghiệp đại học"></label></div>' +
+            '<label>Nội dung <textarea name="body" maxlength="2000" rows="2" placeholder="Thông tin bổ sung (không bắt buộc)"></textarea></label>' +
+            '<input type="hidden" name="event_id" value=""><div class="member-timeline-form-actions"><button type="submit" class="member-detail-edit">Lưu mốc</button><button type="button" data-timeline-cancel hidden>Hủy sửa</button></div>' +
+            '</form>' : '') +
         '</div></section></div>';
     root.dataset.memberId = String(member.id);
 }
+async function loadMemberLifeTimeline(memberId) {
+    const container = document.getElementById('member-life-timeline');
+    if (!container) return;
+    container.innerHTML = '<p class="member-detail-empty">Đang tải các mốc cuộc đời...</p>';
+    try {
+        const response = await fetch(`${API_URL}/api/members/${encodeURIComponent(memberId)}/timeline`, {
+            headers: getManagedUserAuthHeaders()
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Không thể tải dòng thời gian.');
+        if (!data.events?.length) {
+            container.innerHTML = '<p class="member-detail-empty">Chưa có mốc cuộc đời. Có thể bổ sung các sự kiện quan trọng bên dưới.</p>';
+            return;
+        }
+        container.innerHTML = '<ol class="member-life-timeline-list">' + data.events.map(event => {
+            const year = memberDetailEscape(event.year);
+            const title = memberDetailEscape(event.title);
+            const body = memberDetailEscape(event.body || '');
+            const controls = !event.derived && document.getElementById('member-timeline-form')
+                ? '<span class="member-timeline-controls"><button type="button" data-timeline-edit="' + memberDetailEscape(event.id) + '" aria-label="Sửa mốc">Sửa</button><button type="button" data-timeline-delete="' + memberDetailEscape(event.id) + '" aria-label="Xóa mốc">Xóa</button></span>'
+                : event.derived ? '<small class="member-timeline-source">Tự tổng hợp từ hồ sơ</small>' : '';
+            return '<li><span class="member-timeline-year">' + year + '</span><div class="member-timeline-event"><strong>' + title + '</strong>' +
+                (body ? '<p>' + body + '</p>' : '') + controls + '</div></li>';
+        }).join('') + '</ol>';
+    } catch (error) {
+        console.error('Lỗi tải dòng thời gian cuộc đời:', error);
+        container.innerHTML = '<p class="member-detail-empty">' + memberDetailEscape(error.message || 'Không thể tải dòng thời gian.') + '</p>';
+    }
+}
+
+function resetMemberTimelineForm() {
+    const form = document.getElementById('member-timeline-form');
+    if (!form) return;
+    form.reset();
+    form.elements.event_id.value = '';
+    document.getElementById('member-timeline-form-title').textContent = 'Thêm mốc cuộc đời';
+    const cancel = form.querySelector('[data-timeline-cancel]');
+    if (cancel) cancel.hidden = true;
+}
+
+async function saveMemberTimelineEvent(form) {
+    const memberId = form.dataset.memberId;
+    const eventId = form.elements.event_id.value;
+    const payload = {
+        year: Number(form.elements.year.value),
+        title: form.elements.title.value.trim(),
+        body: form.elements.body.value.trim()
+    };
+    const url = `${API_URL}/api/members/${encodeURIComponent(memberId)}/timeline` +
+        (eventId ? '/' + encodeURIComponent(eventId) : '');
+    const response = await fetch(url, {
+        method: eventId ? 'PUT' : 'POST',
+        headers: { ...getManagedUserAuthHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || 'Không thể lưu mốc cuộc đời.');
+    resetMemberTimelineForm();
+    await loadMemberLifeTimeline(memberId);
+}
+
 function openMemberDetailPage(memberId) {
     let root = document.getElementById('member-detail-page');
     if (!root) {
@@ -820,6 +891,45 @@ function openMemberDetailPage(memberId) {
         root.className = 'member-detail-page';
         document.body.appendChild(root);
         root.addEventListener('click', event => {
+            if (event.target.closest('#member-timeline-form')) return;
+
+            const timelineForm = event.target.closest('#member-timeline-form');
+            if (timelineForm && event.target.matches('[data-timeline-cancel]')) {
+                resetMemberTimelineForm();
+                return;
+            }
+            const timelineEdit = event.target.closest('[data-timeline-edit]');
+            if (timelineEdit) {
+                const eventId = timelineEdit.dataset.timelineEdit;
+                fetch(`${API_URL}/api/members/${encodeURIComponent(root.dataset.memberId)}/timeline`, { headers: getManagedUserAuthHeaders() })
+                    .then(response => response.json())
+                    .then(data => {
+                        const eventItem = (data.events || []).find(item => String(item.id) === String(eventId));
+                        const form = document.getElementById('member-timeline-form');
+                        if (!eventItem || !form) return;
+                        form.elements.year.value = eventItem.year;
+                        form.elements.title.value = eventItem.title;
+                        form.elements.body.value = eventItem.body || '';
+                        form.elements.event_id.value = eventId;
+                        document.getElementById('member-timeline-form-title').textContent = 'Sửa mốc cuộc đời';
+                        form.querySelector('[data-timeline-cancel]').hidden = false;
+                        form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }).catch(error => alert(error.message || 'Không thể tải mốc cần sửa.'));
+                return;
+            }
+            const timelineDelete = event.target.closest('[data-timeline-delete]');
+            if (timelineDelete) {
+                const eventId = timelineDelete.dataset.timelineDelete;
+                if (!confirm('Bạn có chắc muốn xóa mốc thời gian này?')) return;
+                fetch(`${API_URL}/api/members/${encodeURIComponent(root.dataset.memberId)}/timeline/${encodeURIComponent(eventId)}`, {
+                    method: 'DELETE', headers: getManagedUserAuthHeaders()
+                }).then(response => response.json().then(data => ({ response, data })))
+                    .then(({ response, data }) => {
+                        if (!response.ok || !data.success) throw new Error(data.message || 'Không thể xóa mốc.');
+                        loadMemberLifeTimeline(root.dataset.memberId);
+                    }).catch(error => alert(error.message || 'Không thể xóa mốc.'));
+                return;
+            }
             const back = event.target.closest('[data-profile-back]');
             if (back) { event.preventDefault(); closeMemberDetailPage(); return; }
             const heading = event.target.closest('.member-detail-card-heading');
@@ -845,10 +955,20 @@ function openMemberDetailPage(memberId) {
                 if (typeof window.openEditModal === 'function') window.openEditModal(id, trustedEvent);
             }
         });
+        root.addEventListener('submit', event => {
+            const form = event.target.closest('#member-timeline-form');
+            if (!form) return;
+            event.preventDefault();
+            const submit = form.querySelector('button[type="submit"]');
+            if (submit) { submit.disabled = true; submit.textContent = 'Đang lưu...'; }
+            saveMemberTimelineEvent(form).catch(error => alert(error.message || 'Không thể lưu mốc.'))
+                .finally(() => { if (submit) { submit.disabled = false; submit.textContent = 'Lưu mốc'; } });
+        });
     }
     root.hidden = false;
     document.body.classList.add('member-detail-open');
     renderMemberDetailPage(memberId);
+    loadMemberLifeTimeline(memberId);
     history.pushState({ familyMemberDetail: true, memberId: String(memberId) }, '', '/people/' + encodeURIComponent(memberId));
     if (!memberDetailPopstateBound) {
         memberDetailPopstateBound = true;
