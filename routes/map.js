@@ -3,6 +3,7 @@ const router = express.Router();
 const MapFeature = require('../models/MapFeature');
 const Member = require('../models/Member');
 const auth = require('../middleware/auth');
+const { canEditMember } = require('../utils/member-permissions');
 
 const LAYERS = new Set(['grave', 'heritage']);
 const text = (value, max = 500) => String(value == null ? '' : value).trim().slice(0, max);
@@ -55,6 +56,9 @@ router.post('/members/:id/location', auth, async (req, res) => {
         }
         const member = await Member.findOne({ id: String(req.params.id) });
         if (!member) return res.status(404).json({ success: false, message: 'Không tìm thấy thành viên.' });
+        if (!canEditMember(req.user, member)) {
+            return res.status(403).json({ success: false, message: 'Bạn không có quyền sửa thành viên thuộc phái này.' });
+        }
         member.latitude = latitude;
         member.longitude = longitude;
         await member.save();
@@ -62,6 +66,23 @@ router.post('/members/:id/location', auth, async (req, res) => {
     } catch (error) {
         console.error('Lỗi lưu vị trí thành viên:', error);
         res.status(500).json({ success: false, message: 'Không thể lưu vị trí thành viên.' });
+    }
+});
+
+router.delete('/members/:id/location', auth, async (req, res) => {
+    try {
+        const member = await Member.findOne({ id: String(req.params.id) });
+        if (!member) return res.status(404).json({ success: false, message: 'Không tìm thấy thành viên.' });
+        if (!canEditMember(req.user, member)) {
+            return res.status(403).json({ success: false, message: 'Bạn không có quyền sửa thành viên thuộc phái này.' });
+        }
+        member.latitude = null;
+        member.longitude = null;
+        await member.save();
+        res.json({ success: true, member_id: member.id, latitude: null, longitude: null });
+    } catch (error) {
+        console.error('Lỗi xóa tọa độ thành viên:', error);
+        res.status(500).json({ success: false, message: 'Không thể xóa tọa độ GPS.' });
     }
 });
 
