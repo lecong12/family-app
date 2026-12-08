@@ -234,20 +234,68 @@
             Number(latitude) < -90 || Number(latitude) > 90 || Number(longitude) < -180 || Number(longitude) > 180) {
             return window.showToast?.('Vui lòng nhập đủ vĩ độ (-90 đến 90) và kinh độ (-180 đến 180).', 'warning');
         }
+
+        const province = $('map-member-province');
+        const ward = $('map-member-ward');
+        if (!province.value || !ward.value) {
+            return window.showToast?.('Vui lòng chọn tỉnh/thành và xã/phường.', 'warning');
+        }
+
+        const button = $('map-member-save');
+        const hint = $('map-member-coordinate-hint');
+        const originalLabel = button.textContent;
+        const id = String(selectedMember.id);
+        const savedPoint = {
+            latitude: Number(latitude),
+            longitude: Number(longitude),
+            gps_province: province.selectedOptions[0]?.textContent || '',
+            gps_province_code: province.value,
+            gps_ward: ward.selectedOptions[0]?.textContent || '',
+            gps_ward_code: ward.value,
+            gps_hamlet: $('map-member-hamlet').value.trim(),
+            gps_precision: hint.dataset.precision === 'exact' ? 'exact' : 'ward'
+        };
+
+        button.disabled = true;
+        button.textContent = 'Đang lưu…';
+        button.setAttribute('aria-busy', 'true');
+        hint.textContent = 'Đang gửi tọa độ lên máy chủ. Vui lòng chờ xác nhận…';
+        hint.dataset.saveState = 'saving';
+
         try {
-            const id = String(selectedMember.id);
-            const province=$('map-member-province'), ward=$('map-member-ward');
-            if (!province.value || !ward.value) return window.showToast?.('Vui lòng chọn tỉnh/thành và xã/phường.','warning');
-            await request('/members/' + encodeURIComponent(id) + '/location', { method:'POST', body:JSON.stringify({
-                latitude:Number(latitude), longitude:Number(longitude), province:province.selectedOptions[0]?.textContent || '', province_code:province.value,
-                ward:ward.selectedOptions[0]?.textContent || '', ward_code:ward.value, hamlet:$('map-member-hamlet').value,
-                precision:$('map-member-coordinate-hint').dataset.precision || 'ward'
-            }) });
-            await load();
-            const updated = data.people.find(item => String(item.id) === id);
-            if (updated) selectMemberForGps(updated);
+            await request('/members/' + encodeURIComponent(id) + '/location', {
+                method: 'POST',
+                body: JSON.stringify({
+                    latitude: savedPoint.latitude,
+                    longitude: savedPoint.longitude,
+                    province: savedPoint.gps_province,
+                    province_code: savedPoint.gps_province_code,
+                    ward: savedPoint.gps_ward,
+                    ward_code: savedPoint.gps_ward_code,
+                    hamlet: savedPoint.gps_hamlet,
+                    precision: savedPoint.gps_precision
+                })
+            });
+
+            // Update local map data immediately; do not refetch every map layer.
+            const updated = { ...selectedMember, ...savedPoint };
+            data.people = data.people.map(item => String(item.id) === id ? updated : item);
+            selectedMember = updated;
+            renderMarkers();
+            renderList();
+
+            hint.textContent = 'Đã lưu tọa độ thành công. Ghim trên bản đồ đã được cập nhật.';
+            hint.dataset.saveState = 'success';
             window.showToast?.('Đã lưu tọa độ GPS cho thành viên.', 'success');
-        } catch (error) { window.showToast?.(error.message, 'error'); }
+        } catch (error) {
+            hint.textContent = 'Lưu chưa thành công: ' + error.message;
+            hint.dataset.saveState = 'error';
+            window.showToast?.(error.message, 'error');
+        } finally {
+            button.disabled = false;
+            button.textContent = originalLabel;
+            button.removeAttribute('aria-busy');
+        }
     }
     async function clearMemberCoordinates() {
         if (!selectedMember || !confirm('Xóa tọa độ GPS của thành viên này?')) return;
