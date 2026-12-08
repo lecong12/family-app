@@ -1800,6 +1800,61 @@ function renderEmptyMembersMockup() {
     `;
 }
 
+// --- ĐỐI CHIẾU CÁC HỒ SƠ CÓ KHẢ NĂNG TRÙNG LẶP ---
+async function openMemberDuplicateReview() {
+    if (!isAdmin()) {
+        showToast('Chỉ quản trị viên mới được sử dụng chức năng này.', 'error');
+        return;
+    }
+    let modal = document.getElementById('member-duplicate-modal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'member-duplicate-modal';
+        modal.className = 'modal-overlay';
+        modal.style.cssText = 'display:none;position:fixed;inset:0;z-index:10050;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.62);';
+        modal.innerHTML = '<section role="dialog" aria-modal="true" aria-labelledby="member-duplicate-title" style="width:min(900px,100%);max-height:88vh;overflow:auto;background:var(--app-surface,#fff);color:var(--app-text,#172033);border:1px solid var(--app-border,#d1d5db);border-radius:14px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.3)"><header style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><h2 id="member-duplicate-title" style="margin:0">Phát hiện thành viên trùng lặp</h2><p id="member-duplicate-summary" style="margin:6px 0 0;color:var(--app-muted,#64748b)">Đang phân tích dữ liệu...</p></div><button type="button" id="member-duplicate-close" class="btn-control">Đóng</button></header><div id="member-duplicate-results" style="display:grid;gap:10px;margin-top:16px"></div><p style="font-size:12px;color:var(--app-muted,#64748b);margin:14px 0 0">Kết quả chỉ là gợi ý đối chiếu. Hệ thống không tự gộp, xóa hoặc sửa hồ sơ.</p></section>';
+        document.body.appendChild(modal);
+        modal.addEventListener('click', event => { if (event.target === modal || event.target.closest('#member-duplicate-close')) modal.style.display = 'none'; });
+    }
+    modal.style.display = 'flex';
+    const summary = modal.querySelector('#member-duplicate-summary');
+    const results = modal.querySelector('#member-duplicate-results');
+    summary.textContent = 'Đang phân tích dữ liệu thành viên...';
+    results.innerHTML = '';
+    try {
+        const response = await fetch(`${API_URL}/api/members/duplicate-candidates`, { headers: getManagedUserAuthHeaders() });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Không thể phân tích dữ liệu.');
+        const counts = data.summary || {};
+        summary.textContent = `Đã kiểm tra ${data.total_members} hồ sơ · ${data.total_pairs} cặp nghi vấn (Cao: ${counts.high || 0}, Trung bình: ${counts.medium || 0}, Thấp: ${counts.low || 0})`;
+        if (!data.candidates?.length) {
+            results.innerHTML = '<p style="padding:20px;text-align:center">Không phát hiện cặp hồ sơ trùng tên cần đối chiếu.</p>';
+            return;
+        }
+        const esc = value => escapeManagedUserText(value == null || value === '' ? '—' : String(value));
+        results.innerHTML = data.candidates.map((pair, index) => {
+            const level = pair.level === 'high' ? 'Nghi vấn cao' : pair.level === 'medium' ? 'Nghi vấn trung bình' : 'Nghi vấn thấp';
+            const color = pair.level === 'high' ? '#dc2626' : pair.level === 'medium' ? '#d97706' : '#64748b';
+            const people = pair.members.map(person => `<article style="flex:1;min-width:220px;padding:12px;border:1px solid var(--app-border,#d1d5db);border-radius:9px"><strong>${esc(person.full_name)}</strong><div style="font-size:12px;color:var(--app-muted,#64748b);margin:5px 0">ID ${esc(person.id)} · ${esc(person.gender)} · Sinh: ${esc(person.birth_date)}</div><div style="font-size:12px">Đời: ${esc(person.generation)} · Chi/phái: ${esc(person.branch)}</div><button type="button" class="btn-control" data-duplicate-profile="${esc(person.id)}" style="margin-top:9px">Mở hồ sơ</button></article>`).join('');
+            return `<section style="border:1px solid var(--app-border,#d1d5db);border-radius:11px;padding:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px"><strong>Cặp ${index + 1}</strong><span style="font-weight:700;color:${color}">${level} · ${pair.score}%</span></div><div style="display:flex;gap:10px;flex-wrap:wrap">${people}</div><div style="font-size:12px;color:var(--app-muted,#64748b);margin-top:9px">Căn cứ: ${pair.reasons.map(esc).join(' · ')}</div></section>`;
+        }).join('');
+        results.querySelectorAll('[data-duplicate-profile]').forEach(button => button.addEventListener('click', () => {
+            const person = allMembers.find(item => String(item.id) === String(button.dataset.duplicateProfile));
+            if (person && typeof openMemberDetailPage === 'function') {
+                modal.style.display = 'none';
+                openMemberDetailPage(person.id);
+            } else if (person && typeof openEditModal === 'function') {
+                modal.style.display = 'none';
+                openEditModal(person.id);
+            }
+        }));
+    } catch (error) {
+        console.error('Lỗi đối chiếu thành viên trùng lặp:', error);
+        summary.textContent = 'Không thể hoàn tất phân tích.';
+        results.innerHTML = `<p role="alert" style="color:#dc2626">${escapeManagedUserText(error.message || 'Đã xảy ra lỗi.')}</p>`;
+    }
+}
+
 // Hàm render tab Thành viên (Bổ sung hàm bị thiếu)
 function renderMembersTab() {
     if (allMembers.length === 0) {
@@ -1847,6 +1902,18 @@ function renderMembersTab() {
         // Chèn vào trước nút Thêm thành viên
         header.insertBefore(advBtn, addBtn);
         header.insertBefore(resetBtn, addBtn);
+    }
+
+    if (header && isAdmin() && !document.getElementById('btn-member-duplicate-review')) {
+        const duplicateButton = document.createElement('button');
+        duplicateButton.id = 'btn-member-duplicate-review';
+        duplicateButton.type = 'button';
+        duplicateButton.className = 'btn-control';
+        duplicateButton.innerHTML = '<i class="fas fa-copy" aria-hidden="true"></i><span class="btn-text"> Kiểm tra trùng</span>';
+        duplicateButton.title = 'Phân tích các hồ sơ có khả năng trùng lặp';
+        duplicateButton.addEventListener('click', openMemberDuplicateReview);
+        const addButton = header.querySelector('.btn-add');
+        header.insertBefore(duplicateButton, addButton || null);
     }
 
     createMemberFilterPanel();
