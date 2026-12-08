@@ -9780,3 +9780,75 @@ body.dark-mode .family-map-form-grid input,body.dark-mode .family-map-form-grid 
 .family-map-header-controls button,.family-map-toolbar button,.family-map-toolbar select{min-height:36px;padding-top:6px!important;padding-bottom:6px!important;font-size:13px}
 .family-map-stats{margin:6px 0 8px;gap:6px}
 .family-map-stat{padding:5px 8px;font-size:11px}
+
+/* Lịch âm dương và Gia tiên — dùng token giao diện chung, tự thích ứng sáng/tối */
+.family-calendar-section{padding:clamp(12px,2vw,22px)!important}
+.family-calendar-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.family-calendar-heading h2{margin:0;color:var(--app-accent);font-size:clamp(19px,2.2vw,25px)}
+.family-calendar-heading p{margin:4px 0 0;color:var(--app-muted);font-size:13px}
+.family-calendar-range,.family-calendar-note{color:var(--app-muted);font-size:12px}
+.family-calendar-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.family-calendar-tabs button,.family-calendar-nav button{border:1px solid var(--app-border);border-radius:9px;padding:8px 12px;background:var(--app-panel);color:var(--app-text);cursor:pointer}
+.family-calendar-tabs button.active,.family-calendar-nav button#family-cal-today{background:var(--app-accent);border-color:var(--app-accent);color:#fff}
+.family-calendar-nav{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.family-calendar-nav input{max-width:190px;min-height:38px;padding:6px 9px;border:1px solid var(--app-border);border-radius:8px;background:var(--app-input,var(--app-panel));color:var(--app-text)}
+.family-calendar-pane{min-width:0}
+.family-cal-day-card,.family-cal-block{background:var(--app-panel);border:1px solid var(--app-border);border-radius:14px;padding:14px;color:var(--app-text)}
+.family-cal-date-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,1fr);gap:14px;align-items:center}
+.family-cal-solar{font-size:clamp(44px,9vw,84px);font-weight:800;line-height:1;color:var(--app-accent)}
+.family-cal-weekday{font-weight:700;font-size:18px}
+.family-cal-lunar{border-left:1px solid var(--app-border);padding-left:18px}
+.family-cal-lunar strong{font-size:26px;color:var(--app-accent)}
+.family-cal-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.family-cal-meta>div{padding:10px;border-radius:10px;background:var(--app-surface-muted,var(--app-bg));min-width:0}
+.family-cal-meta small{display:block;color:var(--app-muted);font-size:11px;text-transform:uppercase}
+.family-cal-meta strong{display:block;margin-top:3px;overflow-wrap:anywhere}
+.family-cal-events{display:grid;gap:8px;margin-top:12px}
+.family-cal-event{border-left:3px solid var(--app-accent);padding:8px 11px;background:var(--app-surface-muted,var(--app-bg));border-radius:7px}
+.family-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.family-cal-grid .weekday{text-align:center;color:var(--app-muted);font-size:12px;font-weight:700;padding:5px 0}
+.family-cal-cell{min-width:0;min-height:85px;padding:6px;border:1px solid var(--app-border);border-radius:9px;background:var(--app-panel);color:var(--app-text);text-align:left;cursor:pointer;overflow:hidden}
+.family-cal-cell .solar{display:block;font-size:18px;font-weight:700}
+.family-cal-cell .lunar{display:block;font-size:11px;color:var(--app-muted)}
+.family-cal-cell .event{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;color:var(--app-accent)}
+.family-cal-cell.today{outline:2px solid var(--app-accent);outline-offset:-2px}
+.family-cal-cell.selected{background:var(--app-surface-muted,var(--app-bg))}
+.family-cal-cell.outside{opacity:.38}
+.family-cal-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:560px}
+.family-cal-form label{display:grid;gap:4px;color:var(--app-muted);font-size:12px}
+.family-cal-form input,.family-cal-form select{width:100%;min-height:38px;border:1px solid var(--app-border);border-radius:8px;padding:7px;background:var(--app-input,var(--app-panel));color:var(--app-text)}
+.family-cal-result{margin-top:12px;padding:12px;border-radius:10px;background:var(--app-surface-muted,var(--app-bg));color:var(--app-text)}
+.family-cal-person-list{display:grid;gap:8px}
+.family-cal-person{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px;border:1px solid var(--app-border);border-radius:10px;background:var(--app-panel);color:var(--app-text)}
+.family-cal-person small{display:block;color:var(--app-muted)}
+.family-calendar-note{margin:12px 0 0}
+.family-lunar-member-dates .form-group{min-width:0}
+.family-lunar-member-dates select,.family-lunar-date-fields input{width:100%;min-width:0;min-height:36px;padding:6px 8px;border:1px solid var(--app-border,#cbd5e1);border-radius:8px;background:var(--app-input,var(--app-panel,#fff));color:var(--app-text,inherit)}
+.family-lunar-date-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:7px}
+.family-lunar-leap{display:flex!important;align-items:center;gap:6px;margin:7px 0 0!important;font-size:12px!important;color:var(--app-muted,#64748b)!important}
+.family-lunar-leap input{width:auto!important;margin:0}
+.family-lunar-preview{display:block;margin-top:6px;color:var(--app-muted,#64748b);font-size:11px;line-height:1.4}
+.family-lunar-anniversary{padding:10px;border:1px dashed var(--app-border,#cbd5e1);border-radius:9px;background:var(--app-surface-muted,transparent)}
+.family-lunar-anniv-fields{grid-template-columns:1fr 1fr auto;align-items:center}
+.family-lunar-anniv-fields .family-lunar-leap{white-space:nowrap}
+.family-cal-hour{display:inline-flex;gap:4px;align-items:center;padding:5px 8px;margin:3px;border:1px solid var(--app-border);border-radius:7px;font-size:11px;color:var(--app-muted)}
+.family-cal-hour.good{background:var(--app-surface-muted);color:var(--app-text);border-color:var(--app-accent)}
+.family-cal-anniv-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.family-cal-anniv-head h3{margin:0}
+.family-cal-checkbox{display:flex;align-items:center;gap:6px;margin:10px 0;color:var(--app-text)}
+.family-cal-checkbox input{width:auto}
+.family-cal-muted{color:var(--app-muted);padding:12px}
+.family-cal-toast{position:fixed;z-index:30000;left:50%;bottom:24px;transform:translate(-50%,12px);opacity:0;pointer-events:none;padding:10px 16px;border-radius:10px;background:var(--app-panel,#1e293b);color:var(--app-text,#fff);border:1px solid var(--app-border);box-shadow:0 8px 28px #0003;transition:.18s}
+.family-cal-toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:640px){
+ .family-calendar-heading{display:block}.family-calendar-range{display:block;margin-top:5px}
+ .family-calendar-nav{gap:5px}.family-calendar-nav button{padding:7px 10px}
+ .family-calendar-nav input{max-width:150px;flex:1;min-width:115px}
+ .family-cal-date-head{grid-template-columns:1fr;text-align:center;gap:12px}
+ .family-cal-lunar{border-left:0;border-top:1px solid var(--app-border);padding:10px 0 0}
+ .family-cal-meta{grid-template-columns:1fr}.family-cal-grid{gap:2px}
+ .family-cal-cell{min-height:62px;padding:4px;border-radius:6px}
+ .family-cal-cell .solar{font-size:15px}.family-cal-cell .lunar{font-size:9px}.family-cal-cell .event{font-size:8px}
+ .family-cal-form{gap:6px}.family-cal-form input,.family-cal-form select{min-height:36px;padding:5px}
+ .family-lunar-anniv-fields{grid-template-columns:1fr 1fr}.family-lunar-anniv-fields .family-lunar-leap{grid-column:1/-1}
+}

@@ -61,6 +61,7 @@
                 <button type="button" class="tab-btn" data-target="#branches-tab"><i class="bi bi-signpost-split" aria-hidden="true"></i><span>Chi phái</span></button>
                 <button type="button" class="tab-btn" data-target="#member-data-table-tab"><i class="bi bi-table" aria-hidden="true"></i><span>Dữ liệu</span></button>
                 <button type="button" class="tab-btn" data-target="#family-map-tab"><i class="bi bi-geo-alt" aria-hidden="true"></i><span>Bản đồ</span></button>
+                <button type="button" class="tab-btn" data-target="#family-calendar-tab"><i class="bi bi-calendar3" aria-hidden="true"></i><span>Lịch âm</span></button>
                 <button type="button" class="tab-btn" data-target="#posts-tab"><i class="bi bi-megaphone" aria-hidden="true"></i><span>Bản tin</span></button>
                 <button type="button" class="tab-btn" data-target="#archive-tab"><i class="bi bi-archive" aria-hidden="true"></i><span>Tư liệu</span></button>
                 <button type="button" class="tab-btn" data-target="#contributions-tab"><i class="bi bi-inbox" aria-hidden="true"></i><span>Đóng góp</span></button>
@@ -211,6 +212,16 @@
 
         <div id="family-print-tab" class="tab-content">
             <div id="family-print-module"></div>
+        </div>
+
+        <div id="family-calendar-tab" class="tab-content">
+            <section class="tree-section family-calendar-section">
+                <header class="family-calendar-heading"><div><h2><i class="bi bi-calendar3"></i> Lịch âm dương & Gia tiên</h2><p>Lịch Việt Nam, ngày giỗ và sự kiện của dòng họ</p></div><span class="family-calendar-range">Dữ liệu chi tiết 2024–2035</span></header>
+                <div class="family-calendar-tabs" role="tablist" aria-label="Chế độ lịch"><button type="button" class="active" data-family-cal-view="day">Tờ lịch</button><button type="button" data-family-cal-view="month">Lịch tháng</button><button type="button" data-family-cal-view="anniversaries">Ngày giỗ</button><button type="button" data-family-cal-view="convert">Đổi ngày</button></div>
+                <div class="family-calendar-nav"><button type="button" id="family-cal-prev" aria-label="Trước">‹</button><button type="button" id="family-cal-today">Hôm nay</button><input type="date" id="family-cal-date"><button type="button" id="family-cal-next" aria-label="Sau">›</button></div>
+                <div id="family-calendar-day" class="family-calendar-pane"></div><div id="family-calendar-month" class="family-calendar-pane" hidden></div><div id="family-calendar-anniversaries" class="family-calendar-pane" hidden></div><div id="family-calendar-convert" class="family-calendar-pane" hidden></div>
+                <p class="family-calendar-note">Ngày giỗ lấy từ hồ sơ thành viên. Dữ liệu chi tiết ngày và tiết khí tham khảo có phạm vi 2024–2035; chuyển đổi âm–dương dùng thuật toán GMT+7 của ứng dụng.</p>
+            </section>
         </div>
 
         <div id="family-map-tab" class="tab-content">
@@ -601,10 +612,12 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script defer src="js/family-map.js?v=20261208-map-v1"></script>
+    <script defer src="js/family-calendar-data.js?v=20261208-calendar-data-v1"></script>
+    <script defer src="js/family-calendar.js?v=20261208-calendar-v1"></script>
     <script defer src="js/renderer.js?v=20261204-tree-default-zoom"></script>
     <script defer src="js/member-image-batch.js"></script>
     <script defer src="js/member-card-order.js?v=20261204-card-name-display"></script>
-    <script defer src="js/vietnamese-lunar-calendar.js"></script>
+    <script defer src="js/vietnamese-lunar-calendar.js?v=20261208-lunar-v2"></script>
     <script type="module" src="js/relations-profile-pdf-export.bundle.js?v=20261208-relations-pdf-v1"></script>
     <script defer src="js/main.js?v=20261208-global-search-v1"></script>
     <script defer src="js/member-audit.js?v=20261208-audit-v1"></script>

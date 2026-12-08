@@ -175,7 +175,23 @@
         return day >= 1 && day <= daysInMonth[month - 1];
     };
 
-    const calendar = { solarToLunar, lunarToSolar };
+    const CAN = ["Giáp","Ất","Bính","Đinh","Mậu","Kỷ","Canh","Tân","Nhâm","Quý"];
+    const CHI = ["Tý","Sửu","Dần","Mão","Thìn","Tỵ","Ngọ","Mùi","Thân","Dậu","Tuất","Hợi"];
+    const getCanChiYear = year => `${CAN[(year + 6) % 10]} ${CHI[(year + 8) % 12]}`;
+    const getCanChiDay = (day, month, year) => {
+        const jd = julianDayFromDate(day, month, year);
+        return `${CAN[(jd + 9) % 10]} ${CHI[(jd + 1) % 12]}`;
+    };
+    const lunarMonthCanChi = (month, year) => {
+        const yearCan = (year + 6) % 10;
+        return `${CAN[(yearCan * 2 + month + 1) % 10]} ${CHI[(month + 1) % 12]}`;
+    };
+    const formatLunar = value => {
+        if (!value) return "";
+        const leap = value.isLeapMonth ? " nhuận" : "";
+        return `${value.day}/${value.month}${leap} ÂL${value.year ? " năm " + getCanChiYear(value.year) : ""}`;
+    };
+    const calendar = { solarToLunar, lunarToSolar, getCanChiYear, getCanChiDay, lunarMonthCanChi, formatLunar, julianDayFromDate };
     if (typeof module !== 'undefined' && module.exports) module.exports = calendar;
     if (root) root.VietnameseLunarCalendar = calendar;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -7,6 +7,11 @@ const memberSchema = new mongoose.Schema({
     gender: { type: String, enum: ['Nam', 'Nữ'], default: 'Nam' },
     birth_date: String,
     death_date: String,
+    birth_calendar: { type: String, enum: ['solar', 'lunar', ''], default: '' },
+    birth_lunar_year: { type: Number, min: 1200, max: 2200 }, birth_lunar_month: { type: Number, min: 1, max: 12 }, birth_lunar_day: { type: Number, min: 1, max: 30 }, birth_lunar_is_leap: { type: Boolean, default: false },
+    death_calendar: { type: String, enum: ['solar', 'lunar', ''], default: '' },
+    death_lunar_year: { type: Number, min: 1200, max: 2200 }, death_lunar_month: { type: Number, min: 1, max: 12 }, death_lunar_day: { type: Number, min: 1, max: 30 }, death_lunar_is_leap: { type: Boolean, default: false },
+    death_anniv_lunar_month: { type: Number, min: 1, max: 12 }, death_anniv_lunar_day: { type: Number, min: 1, max: 30 }, death_anniv_lunar_is_leap: { type: Boolean, default: false },
     is_live: { type: Boolean, default: true },
     fid: String, // ID Cha
     mid: String, // ID Mẹ

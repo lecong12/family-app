@@ -78,6 +78,10 @@ function toggleMemberDeathDate() {
     birthDeathRow.querySelector('.form-group').style.flex = isAlive ? '1 1 100%' : '';
     if (isAlive) {
         document.getElementById('m-death').value = '';
+        ['m-death-day','m-death-month','m-death-year','m-anniv-day','m-anniv-month'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+        ['m-death-leap','m-anniv-leap'].forEach(id => { const el=document.getElementById(id); if(el) el.checked=false; });
+        const mode=document.getElementById('m-death-calendar'); if(mode) mode.value='lunar';
+        familyLunarPreview('m-death');
     }
 }
 
@@ -2801,6 +2805,7 @@ function openAddModal() {
     document.getElementById('m-gender').value = 'Nam';
     document.getElementById('m-birth').value = '';
     document.getElementById('m-death').value = '';
+    setupFamilyLunarMemberForm(null);
     if(document.getElementById('m-phone')) document.getElementById('m-phone').value = '';
     document.getElementById('m-biography').value = '';
     previewAvatarFile(null); // Reset ảnh preview
@@ -2868,6 +2873,7 @@ window.openEditModal = function(memberId, event) {
     document.getElementById('m-gender').value = member.gender;
     document.getElementById('m-birth').value = member.birth_date || '';
     document.getElementById('m-death').value = member.death_date || '';
+    setupFamilyLunarMemberForm(member);
     // Điền dữ liệu các trường bổ sung
     
     // Hiển thị ảnh cũ nếu có
@@ -3362,15 +3368,28 @@ function renderAddMemberFormHTML() {
             </div>
 
             <!-- Hàng 3: Ngày sinh + Ngày mất -->
-            <div class="form-row-compact" id="m-birth-death-row">
+            <div class="family-lunar-member-dates form-row-compact" id="m-birth-death-row">
                 <div class="form-group">
-                    <label for="m-birth">Năm sinh</label>
-                    <input type="text" id="m-birth" placeholder="dd/mm/yyyy hoặc yyyy">
+                    <label>Ngày sinh</label>
+                    <input type="hidden" id="m-birth">
+                    <select id="m-birth-calendar" aria-label="Kiểu lịch ngày sinh"><option value="solar">Dương lịch</option><option value="lunar">Âm lịch</option></select>
+                    <div class="family-lunar-date-fields"><input id="m-birth-day" inputmode="numeric" maxlength="2" placeholder="Ngày"><input id="m-birth-month" inputmode="numeric" maxlength="2" placeholder="Tháng"><input id="m-birth-year" inputmode="numeric" maxlength="4" placeholder="Năm"></div>
+                    <label class="family-lunar-leap"><input type="checkbox" id="m-birth-leap"> Tháng nhuận</label>
+                    <small id="m-birth-preview" class="family-lunar-preview">Có thể chỉ nhập năm nếu không rõ ngày tháng.</small>
                 </div>
                 <div class="form-group" id="m-death-date-group">
-                    <label for="m-death">Ngày mất âm lịch</label>
-                    <input type="text" id="m-death" placeholder="DD/MM/YYYY âm lịch hoặc chỉ năm">
+                    <label>Ngày mất</label>
+                    <input type="hidden" id="m-death">
+                    <select id="m-death-calendar" aria-label="Kiểu lịch ngày mất"><option value="lunar">Âm lịch</option><option value="solar">Dương lịch</option></select>
+                    <div class="family-lunar-date-fields"><input id="m-death-day" inputmode="numeric" maxlength="2" placeholder="Ngày"><input id="m-death-month" inputmode="numeric" maxlength="2" placeholder="Tháng"><input id="m-death-year" inputmode="numeric" maxlength="4" placeholder="Năm"></div>
+                    <label class="family-lunar-leap"><input type="checkbox" id="m-death-leap"> Tháng nhuận</label>
+                    <small id="m-death-preview" class="family-lunar-preview">Ngày giỗ có thể chỉnh riêng bên dưới.</small>
                 </div>
+            </div>
+            <div class="family-lunar-anniversary form-group">
+                <label for="m-anniv-day">Ngày giỗ hằng năm (âm lịch)</label>
+                <div class="family-lunar-date-fields family-lunar-anniv-fields"><input id="m-anniv-day" inputmode="numeric" maxlength="2" placeholder="Ngày"><input id="m-anniv-month" inputmode="numeric" maxlength="2" placeholder="Tháng"><label class="family-lunar-leap"><input type="checkbox" id="m-anniv-leap"> Tháng nhuận</label></div>
+                <small class="family-lunar-preview">Mặc định theo ngày mất âm lịch; có thể sửa nếu ngày giỗ theo lệ gia đình khác.</small>
             </div>
 
             <!-- Hàng 6: Thông tin khác -->
@@ -3527,15 +3546,28 @@ function renderEditMemberFormHTML() {
             </div>
 
             <!-- Hàng 3: Ngày sinh + Ngày mất -->
-            <div class="form-row-compact" id="m-birth-death-row">
+            <div class="family-lunar-member-dates form-row-compact" id="m-birth-death-row">
                 <div class="form-group">
-                    <label for="m-birth">Năm sinh</label>
-                    <input type="text" id="m-birth" placeholder="dd/mm/yyyy hoặc yyyy">
+                    <label>Ngày sinh</label>
+                    <input type="hidden" id="m-birth">
+                    <select id="m-birth-calendar" aria-label="Kiểu lịch ngày sinh"><option value="solar">Dương lịch</option><option value="lunar">Âm lịch</option></select>
+                    <div class="family-lunar-date-fields"><input id="m-birth-day" inputmode="numeric" maxlength="2" placeholder="Ngày"><input id="m-birth-month" inputmode="numeric" maxlength="2" placeholder="Tháng"><input id="m-birth-year" inputmode="numeric" maxlength="4" placeholder="Năm"></div>
+                    <label class="family-lunar-leap"><input type="checkbox" id="m-birth-leap"> Tháng nhuận</label>
+                    <small id="m-birth-preview" class="family-lunar-preview">Có thể chỉ nhập năm nếu không rõ ngày tháng.</small>
                 </div>
                 <div class="form-group" id="m-death-date-group">
-                    <label for="m-death">Ngày mất âm lịch</label>
-                    <input type="text" id="m-death" placeholder="DD/MM/YYYY âm lịch hoặc chỉ năm">
+                    <label>Ngày mất</label>
+                    <input type="hidden" id="m-death">
+                    <select id="m-death-calendar" aria-label="Kiểu lịch ngày mất"><option value="lunar">Âm lịch</option><option value="solar">Dương lịch</option></select>
+                    <div class="family-lunar-date-fields"><input id="m-death-day" inputmode="numeric" maxlength="2" placeholder="Ngày"><input id="m-death-month" inputmode="numeric" maxlength="2" placeholder="Tháng"><input id="m-death-year" inputmode="numeric" maxlength="4" placeholder="Năm"></div>
+                    <label class="family-lunar-leap"><input type="checkbox" id="m-death-leap"> Tháng nhuận</label>
+                    <small id="m-death-preview" class="family-lunar-preview">Ngày giỗ có thể chỉnh riêng bên dưới.</small>
                 </div>
+            </div>
+            <div class="family-lunar-anniversary form-group">
+                <label for="m-anniv-day">Ngày giỗ hằng năm (âm lịch)</label>
+                <div class="family-lunar-date-fields family-lunar-anniv-fields"><input id="m-anniv-day" inputmode="numeric" maxlength="2" placeholder="Ngày"><input id="m-anniv-month" inputmode="numeric" maxlength="2" placeholder="Tháng"><label class="family-lunar-leap"><input type="checkbox" id="m-anniv-leap"> Tháng nhuận</label></div>
+                <small class="family-lunar-preview">Mặc định theo ngày mất âm lịch; có thể sửa nếu ngày giỗ theo lệ gia đình khác.</small>
             </div>
 
             <!-- Hàng 6: Thông tin khác -->
@@ -3999,6 +4031,134 @@ function editTreeMember(memberId, event) {
 }
 window.editTreeMember = editTreeMember;
 
+
+function familyLunarPad(value) { return String(value ?? '').padStart(2,'0'); }
+function familyLunarFormatLegacy(mode, day, month, year) {
+    const d=String(day||'').trim(),m=String(month||'').trim(),y=String(year||'').trim();
+    if(!d&&!m&&!y)return '';
+    const value=(d&&m?familyLunarPad(d)+'/'+familyLunarPad(m):'')+(y?(d&&m?'/':'')+y:'');
+    return mode==='lunar' ? 'ÂL '+value : value;
+}
+function familyLunarParseLegacy(value, defaultMode) {
+    const text=String(value||'').trim();
+    const lunar=/^(?:ÂL\s*)/i.test(text);
+    const clean=text.replace(/^ÂL\s*/i,'').replace(/\s*(?:âm lịch|dương lịch)$/i,'').trim();
+    const parts=clean.includes('/')?clean.split('/').map(x=>x.trim()):['','',clean];
+    if(parts.length===2)parts.push('');
+    return {mode:lunar?'lunar':defaultMode,day:parts[0]||'',month:parts[1]||'',year:parts[2]||(/^\d{4}$/.test(clean)?clean:''),leap:false};
+}
+function familyLunarDateValue(prefix) {
+    const mode=document.getElementById(prefix+'-calendar')?.value||'solar';
+    const day=document.getElementById(prefix+'-day')?.value.trim()||'';
+    const month=document.getElementById(prefix+'-month')?.value.trim()||'';
+    const year=document.getElementById(prefix+'-year')?.value.trim()||'';
+    const leap=!!document.getElementById(prefix+'-leap')?.checked;
+    return {mode,day,month,year,leap};
+}
+function familyLunarPreview(prefix) {
+    const v=familyLunarDateValue(prefix);
+    const hidden=document.getElementById(prefix==='m-birth'?'m-birth':'m-death');
+    const preview=document.getElementById(prefix+'-preview');
+    if(hidden) hidden.value=familyLunarFormatLegacy(v.mode,v.day,v.month,v.year);
+    if(!preview)return;
+    const d=Number(v.day),m=Number(v.month),y=Number(v.year);
+    if(!v.day&&!v.month&&v.year){preview.textContent='Chỉ lưu năm '+v.year+(v.mode==='lunar'?' âm lịch':' dương lịch')+'.';return;}
+    if(v.day&&v.month&&v.year&&window.VietnameseLunarCalendar){
+        const cal=window.VietnameseLunarCalendar;
+        const converted=v.mode==='lunar'?cal.lunarToSolar(d,m,y,v.leap):cal.solarToLunar(d,m,y);
+        if(!converted){preview.textContent='Ngày không hợp lệ hoặc không tồn tại trong lịch đã chọn.';preview.dataset.valid='false';return;}
+        preview.dataset.valid='true';
+        preview.textContent=v.mode==='lunar'
+            ? 'Dương lịch tương ứng: '+familyLunarPad(converted.day)+'/'+familyLunarPad(converted.month)+'/'+converted.year
+            : 'Âm lịch tương ứng: '+converted.day+'/'+converted.month+(converted.isLeapMonth?' nhuận':'')+'/'+converted.year;
+        return;
+    }
+    preview.dataset.valid='true';
+    preview.textContent='Có thể chỉ nhập năm nếu không rõ ngày tháng.';
+}
+function familyLunarReadMember(member,prefix,defaultMode) {
+    const stem=prefix==='m-birth'?'birth':'death';
+    const hasStructured=member && (member[stem+'_lunar_year']||member[stem+'_lunar_month']||member[stem+'_lunar_day']);
+    let v;
+    if(hasStructured) v={mode:'lunar',day:member[stem+'_lunar_day']||'',month:member[stem+'_lunar_month']||'',year:member[stem+'_lunar_year']||'',leap:!!member[stem+'_lunar_is_leap']};
+    else {
+        v=familyLunarParseLegacy(member?.[stem+'_date'],defaultMode);
+        if(member?.[stem+'_calendar'])v.mode=member[stem+'_calendar'];
+    }
+    document.getElementById(prefix+'-calendar').value=v.mode;
+    document.getElementById(prefix+'-day').value=v.day;
+    document.getElementById(prefix+'-month').value=v.month;
+    document.getElementById(prefix+'-year').value=v.year;
+    document.getElementById(prefix+'-leap').checked=!!v.leap;
+    familyLunarPreview(prefix);
+}
+function setupFamilyLunarMemberForm(member=null) {
+    familyLunarReadMember(member,'m-birth','solar');
+    familyLunarReadMember(member,'m-death','lunar');
+    const annDay=document.getElementById('m-anniv-day'),annMonth=document.getElementById('m-anniv-month'),annLeap=document.getElementById('m-anniv-leap');
+    if(annDay){
+        annDay.value=member?.death_anniv_lunar_day || member?.death_lunar_day || '';
+        annMonth.value=member?.death_anniv_lunar_month || member?.death_lunar_month || '';
+        annLeap.checked=member?.death_anniv_lunar_day ? !!member.death_anniv_lunar_is_leap : !!member?.death_lunar_is_leap;
+    }
+    ['m-birth','m-death'].forEach(prefix=>{
+        ['calendar','day','month','year','leap'].forEach(suffix=>{
+            const el=document.getElementById(prefix+'-'+suffix);
+            if(el)el.addEventListener(suffix==='calendar'||suffix==='leap'?'change':'input',()=>familyLunarPreview(prefix));
+        });
+    });
+}
+function familyLunarPayload(prefix) {
+    const v=familyLunarDateValue(prefix);
+    const stem=prefix==='m-birth'?'birth':'death';
+    const result={[stem+'_calendar']:v.mode};
+    const d=Number(v.day),m=Number(v.month),y=Number(v.year);
+    if(v.mode==='lunar'){
+        if(v.day)result[stem+'_lunar_day']=d;
+        if(v.month)result[stem+'_lunar_month']=m;
+        if(v.year)result[stem+'_lunar_year']=y;
+        result[stem+'_lunar_is_leap']=!!v.leap;
+        if(v.day&&(!Number.isInteger(d)||d<1||d>30))throw new Error('Ngày âm lịch '+(stem==='birth'?'sinh':'mất')+' không hợp lệ.');
+        if(v.month&&(!Number.isInteger(m)||m<1||m>12))throw new Error('Tháng âm lịch không hợp lệ.');
+        if(v.year&&(!Number.isInteger(y)||y<1200||y>2200))throw new Error('Năm âm lịch phải trong khoảng 1200–2200.');
+        if(v.day&&v.month&&v.year&&!window.VietnameseLunarCalendar.lunarToSolar(d,m,y,v.leap))throw new Error('Ngày âm lịch không tồn tại (hãy kiểm tra tháng nhuận hoặc ngày 30).');
+    }
+    return result;
+}
+function familyMemberLunarPayload() {
+    familyLunarPreview('m-birth'); familyLunarPreview('m-death');
+    const birth=familyLunarDateValue('m-birth'),death=familyLunarDateValue('m-death');
+    const payload={...familyLunarPayload('m-birth'),...familyLunarPayload('m-death')};
+    if(birth.mode==='solar'){
+        ['birth_lunar_year','birth_lunar_month','birth_lunar_day','birth_lunar_is_leap'].forEach(k=>payload[k]=null);
+        if(birth.day&&birth.month&&birth.year){
+            const d=Number(birth.day),m=Number(birth.month),y=Number(birth.year);
+            const lunar=window.VietnameseLunarCalendar.solarToLunar(d,m,y);
+            if(!lunar)throw new Error('Ngày sinh dương lịch không hợp lệ.');
+            payload.birth_lunar_year=lunar.year;payload.birth_lunar_month=lunar.month;payload.birth_lunar_day=lunar.day;payload.birth_lunar_is_leap=lunar.isLeapMonth;
+        }
+    }
+    if(death.mode==='solar'){
+        ['death_lunar_year','death_lunar_month','death_lunar_day','death_lunar_is_leap'].forEach(k=>payload[k]=null);
+        if(death.day&&death.month&&death.year){
+            const d=Number(death.day),m=Number(death.month),y=Number(death.year);
+            const lunar=window.VietnameseLunarCalendar.solarToLunar(d,m,y);
+            if(!lunar)throw new Error('Ngày mất dương lịch không hợp lệ.');
+            payload.death_lunar_year=lunar.year;payload.death_lunar_month=lunar.month;payload.death_lunar_day=lunar.day;payload.death_lunar_is_leap=lunar.isLeapMonth;
+        }
+    }
+    const annDay=Number(document.getElementById('m-anniv-day').value),annMonth=Number(document.getElementById('m-anniv-month').value);
+    if(document.getElementById('m-anniv-day').value||document.getElementById('m-anniv-month').value){
+        if(!Number.isInteger(annDay)||annDay<1||annDay>30||!Number.isInteger(annMonth)||annMonth<1||annMonth>12)throw new Error('Ngày giỗ âm lịch không hợp lệ.');
+        payload.death_anniv_lunar_day=annDay;payload.death_anniv_lunar_month=annMonth;payload.death_anniv_lunar_is_leap=!!document.getElementById('m-anniv-leap').checked;
+    }else{
+        payload.death_anniv_lunar_day=death.mode==='lunar'?death.day?Number(death.day):null:(payload.death_lunar_day||null);
+        payload.death_anniv_lunar_month=death.mode==='lunar'?death.month?Number(death.month):null:(payload.death_lunar_month||null);
+        payload.death_anniv_lunar_is_leap=death.mode==='lunar'?!!death.leap:!!payload.death_lunar_is_leap;
+    }
+    return payload;
+}
+
 async function saveMember(afterSave = 'close') {
     if (memberMutationInFlight) return;
     // --- FIX: Chụp lại ID hiện tại vào một biến cục bộ ---
@@ -4023,6 +4183,8 @@ async function saveMember(afterSave = 'close') {
     const isLiveInput = document.querySelector('input[name="m-is-live"]:checked');
     const avatarInput = document.getElementById('m-avatar');
     const shouldRemoveAvatar = document.getElementById('m-remove-avatar')?.checked || false;
+    let lunarPayload;
+    try { lunarPayload = familyMemberLunarPayload(); } catch (error) { alert(error.message); return; }
 
     // Họ tên phải có ít nhất 2 ký tự sau khi loại bỏ khoảng trắng.
     const normalizedName = nameInput?.value.trim() || '';
@@ -4139,6 +4301,7 @@ async function saveMember(afterSave = 'close') {
         formData.append('note', noteInput ? noteInput.value.trim() : '');
         formData.append('biography', biographyInput ? biographyInput.value.trim() : '');
         formData.append('is_live', isLiveInput ? isLiveInput.value : '1');
+        Object.entries(lunarPayload).forEach(([key,value])=>formData.append(key,value===null?'':String(value)));
 
         if (compressedAvatarBlob) {
             formData.append('image', compressedAvatarBlob, 'avatar.jpg');
@@ -4161,7 +4324,8 @@ async function saveMember(afterSave = 'close') {
             order: finalOrder,
             note: noteInput ? noteInput.value.trim() : '',
             biography: biographyInput ? biographyInput.value.trim() : '',
-            is_live: isLiveInput ? isLiveInput.value : '1'
+            is_live: isLiveInput ? isLiveInput.value : '1',
+            ...lunarPayload
         };
         if (fid) data.fid = fid;
         if (mid) data.mid = mid;

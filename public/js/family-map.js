@@ -127,7 +127,7 @@
         $('map-delete').hidden = memberMode ? !(member && hasPoint(member)) : !editing;
         $('map-delete').textContent = memberMode ? 'Xóa tọa độ' : 'Xóa';
         $('map-member-context').hidden = !memberMode;
-        $('map-member-context-name').textContent = memberMode ? memberDisplayName(member) : '';
+        $('map-member-context-name').textContent = memberMode ? member.full_name : '';
         $('map-member-context-id').textContent = memberMode ? 'ID: ' + member.id : '';
     }
     function openEditor(item = null, readonly = false) {
@@ -162,11 +162,12 @@
         section.id = 'map-member-tools';
         section.className = 'family-map-member-tools';
         section.innerHTML = '<h3>Định vị thành viên</h3>' +
-            '<div class="family-map-member-search"><input id="map-member-search" type="search" placeholder="Tìm theo tên hoặc ID" autocomplete="off" aria-label="Tìm thành viên để bổ sung GPS"><div id="map-member-results" class="family-map-member-results" hidden></div></div>';
+            '<p>Tìm thành viên cần bổ sung vị trí. Địa chỉ và tọa độ sẽ nhập tại biểu mẫu vị trí dùng chung bên dưới bản đồ.</p>' +
+            '<div class="family-map-member-search"><input id="map-member-search" type="search" placeholder="Nhập tên hoặc mã ID thành viên..." autocomplete="off" aria-label="Tìm thành viên để bổ sung GPS"><div id="map-member-results" class="family-map-member-results" hidden></div></div>';
         mapLayout.insertAdjacentElement('beforebegin', section);
         const style = document.createElement('style');
         style.id = 'family-map-member-tools-style';
-        style.textContent = '.family-map-member-tools{margin:8px 0 0;padding:8px 10px;border:1px solid var(--app-border,#334155);border-radius:14px;background:var(--app-panel,#172033)}.family-map-member-tools h3{margin:0 0 5px;font-size:15px;line-height:1.25;color:var(--app-text,#e5e7eb)}.family-map-member-tools>p,.family-map-member-editor>p{margin:0 0 12px;color:var(--app-muted,#94a3b8);font-size:13px}.family-map-member-search{position:relative;max-width:560px}.family-map-member-search>input{width:100%;min-height:36px;padding:6px 10px;font-size:13px;border:1px solid var(--app-border,#475569);border-radius:9px;background:var(--app-surface,#0f172a);color:var(--app-text,#e5e7eb)}.family-map-member-results{position:absolute;z-index:1200;top:calc(100% + 4px);left:0;right:0;max-height:280px;overflow:auto;border:1px solid var(--app-border,#475569);border-radius:10px;background:var(--app-panel,#1e293b);box-shadow:0 12px 30px #0004}.family-map-member-results[hidden],.family-map-member-editor[hidden]{display:none!important}.family-map-member-results button{display:flex;width:100%;flex-direction:column;gap:3px;padding:10px 12px;text-align:left;border:0;border-bottom:1px solid var(--app-border,#334155);background:transparent;color:var(--app-text,#e5e7eb);cursor:pointer}.family-map-member-results button:hover{background:var(--app-hover,#334155)}.family-map-member-results small,.family-map-selected-member span{color:var(--app-muted,#94a3b8);font-size:12px}.family-map-member-editor{margin-top:10px;padding:10px;border:1px solid var(--app-border,#475569);border-radius:10px}.family-map-selected-member{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}.family-map-member-editor .family-map-form-grid{max-width:1100px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.family-map-member-editor .family-map-form-grid input,.family-map-member-editor .family-map-form-grid select{padding:7px 9px}.family-map-member-tools>p{margin-bottom:6px}.family-map-member-editor .family-map-actions{margin-top:8px}@media(max-width:640px){.family-map-selected-member{align-items:flex-start;flex-direction:column;gap:3px}.family-map-member-editor .family-map-actions{flex-wrap:wrap}}';
+        style.textContent = '.family-map-member-tools{margin:12px 0 0;padding:12px;border:1px solid var(--app-border,#334155);border-radius:14px;background:var(--app-panel,#172033)}.family-map-member-tools h3{margin:0 0 6px;color:var(--app-text,#e5e7eb)}.family-map-member-tools>p,.family-map-member-editor>p{margin:0 0 12px;color:var(--app-muted,#94a3b8);font-size:13px}.family-map-member-search{position:relative;max-width:560px}.family-map-member-search>input{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--app-border,#475569);border-radius:9px;background:var(--app-surface,#0f172a);color:var(--app-text,#e5e7eb)}.family-map-member-results{position:absolute;z-index:1200;top:calc(100% + 4px);left:0;right:0;max-height:280px;overflow:auto;border:1px solid var(--app-border,#475569);border-radius:10px;background:var(--app-panel,#1e293b);box-shadow:0 12px 30px #0004}.family-map-member-results[hidden],.family-map-member-editor[hidden]{display:none!important}.family-map-member-results button{display:flex;width:100%;flex-direction:column;gap:3px;padding:10px 12px;text-align:left;border:0;border-bottom:1px solid var(--app-border,#334155);background:transparent;color:var(--app-text,#e5e7eb);cursor:pointer}.family-map-member-results button:hover{background:var(--app-hover,#334155)}.family-map-member-results small,.family-map-selected-member span{color:var(--app-muted,#94a3b8);font-size:12px}.family-map-member-editor{margin-top:10px;padding:10px;border:1px solid var(--app-border,#475569);border-radius:10px}.family-map-selected-member{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}.family-map-member-editor .family-map-form-grid{max-width:1100px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.family-map-member-editor .family-map-form-grid input,.family-map-member-editor .family-map-form-grid select{padding:7px 9px}.family-map-member-tools>p{margin-bottom:8px}.family-map-member-editor .family-map-actions{margin-top:8px}@media(max-width:640px){.family-map-selected-member{align-items:flex-start;flex-direction:column;gap:3px}.family-map-member-editor .family-map-actions{flex-wrap:wrap}}';
         document.head.appendChild(style);
     }
 
@@ -201,19 +202,6 @@
         map.setView([lat, lon], 12, { animate: true });
     }
 
-    function memberLineageLabel(member) {
-        const rawBranch = String(member?.branch ?? '').trim();
-        const branchMatch = rawBranch.match(/(?:phái|phai|p)\s*\.?\s*(\d+)/i) || rawBranch.match(/^\s*(\d+)\s*$/);
-        const branchLabel = branchMatch ? 'P' + branchMatch[1] : (rawBranch ? (rawBranch.toLocaleUpperCase('vi').startsWith('P') ? rawBranch : 'P' + rawBranch) : '');
-        const generation = Number(member?.generation);
-        const generationLabel = Number.isFinite(generation) && generation > 0 ? 'Đ' + generation : '';
-        return [branchLabel, generationLabel].filter(Boolean).join('.');
-    }
-    function memberDisplayName(member) {
-        const lineage = memberLineageLabel(member);
-        return String(member?.full_name || 'Chưa rõ họ tên') + (lineage ? ' – ' + lineage : '');
-    }
-
     function renderMemberSearchResults() {
         const root = $('map-member-results');
         const query = $('map-member-search').value.trim().toLocaleLowerCase('vi');
@@ -224,7 +212,7 @@
         ).slice(0, 30);
         root.innerHTML = matches.map(member =>
             '<button type="button" data-map-member-id="' + escapeHtml(member.id) + '"><strong>' +
-            escapeHtml(memberDisplayName(member)) + '</strong><small>ID: ' + escapeHtml(member.id) +
+            escapeHtml(member.full_name) + '</strong><small>ID: ' + escapeHtml(member.id) +
             (hasPoint(member) ? ' · Đã có GPS' : ' · Chưa có GPS') + '</small></button>'
         ).join('') || '<p class="map-empty">Không tìm thấy thành viên phù hợp.</p>';
         root.hidden = false;
@@ -233,7 +221,7 @@
         editing = null;
         $('map-form').reset();
         setEditorMode('member', member);
-        $('map-member-search').value = memberDisplayName(member) + ' (ID: ' + member.id + ')';
+        $('map-member-search').value = member.full_name + ' (ID: ' + member.id + ')';
         $('map-member-results').hidden = true;
         $('map-layer').value = 'grave';
         $('map-latitude').value = hasPoint(member) ? member.latitude : '';

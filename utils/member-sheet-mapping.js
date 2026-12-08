@@ -7,6 +7,9 @@ const FIELD_ALIASES = Object.freeze({
     pid: ['pid', 'spouse_id', 'partner_id', 'id_phoi_ngau', 'ma_vo_chong'],
     birth_date: ['birth_date', 'birthdate', 'dob', 'ngay_sinh'],
     death_date: ['death_date', 'deathdate', 'dod', 'ngay_mat'],
+    birth_calendar: ['birth_calendar'], birth_lunar_year: ['birth_lunar_year'], birth_lunar_month: ['birth_lunar_month'], birth_lunar_day: ['birth_lunar_day'], birth_lunar_is_leap: ['birth_lunar_is_leap'],
+    death_calendar: ['death_calendar'], death_lunar_year: ['death_lunar_year'], death_lunar_month: ['death_lunar_month'], death_lunar_day: ['death_lunar_day'], death_lunar_is_leap: ['death_lunar_is_leap'],
+    death_anniv_lunar_month: ['death_anniv_lunar_month'], death_anniv_lunar_day: ['death_anniv_lunar_day'], death_anniv_lunar_is_leap: ['death_anniv_lunar_is_leap'],
     is_live: ['is_live', 'islive', 'alive', 'living', 'con_song', 'trang_thai_song'],
     branch: ['branch', 'phai', 'chi', 'branch_name'],
     generation: ['generation', 'doi', 'doi_thu', 'the_he'],
@@ -72,7 +75,7 @@ function columnIndexToLetter(index) {
 function getMemberSheetValues(member, sheetName, headers, headerMap, existingRow = []) {
     const row = Array.from({ length: headers.length }, (_, index) => existingRow[index] ?? '');
     const fields = [
-        'id', 'full_name', 'gender', 'birth_date', 'death_date', 'is_live',
+        'id', 'full_name', 'gender', 'birth_date', 'death_date', 'birth_calendar', 'birth_lunar_year', 'birth_lunar_month', 'birth_lunar_day', 'birth_lunar_is_leap', 'death_calendar', 'death_lunar_year', 'death_lunar_month', 'death_lunar_day', 'death_lunar_is_leap', 'death_anniv_lunar_month', 'death_anniv_lunar_day', 'death_anniv_lunar_is_leap', 'is_live',
         'branch', 'generation', 'order', 'phone', 'address', 'job', 'note',
         'image', 'biography'
     ];
@@ -85,7 +88,9 @@ function getMemberSheetValues(member, sheetName, headers, headerMap, existingRow
         if (index === undefined || (!hasOwn(field) && field !== 'id' && field !== 'full_name')) continue;
 
         let value = member[field];
-        if (field === 'is_live') {
+        if (field === 'birth_lunar_is_leap' || field === 'death_lunar_is_leap' || field === 'death_anniv_lunar_is_leap') {
+            value = value === true || value === 'true' || value === 1 || value === '1' ? '1' : '0';
+        } else if (field === 'is_live') {
             value = value === true || value === 'true' || value === 1 || value === '1' ? '1' : '0';
         } else if (field === 'fid' || field === 'mid') {
             value = value == null ? '' : String(value);

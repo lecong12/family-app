@@ -20,3 +20,11 @@ test('rejects invalid lunar dates and dates outside the supported range', () => 
     assert.equal(lunarToSolar(30, 1, 2023), null);
     assert.equal(lunarToSolar(1, 1, 1199), null);
 });
+
+test('provides Vietnamese Can-Chi labels for day, month and year', () => {
+    const { getCanChiYear, getCanChiDay, lunarMonthCanChi, formatLunar } = require('../public/js/vietnamese-lunar-calendar');
+    assert.equal(getCanChiYear(2024), 'Giáp Thìn');
+    assert.equal(lunarMonthCanChi(1, 2024), 'Bính Dần');
+    assert.match(getCanChiDay(10, 2, 2024), /^\\S+ \\S+$/);
+    assert.equal(formatLunar({ day: 1, month: 1, year: 2024, isLeapMonth: false }), '1/1 ÂL năm Giáp Thìn');
+});

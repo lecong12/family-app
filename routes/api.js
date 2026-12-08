@@ -865,6 +865,17 @@ const createMember = async (req, res) => {
         // Ghi PID trực tiếp vào payload lưu MongoDB; không chỉ dùng PID
         // tạm để xác định sheet hoặc cập nhật chiều liên kết của người còn lại.
         const memberData = { ...req.body, pid: newPid };
+        // Lưu riêng ngày âm lịch; không thay đổi chuỗi ngày lịch sử đang dùng ở các màn hình cũ.
+        for (const field of ['birth_calendar','death_calendar']) {
+            if (!['solar','lunar',''].includes(String(memberData[field] || ''))) delete memberData[field];
+        }
+        for (const field of ['birth_lunar_year','birth_lunar_month','birth_lunar_day','death_lunar_year','death_lunar_month','death_lunar_day','death_anniv_lunar_month','death_anniv_lunar_day']) {
+            if (memberData[field] === '' || memberData[field] === null || memberData[field] === undefined) delete memberData[field];
+            else memberData[field] = Number(memberData[field]);
+        }
+        for (const field of ['birth_lunar_is_leap','death_lunar_is_leap','death_anniv_lunar_is_leap']) {
+            if (memberData[field] !== undefined) memberData[field] = memberData[field] === true || memberData[field] === 'true' || memberData[field] === '1';
+        }
         delete memberData.allow_multiple_wives;
         
         // Xử lý ảnh upload
@@ -969,6 +980,26 @@ const updateMember = async (req, res) => {
         
         // Xử lý ảnh upload (nếu có)
         let updateData = { ...req.body };
+        for (const field of ['birth_calendar','death_calendar']) {
+            if (updateData[field] !== undefined && !['solar','lunar',''].includes(String(updateData[field]))) {
+                return res.status(400).json({ message: 'Kiểu lịch ngày sinh/ngày mất không hợp lệ.' });
+            }
+        }
+        for (const field of ['birth_lunar_year','birth_lunar_month','birth_lunar_day','death_lunar_year','death_lunar_month','death_lunar_day','death_anniv_lunar_month','death_anniv_lunar_day']) {
+            if (updateData[field] === '') updateData[field] = null;
+            else if (updateData[field] !== undefined && updateData[field] !== null) updateData[field] = Number(updateData[field]);
+            if (updateData[field] !== undefined && updateData[field] !== null) {
+                if (!Number.isInteger(updateData[field])) return res.status(400).json({ message: 'Thành phần ngày âm lịch phải là số nguyên hợp lệ.' });
+                const isYear = field.endsWith('_year');
+                const isMonth = field.endsWith('_month');
+                const min = isYear ? 1200 : 1;
+                const max = isYear ? 2200 : (isMonth ? 12 : 30);
+                if (updateData[field] < min || updateData[field] > max) return res.status(400).json({ message: 'Ngày âm lịch nằm ngoài giới hạn hợp lệ.' });
+            }
+        }
+        for (const field of ['birth_lunar_is_leap','death_lunar_is_leap','death_anniv_lunar_is_leap']) {
+            if (updateData[field] !== undefined) updateData[field] = updateData[field] === true || updateData[field] === 'true' || updateData[field] === '1';
+        }
         // Lấy trạng thái cũ của M để biết vợ/chồng cũ (S_old)
         const memberM_before = await Member.findOne({ id: id });
         if (!memberM_before) return res.status(404).json({ message: "Không tìm thấy thành viên" });

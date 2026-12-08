@@ -3,7 +3,7 @@
  * phiên đăng nhập, hồ sơ thành viên, ảnh cá nhân hoặc dữ liệu gia phả.
  */
 const CACHE_PREFIX = 'family-le-cong-static-';
-const CACHE_NAME = CACHE_PREFIX + 'v1';
+const CACHE_NAME = CACHE_PREFIX + 'v2';
 const STATIC_ASSET_PATTERN = /\.(?:css|js|mjs|woff2?|ttf|otf)$/i;
 
 self.addEventListener('install', event => {
