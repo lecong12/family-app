@@ -38,10 +38,10 @@
             const lat = event.latlng.lat.toFixed(6);
             const lng = event.latlng.lng.toFixed(6);
             if (selectedMember) {
-                $('map-member-latitude').value = lat;
-                $('map-member-longitude').value = lng;
-                $('map-member-coordinate-hint').dataset.precision='exact';
-                $('map-member-coordinate-hint').textContent = 'Đã chọn tọa độ cho ' + selectedMember.full_name + ': ' + lat + ', ' + lng;
+                $('map-latitude').value = lat;
+                $('map-longitude').value = lng;
+                $('map-coordinate-hint').dataset.precision='exact';
+                $('map-coordinate-hint').textContent = 'Đã chọn tọa độ cho ' + selectedMember.full_name + ': ' + lat + ', ' + lng;
             } else if (!$('map-editor').hidden) {
                 $('map-latitude').value = lat;
                 $('map-longitude').value = lng;
@@ -116,9 +116,25 @@
             else openEditor(item, true);
         }));
     }
+    function setEditorMode(mode, member = null) {
+        const memberMode = mode === 'member';
+        selectedMember = memberMode ? member : null;
+        document.querySelectorAll('[data-map-feature-only]').forEach(el => { el.hidden = memberMode; });
+        $('map-title').required = !memberMode;
+        $('map-form-title').textContent = memberMode ? 'Bổ sung GPS cho thành viên' : (editing ? 'Cập nhật địa điểm' : 'Thêm địa điểm');
+        $('map-save').textContent = memberMode ? 'Lưu tọa độ thành viên' : 'Lưu địa điểm';
+        $('map-locate-me').textContent = memberMode ? 'Lấy GPS thiết bị' : 'Lấy vị trí thiết bị';
+        $('map-delete').hidden = memberMode ? !(member && hasPoint(member)) : !editing;
+        $('map-delete').textContent = memberMode ? 'Xóa tọa độ' : 'Xóa';
+        $('map-member-context').hidden = !memberMode;
+        $('map-member-context-name').textContent = memberMode ? member.full_name : '';
+        $('map-member-context-id').textContent = memberMode ? 'ID: ' + member.id : '';
+    }
     function openEditor(item = null, readonly = false) {
+        selectedMember = null;
         editing = item && item.layer !== 'people' ? item : null;
         $('map-form').reset();
+        setEditorMode('feature');
         $('map-form-title').textContent = editing ? 'Cập nhật địa điểm' : 'Thêm địa điểm';
         $('map-layer').value = editing?.layer || $('map-create-layer').value || 'grave';
         $('map-title').value = editing?.title || '';
@@ -136,7 +152,7 @@
         $('map-editor').hidden = false;
         $('map-editor').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
-    function closeEditor() { $('map-editor').hidden = true; editing = null; }
+    function closeEditor() { $('map-editor').hidden = true; editing = null; selectedMember = null; $('map-member-search').value = ''; }
 
     function ensureMemberGpsTools() {
         if ($('map-member-tools')) return;
@@ -145,14 +161,9 @@
         const section = document.createElement('section');
         section.id = 'map-member-tools';
         section.className = 'family-map-member-tools';
-        section.innerHTML = '<h3>Bổ sung GPS cho thành viên</h3>' +
-            '<p>Tìm thành viên, chọn vị trí trên bản đồ hoặc nhập tọa độ lấy từ Google Maps. Chỉ lưu khi bạn xác nhận.</p>' +
-            '<div class="family-map-member-search"><input id="map-member-search" type="search" placeholder="Nhập tên hoặc mã ID thành viên..." autocomplete="off" aria-label="Tìm thành viên để bổ sung GPS"><div id="map-member-results" class="family-map-member-results" hidden></div></div>' +
-            '<div id="map-member-editor" class="family-map-member-editor" hidden>' +
-            '<div class="family-map-selected-member"><strong id="map-member-name"></strong><span id="map-member-id"></span></div>' +
-            '<div class="family-map-form-grid"><label>Tỉnh / thành phố<select id="map-member-province"><option value="">Đang tải danh mục…</option></select></label><label>Xã / phường<select id="map-member-ward" disabled><option value="">Chọn tỉnh trước</option></select></label><label>Thôn / tổ dân phố<input id="map-member-hamlet" maxlength="180" placeholder="Nhập tên thôn, xóm, tổ dân phố"></label><label>Vĩ độ (Latitude)<input id="map-member-latitude" type="number" step="any" min="-90" max="90" placeholder="Ví dụ: 16.0678"></label><label>Kinh độ (Longitude)<input id="map-member-longitude" type="number" step="any" min="-180" max="180" placeholder="Ví dụ: 108.2208"></label></div>' +
-            '<p id="map-member-coordinate-hint">Bấm lên bản đồ để chọn tọa độ hoặc nhập thủ công.</p>' +
-            '<div class="family-map-actions"><button type="button" id="map-member-use-device">Lấy GPS thiết bị hiện tại</button><button type="button" id="map-member-open-google">Mở Google Maps</button><button type="button" id="map-member-clear" hidden>Xóa tọa độ</button><button type="button" id="map-member-cancel">Bỏ chọn</button><button type="button" id="map-member-save" class="primary">Lưu tọa độ</button></div></div>';
+        section.innerHTML = '<h3>Định vị thành viên</h3>' +
+            '<p>Tìm thành viên cần bổ sung vị trí. Địa chỉ và tọa độ sẽ nhập tại biểu mẫu vị trí dùng chung bên dưới bản đồ.</p>' +
+            '<div class="family-map-member-search"><input id="map-member-search" type="search" placeholder="Nhập tên hoặc mã ID thành viên..." autocomplete="off" aria-label="Tìm thành viên để bổ sung GPS"><div id="map-member-results" class="family-map-member-results" hidden></div></div>';
         mapLayout.insertAdjacentElement('afterend', section);
         const style = document.createElement('style');
         style.id = 'family-map-member-tools-style';
@@ -180,12 +191,15 @@
         el.innerHTML='<option value="">'+(province?'Chọn xã / phường':'Chọn tỉnh trước')+'</option>'+rows.slice().sort((a,b)=>a.name_local.localeCompare(b.name_local,'vi')).map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name_local)+'</option>').join('');
         el.value=selected||'';
     }
-    function setAdminPoint(x,isMember) {
-        if(!x||!Number.isFinite(Number(x.lat))||!Number.isFinite(Number(x.lon)))return;
-        const lat=Number(x.lat),lon=Number(x.lon);
-        if(isMember){$('map-member-latitude').value=lat.toFixed(6);$('map-member-longitude').value=lon.toFixed(6);$('map-member-coordinate-hint').dataset.precision='ward';$('map-member-coordinate-hint').textContent='Tọa độ đại diện xã/phường '+x.name_local+'; đây là định vị tương đối.';}
-        else{$('map-latitude').value=lat.toFixed(6);$('map-longitude').value=lon.toFixed(6);$('map-coordinate-hint').dataset.precision='ward';$('map-coordinate-hint').textContent='Tọa độ đại diện '+x.name_local+'; đây là định vị tương đối.';}
-        ensureMap();map.setView([lat,lon],12,{animate:true});
+    function setAdminPoint(x) {
+        if (!x || !Number.isFinite(Number(x.lat)) || !Number.isFinite(Number(x.lon))) return;
+        const lat = Number(x.lat), lon = Number(x.lon);
+        $('map-latitude').value = lat.toFixed(6);
+        $('map-longitude').value = lon.toFixed(6);
+        $('map-coordinate-hint').dataset.precision = 'ward';
+        $('map-coordinate-hint').textContent = 'Tọa độ đại diện xã/phường ' + x.name_local + ' (định vị tương đối). Có thể bấm bản đồ để chỉnh chính xác.';
+        ensureMap();
+        map.setView([lat, lon], 12, { animate: true });
     }
 
     function renderMemberSearchResults() {
@@ -204,45 +218,45 @@
         root.hidden = false;
     }
     function selectMemberForGps(member) {
-        selectedMember = member;
+        editing = null;
+        $('map-form').reset();
+        setEditorMode('member', member);
         $('map-member-search').value = member.full_name + ' (ID: ' + member.id + ')';
         $('map-member-results').hidden = true;
-        $('map-member-editor').hidden = false;
-        $('map-member-name').textContent = member.full_name;
-        $('map-member-id').textContent = 'ID: ' + member.id;
-        $('map-member-latitude').value = hasPoint(member) ? member.latitude : '';
-        $('map-member-longitude').value = hasPoint(member) ? member.longitude : '';
-        $('map-member-hamlet').value = member.gps_hamlet || '';
-        loadAdministrativeDivisions().then(() => { fillProvinceSelect($('map-member-province'), member.gps_province_code || ''); fillWardSelect($('map-member-ward'), member.gps_province_code || '', member.gps_ward_code || ''); }).catch(error => window.showToast?.('Không tải được danh mục địa chỉ: '+error.message,'error'));
-        $('map-member-clear').hidden = !hasPoint(member);
-        $('map-member-coordinate-hint').textContent = hasPoint(member) ? (member.gps_precision === 'exact' ? 'Đã có tọa độ chính xác.' : 'Đang dùng tọa độ đại diện xã/phường (tương đối).') : 'Chọn tỉnh, xã/phường để định vị tương đối; nhập thôn nếu biết.';
-        $('map-member-coordinate-hint').dataset.precision = member.gps_precision || 'ward';
-        $('map-member-editor').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        $('map-layer').value = 'grave';
+        $('map-latitude').value = hasPoint(member) ? member.latitude : '';
+        $('map-longitude').value = hasPoint(member) ? member.longitude : '';
+        $('map-hamlet').value = member.gps_hamlet || '';
+        $('map-coordinate-hint').textContent = hasPoint(member) ? (member.gps_precision === 'exact' ? 'Đã có tọa độ chính xác.' : 'Đang dùng tọa độ đại diện xã/phường (tương đối).') : 'Chọn tỉnh, xã/phường để định vị tương đối; nhập thôn nếu biết.';
+        $('map-coordinate-hint').dataset.precision = member.gps_precision || 'ward';
+        $('map-editor').hidden = false;
+        loadAdministrativeDivisions().then(() => { fillProvinceSelect($('map-province'), member.gps_province_code || ''); fillWardSelect($('map-ward'), member.gps_province_code || '', member.gps_ward_code || ''); }).catch(error => window.showToast?.('Không tải được danh mục địa chỉ: '+error.message,'error'));
+        $('map-editor').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         if (hasPoint(member)) map.setView([Number(member.latitude), Number(member.longitude)], 16, { animate: true });
     }
     function clearMemberSelection() {
         selectedMember = null;
         $('map-member-search').value = '';
-        $('map-member-editor').hidden = true;
         $('map-member-results').hidden = true;
+        if ($('map-editor').hidden === false) closeEditor();
     }
     async function saveMemberCoordinates() {
         if (!selectedMember) return;
-        const latitude = $('map-member-latitude').value.trim();
-        const longitude = $('map-member-longitude').value.trim();
+        const latitude = $('map-latitude').value.trim();
+        const longitude = $('map-longitude').value.trim();
         if (!latitude || !longitude || !Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude)) ||
             Number(latitude) < -90 || Number(latitude) > 90 || Number(longitude) < -180 || Number(longitude) > 180) {
             return window.showToast?.('Vui lòng nhập đủ vĩ độ (-90 đến 90) và kinh độ (-180 đến 180).', 'warning');
         }
 
-        const province = $('map-member-province');
-        const ward = $('map-member-ward');
+        const province = $('map-province');
+        const ward = $('map-ward');
         if (!province.value || !ward.value) {
             return window.showToast?.('Vui lòng chọn tỉnh/thành và xã/phường.', 'warning');
         }
 
-        const button = $('map-member-save');
-        const hint = $('map-member-coordinate-hint');
+        const button = $('map-save');
+        const hint = $('map-coordinate-hint');
         const originalLabel = button.textContent;
         const id = String(selectedMember.id);
         const savedPoint = {
@@ -252,7 +266,7 @@
             gps_province_code: province.value,
             gps_ward: ward.selectedOptions[0]?.textContent || '',
             gps_ward_code: ward.value,
-            gps_hamlet: $('map-member-hamlet').value.trim(),
+            gps_hamlet: $('map-hamlet').value.trim(),
             gps_precision: hint.dataset.precision === 'exact' ? 'exact' : 'ward'
         };
 
@@ -313,9 +327,7 @@
         ensureMemberGpsTools();
         $('map-member-search').addEventListener('input', renderMemberSearchResults);
         loadAdministrativeDivisions().then(()=>fillProvinceSelect($('map-province'),'')).catch(e=>window.showToast?.('Không tải được danh mục địa chỉ: '+e.message,'error'));
-        $('map-member-province').addEventListener('change',()=>{fillWardSelect($('map-member-ward'),$('map-member-province').value,'');const x=adminDivisions.provinces.find(v=>v.id===$('map-member-province').value);if(x)setAdminPoint(x,true);});
-        $('map-member-ward').addEventListener('change',()=>{const x=adminDivisions.wards.find(v=>v.id===$('map-member-ward').value);if(x)setAdminPoint(x,true);});
-        $('map-province').addEventListener('change',()=>{fillWardSelect($('map-ward'),$('map-province').value,'');const x=adminDivisions.provinces.find(v=>v.id===$('map-province').value);if(x)setAdminPoint(x,false);});
+        $('map-province').addEventListener('change',()=>{fillWardSelect($('map-ward'),$('map-province').value,'');const x=adminDivisions.provinces.find(v=>v.id===$('map-province').value);if(x)setAdminPoint(x);});
         $('map-ward').addEventListener('change',()=>{const x=adminDivisions.wards.find(v=>v.id===$('map-ward').value);if(x)setAdminPoint(x,false);});
         $('map-member-results').addEventListener('click', event => {
             const button = event.target.closest('[data-map-member-id]');
@@ -323,25 +335,6 @@
             const member = data.people.find(item => String(item.id) === button.dataset.mapMemberId);
             if (member) selectMemberForGps(member);
             $('map-member-results').hidden = true;
-        });
-        $('map-member-cancel').addEventListener('click', clearMemberSelection);
-        $('map-member-save').addEventListener('click', saveMemberCoordinates);
-        $('map-member-clear').addEventListener('click', clearMemberCoordinates);
-        $('map-member-open-google').addEventListener('click', () => {
-            const lat = $('map-member-latitude').value, lng = $('map-member-longitude').value;
-            if (!lat || !lng) return window.showToast?.('Chưa có tọa độ để mở Google Maps.', 'warning');
-            window.open('https://www.google.com/maps?q=' + encodeURIComponent(lat + ',' + lng), '_blank', 'noopener');
-        });
-        $('map-member-use-device').addEventListener('click', () => {
-            if (!selectedMember) return;
-            if (!navigator.geolocation) return window.showToast?.('Thiết bị không hỗ trợ định vị.', 'warning');
-            navigator.geolocation.getCurrentPosition(position => {
-                $('map-member-latitude').value = position.coords.latitude.toFixed(6);
-                $('map-member-longitude').value = position.coords.longitude.toFixed(6);
-                $('map-member-coordinate-hint').dataset.precision='exact';
-                $('map-member-coordinate-hint').textContent = 'GPS thiết bị hiện tại. Chỉ lưu nếu đây đúng là vị trí cần ghi cho thành viên.';
-                ensureMap(); map.setView([position.coords.latitude, position.coords.longitude], 16);
-            }, error => window.showToast?.('Không lấy được GPS: ' + error.message, 'error'), { enableHighAccuracy: true, timeout: 15000 });
         });
         document.querySelectorAll('[data-map-layer]').forEach(button => button.addEventListener('change', () => {
             active[button.value] = button.checked;
@@ -352,6 +345,7 @@
         $('map-cancel').addEventListener('click', closeEditor);
         $('map-form').addEventListener('submit', async event => {
             event.preventDefault();
+            if (selectedMember) return saveMemberCoordinates();
             const payload = {
                 layer: $('map-layer').value, title: $('map-title').value, category: $('map-category').value,
                 description: $('map-description').value, address: $('map-address').value,
@@ -366,6 +360,7 @@
             } catch (error) { window.showToast?.(error.message, 'error'); }
         });
         $('map-delete').addEventListener('click', async () => {
+            if (selectedMember) return clearMemberCoordinates();
             if (!editing || !confirm('Xóa địa điểm này khỏi bản đồ?')) return;
             try {
                 await request('/features/' + editing._id, { method: 'DELETE' });
@@ -378,7 +373,7 @@
                 const lat = position.coords.latitude.toFixed(6), lng = position.coords.longitude.toFixed(6);
                 $('map-latitude').value = lat; $('map-longitude').value = lng;
                 ensureMap(); map.setView([Number(lat), Number(lng)], 16);
-                $('map-coordinate-hint').dataset.precision='exact'; $('map-coordinate-hint').textContent = 'Vị trí thiết bị hiện tại. Kiểm tra trước khi lưu.';
+                $('map-coordinate-hint').dataset.precision='exact'; $('map-coordinate-hint').textContent = selectedMember ? 'GPS thiết bị hiện tại. Chỉ lưu nếu đây đúng là vị trí cần ghi cho thành viên.' : 'Vị trí thiết bị hiện tại. Kiểm tra trước khi lưu.';
             }, error => window.showToast?.('Không lấy được vị trí: ' + error.message, 'error'), { enableHighAccuracy: true, timeout: 12000 });
         });
         $('map-refresh').addEventListener('click', load);

@@ -234,19 +234,20 @@
                     <aside class="family-map-side"><h3>Danh sách địa điểm</h3><div id="map-location-list" class="map-location-list"></div></aside>
                 </div>
                 <section id="map-editor" class="family-map-editor" hidden>
+                    <div id="map-member-context" class="family-map-selected-member" hidden><strong id="map-member-context-name"></strong><span id="map-member-context-id"></span></div>
                     <h3 id="map-form-title" style="margin-top:0">Thêm địa điểm</h3>
                     <form id="map-form">
                         <div class="family-map-form-grid">
-                            <label>Loại địa điểm<select id="map-layer"><option value="grave">Mộ phần</option><option value="heritage">Di sản</option></select></label>
-                            <label>Tên địa điểm<input id="map-title" maxlength="180" required></label>
-                            <label>Phân loại<input id="map-category" maxlength="80" placeholder="Nghĩa trang, khu lăng mộ, nhà thờ họ…"></label>
+                            <label data-map-feature-only="true">Loại địa điểm<select id="map-layer"><option value="grave">Mộ phần</option><option value="heritage">Di sản</option></select></label>
+                            <label data-map-feature-only="true">Tên địa điểm<input id="map-title" maxlength="180" required></label>
+                            <label data-map-feature-only="true">Phân loại<input id="map-category" maxlength="80" placeholder="Nghĩa trang, khu lăng mộ, nhà thờ họ…"></label>
                             <label>Tỉnh / thành phố<select id="map-province"><option value="">Đang tải danh mục…</option></select></label>
                             <label>Xã / phường<select id="map-ward" disabled><option value="">Chọn tỉnh trước</option></select></label>
                             <label>Thôn / tổ dân phố<input id="map-hamlet" maxlength="180" placeholder="Nhập thôn, xóm, tổ dân phố"></label>
-                            <label>Địa chỉ chi tiết<input id="map-address" maxlength="500" placeholder="Số nhà, đường, nghĩa trang…"></label>
+                            <label data-map-feature-only="true">Địa chỉ chi tiết<input id="map-address" maxlength="500" placeholder="Số nhà, đường, nghĩa trang…"></label>
                             <label>Vĩ độ<input id="map-latitude" type="number" step="any" min="-90" max="90"></label>
                             <label>Kinh độ<input id="map-longitude" type="number" step="any" min="-180" max="180"></label>
-                            <label class="wide">Mô tả<textarea id="map-description" rows="3" maxlength="3000"></textarea></label>
+                            <label class="wide" data-map-feature-only="true">Mô tả<textarea id="map-description" rows="3" maxlength="3000"></textarea></label>
                         </div>
                         <p id="map-coordinate-hint" style="font-size:12px;color:var(--app-muted)">Bấm lên bản đồ để chọn tọa độ, hoặc dùng nút định vị thiết bị.</p>
                         <div class="family-map-actions"><button type="button" id="map-locate-me">Lấy vị trí thiết bị</button><button type="button" id="map-cancel">Đóng</button><button type="button" id="map-delete" hidden>Xóa</button><button type="submit" id="map-save" class="primary">Lưu địa điểm</button></div>
