@@ -7746,31 +7746,52 @@ function renderDashboardTab() {
 
             // 2. Kiểm tra Ngày giỗ (Chỉ áp dụng cho người đã mất có ngày mất)
             if (hasDeathDate) {
-                const dm = parseDayMonth(m.death_date);
-                if (dm) checkLunarDeathAnniversary(m, dm);
+                checkLunarDeathAnniversary(m);
             }
         });
 
-        function checkLunarDeathAnniversary(member, { day, month }) {
+        function checkLunarDeathAnniversary(member) {
             const lunarCalendar = window.VietnameseLunarCalendar;
-            const storedDate = parseDayMonth(member.death_date);
-            if (storedDate?.year && !lunarCalendar?.lunarToSolar(day, month, storedDate.year)) return;
-            const todayLunar = lunarCalendar?.solarToLunar(
-                today.getDate(),
-                today.getMonth() + 1,
-                today.getFullYear()
+            if (!lunarCalendar?.solarToLunar || !lunarCalendar?.lunarToSolar) return;
+
+            // Ưu tiên ngày giỗ được khai báo riêng; tiếp theo là ngày mất âm lịch.
+            // Cuối cùng mới đọc ngày mất dạng chuỗi (kể cả tiền tố "ÂL").
+            const explicitDay = Number(member.death_anniv_lunar_day || member.death_lunar_day);
+            const explicitMonth = Number(member.death_anniv_lunar_month || member.death_lunar_month);
+            const rawDeathDate = String(member.death_date || '')
+                .replace(/^ÂL\\s*/i, '')
+                .replace(/\\s*(?:âm lịch|dương lịch)$/i, '')
+                .trim();
+            const parsedDeathDate = parseDayMonth(rawDeathDate);
+            const day = explicitDay >= 1 && explicitDay <= 30
+                ? explicitDay : parsedDeathDate?.day;
+            const month = explicitMonth >= 1 && explicitMonth <= 12
+                ? explicitMonth : parsedDeathDate?.month;
+            if (!(day >= 1 && day <= 30 && month >= 1 && month <= 12)) return;
+
+            const isLeap = member.death_anniv_lunar_day
+                ? Boolean(member.death_anniv_lunar_is_leap)
+                : Boolean(member.death_lunar_is_leap);
+            const deathYear = Number(member.death_lunar_year || parsedDeathDate?.year) || null;
+            const todayLunar = lunarCalendar.solarToLunar(
+                today.getDate(), today.getMonth() + 1, today.getFullYear()
             );
             if (!todayLunar) return;
 
             for (let lunarYear = todayLunar.year; lunarYear <= todayLunar.year + 2; lunarYear += 1) {
-                const solarDate = lunarCalendar.lunarToSolar(day, month, lunarYear);
+                if (deathYear && lunarYear <= deathYear) continue;
+
+                let solarDate = lunarCalendar.lunarToSolar(day, month, lunarYear, isLeap);
+                // Nếu năm đó không có tháng nhuận tương ứng, theo lệ ngày giỗ
+                // chuyển về tháng thường cùng số thay vì làm mất ngày giỗ.
+                if (!solarDate && isLeap) solarDate = lunarCalendar.lunarToSolar(day, month, lunarYear, false);
                 if (!solarDate) continue;
 
                 const eventDate = new Date(solarDate.year, solarDate.month - 1, solarDate.day);
                 if (eventDate < today) continue;
 
-                const diffTime = eventDate - today;
-                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                const diffTime = eventDate.getTime() - today.getTime();
+                const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
                 if (diffDays <= checkDays) {
                     upcomingDeathAnnivs.push({
                         member,
@@ -7781,7 +7802,7 @@ function renderDashboardTab() {
                         fullDate: eventDate
                     });
                 }
-                return;
+                return; // Chỉ hiển thị một ngày giỗ gần nhất cho mỗi người.
             }
         }
 
