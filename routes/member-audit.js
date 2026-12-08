@@ -11,23 +11,7 @@ const adminOnly = (req, res, next) => {
     return res.status(403).json({ success: false, message: 'Bạn không có quyền xem hoặc khôi phục nhật ký thay đổi.' });
 };
 
-const normalizeForCompare = value => {
-    if (value === null || value === undefined) return value;
-    if (value instanceof Date) return value.toISOString();
-    if (Array.isArray(value)) return value.map(normalizeForCompare);
-    if (typeof value === 'object') {
-        const out = {};
-        Object.keys(value).sort().forEach(key => {
-            if (key === '_id' || key === '__v') return;
-            out[key] = normalizeForCompare(value[key]);
-        });
-        return out;
-    }
-    return value;
-};
-
-const sameMemberData = (left, right) =>
-    JSON.stringify(normalizeForCompare(left)) === JSON.stringify(normalizeForCompare(right));
+const { sameMemberData } = require('../utils/member-audit-compare');
 
 const validRelationId = value => {
     const text = value == null ? '' : String(value).trim();
