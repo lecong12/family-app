@@ -9728,10 +9728,3 @@ body.dark-mode #relations-tab .relations-card-actions .relations-open-profile-li
     .global-member-search-footer { gap: 8px 12px; }
 }
 body.global-member-search-open { overflow: hidden; }
-@media (max-width: 600px) {
-    .global-member-search { padding: 7vh 10px 12px; }
-    .global-member-search-dialog { max-height: 82vh; border-radius: 13px; }
-    .global-member-search-top { padding: 13px 14px; }
-    .global-member-search-top input { font-size: 15px; }
-    .global-member-search-footer { gap: 8px 12px; }
-}
