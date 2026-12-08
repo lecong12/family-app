@@ -4,7 +4,6 @@ const router = express.Router();
 const Member = require('../models/Member');
 const MemberAudit = require('../models/MemberAudit');
 const auth = require('../middleware/auth');
-const { toPlainSnapshot } = require('../utils/member-audit');
 
 const adminOnly = (req, res, next) => {
     if (req.user && (req.user.role === 'admin' || req.user.role === 'owner')) return next();
@@ -143,7 +142,11 @@ router.post('/:id/restore', auth, adminOnly, async (req, res) => {
             }
 
             const existingIds = new Set(currentRows.map(row => String(row.id)));
-            const idsToExist = new Set(ids.filter(id => beforeById.get(id)));
+            const idsToExist = new Set([
+                ...existingIds,
+                ...ids.filter(id => beforeById.get(id))
+            ]);
+            ids.filter(id => !beforeById.get(id)).forEach(id => idsToExist.delete(id));
             for (const snapshot of snapshots) {
                 const previous = snapshot.before;
                 if (!previous) continue;
