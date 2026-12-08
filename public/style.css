@@ -9737,7 +9737,7 @@ body.global-member-search-open { overflow: hidden; }
 .family-map-layer-toggles{margin:0!important}
 .family-map-layer-toggles label{padding:6px 9px}
 @media(max-width:900px){.family-map-header-controls{width:100%;justify-content:flex-start}.family-map-toolbar{justify-content:flex-start}}
-.family-map-layer-toggles label{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid var(--app-border,#d9e0e8);border-radius:999px;font-size:13px}
+.family-map-layer-toggles label{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--app-border,#d9e0e8);border-radius:999px;font-size:12px;line-height:1.2}
 .family-map-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:12px;align-items:stretch}
 .family-map-canvas{width:100%;height:min(78vh,820px);min-height:520px;border:1px solid var(--app-border,#d9e0e8);border-radius:14px;z-index:1}
 .family-map-side{border:1px solid var(--app-border,#d9e0e8);border-radius:14px;overflow:hidden;max-height:min(78vh,820px);display:flex;flex-direction:column}
@@ -9775,3 +9775,8 @@ body.dark-mode .family-map-form-grid input,body.dark-mode .family-map-form-grid 
 @media(max-width:1100px){.family-map-layout{grid-template-columns:minmax(0,1fr) 240px}.family-map-canvas{height:68vh;min-height:460px}.family-map-side{max-height:68vh}}
 @media(max-width:900px){.family-map-layout{grid-template-columns:1fr}.family-map-side{max-height:240px}.family-map-canvas{height:64vh;min-height:420px}}
 @media(max-width:600px){.family-map-form-grid{grid-template-columns:1fr}.family-map-canvas{height:58vh;min-height:340px}.family-map-layer-toggles{gap:6px}.family-map-layer-toggles label{padding:7px 8px;font-size:12px}}
+
+/* Thu gọn chiều cao khu vực điều khiển bản đồ */
+.family-map-header-controls button,.family-map-toolbar button,.family-map-toolbar select{min-height:36px;padding-top:6px!important;padding-bottom:6px!important;font-size:13px}
+.family-map-stats{margin:6px 0 8px;gap:6px}
+.family-map-stat{padding:5px 8px;font-size:11px}
