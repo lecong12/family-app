@@ -9852,3 +9852,71 @@ body.dark-mode .family-map-form-grid input,body.dark-mode .family-map-form-grid 
  .family-cal-form{gap:6px}.family-cal-form input,.family-cal-form select{min-height:36px;padding:5px}
  .family-lunar-anniv-fields{grid-template-columns:1fr 1fr}.family-lunar-anniv-fields .family-lunar-leap{grid-column:1/-1}
 }
+
+/* ===== TỜ LỊCH BLOC: tham chiếu bố cục từ lecong12/Lich ===== */
+.family-cal-tear-off{--cal-red:#b3261e;--cal-red-dark:#8f1d14;--cal-gold:#c8901a;--cal-paper:#fffaf0;--cal-ink:#2b1d14;--cal-green:#1f6f43;position:relative;max-width:760px;margin:8px auto 18px;overflow:hidden;border:1px solid #e6d8c3;border-radius:7px 7px 18px 18px;background:var(--cal-paper);color:var(--cal-ink);box-shadow:0 12px 38px rgba(80,40,10,.18);font-family:Georgia,"Times New Roman",serif}
+.family-cal-tear-edge{height:14px;display:flex;justify-content:space-around;align-items:flex-start;background:var(--cal-red-dark);padding:0 5px}
+.family-cal-tear-edge span{width:11px;height:8px;border-radius:0 0 6px 6px;background:var(--cal-paper)}
+.family-cal-tear-header{padding:13px 15px 11px;text-align:center;background:var(--cal-red);color:#fff}
+.family-cal-brand{font-family:Arial,sans-serif;font-size:clamp(11px,2vw,14px);font-weight:800;letter-spacing:.18em}
+.family-cal-month-name{margin-top:3px;font-size:clamp(25px,5vw,38px);font-weight:800;letter-spacing:.09em}
+.family-cal-year{margin-top:2px;font:600 12px/1.4 Arial,sans-serif;letter-spacing:.12em;opacity:.9}
+.family-cal-tear-main{padding:8px clamp(12px,4vw,30px) 18px;text-align:center}
+.family-cal-date-number{font-size:clamp(150px,31vw,250px);line-height:.94;font-weight:800;letter-spacing:-.055em;color:var(--cal-green);font-variant-numeric:lining-nums}
+.family-cal-weekday{margin-top:3px;font-size:clamp(24px,5vw,36px);font-weight:800;letter-spacing:.12em;color:var(--cal-green)}
+.family-cal-holiday,.family-cal-anniversary{display:table;margin:10px auto 0;padding:5px 16px;border:1px solid #efcf91;border-radius:999px;background:#fff1d6;color:#7a4b00;font:700 14px/1.4 Arial,sans-serif}
+.family-cal-anniversary{border-color:#efb3aa;background:#fbe6e3;color:var(--cal-red-dark)}
+.family-cal-lunar-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,1.5fr) minmax(0,1fr);align-items:center;gap:8px;margin-top:18px;padding:14px 5px;border-top:3px double var(--cal-red);border-bottom:3px double var(--cal-red)}
+.family-cal-lunar-side{display:grid;gap:3px;font-family:Arial,sans-serif}
+.family-cal-lunar-side small,.family-cal-lunar-core small{font-size:10px;font-weight:700;letter-spacing:.12em;color:#826c58}
+.family-cal-lunar-side b{font:700 25px Georgia,serif;color:var(--cal-red-dark)}
+.family-cal-lunar-side span{font-size:11px;color:#776657}
+.family-cal-lunar-core{display:grid;justify-items:center;gap:2px;border-left:1px dashed #ddcdb8;border-right:1px dashed #ddcdb8}
+.family-cal-lunar-core strong{font-size:clamp(76px,16vw,116px);line-height:.95;color:var(--cal-red-dark)}
+.family-cal-lunar-core span{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--cal-red-dark)}
+.family-cal-can-chi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0 0;font-family:Arial,sans-serif}
+.family-cal-can-chi span{display:grid;gap:4px;padding:8px 4px;border-radius:9px;background:#f5ecdd}
+.family-cal-can-chi small,.family-cal-info-grid small,.family-cal-good-bad small{font-size:10px;font-weight:700;letter-spacing:.06em;color:#8a7561}
+.family-cal-can-chi b{font-size:12px;color:#493426}
+.family-cal-day-events{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px}
+.family-cal-tag{padding:5px 11px;border-radius:999px;background:#f4ecdc;color:#71552d;font:700 12px Arial,sans-serif}
+.family-cal-tag.anniversary{background:#fbe6e3;color:var(--cal-red-dark)}
+.family-cal-no-event{font:italic 13px Arial,sans-serif;color:#8a7561}
+.family-cal-tear-info{padding:14px clamp(10px,3vw,20px) 16px;background:#fffdf8;border-top:1px solid #e8ddca}
+.family-cal-info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.family-cal-info-grid>div{display:grid;gap:4px;min-width:0;padding:9px;border:1px solid #eadfce;border-radius:9px;background:#fffaf1}
+.family-cal-info-grid b{font:700 12px/1.4 Arial,sans-serif;color:#493426;overflow-wrap:anywhere}
+.family-cal-tear-info h3{margin:15px 0 8px;text-align:center;font:800 12px Arial,sans-serif;letter-spacing:.1em;color:var(--cal-red-dark)}
+.family-cal-hours-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.family-cal-hours-grid>div{padding:7px 3px;text-align:center;border:1px solid #e8ddca;border-radius:8px;background:#fffaf1;font:10px/1.4 Arial,sans-serif;color:#76634e}
+.family-cal-hours-grid>div b{display:block;margin-bottom:2px;font:700 14px Georgia,serif;color:#493426}
+.family-cal-hours-grid>div.hd{border-color:#9fd1b1;background:#e3f3e8;color:#245b3b}
+.family-cal-hours-grid>div.hd b{color:#1f6f43}
+.family-cal-good-bad{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.family-cal-good-bad>div{display:grid;gap:5px;padding:9px;border-radius:9px;background:#eaf3e9}
+.family-cal-good-bad>div+div{background:#fbebea}
+.family-cal-good-bad b{font:600 11px/1.5 Arial,sans-serif;color:#285c3b}
+.family-cal-good-bad>div+div b{color:#8f1d14}
+.family-cal-tear-foot{margin:14px 0 0;text-align:center;font:700 9px Arial,sans-serif;letter-spacing:.15em;color:#a28d76}
+body.dark-mode .family-cal-tear-off{color:#2b1d14;background:#fffaf0}
+body.dark-mode .family-cal-tear-info{background:#fffdf8}
+@media(max-width:640px){
+ .family-cal-tear-off{margin:5px 0 14px;border-radius:5px 5px 14px 14px}
+ .family-cal-tear-header{padding:11px 10px 9px}
+ .family-cal-date-number{font-size:min(55vw,230px)}
+ .family-cal-weekday{font-size:clamp(23px,7vw,32px)}
+ .family-cal-lunar-panel{grid-template-columns:1fr;gap:8px;padding:12px 0}
+ .family-cal-lunar-core{grid-row:1;border:0;border-bottom:1px dashed #ddcdb8;padding:0 0 10px}
+ .family-cal-lunar-core strong{font-size:112px}
+ .family-cal-lunar-side{grid-template-columns:auto 1fr;align-items:center;justify-items:center}
+ .family-cal-lunar-side span{grid-column:1/-1}
+ .family-cal-can-chi{gap:5px}
+ .family-cal-can-chi span{padding:7px 2px}
+ .family-cal-can-chi small{font-size:9px}
+ .family-cal-can-chi b{font-size:10px}
+ .family-cal-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .family-cal-hours-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .family-cal-hours-grid>div{font-size:11px;padding:8px 3px}
+ .family-cal-hours-grid>div b{font-size:15px}
+ .family-cal-good-bad{grid-template-columns:1fr}
+}
