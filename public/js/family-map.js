@@ -68,8 +68,8 @@
             const color = layerColors[item.layer];
             const icon = L.divIcon({
                 className: 'family-map-pin-wrap',
-                html: '<span class="family-map-pin" style="--pin-color:' + color + '"><i class="bi ' + (item.layer === 'people' ? 'bi-person-fill' : item.layer === 'grave' ? 'bi-flower1' : 'bi-bank') + '"></i></span>',
-                iconSize: [30, 38], iconAnchor: [15, 36]
+                html: '<span class="family-map-pin family-map-pin-' + item.layer + '" style="--pin-color:' + color + '"><i class="bi ' + (item.layer === 'people' ? 'bi-person-fill' : item.layer === 'grave' ? 'bi-flower1' : 'bi-bank') + '"></i></span>',
+                iconSize: [22, 22], iconAnchor: [11, 11]
             });
             const marker = L.marker([Number(item.latitude), Number(item.longitude)], { icon }).addTo(markerLayer);
             marker.bindPopup('<div class="family-map-popup"><strong>' + escapeHtml(item.label) + '</strong><span>' +
