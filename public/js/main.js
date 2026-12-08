@@ -7131,6 +7131,34 @@ function renderDashboardTab() {
                 <div id="recent-activities" style="max-height: 300px; overflow-y: auto;"></div>
             </div>
         </div>
+        ${isAdmin() ? `
+        <div class="dashboard-columns">
+            <div class="dashboard-col" style="grid-column: 1 / -1;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+                    <div>
+                        <h3 style="margin:0;">Nhật ký thay đổi hồ sơ</h3>
+                        <p style="margin:4px 0 0;color:var(--text-secondary,#6b7280);font-size:.9em;">Lưu phiên bản trước và sau khi thay đổi để đối chiếu và khôi phục an toàn.</p>
+                    </div>
+                    <button type="button" onclick="loadMemberAudit()" style="border:1px solid var(--border-color,#d1d5db);border-radius:8px;padding:8px 12px;background:var(--card-bg,#fff);color:inherit;cursor:pointer;">
+                        <i class="fas fa-rotate" aria-hidden="true"></i> Làm mới
+                    </button>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px;">
+                    <input id="member-audit-member-filter" class="form-control" type="search" placeholder="Mã thành viên" aria-label="Lọc theo mã thành viên">
+                    <input id="member-audit-actor-filter" class="form-control" type="search" placeholder="Người thực hiện" aria-label="Lọc theo người thực hiện">
+                    <select id="member-audit-action-filter" class="form-select" aria-label="Lọc theo thao tác">
+                        <option value="">Tất cả thao tác</option><option value="create">Thêm mới</option>
+                        <option value="update">Chỉnh sửa</option><option value="delete">Xóa</option><option value="restore">Khôi phục</option>
+                    </select>
+                    <input id="member-audit-from-filter" class="form-control" type="date" aria-label="Từ ngày">
+                    <input id="member-audit-to-filter" class="form-control" type="date" aria-label="Đến ngày">
+                    <button type="button" onclick="loadMemberAudit()" class="btn btn-primary">Lọc nhật ký</button>
+                </div>
+                <div id="member-audit-list" style="display:grid;gap:8px;" aria-live="polite"></div>
+                <button type="button" id="member-audit-more" onclick="loadMemberAudit(true)" hidden style="display:block;margin:12px auto;padding:8px 14px;border:1px solid var(--border-color,#d1d5db);border-radius:8px;background:var(--card-bg,#fff);color:inherit;cursor:pointer;">Xem nhật ký cũ hơn</button>
+            </div>
+        </div>
+        ` : ''}
 
     `;
 
@@ -7138,6 +7166,7 @@ function renderDashboardTab() {
     scheduleAfterFirstPaint(() => {
         if (renderVersion !== dashboardRenderVersion) return;
         loadRecentActivities();
+        if (isAdmin()) loadMemberAudit();
         loadVisitCount();
         loadAppVersion();
     });
