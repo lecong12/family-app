@@ -9979,3 +9979,28 @@ body.dark-mode .family-cal-tear-info{background:#fffdf8}
 @media(max-width:900px){.data-center-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){.data-center-heading{flex-direction:column}.data-center-refresh{align-self:flex-end}.data-center-stats{gap:7px}.data-center-stat{flex-direction:column;align-items:flex-start;gap:8px;padding:11px}.data-center-stat>i{width:34px;height:34px;font-size:16px}.data-center-stat strong{font-size:21px}.data-center-stat span{font-size:10px}.data-center-panel{padding:13px;margin-bottom:13px}.data-center-panel-heading{flex-direction:column}.data-center-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.data-center-audit-item{flex-direction:column}.data-center-backup-grid{grid-template-columns:1fr}.data-center-count-list{grid-template-columns:1fr}.data-center-dashboard-link{align-items:flex-start;flex-direction:column}.data-center-dashboard-link button{width:100%}}
 body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{background:#fff;border-color:#e1e7ef}body:not(.dark-mode) .data-center-audit-item,body:not(.dark-mode) .data-center-backup-card,body:not(.dark-mode) .data-center-dashboard-link{background:#f8fafc;border-color:#e1e7ef}body:not(.dark-mode) .data-center-backup-preview{background:#fff}
+
+/* Tinh chỉnh tờ lịch: ngày dương nổi bật, ngày âm gọn và cân đối */
+.family-cal-date-number{font-size:clamp(160px,33vw,250px);line-height:.92}
+.family-cal-lunar-core{gap:4px}
+.family-cal-lunar-core strong{font-size:clamp(62px,11vw,84px);line-height:.95}
+.family-cal-lunar-core span{font-size:11px;line-height:1.3}
+
+/* Chủ nhật: chuyển toàn bộ chữ và điểm nhấn trên tờ lịch sang màu đỏ */
+.family-cal-tear-off.sunday{--cal-green:#b3261e;--cal-red-dark:#b3261e;--cal-red:#b3261e}
+.family-cal-tear-off.sunday,
+.family-cal-tear-off.sunday *{color:#b3261e}
+.family-cal-tear-off.sunday .family-cal-tear-header,
+.family-cal-tear-off.sunday .family-cal-holiday,
+.family-cal-tear-off.sunday .family-cal-anniversary{color:#fff}
+.family-cal-tear-off.sunday .family-cal-tear-info{color:#b3261e}
+.family-cal-tear-off.sunday .family-cal-tag,
+.family-cal-tear-off.sunday .family-cal-good-bad>div,
+.family-cal-tear-off.sunday .family-cal-hours-grid>div{border-color:#d9a09b}
+
+/* Điện thoại: nới rộng khung lịch nhẹ, không làm tràn màn hình */
+@media(max-width:640px){
+ .family-cal-tear-off{width:calc(100% + 14px);max-width:none;margin-left:-7px;margin-right:-7px}
+ .family-cal-date-number{font-size:min(58vw,235px)}
+ .family-cal-lunar-core strong{font-size:88px}
+}
