@@ -24,6 +24,6 @@ Bộ tài liệu dựng video giới thiệu ứng dụng, dùng được cho vi
 2. Dùng dữ liệu minh họa hoặc xin phép trước khi ghi hình thông tin cá nhân.
 3. Quay riêng từng màn hình theo storyboard; ẩn tài khoản, email, số điện thoại và dữ liệu không cần thiết.
 4. Kiểm tra từng tính năng trên phiên bản đang chạy. Giao diện/quyền truy cập có thể khác theo tài khoản.
-5. Lồng lời dẫn, đồng bộ `phu-de.srt`, thêm nhạc nền có quyền sử dụng và xuất bản theo thông số đề xuất.
+5. Lồng lời dẫn, đồng bộ `phu-de.srt`, thêm nhạc nền có quyền sử dụng và xuất bản theo thông s đã đề xuất.
 
 Bộ này cung cấp tài liệu dựng và đồ họa tiêu đề, không bao gồm bản MP4 đã quay/lồng tiếng.
