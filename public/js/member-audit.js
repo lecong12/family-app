@@ -85,8 +85,10 @@ async function loadMemberAudit(loadOlder = false) {
         }
     } catch (error) {
         console.error('Lỗi tải nhật ký thay đổi:', error);
-        if (!loadOlder) list.innerHTML = `<p style="text-align:center;color:#dc2626;padding:16px;">${escapeManagedUserText(error.message || 'Không thể tải nhật ký.')}</p>`;
-        else if (moreButton) {
+        if (!loadOlder) {
+            list.innerHTML = `<p style="text-align:center;color:#dc2626;padding:16px;">${escapeManagedUserText(error.message || 'Không thể tải nhật ký.')}</p>`;
+            if (moreButton) { moreButton.hidden = true; moreButton.style.display = 'none'; }
+        } else if (moreButton) {
             moreButton.disabled = false;
             moreButton.textContent = 'Thử tải lại';
         }
