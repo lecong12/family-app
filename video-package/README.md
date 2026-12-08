@@ -26,4 +26,4 @@ Bộ tài liệu dựng video giới thiệu ứng dụng, dùng được cho vi
 4. Kiểm tra từng tính năng trên phiên bản đang chạy. Giao diện/quyền truy cập có thể khác theo tài khoản.
 5. Lồng lời dẫn, đồng bộ `phu-de.srt`, thêm nhạc nền có quyền sử dụng và xuất bản theo thông s đã đề xuất.
 
-Bộ này cung cấp tài liệu dựng và đồ họa tiêu đề, không bao gồm bản MP4 đã quay/lồng tiếng.
+Bộ này cung cấp tài liệu dựng và đồ họa tiêu đề, không bao gồm bản MP4 đã quay/lồng tiếng....
