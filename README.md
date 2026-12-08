@@ -4,7 +4,7 @@
 
 ## Chức năng
 
-### Gia phả
+### Gia phả 123
 
 - Quản lý hồ sơ thành viên, ảnh và thông tin cuộc đời.
 - Quản lý quan hệ cha, mẹ, vợ/chồng và con.
