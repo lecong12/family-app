@@ -38,7 +38,7 @@ router.get('/', auth, adminOnly, async (req, res) => {
     try {
         const pageSize = Math.min(100, Math.max(10, Number.parseInt(req.query.limit, 10) || 30));
         const filter = {};
-        if (req.query.member_id) filter.target_member_id = String(req.query.member_id).trim();
+        if (req.query.member_id) filter['snapshots.member_id'] = String(req.query.member_id).trim();
         if (req.query.actor_id) filter.actor_id = String(req.query.actor_id).trim();
         if (req.query.actor) filter.actor_name = String(req.query.actor).trim();
         if (['create', 'update', 'delete', 'restore'].includes(req.query.action_type)) {
@@ -139,7 +139,6 @@ router.post('/:id/restore', auth, adminOnly, async (req, res) => {
                 }
             }
 
-            const restoringIds = new Set(ids);
             const beforeById = new Map(snapshots.map(item => [String(item.member_id), item.before || null]));
             for (const snapshot of snapshots) {
                 if (!snapshot.before) {
