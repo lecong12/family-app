@@ -10092,3 +10092,38 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
     min-height: 116px;
   }
 }
+
+
+/* Tinh chỉnh tờ lịch trên điện thoại: gọn đầu trang và đưa ngày dương lên cao */
+@media (max-width: 640px) {
+  .family-cal-tear-header {
+    padding: 8px 10px 7px !important;
+  }
+  .family-cal-brand {
+    display: none !important;
+  }
+  .family-cal-month-name {
+    margin-top: 0 !important;
+    font-size: clamp(23px, 5.5vw, 31px);
+    line-height: 1.12;
+  }
+  .family-cal-year {
+    margin-top: 2px !important;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+  .family-cal-tear-main {
+    padding-top: 0 !important;
+  }
+  .family-cal-date-number {
+    margin-top: -2px;
+    line-height: .88 !important;
+  }
+  #family-calendar-tab .family-calendar-nav button#family-cal-today {
+    min-height: 38px;
+    height: 38px;
+    padding: 4px 8px;
+    font-size: 13px;
+    line-height: 1.1;
+  }
+}
