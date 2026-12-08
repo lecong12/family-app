@@ -40,10 +40,7 @@ router.get('/', auth, adminOnly, async (req, res) => {
         const filter = {};
         if (req.query.member_id) filter.target_member_id = String(req.query.member_id).trim();
         if (req.query.actor_id) filter.actor_id = String(req.query.actor_id).trim();
-        if (req.query.actor) {
-            const escapedActor = String(req.query.actor).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\        if (req.query.actor_id) filter.actor_id = String(req.query.actor_id).trim();');
-            filter.actor_name = new RegExp(escapedActor, 'i');
-        }
+        if (req.query.actor) filter.actor_name = String(req.query.actor).trim();
         if (['create', 'update', 'delete', 'restore'].includes(req.query.action_type)) {
             filter.action_type = req.query.action_type;
         }
