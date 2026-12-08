@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const Member = require('../models/Member');
+const MemberAudit = require('../models/MemberAudit');
+const { recordMemberAudit } = require('../utils/member-audit');
 const ArchiveItem = require('../models/ArchiveItem');
 const ClanBookContent = require('../models/ClanBookContent');
 const DeploymentVersion = require('../models/DeploymentVersion');
@@ -927,6 +929,25 @@ const createMember = async (req, res) => {
             id: { $in: relatedMembersBefore.map(member => member.id) }
         }).lean();
         const relatedMembersAfterById = new Map(relatedMembersAfter.map(member => [String(member.id), member]));
+        const createAuditSnapshots = [{ member_id: String(newMember.id), before: null, after: newMember }];
+        const createAuditIds = new Set([String(newMember.id)]);
+        for (const previousMember of relatedMembersBefore) {
+            const relatedId = String(previousMember.id);
+            if (createAuditIds.has(relatedId)) continue;
+            createAuditIds.add(relatedId);
+            createAuditSnapshots.push({
+                member_id: relatedId,
+                before: previousMember,
+                after: relatedMembersAfterById.get(relatedId) || null
+            });
+        }
+        await recordMemberAudit(req, {
+            action_type: 'create',
+            target_member_id: newMember.id,
+            target_member_name: newMember.full_name,
+            summary: 'Thêm thành viên và cập nhật các liên kết phối ngẫu liên quan',
+            snapshots: createAuditSnapshots
+        });
         for (const previousMember of relatedMembersBefore) {
             const updatedMember = relatedMembersAfterById.get(String(previousMember.id));
             if (updatedMember) await logMemberChanges(req, previousMember, updatedMember);
@@ -1001,6 +1022,13 @@ const updateMember = async (req, res) => {
         if (oldPid === newPid || spouseAlreadyLinked) {
             if (spouseAlreadyLinked) delete updateData.pid;
             const updatedMember = await Member.findOneAndUpdate({ id: id }, updateData, { new: true });
+            await recordMemberAudit(req, {
+                action_type: 'update',
+                target_member_id: id,
+                target_member_name: updatedMember.full_name,
+                summary: 'Chỉnh sửa hồ sơ thành viên',
+                snapshots: [{ member_id: id, before: memberM_before, after: updatedMember }]
+            });
             await scheduleMemberChangeLog(req, memberM_before, updatedMember);
             await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
 
@@ -1034,13 +1062,31 @@ const updateMember = async (req, res) => {
             updateData, 
             { new: true } // Trả về dữ liệu mới sau khi update
         );
-        await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
-
         await logMemberChanges(req, memberM_before, updatedMember);
         const relatedMembersAfter = await Member.find({
             id: { $in: [...new Set(relatedMembersBefore.map(member => String(member.id)))].filter(memberId => memberId !== String(id)) }
         }).lean();
         const relatedMembersAfterById = new Map(relatedMembersAfter.map(member => [String(member.id), member]));
+        const updateAuditSnapshots = [{ member_id: String(id), before: memberM_before, after: updatedMember }];
+        const updateAuditIds = new Set([String(id)]);
+        for (const previousMember of relatedMembersBefore) {
+            const relatedId = String(previousMember.id);
+            if (updateAuditIds.has(relatedId)) continue;
+            updateAuditIds.add(relatedId);
+            updateAuditSnapshots.push({
+                member_id: relatedId,
+                before: previousMember,
+                after: relatedMembersAfterById.get(relatedId) || null
+            });
+        }
+        await recordMemberAudit(req, {
+            action_type: 'update',
+            target_member_id: id,
+            target_member_name: updatedMember.full_name,
+            summary: 'Chỉnh sửa hồ sơ và quan hệ vợ/chồng liên quan',
+            snapshots: updateAuditSnapshots
+        });
+        await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
         const relatedMembersLogged = new Set();
         for (const previousMember of relatedMembersBefore) {
             const memberId = String(previousMember.id);
@@ -1063,6 +1109,11 @@ const updateMemberImage = async (req, res) => {
 
     const newImage = normalizeImagePath(req.file.path);
     try {
+        const memberBefore = await Member.findOne({ id: req.params.id });
+        if (!memberBefore) {
+            await cleanupMemberImageIfUnused(newImage, req.params.id, res);
+            return res.status(404).json({ message: 'Không tìm thấy thành viên' });
+        }
         const updatedMember = await Member.findOneAndUpdate(
             { id: req.params.id },
             { $set: { image: newImage } },
@@ -1073,7 +1124,14 @@ const updateMemberImage = async (req, res) => {
             return res.status(404).json({ message: 'Không tìm thấy thành viên' });
         }
 
-        await cleanupPreviousMemberImage(req.memberToEdit, updatedMember, res);
+        await recordMemberAudit(req, {
+            action_type: 'update',
+            target_member_id: updatedMember.id,
+            target_member_name: updatedMember.full_name,
+            summary: 'Cập nhật ảnh đại diện thành viên',
+            snapshots: [{ member_id: updatedMember.id, before: memberBefore, after: updatedMember }]
+        });
+        await cleanupPreviousMemberImage(memberBefore, updatedMember, res);
 
         await logToDB(req, 'update', `cập nhật ảnh thành viên ${updatedMember.full_name}`);
         return res.json(updatedMember);
@@ -1098,7 +1156,6 @@ const deleteMember = async (req, res) => {
 
         // Xóa thành viên khỏi database
         await Member.deleteOne({ id: id });
-        await cleanupMemberImageIfUnused(memberToDelete.image, id, res);
 
         // Cập nhật lại các thành viên khác có liên quan (gỡ bỏ liên kết)
         await Member.updateMany({ fid: id }, { $set: { fid: null } }); // Gỡ liên kết cha
@@ -1109,6 +1166,22 @@ const deleteMember = async (req, res) => {
             id: { $in: affectedMembers.map(member => member.id) }
         }).lean();
         const updatedRelatedById = new Map(updatedRelatedMembers.map(member => [String(member.id), member]));
+        const deleteAuditSnapshots = [{ member_id: String(id), before: memberToDelete, after: null }];
+        for (const previousMember of affectedMembers) {
+            deleteAuditSnapshots.push({
+                member_id: String(previousMember.id),
+                before: previousMember,
+                after: updatedRelatedById.get(String(previousMember.id)) || null
+            });
+        }
+        await recordMemberAudit(req, {
+            action_type: 'delete',
+            target_member_id: id,
+            target_member_name: memberToDelete.full_name,
+            summary: 'Xóa thành viên và gỡ các liên kết cha, mẹ, vợ/chồng liên quan',
+            snapshots: deleteAuditSnapshots
+        });
+        await cleanupMemberImageIfUnused(memberToDelete.image, id, res);
         let sheetSyncWarning = '';
         try {
 
@@ -1149,6 +1222,15 @@ async function cleanupMemberImageIfUnused(imageUrl, excludedMemberId, res) {
             image: imageUrl
         });
         if (stillReferenced) return;
+
+        // Giữ ảnh cũ nếu còn được nhật ký phiên bản tham chiếu để có thể khôi phục hồ sơ.
+        const retainedByAudit = await MemberAudit.exists({
+            $or: [
+                { 'snapshots.before.image': imageUrl },
+                { 'snapshots.after.image': imageUrl }
+            ]
+        });
+        if (retainedByAudit) return;
 
         const result = await cloudinary.uploader.destroy(publicId);
         if (result.result !== 'ok' && result.result !== 'not found') {

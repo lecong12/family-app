@@ -23,6 +23,7 @@ const apiRouter = require('./routes/api');
 const authRouter = require('./routes/auth');
 const postsRouter = require('./routes/posts');
 const archiveRouter = require('./routes/archive');
+const memberAuditRouter = require('./routes/member-audit');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -106,6 +107,7 @@ const checkDBConnected = async (req, res, next) => {
 app.use('/api/auth', checkDBConnected, authRouter);
 app.use('/api/posts', checkDBConnected, postsRouter);
 app.use('/api/archive', checkDBConnected, archiveRouter);
+app.use('/api/member-audit', checkDBConnected, memberAuditRouter);
 app.use('/api', checkDBConnected, apiRouter);
 
 app.use('/api/*', (req, res) => {
