@@ -1,6 +1,4 @@
 let memberAuditCursor = null;
-let pendingFamilyBackup = null;
-let inspectedFamilyBackup = null;
 
 function memberAuditActionLabel(action) {
     return ({ create: 'Thêm mới', update: 'Chỉnh sửa', delete: 'Xóa', restore: 'Khôi phục' })[action] || 'Thay đổi';
@@ -59,7 +57,7 @@ async function loadMemberAudit(loadOlder = false) {
                 const restoreButton = !restored && ['create', 'update', 'delete'].includes(log.action_type)
                     ? `<button type="button" onclick="restoreMemberAudit('${id}')" style="border:1px solid var(--app-accent,#f1ad43);color:var(--app-accent,#f1ad43);background:transparent;border-radius:6px;padding:5px 9px;cursor:pointer;">Khôi phục</button>`
                     : restored ? '<span style="color:#059669;font-size:.82em;">Đã khôi phục</span>' : '';
-                return `<article class="data-center-audit-item" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;border:1px solid var(--border-color,#e5e7eb);border-radius:9px;padding:11px 12px;background:var(--app-surface,#192436);color:var(--app-text,#e5edf7);">
+                return `<article style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;border:1px solid var(--border-color,#e5e7eb);border-radius:9px;padding:11px 12px;background:var(--app-surface,#192436);color:var(--app-text,#e5edf7);">
                     <div style="min-width:0;flex:1;">
                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                             <strong style="color:${color};">${actionLabel}</strong>
@@ -145,7 +143,7 @@ async function openMemberAuditDetail(logId) {
         modal.className = 'modal';
         modal.style.cssText = 'display:block;position:fixed;inset:0;z-index:1200;overflow:auto;background:rgba(2,8,18,.78);padding:20px;';
         const canRestore = !log.restored_at && ['create', 'update', 'delete'].includes(log.action_type);
-        modal.innerHTML = `<div class="modal-content data-center-detail-modal" style="max-width:900px;margin:3vh auto;padding:20px;border-radius:12px;max-height:90vh;overflow:auto;background:var(--app-surface,#192436);color:var(--app-text,#e5edf7);border:1px solid var(--app-border,#2d3b50);box-shadow:0 18px 60px rgba(0,0,0,.35);">
+        modal.innerHTML = `<div class="modal-content" style="max-width:900px;margin:3vh auto;padding:20px;border-radius:12px;max-height:90vh;overflow:auto;background:var(--app-surface,#192436);color:var(--app-text,#e5edf7);border:1px solid var(--app-border,#2d3b50);box-shadow:0 18px 60px rgba(0,0,0,.35);">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
                 <div><h2 style="margin:0 0 5px;">Chi tiết nhật ký thay đổi</h2><p style="margin:0;color:var(--app-muted,#9aaac0);font-size:.9em;">${escapeManagedUserText(log.target_member_name || '')} · ID ${escapeManagedUserText(String(log.target_member_id || ''))}</p></div>
                 <button type="button" onclick="closeMemberAuditDetail()" aria-label="Đóng" style="border:0;background:transparent;color:var(--app-text,#e5edf7);font-size:26px;cursor:pointer;">&times;</button>
@@ -182,7 +180,7 @@ async function restoreMemberAudit(logId) {
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.message || 'Không thể khôi phục dữ liệu.');
         closeMemberAuditDetail();
-        await refreshDataManagement();
+        await loadMemberAudit();
         await loadRecentActivities();
         if (typeof loadAndRenderAll === 'function') await loadAndRenderAll();
         alert(data.message || 'Đã khôi phục dữ liệu.');
@@ -191,12 +189,3 @@ async function restoreMemberAudit(logId) {
         alert(error.message || 'Không thể khôi phục dữ liệu.');
     }
 }
-function dataCenterHeaders(json){const h={...(typeof getManagedUserAuthHeaders==='function'?getManagedUserAuthHeaders():{})};if(json)h['Content-Type']='application/json';return h;}
-function formatBackupSize(n){n=Number(n||0);return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
-async function refreshDataManagement(){if(!isAdmin())return;await Promise.all([loadDataCenterStats(),loadMemberAudit()]);}
-function openDataManagementTab(){const b=document.querySelector('[data-target="#data-management-tab"]');if(b)b.click();else{document.querySelectorAll('.tab-content').forEach(x=>x.classList.toggle('active',x.id==='data-management-tab'));refreshDataManagement();}}
-async function loadDataCenterStats(){try{const r=await fetch(API_URL+'/api/data-backup/stats?t='+Date.now(),{headers:dataCenterHeaders(false)});const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Không thể tải thống kê');document.getElementById('audit-stat-total').textContent=Number(d.stats.total_changes||0).toLocaleString('vi-VN');document.getElementById('audit-stat-restores').textContent=Number(d.stats.restores||0).toLocaleString('vi-VN');document.getElementById('audit-stat-backups').textContent=Number(d.stats.backups||0).toLocaleString('vi-VN');const e=document.getElementById('family-backup-last');if(e)e.textContent=d.stats.latest_backup_at?'Bản gần nhất: '+new Date(d.stats.latest_backup_at).toLocaleString('vi-VN')+' · '+formatBackupSize(d.stats.latest_backup_size):'Chưa có bản sao lưu từ trung tâm này.';}catch(e){console.error(e);['audit-stat-total','audit-stat-restores','audit-stat-backups'].forEach(id=>{const x=document.getElementById(id);if(x)x.textContent='—';});}}
-document.addEventListener('DOMContentLoaded',()=>{const nav=document.querySelector('[data-target="#data-management-tab"]');const tab=document.getElementById('data-management-tab');if(!isAdmin()){nav?.remove();tab?.remove();return;}nav?.addEventListener('click',()=>refreshDataManagement());});
-async function createFamilyBackup(){const b=document.getElementById('family-backup-create');if(b){b.disabled=true;b.textContent='Đang tạo bản sao lưu…';}try{const r=await fetch(API_URL+'/api/data-backup/create',{method:'POST',headers:dataCenterHeaders(false)});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.message||'Không thể tạo bản sao lưu');}const blob=await r.blob();const cd=r.headers.get('Content-Disposition')||'';const name=(cd.match(/filename="([^"]+)"/)||[])[1]||'family-app-backup.json';const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);await loadDataCenterStats();alert('Đã tạo và tải bản sao lưu.');}catch(e){alert(e.message||'Không thể tạo bản sao lưu.');}finally{if(b){b.disabled=false;b.textContent='Tạo & tải bản sao lưu';}}}
-async function inspectFamilyBackupFile(input){const f=input.files&&input.files[0],p=document.getElementById('family-backup-preview'),b=document.getElementById('family-backup-restore');pendingFamilyBackup=null;inspectedFamilyBackup=null;if(b)b.disabled=true;if(!f){p.hidden=true;return;}if(f.size>45*1024*1024){alert('Tệp sao lưu vượt quá 45 MB.');input.value='';return;}try{const backup=JSON.parse(await f.text());const r=await fetch(API_URL+'/api/data-backup/inspect',{method:'POST',headers:dataCenterHeaders(true),body:JSON.stringify({backup})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Tệp sao lưu không hợp lệ');pendingFamilyBackup=backup;inspectedFamilyBackup=d;const rows=Object.entries(d.counts).map(([k,v])=>'<div><span>'+escapeManagedUserText(k)+'</span><strong>'+Number(v).toLocaleString('vi-VN')+'</strong></div>').join('');p.innerHTML='<strong>Đã kiểm tra · '+Number(d.total_records).toLocaleString('vi-VN')+' bản ghi</strong><div class="data-center-count-list">'+rows+'</div><p>Dữ liệu nghiệp vụ sẽ được thay thế. Tài khoản, nhật ký thao tác và lịch sử sao lưu hiện tại được giữ nguyên.</p>';p.hidden=false;if(b)b.disabled=false;}catch(e){p.hidden=false;p.textContent=e.message||'Không thể kiểm tra tệp';alert(e.message||'Tệp sao lưu không hợp lệ');}}
-async function restoreFamilyBackup(){if(!pendingFamilyBackup||!inspectedFamilyBackup)return;const phrase=prompt('Phục hồi sẽ thay thế dữ liệu nghiệp vụ hiện tại. Hãy tải bản sao lưu hiện tại trước khi tiếp tục. Nhập chính xác: PHUC HOI DU LIEU');if(phrase!=='PHUC HOI DU LIEU')return;const b=document.getElementById('family-backup-restore');b.disabled=true;b.textContent='Đang phục hồi…';try{const r=await fetch(API_URL+'/api/data-backup/restore',{method:'POST',headers:dataCenterHeaders(true),body:JSON.stringify({backup:pendingFamilyBackup,confirmation:phrase})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Phục hồi thất bại');pendingFamilyBackup=null;inspectedFamilyBackup=null;document.getElementById('family-backup-file').value='';document.getElementById('family-backup-preview').hidden=true;await refreshDataManagement();if(typeof loadAndRenderAll==='function')await loadAndRenderAll();alert(d.message||'Đã phục hồi dữ liệu');}catch(e){alert(e.message||'Phục hồi thất bại');}finally{b.disabled=true;b.textContent='Xác nhận phục hồi';}}
