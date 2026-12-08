@@ -127,7 +127,7 @@
         $('map-delete').hidden = memberMode ? !(member && hasPoint(member)) : !editing;
         $('map-delete').textContent = memberMode ? 'Xóa tọa độ' : 'Xóa';
         $('map-member-context').hidden = !memberMode;
-        $('map-member-context-name').textContent = memberMode ? member.full_name : '';
+        $('map-member-context-name').textContent = memberMode ? memberDisplayName(member) : '';
         $('map-member-context-id').textContent = memberMode ? 'ID: ' + member.id : '';
     }
     function openEditor(item = null, readonly = false) {
@@ -202,6 +202,19 @@
         map.setView([lat, lon], 12, { animate: true });
     }
 
+    function memberLineageLabel(member) {
+        const rawBranch = String(member?.branch ?? '').trim();
+        const branchMatch = rawBranch.match(/(?:phái|phai|p)\s*\.?\s*(\d+)/i) || rawBranch.match(/^\s*(\d+)\s*$/);
+        const branchLabel = branchMatch ? 'P' + branchMatch[1] : (rawBranch ? (rawBranch.toLocaleUpperCase('vi').startsWith('P') ? rawBranch : 'P' + rawBranch) : '');
+        const generation = Number(member?.generation);
+        const generationLabel = Number.isFinite(generation) && generation > 0 ? 'Đ' + generation : '';
+        return [branchLabel, generationLabel].filter(Boolean).join('.');
+    }
+    function memberDisplayName(member) {
+        const lineage = memberLineageLabel(member);
+        return String(member?.full_name || 'Chưa rõ họ tên') + (lineage ? ' – ' + lineage : '');
+    }
+
     function renderMemberSearchResults() {
         const root = $('map-member-results');
         const query = $('map-member-search').value.trim().toLocaleLowerCase('vi');
@@ -212,7 +225,7 @@
         ).slice(0, 30);
         root.innerHTML = matches.map(member =>
             '<button type="button" data-map-member-id="' + escapeHtml(member.id) + '"><strong>' +
-            escapeHtml(member.full_name) + '</strong><small>ID: ' + escapeHtml(member.id) +
+            escapeHtml(memberDisplayName(member)) + '</strong><small>ID: ' + escapeHtml(member.id) +
             (hasPoint(member) ? ' · Đã có GPS' : ' · Chưa có GPS') + '</small></button>'
         ).join('') || '<p class="map-empty">Không tìm thấy thành viên phù hợp.</p>';
         root.hidden = false;
@@ -221,7 +234,7 @@
         editing = null;
         $('map-form').reset();
         setEditorMode('member', member);
-        $('map-member-search').value = member.full_name + ' (ID: ' + member.id + ')';
+        $('map-member-search').value = memberDisplayName(member) + ' (ID: ' + member.id + ')';
         $('map-member-results').hidden = true;
         $('map-layer').value = 'grave';
         $('map-latitude').value = hasPoint(member) ? member.latitude : '';
