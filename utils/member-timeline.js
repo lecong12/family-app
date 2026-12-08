@@ -47,7 +47,7 @@ function buildDerivedLifeEvents(member, members) {
 
     const biography = String(member.biography || '');
     biography.split(/\r?\n/).forEach((line, index) => {
-        const match = /^[-•]\s+Năm\s+([^:()]*?)\s*\\((\d{3,4})\\)[^:]*:\s*(.+)$/.exec(line.trim());
+        const match = /^[-•]\s+Năm\s+([^:()]*?)\s*\((\d{3,4})\)[^:]*:\s*(.+)$/.exec(line.trim());
         if (!match) return;
         const year = Number(match[2]);
         if (!Number.isInteger(year) || !inLife(year)) return;
