@@ -9463,3 +9463,53 @@ body.dark-mode #relations-tab .relations-summary {
 .member-detail-empty,.member-detail-not-found{padding:16px;color:#b8afa3;font-size:14px}
 body.member-detail-open{overflow:hidden}
 @media(max-width:640px){.member-detail-page{padding:12px 12px 32px}.member-detail-identity>img{width:48px;height:48px;flex-basis:48px}.member-detail-identity h1{font-size:22px}.member-detail-card-content{padding:15px 14px}.member-detail-card-heading{padding:12px 14px}.member-detail-fields{grid-template-columns:1fr;gap:12px}.member-detail-wide{grid-column:auto}.member-detail-person{padding:8px 9px}}
+
+
+/* Tra cứu quan hệ: nút xuất PDF đặt dưới vùng tìm kiếm và đồng bộ kiểu nút mở hồ sơ. */
+.relations-picker-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+}
+#relations-tab .relations-action-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 15px;
+    border: 1px solid #b45309 !important;
+    border-radius: 9px;
+    background: #fef3c7 !important;
+    color: #78350f !important;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 750;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+#relations-tab .relations-action-button:hover,
+#relations-tab .relations-action-button:focus-visible {
+    background: #fde68a !important;
+    border-color: #92400e !important;
+    color: #451a03 !important;
+    outline: 2px solid #f59e0b;
+    outline-offset: 2px;
+}
+#relations-tab .relations-action-button:active { transform: translateY(1px); }
+body.dark-mode #relations-tab .relations-action-button {
+    background: #fef3c7 !important;
+    border-color: #fbbf24 !important;
+    color: #422006 !important;
+}
+body.dark-mode #relations-tab .relations-action-button:hover,
+body.dark-mode #relations-tab .relations-action-button:focus-visible {
+    background: #fde68a !important;
+    border-color: #f59e0b !important;
+    color: #29200b !important;
+}
+@media (max-width: 600px) {
+    .relations-picker-actions { justify-content: flex-start; }
+    #relations-tab .relations-action-button { min-height: 42px; }
+}
