@@ -155,20 +155,32 @@ router.post('/:id/restore', auth, adminOnly, async (req, res) => {
                 }
             }
 
-            const existingIds = new Set(currentRows.map(row => String(row.id)));
+            // Kiểm tra quan hệ với TOÀN BỘ thành viên hiện có, không chỉ các
+            // thành viên nằm trong snapshots của nhật ký đang khôi phục.
+            const previousRows = snapshots.map(item => item.before).filter(Boolean);
+            const relationIds = [...new Set(previousRows.flatMap(previous =>
+                ['fid', 'mid', 'pid'].map(field => validRelationId(previous[field])).filter(Boolean)
+            ))];
+            const relatedRows = relationIds.length
+                ? await Member.find({ id: { $in: relationIds } }).select('id').session(session).lean()
+                : [];
+            const existingIds = new Set([
+                ...currentRows.map(row => String(row.id)),
+                ...relatedRows.map(row => String(row.id))
+            ]);
             const idsToExist = new Set([
                 ...existingIds,
                 ...ids.filter(id => beforeById.get(id))
             ]);
             ids.filter(id => !beforeById.get(id)).forEach(id => idsToExist.delete(id));
+
             for (const snapshot of snapshots) {
                 const previous = snapshot.before;
                 if (!previous) continue;
                 for (const field of ['fid', 'mid', 'pid']) {
                     const relationId = validRelationId(previous[field]);
-                    if (!relationId) continue;
-                    if (!idsToExist.has(relationId) && !existingIds.has(relationId)) {
-                        const error = new Error(`Không thể khôi phục ID ${snapshot.member_id}: không tìm thấy thành viên liên kết ${relationId} ở trường ${field}.`);
+                    if (relationId && !idsToExist.has(relationId)) {
+                        const error = new Error(`Không thể khôi phục ID ${snapshot.member_id}: không tìm thấy thành viên liên kết ${relationId} ở trường ${field} trong dữ liệu hiện tại.`);
                         error.status = 409;
                         throw error;
                     }
