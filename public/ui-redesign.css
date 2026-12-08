@@ -2111,6 +2111,7 @@ body.dark-mode #members-tab .member-card {
 }
 
 #member-data-table-tab .member-data-table-section {
+    margin-top: 12px;
     padding: 14px;
 }
 
