@@ -7155,7 +7155,7 @@ function renderDashboardTab() {
                     <button type="button" onclick="loadMemberAudit()" class="btn btn-primary">Lọc nhật ký</button>
                 </div>
                 <div id="member-audit-list" style="display:grid;gap:8px;" aria-live="polite"></div>
-                <button type="button" id="member-audit-more" onclick="loadMemberAudit(true)" hidden style="display:block;margin:12px auto;padding:8px 14px;border:1px solid var(--border-color,#d1d5db);border-radius:8px;background:var(--card-bg,#fff);color:inherit;cursor:pointer;">Xem nhật ký cũ hơn</button>
+                <button type="button" id="member-audit-more" onclick="loadMemberAudit(true)" hidden style="display:none;margin:12px auto;padding:8px 14px;border:1px solid var(--border-color,#d1d5db);border-radius:8px;background:var(--card-bg,#fff);color:inherit;cursor:pointer;">Xem nhật ký cũ hơn</button>
             </div>
         </div>
         ` : ''}
