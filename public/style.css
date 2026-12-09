@@ -9429,7 +9429,7 @@ body.dark-mode #relations-tab .relations-summary {
 .member-detail-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
 .member-detail-identity{display:flex;align-items:center;gap:12px;min-width:0}
 .member-detail-identity>img{width:56px;height:56px;flex:0 0 56px;border-radius:50%;object-fit:cover;background:#3b7184}
-.member-detail-identity h1{margin:0;color:#f4eee5;font:600 28px/1.2 Georgia,serif;overflow-wrap:anywhere}
+.member-detail-identity h1{margin:0;color:#f4eee5;font-family:Inter,'Segoe UI',Arial,sans-serif;font-size:28px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
 .member-detail-identity p{margin:4px 0 0;color:#b9b0a4;font-size:13px}
 .member-detail-actions{display:flex;gap:8px}
 .member-detail-edit{border:1px solid #51483e;border-radius:8px;padding:9px 14px;background:transparent;color:#eee9df;font-weight:600;cursor:pointer}
