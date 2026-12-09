@@ -53,8 +53,8 @@ test('uses actual father-link distance for the confirmed paternal ancestor title
         const relationship = result.relationships[0];
         assert.equal(relationship.firstGenerations, distance);
         assert.equal(relationship.kinship, title);
-        assert.equal(relationship.firstToSecond, `Hậu duệ đời thứ ${distance}`);
-        assert.equal(relationship.secondToFirst, title);
+        assert.equal(relationship.firstToSecond, title);
+        assert.equal(relationship.secondToFirst, `Hậu duệ đời thứ ${distance}`);
     }
 
     const grandfatherLine = [
