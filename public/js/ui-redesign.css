@@ -3150,9 +3150,17 @@ body.dark-mode .modal-content [style*="background-color:#f3f4f6"] {
 /* Điều hướng phân cấp: nhóm chức năng chính và Mở rộng. */
 .app-sidebar-extended-toggle {
     width: 100%; min-height: 48px; display: flex; align-items: center; gap: 14px;
-    padding: 0 16px; margin: 8px 0 4px; border: 1px solid transparent; border-radius: 12px;
-    background: transparent; color: var(--app-muted, #94a3b8); font: inherit; font-weight: 650;
-    text-align: left; cursor: pointer; transition: background .18s ease, color .18s ease;
+    padding: 0 16px; margin: 8px 0 4px;
+    border: 0 !important; border-radius: 0 !important;
+    outline: 0 !important; box-shadow: none !important;
+    appearance: none; -webkit-appearance: none;
+    background: transparent !important; color: var(--app-muted, #94a3b8); font: inherit; font-weight: 650;
+    text-align: left; cursor: pointer; transition: color .18s ease;
+}
+.app-sidebar-extended-toggle:focus,
+.app-sidebar-extended-toggle:focus-visible {
+    outline: 0 !important; box-shadow: none !important;
+    background: transparent !important;
 }
 .app-sidebar-extended-toggle > span { flex: 1; }
 .app-sidebar-extended-toggle > i:first-child { width: 22px; text-align: center; font-size: 18px; }
