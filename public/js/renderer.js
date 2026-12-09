@@ -1295,13 +1295,15 @@ function zoomToNode(memberId, scale = 0.8, verticalCenter = 1 / 3) {
         const axisWidth = getGenerationAxisWidth();
         const availableWidth = w - axisWidth;
         const fitScale = Math.max(0.1, Math.min(1, (availableWidth - 80) / treeWidth, (h - 80) / treeHeight));
-        const readabilityScale = 0.65;
+        // Giảm nhẹ mức zoom mặc định để thấy được phạm vi phả đồ rộng hơn khi mở menu.
+        const readabilityScale = 0.55;
         const useReadabilityScale = currentLayout === 'horizontal' && fitScale < readabilityScale;
-        const scale = useReadabilityScale
+        const baseScale = useReadabilityScale
             ? readabilityScale
             : currentLayout === 'vertical'
-                ? Math.min(1, fitScale * 1.2)
+                ? Math.min(1, fitScale)
                 : fitScale;
+        const scale = baseScale * 0.9;
         const translateX = useReadabilityScale
             ? axisWidth - treeBounds.minX * scale
             : axisWidth + (availableWidth - treeWidth * scale) / 2 - treeBounds.minX * scale;
