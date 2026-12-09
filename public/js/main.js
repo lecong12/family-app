@@ -425,7 +425,7 @@ document.addEventListener('DOMContentLoaded', () => {
             { target: '#family-print-tab', icon: 'bi bi-printer', label: 'In Phả đồ', group: 'main' },
             { target: '#book-tab', icon: 'bi bi-journal-bookmark', label: 'Phục lục Phụ ý', group: 'main' },
             { target: '#data-management-tab', icon: 'bi bi-shield-check', label: 'Nhật ký & Sao lưu', group: 'extended' },
-            { target: '#settings-tab', icon: 'bi bi-gear', label: 'Cài đặt', group: 'extended' }
+            { target: '#settings-tab', icon: 'bi bi-gear', label: 'Cài đặt', group: 'main' }
         ];
 
         for (const item of menuItems) {
