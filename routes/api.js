@@ -823,6 +823,9 @@ const normalizeMemberGpsFields = data => {
         }
         result[field] = number;
     }
+    if ((result.latitude === null) !== (result.longitude === null)) {
+        throw new Error('Vui lòng nhập đủ cả vĩ độ và kinh độ, hoặc xóa cả hai tọa độ.');
+    }
     for (const [field, max] of [['gps_province',120],['gps_province_code',12],['gps_ward',120],['gps_ward_code',12],['gps_hamlet',180]]) {
         if (result[field] !== undefined) result[field] = String(result[field] || '').trim().slice(0, max);
     }
