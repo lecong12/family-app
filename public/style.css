@@ -10437,3 +10437,41 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
     overflow-wrap: anywhere;
   }
 }
+
+/* Thu gọn phần đầu trang Tra cứu quan hệ, đưa tiêu đề lên cao hơn */
+#relations-tab .relations-page {
+  padding: 8px 14px 14px !important;
+  gap: 8px !important;
+}
+
+#relations-tab .relations-page-header {
+  align-items: flex-start !important;
+  gap: 4px 10px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#relations-tab .relations-page-header h2 {
+  margin: 0 !important;
+  line-height: 1.2 !important;
+}
+
+#relations-tab .relations-page-header p {
+  margin: 2px 0 0 !important;
+  line-height: 1.35 !important;
+}
+
+@media (max-width: 600px) {
+  #relations-tab .relations-page {
+    padding: 6px 9px 10px !important;
+    gap: 7px !important;
+  }
+
+  #relations-tab .relations-page-header h2 {
+    font-size: 20px !important;
+  }
+
+  #relations-tab .relations-page-header p {
+    font-size: 12px !important;
+  }
+}
