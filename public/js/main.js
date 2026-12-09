@@ -874,8 +874,7 @@ function renderMemberDetailPage(memberId) {
             '<label>Sự kiện <input name="title" type="text" maxlength="200" required placeholder="Ví dụ: Tốt nghiệp đại học"></label></div>' +
             '<label>Nội dung <textarea name="body" maxlength="2000" rows="2" placeholder="Thông tin bổ sung (không bắt buộc)"></textarea></label>' +
             '<input type="hidden" name="event_id" value=""><div class="member-timeline-form-actions"><button type="submit" class="member-detail-edit">Lưu mốc</button><button type="button" data-timeline-cancel hidden>Hủy sửa</button></div>' +
-            '
-        </form>' : '') +
+            '</form>' : '') +
         '</div></section></div>';
     root.dataset.memberId = String(member.id);
 }
