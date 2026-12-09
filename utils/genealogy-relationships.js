@@ -100,7 +100,8 @@ function sideFromChildToParent(child, parent) {
 
 function pathSide(path) {
     if (!Array.isArray(path) || path.length < 2) return 'unknown';
-    return sideFromChildToParent(path[path.length - 1], path[path.length - 2]);
+    // path is ordered from common ancestor to descendant; classify by the first parent-child edge.
+    return sideFromChildToParent(path[1], path[0]);
 }
 
 function getAncestorTitle(distance, ancestor, side) {
