@@ -10338,3 +10338,39 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
   letter-spacing: 0 !important;
   line-height: 1.2;
 }
+
+/* Tinh chỉnh đầu tờ lịch: thêm lỗ treo nhỏ, thu tiêu đề tháng và nhấn năm */
+.family-cal-tear-edge {
+  height: 12px;
+  padding: 0 8px;
+  align-items: flex-start;
+}
+
+.family-cal-tear-edge span {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+}
+
+.family-cal-month-name {
+  font-size: clamp(22px, 4.2vw, 32px);
+  letter-spacing: .07em;
+}
+
+.family-cal-year {
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 700;
+  letter-spacing: .08em;
+  opacity: 1;
+}
+
+@media (max-width: 640px) {
+  .family-cal-month-name {
+    font-size: clamp(20px, 6vw, 29px);
+  }
+  .family-cal-year {
+    font-size: 14px;
+  }
+}

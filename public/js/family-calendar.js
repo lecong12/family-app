@@ -53,7 +53,7 @@ function renderDay(){
  const eventHtml=[...holiday,...anniversaries].map(x=>'<span class="family-cal-tag '+(anniversaries.includes(x)?'anniversary':'')+'">'+esc(x.title)+'</span>').join('');
  $('family-calendar-day').innerHTML=
  '<article class="family-cal-tear-off'+(dow(selected)===0?' sunday':'')+'">'+
- '<div class="family-cal-tear-edge"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>'+
+ '<div class="family-cal-tear-edge"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>'+
  '<header class="family-cal-tear-header"><div class="family-cal-month-name">THÁNG '+esc(monthName.toUpperCase())+'</div><div class="family-cal-year">'+a[0]+'</div></header>'+
  '<section class="family-cal-tear-main"><div class="family-cal-date-number">'+a[2]+'</div><div class="family-cal-weekday">'+wdLong[dow(selected)].toUpperCase()+'</div>'+
  (holiday.length?'<div class="family-cal-holiday">'+esc(holiday[0].title)+'</div>':'')+
