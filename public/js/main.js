@@ -5247,26 +5247,32 @@ async function savePost() {
 
     let body;
     let headers = { 'Authorization': `Bearer ${token}` };
-
-    // FIX: Chỉ dùng FormData nếu có ảnh, còn lại dùng JSON để đảm bảo Server đọc được dữ liệu text
+    const formData = new FormData();
+    formData.append('title', title);
+    formData.append('category', category);
+    formData.append('is_pinned', String(is_pinned));
+    let uploadContent = content;
+    const inlineImagePattern = /data:image\/([a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/]+={0,2})/g;
+    const inlineImages = [];
+    uploadContent = uploadContent.replace(inlineImagePattern, (dataUrl, mimeSubtype, base64) => {
+        const index = inlineImages.length;
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const mimeType = 'image/' + mimeSubtype.toLowerCase();
+        const extension = mimeSubtype.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+        inlineImages.push({ blob: new Blob([bytes], { type: mimeType }), filename: 'post-content-image-' + index + '.' + extension });
+        return '__POST_IMAGE_UPLOAD_' + index + '__';
+    });
+    formData.append('content', uploadContent);
     if (imageInput && imageInput.files[0]) {
-        const formData = new FormData();
-        formData.append('title', title);
-        formData.append('content', content);
-        formData.append('category', category);
-        formData.append('is_pinned', is_pinned);
         try {
             const compressedPostBlob = await compressImage(imageInput.files[0], 800, 0.8, false);
             formData.append('image', compressedPostBlob, 'post-image.jpg');
-        } catch (e) {
-            formData.append('image', imageInput.files[0]);
-        }
-        body = formData;
-        // Không set Content-Type để browser tự set boundary
-    } else {
-        body = JSON.stringify({ title, content, category, is_pinned });
-        headers['Content-Type'] = 'application/json';
+        } catch (e) { formData.append('image', imageInput.files[0]); }
     }
+    inlineImages.forEach(item => formData.append('contentImages', item.blob, item.filename));
+    body = formData;
 
     try {
         const res = await fetch(url, {

@@ -6,6 +6,19 @@ const mongoose = require('mongoose');
 const { uploadPostPhoto } = require('../middleware/upload');
 const { normalizeImagePath } = require('../utils/image-path');
 
+async function resolvePostContentImages(content, files = {}) {
+    let resolvedContent = String(content || '');
+    const images = Array.isArray(files.contentImages) ? files.contentImages : [];
+    const markerPattern = /__POST_IMAGE_UPLOAD_(\\d+)__/g;
+    const indexes = [...resolvedContent.matchAll(markerPattern)].map(match => Number(match[1]));
+    for (const index of [...new Set(indexes)]) {
+        const file = images[index];
+        if (!file || !file.path) throw new Error('Thiếu tệp ảnh nội dung bài viết ở vị trí ' + (index + 1));
+        resolvedContent = resolvedContent.split('__POST_IMAGE_UPLOAD_' + index + '__').join(normalizeImagePath(file.path));
+    }
+    if (/data:image\\/[^;]+;base64,/i.test(resolvedContent)) throw new Error('Nội dung còn chứa ảnh Base64. Vui lòng tải lại ảnh bằng chức năng đính kèm ảnh.');
+    return resolvedContent;
+}
 const serializePost = post => {
     const postData = post.toObject();
     postData.image = normalizeImagePath(postData.image);
@@ -48,7 +61,8 @@ const postActivityFields = [
 const formatPostValue = (field, value) => {
     if (field === 'is_pinned') return value ? 'đã ghim' : 'không ghim';
     if (value == null || String(value).trim() === '') return 'trống';
-    return String(value);
+    const text = String(value);
+    return field === 'content' && text.length > 180 ? text.slice(0, 180) + '…' : text;
 };
 
 const describePostChanges = (before, after) => postActivityFields
@@ -92,7 +106,7 @@ router.get('/', auth, async (req, res) => {
 });
 
 // 2. Tạo bài viết mới
-router.post('/', auth, uploadPostPhoto.single('image'), async (req, res) => {
+router.post('/', auth, uploadPostPhoto.fields([{ name: 'image', maxCount: 1 }, { name: 'contentImages', maxCount: 10 }]), async (req, res) => {
     try {
         // Kiểm tra quyền: Chỉ Admin/Owner mới được đăng bài
         if (req.user.role !== 'admin' && req.user.role !== 'owner') {
@@ -106,13 +120,13 @@ router.post('/', auth, uploadPostPhoto.single('image'), async (req, res) => {
             return res.status(400).json({ success: false, message: 'Tiêu đề và nội dung là bắt buộc' });
         }
 
-        if (req.file) {
-            imagePath = normalizeImagePath(req.file.path);
+        if (req.files?.image?.[0]) {
+            imagePath = normalizeImagePath(req.files.image[0].path);
         }
 
         const newPost = new Post({
             title,
-            content,
+            content: await resolvePostContentImages(content, req.files),
             category: category || 'announcement',
             is_pinned: is_pinned || false,
             image: imagePath,
@@ -141,7 +155,7 @@ router.get('/:id', auth, async (req, res) => {
 });
 
 // 4. Cập nhật bài viết
-router.put('/:id', auth, uploadPostPhoto.single('image'), async (req, res) => {
+router.put('/:id', auth, uploadPostPhoto.fields([{ name: 'image', maxCount: 1 }, { name: 'contentImages', maxCount: 10 }]), async (req, res) => {
     try {
         const { title, content, category, is_pinned } = req.body;
         const post = await Post.findById(req.params.id);
@@ -156,13 +170,13 @@ router.put('/:id', auth, uploadPostPhoto.single('image'), async (req, res) => {
         }
         
         let imagePath = post.image;
-        if (req.file) {
-            imagePath = normalizeImagePath(req.file.path);
+        if (req.files?.image?.[0]) {
+            imagePath = normalizeImagePath(req.files.image[0].path);
         }
 
         const before = post.toObject();
         post.title = title || post.title;
-        post.content = content || post.content;
+        post.content = content !== undefined ? await resolvePostContentImages(content, req.files) : post.content;
         post.category = category || post.category;
         post.is_pinned = is_pinned !== undefined ? is_pinned : post.is_pinned;
         post.image = imagePath;
