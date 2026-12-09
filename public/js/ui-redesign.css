@@ -3146,3 +3146,21 @@ body.dark-mode .modal-content [style*="background-color:#f3f4f6"] {
     background: linear-gradient(90deg, var(--dashboard-gold), color-mix(in srgb, var(--dashboard-gold) 35%, transparent));
     content: "";
 }
+
+/* Điều hướng phân cấp: nhóm chức năng chính và Mở rộng. */
+.app-sidebar-extended-toggle {
+    width: 100%; min-height: 48px; display: flex; align-items: center; gap: 14px;
+    padding: 0 16px; margin: 8px 0 4px; border: 1px solid transparent; border-radius: 12px;
+    background: transparent; color: var(--app-muted, #94a3b8); font: inherit; font-weight: 650;
+    text-align: left; cursor: pointer; transition: background .18s ease, color .18s ease;
+}
+.app-sidebar-extended-toggle > span { flex: 1; }
+.app-sidebar-extended-toggle > i:first-child { width: 22px; text-align: center; font-size: 18px; }
+.app-sidebar-extended-chevron { font-size: 12px; transition: transform .18s ease; }
+.app-sidebar-extended-toggle[aria-expanded="true"] .app-sidebar-extended-chevron { transform: rotate(180deg); }
+.app-sidebar-extended-toggle:hover,
+.app-sidebar-extended-toggle.has-active { background: rgba(148,163,184,.10); color: var(--app-text, #e2e8f0); }
+.app-sidebar-extended { display: flex; flex-direction: column; gap: 4px; padding: 2px 0 6px 12px; }
+.app-sidebar-extended[hidden] { display: none !important; }
+.app-sidebar-extended .tab-btn { min-height: 42px; font-size: .94em; }
+.app-sidebar-extended .tab-btn i { font-size: 16px; }

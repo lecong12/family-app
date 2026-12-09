@@ -410,21 +410,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const activeTabTarget = tabsContainer.querySelector('.tab-btn.active')?.dataset.target
             || '#dashboard-tab';
         const menuItems = [
-            { target: '#dashboard-tab', icon: 'bi bi-grid-1x2', label: 'Tổng quan' },
-            { target: '#members-tab', icon: 'bi bi-people', label: 'Thành viên' },
-            { target: '#relations-tab', icon: 'bi bi-diagram-3', label: 'Tra cứu quan hệ' },
-            { target: '#tree-tab', icon: 'bi bi-diagram-3', label: 'Phả đồ' },
-            { target: '#genealogy-tab', icon: 'bi bi-diagram-2', label: 'Phả hệ' },
-            { target: '#branches-tab', icon: 'bi bi-signpost-split', label: 'Chi phái' },
-            { target: '#member-data-table-tab', icon: 'bi bi-table', label: 'Dữ liệu' },
-            { target: '#family-map-tab', icon: 'bi bi-geo-alt', label: 'Bản đồ' },
-            { target: '#family-calendar-tab', icon: 'bi bi-calendar3', label: 'Lịch âm' },
-            { target: '#posts-tab', icon: 'bi bi-megaphone', label: 'Bản tin' },
-            { target: '#archive-tab', icon: 'bi bi-archive', label: 'Tư liệu' },
-            { target: '#contributions-tab', icon: 'bi bi-inbox', label: 'Đóng góp' },
-            { target: '#family-print-tab', icon: 'bi bi-printer', label: 'In Phả đồ' },
-            { target: '#book-tab', icon: 'bi bi-journal-bookmark', label: 'Phục lục Phụ ý' },
-            { target: '#settings-tab', icon: 'bi bi-gear', label: 'Cài đặt' }
+            { target: '#dashboard-tab', icon: 'bi bi-grid-1x2', label: 'Tổng quan', group: 'main' },
+            { target: '#members-tab', icon: 'bi bi-people', label: 'Thành viên', group: 'main' },
+            { target: '#relations-tab', icon: 'bi bi-diagram-3', label: 'Tra cứu quan hệ', group: 'main' },
+            { target: '#tree-tab', icon: 'bi bi-diagram-3', label: 'Phả đồ', group: 'main' },
+            { target: '#genealogy-tab', icon: 'bi bi-diagram-2', label: 'Phả hệ', group: 'main' },
+            { target: '#family-map-tab', icon: 'bi bi-geo-alt', label: 'Bản đồ', group: 'main' },
+            { target: '#family-calendar-tab', icon: 'bi bi-calendar3', label: 'Lịch âm', group: 'main' },
+            { target: '#posts-tab', icon: 'bi bi-megaphone', label: 'Bản tin', group: 'main' },
+            { target: '#branches-tab', icon: 'bi bi-signpost-split', label: 'Chi phái', group: 'extended' },
+            { target: '#member-data-table-tab', icon: 'bi bi-table', label: 'Dữ liệu', group: 'extended' },
+            { target: '#archive-tab', icon: 'bi bi-archive', label: 'Tư liệu', group: 'extended' },
+            { target: '#contributions-tab', icon: 'bi bi-inbox', label: 'Đóng góp', group: 'extended' },
+            { target: '#family-print-tab', icon: 'bi bi-printer', label: 'In Phả đồ', group: 'extended' },
+            { target: '#book-tab', icon: 'bi bi-journal-bookmark', label: 'Phục lục Phụ ý', group: 'extended' },
+            { target: '#data-management-tab', icon: 'bi bi-shield-check', label: 'Nhật ký & Sao lưu', group: 'extended' },
+            { target: '#settings-tab', icon: 'bi bi-gear', label: 'Cài đặt', group: 'extended' }
         ];
 
         for (const item of menuItems) {
@@ -457,10 +458,41 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         tabsContainer.querySelectorAll('.tab-btn').forEach(button => {
-            if (!menuItems.some(item => item.target === button.dataset.target)) {
-                button.remove();
-            }
+            if (!menuItems.some(item => item.target === button.dataset.target)) button.remove();
         });
+
+        let extendedGroup = tabsContainer.querySelector('#extendedMenuGroup');
+        if (!extendedGroup) {
+            extendedGroup = document.createElement('div');
+            extendedGroup.id = 'extendedMenuGroup';
+            extendedGroup.className = 'app-sidebar-extended';
+        }
+        let extendedToggle = tabsContainer.querySelector('#extendedMenuToggle');
+        if (!extendedToggle) {
+            extendedToggle = document.createElement('button');
+            extendedToggle.type = 'button';
+            extendedToggle.id = 'extendedMenuToggle';
+            extendedToggle.className = 'app-sidebar-extended-toggle';
+            extendedToggle.innerHTML = '<i class="bi bi-grid" aria-hidden="true"></i><span>Mở rộng</span><i class="bi bi-chevron-down app-sidebar-extended-chevron" aria-hidden="true"></i>';
+            extendedToggle.setAttribute('aria-controls', 'extendedMenuGroup');
+        }
+        const extendedTargets = menuItems.filter(item => item.group === 'extended').map(item => item.target);
+        extendedTargets.forEach(target => {
+            const button = tabsContainer.querySelector(`.tab-btn[data-target="${target}"]`);
+            if (button) extendedGroup.appendChild(button);
+        });
+        const activeIsExtended = extendedTargets.includes(activeTabTarget);
+        const wasExpanded = extendedToggle.getAttribute('aria-expanded') === 'true';
+        extendedGroup.hidden = !(activeIsExtended || wasExpanded);
+        extendedToggle.setAttribute('aria-expanded', String(!extendedGroup.hidden));
+        extendedToggle.classList.toggle('has-active', activeIsExtended);
+        extendedToggle.onclick = () => {
+            const expanded = extendedToggle.getAttribute('aria-expanded') === 'true';
+            extendedToggle.setAttribute('aria-expanded', String(!expanded));
+            extendedGroup.hidden = expanded;
+        };
+        extendedGroup.before(extendedToggle);
+        tabsContainer.appendChild(extendedGroup);
 
         const activeButton = tabsContainer.querySelector(`.tab-btn[data-target="${activeTabTarget}"]`)
             || tabsContainer.querySelector('.tab-btn');
@@ -624,6 +656,15 @@ function initTabs() {
 
     tabButtons.forEach(button => {
         button.addEventListener('click', () => {
+            if (button.closest('#extendedMenuGroup')) {
+                const toggle = document.getElementById('extendedMenuToggle');
+                const group = document.getElementById('extendedMenuGroup');
+                if (toggle && group) {
+                    toggle.setAttribute('aria-expanded', 'true');
+                    group.hidden = false;
+                    toggle.classList.add('has-active');
+                }
+            }
             // Tắt active cho tất cả
             tabButtons.forEach(btn => btn.classList.remove('active'));
             tabContents.forEach(content => content.classList.remove('active'));
