@@ -10681,3 +10681,21 @@ html.dark-mode #add-member-modal .member-location-editor .member-location-action
         height: 230px;
     }
 }
+
+\n\n/* Lỗ treo tờ lịch: hiển thị 24 nốt tròn nhỏ, phân bố đều trên mép đầu */
+.family-cal-tear-edge {
+  height: 12px !important;
+  padding: 0 !important;
+  background-color: var(--cal-red-dark, #8f1d14) !important;
+  background-image: radial-gradient(
+    circle at 50% 4px,
+    var(--cal-paper, #fffaf0) 0 2.8px,
+    transparent 3px
+  ) !important;
+  background-size: calc(100% / 24) 12px !important;
+  background-repeat: repeat-x !important;
+  background-position: left top !important;
+}
+.family-cal-tear-edge span {
+  display: none !important;
+}
