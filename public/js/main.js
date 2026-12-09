@@ -491,8 +491,9 @@ document.addEventListener('DOMContentLoaded', () => {
             extendedToggle.setAttribute('aria-expanded', String(!expanded));
             extendedGroup.hidden = expanded;
         };
-        extendedGroup.before(extendedToggle);
-        tabsContainer.appendChild(extendedGroup);
+        // Gắn nhóm vào menu trước, sau đó chèn nút Mở rộng ngay phía trên.
+        if (extendedGroup.parentElement !== tabsContainer) tabsContainer.appendChild(extendedGroup);
+        tabsContainer.insertBefore(extendedToggle, extendedGroup);
 
         const activeButton = tabsContainer.querySelector(`.tab-btn[data-target="${activeTabTarget}"]`)
             || tabsContainer.querySelector('.tab-btn');
