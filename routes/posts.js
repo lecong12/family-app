@@ -5,6 +5,14 @@ const auth = require('../middleware/auth'); // Sử dụng middleware xác thự
 const mongoose = require('mongoose');
 const { uploadPostPhoto } = require('../middleware/upload');
 const { normalizeImagePath } = require('../utils/image-path');
+const { cloudinary } = require('../middleware/cloudinary');
+const {
+    replaceInlineBase64Images,
+    getCloudinaryUploadUrl,
+    formatPostActivityValue,
+    redactBase64ImagesInActivity,
+    isLegacyBase64Image
+} = require('../utils/post-image');
 
 async function resolvePostContentImages(content, files = {}) {
     let resolvedContent = String(content || '');
@@ -13,16 +21,52 @@ async function resolvePostContentImages(content, files = {}) {
     const indexes = [...resolvedContent.matchAll(markerPattern)].map(match => Number(match[1]));
     for (const index of [...new Set(indexes)]) {
         const file = images[index];
-        if (!file || !file.path) throw new Error('Thiếu tệp ảnh nội dung bài viết ở vị trí ' + (index + 1));
-        resolvedContent = resolvedContent.split('__POST_IMAGE_UPLOAD_' + index + '__').join(normalizeImagePath(file.path));
+        if (!file) throw new Error('Thiếu tệp ảnh nội dung bài viết ở vị trí ' + (index + 1));
+        resolvedContent = resolvedContent.split('__POST_IMAGE_UPLOAD_' + index + '__').join(getCloudinaryUploadUrl(file));
     }
     if (/data:image[^;]+;base64,/i.test(resolvedContent)) throw new Error('Nội dung còn chứa ảnh Base64. Vui lòng tải lại ảnh bằng chức năng đính kèm ảnh.');
     return resolvedContent;
 }
 const serializePost = post => {
-    const postData = post.toObject();
+    const postData = typeof post.toObject === 'function' ? post.toObject() : { ...post };
     postData.image = normalizeImagePath(postData.image);
+    if (isLegacyBase64Image(postData.image)) postData.image = '';
+    postData.content = redactBase64ImagesInActivity(postData.content);
     return postData;
+};
+
+const migrateLegacyPostImages = async post => {
+    let changed = false;
+    const uploadLegacyImage = dataUrl => cloudinary.uploader.upload(dataUrl, {
+        folder: 'family-app/posts',
+        resource_type: 'image',
+        transformation: [{ width: 1024, height: 1024, crop: 'limit' }]
+    });
+
+    if (isLegacyBase64Image(post.image)) {
+        const uploaded = await uploadLegacyImage(post.image);
+        const secureUrl = String(uploaded?.secure_url || '').trim();
+        if (!/^https:\/\/res\.cloudinary\.com\//i.test(secureUrl)) {
+            throw new Error('Không thể chuyển ảnh bài viết cũ lên Cloudinary.');
+        }
+        post.image = secureUrl;
+        changed = true;
+    }
+
+    const migratedContent = await replaceInlineBase64Images(post.content, uploadLegacyImage);
+    if (migratedContent !== String(post.content || '')) {
+        post.content = migratedContent;
+        changed = true;
+    }
+
+    if (changed) {
+        if (typeof post.save === 'function') {
+            await post.save();
+        } else {
+            await Post.updateOne({ _id: post._id }, { $set: { image: post.image, content: post.content } });
+        }
+    }
+    return post;
 };
 
 // --- Activity Model & Helper (Thêm để ghi log) ---
@@ -58,12 +102,7 @@ const postActivityFields = [
     ['image', 'ảnh']
 ];
 
-const formatPostValue = (field, value) => {
-    if (field === 'is_pinned') return value ? 'đã ghim' : 'không ghim';
-    if (value == null || String(value).trim() === '') return 'trống';
-    const text = String(value);
-    return field === 'content' && text.length > 180 ? text.slice(0, 180) + '…' : text;
-};
+const formatPostValue = (field, value) => formatPostActivityValue(field, value);
 
 const describePostChanges = (before, after) => postActivityFields
     .filter(([field]) => {
@@ -89,7 +128,8 @@ router.get('/', auth, async (req, res) => {
             .sort({ is_pinned: -1, created_at: -1 })
             .lean();
 
-        const postCards = posts.map((post, index) => {
+        const migratedPosts = await Promise.all(posts.map(migrateLegacyPostImages));
+        const postCards = migratedPosts.map((post, index) => {
             const excerptLength = index === 0 && post.is_pinned ? 300 : 120;
             const postData = {
                 ...post,
@@ -121,7 +161,7 @@ router.post('/', auth, uploadPostPhoto.fields([{ name: 'image', maxCount: 1 }, {
         }
 
         if (req.files?.image?.[0]) {
-            imagePath = normalizeImagePath(req.files.image[0].path);
+            imagePath = getCloudinaryUploadUrl(req.files.image[0]);
         }
 
         const newPost = new Post({
@@ -145,10 +185,10 @@ router.post('/', auth, uploadPostPhoto.fields([{ name: 'image', maxCount: 1 }, {
 router.get('/:id', auth, async (req, res) => {
     try {
         const post = await Post.findById(req.params.id)
-            .select('_id title content category image is_pinned created_at updated_at')
-            .lean();
+            .select('_id title content category image is_pinned created_at updated_at');
         if (!post) return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
-        res.json({ success: true, post: { ...post, image: normalizeImagePath(post.image) } });
+        await migrateLegacyPostImages(post);
+        res.json({ success: true, post: serializePost(post) });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
@@ -169,9 +209,10 @@ router.put('/:id', auth, uploadPostPhoto.fields([{ name: 'image', maxCount: 1 },
              return res.status(403).json({ success: false, message: 'Bạn không có quyền sửa bài viết này' });
         }
         
+        await migrateLegacyPostImages(post);
         let imagePath = post.image;
         if (req.files?.image?.[0]) {
-            imagePath = normalizeImagePath(req.files.image[0].path);
+            imagePath = getCloudinaryUploadUrl(req.files.image[0]);
         }
 
         const before = post.toObject();

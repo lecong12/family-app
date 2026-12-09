@@ -1,8 +1,10 @@
+const isBase64ImageDataUrl = value => /^data:image\/[a-zA-Z0-9.+-]+;base64,/i.test(String(value || '').trim());
+
 const normalizeImagePath = imagePath => {
     let safePath = String(imagePath || '').trim().replace(/\\/g, '/');
-    if (!safePath) return '';
+    if (!safePath || isBase64ImageDataUrl(safePath)) return '';
 
-    safePath = safePath.replace(/^\/+(https?:\/\/)/i, '$1');
+    safePath = safePath.replace(/^\/+((?:https?:\/\/))/i, '$1');
     if (!/^https?:\/\//i.test(safePath)) {
         if (safePath.includes('public/')) {
             safePath = safePath.split('public/').pop();
@@ -15,4 +17,4 @@ const normalizeImagePath = imagePath => {
     return safePath;
 };
 
-module.exports = { normalizeImagePath };
+module.exports = { normalizeImagePath, isBase64ImageDataUrl };

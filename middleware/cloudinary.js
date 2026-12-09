@@ -33,6 +33,7 @@ const postStorage = new CloudinaryStorage({
     params: {
         folder: 'family-app/posts', // Thư mục lưu ảnh bài viết
         allowed_formats: ['jpeg', 'jpg', 'png'],
+        resource_type: 'image',
         transformation: [{ width: 1024, height: 1024, crop: 'limit' }]
     },
 });

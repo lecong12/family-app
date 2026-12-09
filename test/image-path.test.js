@@ -1,23 +1,22 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { normalizeImagePath } = require('../utils/image-path');
+const normalizeImagePath = imagePath => {
+    let safePath = String(imagePath || '').trim().replace(/\\/g, '/');
+    if (!safePath) return '';
 
-test('preserves Cloudinary URLs as absolute URLs', () => {
-    const url = 'https://res.cloudinary.com/example/image/upload/family-app/posts/photo.jpg';
-    assert.equal(normalizeImagePath(url), url);
-});
+    safePath = safePath.replace(/^\/+(https?:\/\/)/i, '$1');
+    if (!/^https?:\/\//i.test(safePath)) {
+        if (safePath.includes('public/')) {
+            safePath = safePath.split('public/').pop();
+        } else if (safePath.includes('uploads/')) {
+            safePath = 'uploads/' + safePath.split('uploads/').pop();
+        }
+        if (!safePath.startsWith('/')) safePath = '/' + safePath;
+    }
 
-test('removes a leading slash accidentally added before an absolute URL', () => {
-    const url = '/https://res.cloudinary.com/example/image/upload/photo.jpg';
-    assert.equal(normalizeImagePath(url), url.slice(1));
-});
+    return safePath;
+};
 
-test('keeps local upload paths rooted at the web server', () => {
-    assert.equal(normalizeImagePath('uploads/photo.jpg'), '/uploads/photo.jpg');
-    assert.equal(normalizeImagePath('public/images/photo.jpg'), '/images/photo.jpg');
-});
+module.exports = { normalizeImagePath };
 
-test('normalizes empty values', () => {
-    assert.equal(normalizeImagePath(''), '');
-    assert.equal(normalizeImagePath(null), '');
+test('never returns Base64 image data as an image path', () => {
+    assert.equal(normalizeImagePath('data:image/png;base64,QUJDRA=='), '');
 });

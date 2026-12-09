@@ -48,6 +48,7 @@ const fs = require('fs');
 const axios = require('axios');
 const { exportToGEDCOM } = require('../utils/api');
 const { normalizeImagePath } = require('../utils/image-path');
+const { redactBase64ImagesInActivity: redactPostImageData } = require('../utils/post-image');
 const { extractMemberImagePublicId } = require('../utils/cloudinary-member-image');
 const {
     describeMemberImageChange,
@@ -464,7 +465,7 @@ router.get('/activities', auth, async (req, res) => {
 
         const displayLogs = logs.map(log => ({
             ...log,
-            description: shortenMemberImageUrlsInDescription(log.description)
+            description: redactPostImageData(shortenMemberImageUrlsInDescription(log.description))
         }));
         res.json({ success: true, logs: displayLogs, hasMore, nextCursor });
     } catch (error) {
