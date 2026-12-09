@@ -10649,3 +10649,35 @@ html.dark-mode #add-member-modal .member-location-editor .member-location-action
     border-color: #475569 !important;
     color: #e2e8f0 !important;
 }
+
+
+/* Bản đồ trong modal: giữ đủ chiều cao, không bị flex co hoặc vùng cuộn cắt */
+#add-member-modal .modal-content {
+    min-height: 0;
+}
+#add-member-modal .modal-body {
+    min-height: 0;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+}
+#add-member-modal #m-location-map {
+    display: block;
+    position: relative;
+    flex: 0 0 260px;
+    width: 100%;
+    min-width: 0;
+    min-height: 260px;
+    height: 260px;
+    box-sizing: border-box;
+}
+#add-member-modal .member-location-editor {
+    min-width: 0;
+    overflow: visible;
+}
+@media (max-width: 600px) {
+    #add-member-modal #m-location-map {
+        flex-basis: 230px;
+        min-height: 230px;
+        height: 230px;
+    }
+}
