@@ -112,9 +112,30 @@
                 const chart = familyChart.createChart('#family-chart-canvas', data);
                 chart.setCardHtml()
                     .setCardDisplay([['name'], ['generation', 'branch'], ['birth_date']]);
-                // Giữ nguyên vị trí nhân vật trung tâm mặc định của thư viện.
+                // Đặt tâm mặc định tại khu vực Đời 5, Phái 4.
+                // Ưu tiên thành viên nam có thứ tự nhỏ nhất để vị trí khởi tạo ổn định.
+                const fourthBranchMembers = (Array.isArray(members) ? members : [])
+                    .filter(member => {
+                        const generation = Number(member?.generation);
+                        const branch = String(member?.branch ?? '').trim().toLocaleLowerCase('vi');
+                        return generation === 5
+                            && ['4', 'phái 4', 'phai 4', 'phái bốn', 'phai bon', 'phái tư', 'phai tu', 'tư'].includes(branch);
+                    })
+                    .sort((a, b) => {
+                        const orderA = Number(a?.order);
+                        const orderB = Number(b?.order);
+                        return (Number.isFinite(orderA) ? orderA : Number.MAX_SAFE_INTEGER)
+                            - (Number.isFinite(orderB) ? orderB : Number.MAX_SAFE_INTEGER);
+                    });
+                const defaultCenterMember = fourthBranchMembers.find(member => member.gender === 'Nam')
+                    || fourthBranchMembers[0];
+
+                if (defaultCenterMember) {
+                    chart.updateMainId(String(defaultCenterMember.id));
+                }
+
                 chart.updateTree({ initial: true });
-                // Chỉ giảm tỷ lệ zoom sau khi cây đã được định vị, không tự fit toàn bộ sơ đồ.
+                // Giữ nguyên tỷ lệ zoom hiện tại và đưa nhân vật trung tâm ra giữa khung nhìn.
                 chart.updateTree({ initial: false, tree_position: 'main_to_middle', scale: 0.75 });
                 lastRenderedData = dataSignature;
                 return chart;
