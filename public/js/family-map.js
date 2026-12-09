@@ -222,7 +222,6 @@
         section.id = 'map-member-tools';
         section.className = 'family-map-member-tools';
         section.innerHTML = '<h3>Định vị thành viên</h3>' +
-            '<p>Tìm thành viên cần bổ sung vị trí. Địa chỉ và tọa độ sẽ nhập tại biểu mẫu vị trí dùng chung bên dưới bản đồ.</p>' +
             '<div class="family-map-member-search"><input id="map-member-search" type="search" placeholder="Nhập tên hoặc mã ID thành viên..." autocomplete="off" aria-label="Tìm thành viên để bổ sung GPS"><div id="map-member-results" class="family-map-member-results" hidden></div></div>';
         mapLayout.insertAdjacentElement('beforebegin', section);
         const style = document.createElement('style');
