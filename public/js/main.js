@@ -744,6 +744,20 @@ function initTabs() {
 // ─── TRA CỨU QUAN HỆ: đọc quan hệ fid/mid/pid của Family App ───
 let relationsSelectedId = '';
 let relationsSearchBound = false;
+// Chuẩn hóa truy vấn tiếng Việt: bỏ dấu thanh (sắc, huyền, hỏi, ngã, nặng)
+// nhưng giữ nguyên dấu cấu tạo chữ (ă, â, ê, ô, ơ, ư). Vì vậy "Hòa" và "Hoà"
+// được coi là tương đương mà vẫn phân biệt "a", "ă", "â"...
+function normalizeVietnameseSearchText(value) {
+    return String(value == null ? '' : value)
+        .normalize('NFD')
+        .replace(/[\\u0300\\u0301\\u0303\\u0309\\u0323]/g, '')
+        .replace(/[đĐ]/g, 'd')
+        .normalize('NFC')
+        .toLocaleLowerCase('vi')
+        .replace(/\\s+/g, ' ')
+        .trim();
+}
+
 let relationsLastReport = null;
 function relationValidId(value){const id=String(value??'').trim();return id&&id!=='0'&&!['null','undefined'].includes(id.toLowerCase())?id:'';}
 function relationNormalizeText(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLocaleLowerCase('vi').trim();}
@@ -1200,13 +1214,13 @@ function renderMemberDataTable() {
         { key: 'image', label: 'Ảnh đại diện' }
     ];
     const members = Array.isArray(allMembers) ? allMembers : [];
-    const query = String(searchInput?.value || '').trim().toLocaleLowerCase('vi');
+    const query = normalizeVietnameseSearchText(searchInput?.value || '');
     const filteredMembers = query
         ? members.filter(member => columns.some(({ key }) => {
             const value = key === 'is_live'
                 ? (isMemberDeceased(member) ? 'Đã mất' : 'Còn sống')
                 : member[key];
-            return String(value ?? '').toLocaleLowerCase('vi').includes(query);
+            return normalizeVietnameseSearchText(value).includes(query);
         }))
         : members;
 
@@ -2352,14 +2366,14 @@ function renderMembersTab() {
     // --- HÀM XỬ LÝ TÌM KIẾM CHUNG (Thay thế filterMembers cũ) ---
     const executeSearch = () => {
         const searchInput = document.getElementById('member-search-input');
-        const query = searchInput ? searchInput.value.trim().toLocaleLowerCase('vi') : '';
+        const query = normalizeVietnameseSearchText(searchInput ? searchInput.value : '');
 
         // Khi có từ khóa, ưu tiên tìm trên TOÀN BỘ thành viên,
         // bỏ qua mọi tiêu chí lọc đang được chọn.
         if (query) {
             const searchResults = allMembers.filter(m => {
                 if (!m || typeof m !== 'object') return false;
-                const name = String(m.full_name || '').toLocaleLowerCase('vi');
+                const name = normalizeVietnameseSearchText(m.full_name || '');
                 const id = String(m.id ?? '').trim().toLocaleLowerCase('vi');
                 return name.includes(query) || id.includes(query);
             });
@@ -2378,8 +2392,8 @@ function renderMembersTab() {
         const adv = {
             generation: value('adv-gen'), branch: value('adv-branch'),
             gender: value('adv-gender'), status: value('adv-status'),
-            job: value('adv-job').trim().toLocaleLowerCase('vi'),
-            address: value('adv-address').trim().toLocaleLowerCase('vi')
+            job: normalizeVietnameseSearchText(value('adv-job')), 
+            address: normalizeVietnameseSearchText(value('adv-address'))
         };
         const filteredMembers = allMembers.filter(m => {
             if (!m || typeof m !== 'object') return false;
@@ -2395,8 +2409,8 @@ function renderMembersTab() {
                 (!adv.branch || memberBranch === adv.branch) &&
                 (!adv.gender || String(m.gender || '') === adv.gender) &&
                 (!adv.status || (adv.status === 'deceased' ? deceased : !deceased)) &&
-                (!adv.job || String(m.job || '').toLocaleLowerCase('vi').includes(adv.job)) &&
-                (!adv.address || String(m.address || '').toLocaleLowerCase('vi').includes(adv.address));
+                (!adv.job || normalizeVietnameseSearchText(m.job || '').includes(adv.job)) &&
+                (!adv.address || normalizeVietnameseSearchText(m.address || '').includes(adv.address));
         });
         renderMemberList(filteredMembers);
         const count = document.getElementById('member-filter-result-count');
@@ -4080,7 +4094,7 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
    if (!searchInput || !resultsDiv) return;
 
    searchInput.addEventListener('input', () => {
-        const query = searchInput.value.toLowerCase();
+        const query = normalizeVietnameseSearchText(searchInput.value);
         hiddenInput.value = '';
         resultsDiv.innerHTML = '';
         
@@ -4102,7 +4116,7 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
         }
 
         const matched = query ? dataSource.filter(member =>
-            String(member.full_name || '').toLowerCase().includes(query) ||
+            normalizeVietnameseSearchText(member.full_name || '').includes(query) ||
             String(member.id) === query.trim()
         ) : [];
         
@@ -7072,7 +7086,7 @@ async function renderBookTab() {
         });
 
         searchInput.addEventListener('input', (e) => {
-            const term = e.target.value.toLowerCase().trim();
+            const term = normalizeVietnameseSearchText(e.target.value);
             searchResults.innerHTML = '';
             
             if (!term) {
@@ -7082,7 +7096,7 @@ async function renderBookTab() {
 
             // Tìm trong toàn bộ thành viên
             const matched = allMembers.filter(m =>
-                String(m.full_name || '').toLocaleLowerCase('vi').includes(term)
+                normalizeVietnameseSearchText(m.full_name || '').includes(term)
             );
             
             if (matched.length === 0) {
@@ -7630,14 +7644,14 @@ function navigateToChild(childId) {
 window.navigateToChild = navigateToChild;
 
 function handleTreeSearch(input, resultsContainer) {
-    const filter = input.value.toLowerCase();
+    const filter = normalizeVietnameseSearchText(input.value);
 
     if (!filter) {
         resultsContainer.style.display = 'none';
         return;
     }
 
-    const results = allMembers.filter(m => m.full_name.toLowerCase().includes(filter));
+    const results = allMembers.filter(m => normalizeVietnameseSearchText(m.full_name).includes(filter));
 
     resultsContainer.innerHTML = '';
     if (results.length > 0) {
