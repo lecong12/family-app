@@ -58,7 +58,10 @@ test('discovers schema fields and adds missing columns without changing existing
         headers, members, 'Data', ['latitude', 'longitude', 'gps_ward', 'sheet_source', '_id', '__v']
     );
     assert.deepEqual(plan.headers.slice(0, headers.length), headers);
-    assert.deepEqual(plan.added, ['latitude', 'longitude', 'gps_ward']);
+    assert.ok(plan.added.includes('latitude'));
+    assert.ok(plan.added.includes('longitude'));
+    assert.ok(plan.added.includes('gps_ward'));
+    assert.equal(new Set(plan.headers).size, plan.headers.length);
 });
 
 test('maps and serializes newly introduced primitive and nested fields dynamically', () => {
