@@ -5969,8 +5969,8 @@ function renderSettingsTab() {
                         <h3 id="genealogy-diagnostics-title">Kiểm tra tính nhất quán gia phả</h3>
                         <p>Báo cáo chỉ đọc; không tự thay đổi dữ liệu thành viên.</p>
                     </div>
+                    <button class="btn-add genealogy-diagnostics-download" type="button" onclick="downloadGenealogyDiagnosticsCsv()">Tải báo cáo CSV đầy đủ</button>
                 </div>
-                <button class="btn-add" type="button" onclick="downloadGenealogyDiagnosticsCsv()">Tải báo cáo CSV đầy đủ</button>
                 <div id="genealogy-diagnostics-results" role="status" aria-live="polite"></div>
             </section>
             <section id="managed-users-panel" class="managed-users-card" aria-labelledby="managed-users-title" hidden>
