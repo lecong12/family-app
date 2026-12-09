@@ -1082,22 +1082,16 @@ function renderRelationsReport(){const root=document.getElementById('relations-r
     return gender==='Nam'?'Cậu':'Dì';
 }
 
-const uncleGroups=[{key:'Bác',title:'Bác'},{key:'Chú',title:'Chú'},{key:'Cô',title:'Cô'},{key:'Bác trai',title:'Bác trai'},{key:'Bác gái',title:'Bác gái'},{key:'Cậu',title:'Cậu'},{key:'Dì',title:'Dì'},{key:'Chưa xác định',title:'Chưa xác định danh xưng'}];
 const uncleEntries=[
-    ...r.fatherSiblings.map(p=>({side:'Bên nội',person:p,title:relationUncleTitle(p,r.parents.father,'paternal')})),
-    ...r.motherSiblings.map(p=>({side:'Bên ngoại',person:p,title:relationUncleTitle(p,r.parents.mother,'maternal')}))
+    ...r.fatherSiblings.map(person=>({side:'Bên nội',person,title:relationUncleTitle(person,r.parents.father,'paternal')})),
+    ...r.motherSiblings.map(person=>({side:'Bên ngoại',person,title:relationUncleTitle(person,r.parents.mother,'maternal')}))
 ];
-const uncleBuckets=new Map();
-for(const entry of uncleEntries){
-    const group=entry.title==='Bác trai'||entry.title==='Bác gái'?'Bác':entry.title;
-    if(!uncleBuckets.has(group))uncleBuckets.set(group,[]);
-    uncleBuckets.get(group).push(entry);
-}
-for(const group of uncleGroups){
-    const items=uncleBuckets.get(group.key)||[];
-    if(!items.length)continue;
-    html+=relationCard(group.title,relationTable(['Danh xưng','Bên','Họ tên','Giới tính','Sinh','Mất','Địa chỉ'],items.map(({side,person,title})=>[relationEscapeHtml(title),side,relationPersonButton(person),relationEscapeHtml(person.gender||'—'),...relationPersonBasicCells(person)]),'Chưa có dữ liệu.'),items.length+' người');
-}const descendantHeaders=['Đời thứ','Họ tên','Năm sinh','Vợ / chồng','Địa chỉ','Bố / Mẹ'];const descendantRows=items=>items.map(x=>[relationEscapeHtml(x.person.generation||'—'),relationPersonButton(x.person),relationEscapeHtml(relationYear(x.person.birth_date)),x.spouses.length?x.spouses.map(p=>relationPersonButton(p)).join('<br>'):'—',relationEscapeHtml(x.person.address||x.spouses.find(p=>p.address)?.address||'—'),relationEscapeHtml([x.father?relationDisplayName(x.father):'',x.mother?relationDisplayName(x.mother):''].filter(Boolean).join(' · ')||'—')]);const descendantGroups=[{level:1,title:'Con'},{level:2,title:'Cháu'},{level:3,title:'Chắt'},{level:4,title:'Chít'}];for(const group of descendantGroups){const items=r.descendants.filter(x=>x.level===group.level);if(!items.length)continue;html+=relationCard(group.title,relationTable(descendantHeaders,descendantRows(items),'Chưa ghi nhận.'),items.length+' người');}const laterDescendants=r.descendants.filter(x=>x.level>4);if(laterDescendants.length){html+=relationCard('Các đời tiếp theo',relationTable(descendantHeaders,descendantRows(laterDescendants),'Chưa ghi nhận.'),laterDescendants.length+' người');}root.innerHTML=html;const selected=document.getElementById('relations-selected-person');if(selected)selected.textContent='Đang tra cứu: '+(relationDisplayName(focal)||focal.id)+' · ID '+focal.id;}
+html+=relationCard('Bác, chú, cô, cậu, dì ('+uncleEntries.length+')',
+    relationTable(['Danh xưng','Bên','Họ tên','Giới tính','Sinh','Mất','Địa chỉ'],
+        uncleEntries.map(({side,person,title})=>[relationEscapeHtml(title),side,relationPersonButton(person),relationEscapeHtml(person.gender||'—'),...relationPersonBasicCells(person)]),
+        'Chưa ghi nhận anh chị em của cha mẹ.'
+    )
+);const descendantHeaders=['Đời thứ','Họ tên','Năm sinh','Vợ / chồng','Địa chỉ','Bố / Mẹ'];const descendantRows=items=>items.map(x=>[relationEscapeHtml(x.person.generation||'—'),relationPersonButton(x.person),relationEscapeHtml(relationYear(x.person.birth_date)),x.spouses.length?x.spouses.map(p=>relationPersonButton(p)).join('<br>'):'—',relationEscapeHtml(x.person.address||x.spouses.find(p=>p.address)?.address||'—'),relationEscapeHtml([x.father?relationDisplayName(x.father):'',x.mother?relationDisplayName(x.mother):''].filter(Boolean).join(' · ')||'—')]);const descendantGroups=[{level:1,title:'Con'},{level:2,title:'Cháu'},{level:3,title:'Chắt'},{level:4,title:'Chít'}];for(const group of descendantGroups){const items=r.descendants.filter(x=>x.level===group.level);if(!items.length)continue;html+=relationCard(group.title,relationTable(descendantHeaders,descendantRows(items),'Chưa ghi nhận.'),items.length+' người');}const laterDescendants=r.descendants.filter(x=>x.level>4);if(laterDescendants.length){html+=relationCard('Các đời tiếp theo',relationTable(descendantHeaders,descendantRows(laterDescendants),'Chưa ghi nhận.'),laterDescendants.length+' người');}root.innerHTML=html;const selected=document.getElementById('relations-selected-person');if(selected)selected.textContent='Đang tra cứu: '+(relationDisplayName(focal)||focal.id)+' · ID '+focal.id;}
 
 async function exportRelationsProfilePdf(){
     const member=allMembers.find(p=>String(p.id)===String(relationsSelectedId));
