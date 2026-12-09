@@ -4,7 +4,7 @@
 
 ## Chức năng
 
-### Gia phả 111
+### Gia phả 111...s
 
 - Quản lý hồ sơ thành viên, ảnh và thông tin cuộc đời.
 - Quản lý quan hệ cha, mẹ, vợ/chồng và con.
