@@ -2913,6 +2913,7 @@ function openAddModal() {
     setupSmartSearch('m-mid-search', 'm-mid', 'res-mid', m => m.gender === 'Nữ');
     setupSmartSearch('m-pid-search', 'm-pid', 'res-pid', () => true);
 
+    initMemberLocationEditor(null);
     // Hiển thị modal
     document.getElementById('add-member-modal').style.display = 'flex';
 }
@@ -3141,6 +3142,7 @@ window.openEditModal = function(memberId, event) {
         }
     }
 
+    initMemberLocationEditor(member);
     document.getElementById('add-member-modal').style.display = 'flex';
 }
 
@@ -3357,6 +3359,128 @@ function updateSmartSelectOptions() {
 }
 
 // --- HÀM MỚI: Form Thêm Thành Viên (Riêng biệt) ---
+
+let memberLocationMap = null;
+let memberLocationMarker = null;
+let memberLocationMapEventsBound = false;
+
+function setMemberLocationCoordinates(latitude, longitude, moveMap = true) {
+    const latInput = document.getElementById('m-latitude');
+    const lngInput = document.getElementById('m-longitude');
+    const status = document.getElementById('m-location-status');
+    if (!latInput || !lngInput) return;
+    const hasCoordinates = Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude))
+        && String(latitude).trim() !== '' && String(longitude).trim() !== '';
+    if (!hasCoordinates) {
+        latInput.value = '';
+        lngInput.value = '';
+        if (memberLocationMarker && memberLocationMap) {
+            memberLocationMap.removeLayer(memberLocationMarker);
+            memberLocationMarker = null;
+        }
+        if (status) status.textContent = 'Chưa có tọa độ';
+        return;
+    }
+    const lat = Number(latitude), lng = Number(longitude);
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
+    latInput.value = lat.toFixed(7);
+    lngInput.value = lng.toFixed(7);
+    if (status) status.textContent = 'Đã có tọa độ';
+    if (window.L && memberLocationMap) {
+        if (!memberLocationMarker) {
+            memberLocationMarker = L.marker([lat, lng], { draggable: true }).addTo(memberLocationMap);
+            memberLocationMarker.on('dragend', () => {
+                const point = memberLocationMarker.getLatLng();
+                setMemberLocationCoordinates(point.lat, point.lng, false);
+            });
+        } else {
+            memberLocationMarker.setLatLng([lat, lng]);
+        }
+        if (moveMap) memberLocationMap.setView([lat, lng], Math.max(memberLocationMap.getZoom(), 15));
+    }
+}
+
+function initMemberLocationEditor(member = null) {
+    const mapElement = document.getElementById('m-location-map');
+    if (!mapElement) return;
+    const lat = member?.latitude;
+    const lng = member?.longitude;
+    const province = document.getElementById('m-gps-province');
+    const ward = document.getElementById('m-gps-ward');
+    const hamlet = document.getElementById('m-gps-hamlet');
+    const exact = document.getElementById('m-gps-exact');
+    if (province) province.value = member?.gps_province || '';
+    if (ward) ward.value = member?.gps_ward || '';
+    if (hamlet) hamlet.value = member?.gps_hamlet || '';
+    if (exact) exact.checked = (member?.gps_precision || 'exact') === 'exact';
+    if (document.getElementById('m-latitude')) document.getElementById('m-latitude').value = '';
+    if (document.getElementById('m-longitude')) document.getElementById('m-longitude').value = '';
+
+    if (window.L && !memberLocationMap) {
+        memberLocationMap = L.map(mapElement, { scrollWheelZoom: false }).setView([16, 106], 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(memberLocationMap);
+        memberLocationMap.on('click', event => setMemberLocationCoordinates(event.latlng.lat, event.latlng.lng));
+    } else if (memberLocationMap && memberLocationMap.getContainer() !== mapElement) {
+        memberLocationMap.remove();
+        memberLocationMap = L.map(mapElement, { scrollWheelZoom: false }).setView([16, 106], 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19, attribution: '&copy; OpenStreetMap'
+        }).addTo(memberLocationMap);
+        memberLocationMarker = null;
+        memberLocationMap.on('click', event => setMemberLocationCoordinates(event.latlng.lat, event.latlng.lng));
+    }
+    if (memberLocationMap) {
+        setTimeout(() => memberLocationMap.invalidateSize(), 80);
+        if (Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))) {
+            setMemberLocationCoordinates(lat, lng);
+        } else {
+            setMemberLocationCoordinates('', '');
+        }
+    } else if (Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))) {
+        document.getElementById('m-latitude').value = lat;
+        document.getElementById('m-longitude').value = lng;
+        const status = document.getElementById('m-location-status');
+        if (status) status.textContent = 'Đã có tọa độ';
+    }
+
+    document.getElementById('m-location-current')?.addEventListener('click', () => {
+        if (!navigator.geolocation) {
+            showToast('Thiết bị hoặc trình duyệt không hỗ trợ định vị GPS.', 'error');
+            return;
+        }
+        const button = document.getElementById('m-location-current');
+        if (button) { button.disabled = true; button.dataset.originalText = button.innerHTML; button.textContent = 'Đang xác định vị trí...'; }
+        navigator.geolocation.getCurrentPosition(position => {
+            setMemberLocationCoordinates(position.coords.latitude, position.coords.longitude);
+            if (button) { button.disabled = false; button.innerHTML = button.dataset.originalText || 'Lấy vị trí thiết bị'; }
+        }, error => {
+            const message = error.code === 1 ? 'Bạn chưa cấp quyền truy cập vị trí.' :
+                error.code === 2 ? 'Không xác định được vị trí thiết bị.' : 'Đã hết thời gian chờ lấy vị trí.';
+            showToast(message, 'error');
+            if (button) { button.disabled = false; button.innerHTML = button.dataset.originalText || 'Lấy vị trí thiết bị'; }
+        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    });
+    document.getElementById('m-location-clear')?.addEventListener('click', () => {
+        setMemberLocationCoordinates('', '');
+        if (province) province.value = '';
+        if (ward) ward.value = '';
+        if (hamlet) hamlet.value = '';
+        if (exact) exact.checked = true;
+    });
+    ['m-latitude','m-longitude'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', () => {
+            const a = document.getElementById('m-latitude').value;
+            const b = document.getElementById('m-longitude').value;
+            if (!a && !b) { setMemberLocationCoordinates('', ''); return; }
+            if (!a || !b) return;
+            setMemberLocationCoordinates(a, b);
+        });
+    });
+}
+
 function renderAddMemberFormHTML() {
     return `
     <div class="modal-header">
@@ -3495,6 +3619,46 @@ function renderAddMemberFormHTML() {
                 <label for="m-address">Địa chỉ</label>
                 <input type="text" id="m-address" placeholder="Nơi ở hiện tại">
             </div>
+
+
+            <!-- Định vị thành viên: tọa độ khai báo thủ công/GPS, không suy đoán từ địa chỉ -->
+            <section class="member-location-editor" aria-labelledby="m-location-title">
+                <div class="member-location-heading">
+                    <strong id="m-location-title"><i class="fas fa-map-marker-alt"></i> Định vị thành viên</strong>
+                    <span id="m-location-status">Chưa có tọa độ</span>
+                </div>
+                <div class="form-row-compact member-location-coordinates">
+                    <div class="form-group">
+                        <label for="m-latitude">Vĩ độ</label>
+                        <input type="number" id="m-latitude" step="any" min="-90" max="90" placeholder="Chưa nhập">
+                    </div>
+                    <div class="form-group">
+                        <label for="m-longitude">Kinh độ</label>
+                        <input type="number" id="m-longitude" step="any" min="-180" max="180" placeholder="Chưa nhập">
+                    </div>
+                </div>
+                <div class="form-row-compact member-location-coordinates">
+                    <div class="form-group">
+                        <label for="m-gps-province">Tỉnh / Thành phố</label>
+                        <input type="text" id="m-gps-province" maxlength="120" placeholder="Không bắt buộc">
+                    </div>
+                    <div class="form-group">
+                        <label for="m-gps-ward">Xã / Phường</label>
+                        <input type="text" id="m-gps-ward" maxlength="120" placeholder="Không bắt buộc">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="m-gps-hamlet">Thôn / Xóm</label>
+                    <input type="text" id="m-gps-hamlet" maxlength="180" placeholder="Không bắt buộc">
+                </div>
+                <div class="member-location-actions">
+                    <button type="button" class="btn-control" id="m-location-current"><i class="fas fa-location-crosshairs"></i> Lấy vị trí thiết bị</button>
+                    <button type="button" class="btn-control" id="m-location-clear"><i class="fas fa-eraser"></i> Xóa tọa độ</button>
+                </div>
+                <div id="m-location-map" role="application" aria-label="Bản đồ chọn vị trí thành viên"></div>
+                <small class="member-location-help">Chạm hoặc nhấp lên bản đồ để đặt ghim. Có thể kéo ghim để điều chỉnh. Địa chỉ không tự chuyển thành tọa độ.</small>
+                <label class="member-location-precision"><input type="checkbox" id="m-gps-exact" checked> Vị trí chính xác (tọa độ tại địa điểm)</label>
+            </section>
 
             <div class="form-group">
                 <label for="m-biography">Hồ sơ - Tiểu sử</label>
@@ -3673,6 +3837,46 @@ function renderEditMemberFormHTML() {
                 <label for="m-address">Địa chỉ</label>
                 <input type="text" id="m-address" placeholder="Nơi ở hiện tại">
             </div>
+
+
+            <!-- Định vị thành viên: tọa độ khai báo thủ công/GPS, không suy đoán từ địa chỉ -->
+            <section class="member-location-editor" aria-labelledby="m-location-title">
+                <div class="member-location-heading">
+                    <strong id="m-location-title"><i class="fas fa-map-marker-alt"></i> Định vị thành viên</strong>
+                    <span id="m-location-status">Chưa có tọa độ</span>
+                </div>
+                <div class="form-row-compact member-location-coordinates">
+                    <div class="form-group">
+                        <label for="m-latitude">Vĩ độ</label>
+                        <input type="number" id="m-latitude" step="any" min="-90" max="90" placeholder="Chưa nhập">
+                    </div>
+                    <div class="form-group">
+                        <label for="m-longitude">Kinh độ</label>
+                        <input type="number" id="m-longitude" step="any" min="-180" max="180" placeholder="Chưa nhập">
+                    </div>
+                </div>
+                <div class="form-row-compact member-location-coordinates">
+                    <div class="form-group">
+                        <label for="m-gps-province">Tỉnh / Thành phố</label>
+                        <input type="text" id="m-gps-province" maxlength="120" placeholder="Không bắt buộc">
+                    </div>
+                    <div class="form-group">
+                        <label for="m-gps-ward">Xã / Phường</label>
+                        <input type="text" id="m-gps-ward" maxlength="120" placeholder="Không bắt buộc">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="m-gps-hamlet">Thôn / Xóm</label>
+                    <input type="text" id="m-gps-hamlet" maxlength="180" placeholder="Không bắt buộc">
+                </div>
+                <div class="member-location-actions">
+                    <button type="button" class="btn-control" id="m-location-current"><i class="fas fa-location-crosshairs"></i> Lấy vị trí thiết bị</button>
+                    <button type="button" class="btn-control" id="m-location-clear"><i class="fas fa-eraser"></i> Xóa tọa độ</button>
+                </div>
+                <div id="m-location-map" role="application" aria-label="Bản đồ chọn vị trí thành viên"></div>
+                <small class="member-location-help">Chạm hoặc nhấp lên bản đồ để đặt ghim. Có thể kéo ghim để điều chỉnh. Địa chỉ không tự chuyển thành tọa độ.</small>
+                <label class="member-location-precision"><input type="checkbox" id="m-gps-exact" checked> Vị trí chính xác (tọa độ tại địa điểm)</label>
+            </section>
 
             <div class="form-group">
                 <label for="m-biography">Hồ sơ - Tiểu sử</label>
@@ -4365,6 +4569,11 @@ async function saveMember(afterSave = 'close') {
         formData.append('job', jobInput ? jobInput.value.trim() : '');
         formData.append('phone', phoneInput ? phoneInput.value.trim() : '');
         formData.append('address', addressInput ? addressInput.value.trim() : '');
+        ['latitude','longitude'].forEach(key => formData.append(key, document.getElementById('m-' + key)?.value || ''));
+        formData.append('gps_province', document.getElementById('m-gps-province')?.value.trim() || '');
+        formData.append('gps_ward', document.getElementById('m-gps-ward')?.value.trim() || '');
+        formData.append('gps_hamlet', document.getElementById('m-gps-hamlet')?.value.trim() || '');
+        formData.append('gps_precision', document.getElementById('m-gps-exact')?.checked ? 'exact' : 'ward');
         formData.append('branch', branchInput ? branchInput.value.trim() : '');
         if (fid) formData.append('fid', fid);
         if (mid) formData.append('mid', mid);
@@ -4393,6 +4602,12 @@ async function saveMember(afterSave = 'close') {
             job: jobInput ? jobInput.value.trim() : '',
             phone: phoneInput ? phoneInput.value.trim() : '',
             address: addressInput ? addressInput.value.trim() : '',
+            latitude: document.getElementById('m-latitude')?.value || null,
+            longitude: document.getElementById('m-longitude')?.value || null,
+            gps_province: document.getElementById('m-gps-province')?.value.trim() || '',
+            gps_ward: document.getElementById('m-gps-ward')?.value.trim() || '',
+            gps_hamlet: document.getElementById('m-gps-hamlet')?.value.trim() || '',
+            gps_precision: document.getElementById('m-gps-exact')?.checked ? 'exact' : 'ward',
             branch: branchInput ? branchInput.value.trim() : '',
             generation: generation,
             order: finalOrder,
@@ -4478,6 +4693,7 @@ async function saveMember(afterSave = 'close') {
             };
             const memberForm = document.getElementById('member-form');
             memberForm?.reset();
+            setMemberLocationCoordinates('', '');
             compressedAvatarBlob = null;
 
             // Khôi phục cha/mẹ để tiếp tục thêm anh chị em cùng gia đình.

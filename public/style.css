@@ -10525,3 +10525,68 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
   font-weight: 800 !important;
   text-shadow: 0 0 5px rgba(255, 48, 48, .22);
 }
+
+
+/* Khu vực định vị tích hợp trong modal thêm/sửa thành viên */
+#add-member-modal .member-location-editor {
+    margin: 18px 0 22px;
+    padding: 14px;
+    border: 1px solid #dbe4ee;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+#add-member-modal .member-location-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    color: #1e293b;
+    font-size: 14px;
+}
+#add-member-modal #m-location-status {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 600;
+}
+#add-member-modal .member-location-coordinates { gap: 12px; }
+#add-member-modal .member-location-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 4px 0 10px;
+}
+#add-member-modal .member-location-actions .btn-control {
+    min-height: 36px;
+    padding: 7px 11px;
+    font-size: 12px;
+}
+#add-member-modal #m-location-map {
+    width: 100%;
+    height: 230px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    overflow: hidden;
+    z-index: 1;
+}
+#add-member-modal .member-location-help {
+    display: block;
+    margin-top: 8px;
+    color: #64748b;
+    font-size: 11px;
+    line-height: 1.45;
+}
+#add-member-modal .member-location-precision {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    color: #475569;
+    font-size: 12px;
+}
+#add-member-modal .member-location-precision input { width: auto; margin: 0; }
+@media (max-width: 600px) {
+    #add-member-modal .member-location-editor { padding: 10px; }
+    #add-member-modal #m-location-map { height: 190px; }
+    #add-member-modal .member-location-actions button { flex: 1 1 140px; }
+}

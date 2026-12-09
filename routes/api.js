@@ -807,6 +807,31 @@ const exportGenealogyDiagnostics = async (req, res) => {
     }
 };
 
+
+const normalizeMemberGpsFields = data => {
+    const result = { ...data };
+    for (const field of ['latitude', 'longitude']) {
+        if (result[field] === '' || result[field] === null || result[field] === undefined) {
+            result[field] = null;
+            continue;
+        }
+        const number = Number(result[field]);
+        const min = field === 'latitude' ? -90 : -180;
+        const max = field === 'latitude' ? 90 : 180;
+        if (!Number.isFinite(number) || number < min || number > max) {
+            throw new Error(field === 'latitude' ? 'Vĩ độ phải nằm trong khoảng -90 đến 90.' : 'Kinh độ phải nằm trong khoảng -180 đến 180.');
+        }
+        result[field] = number;
+    }
+    for (const [field, max] of [['gps_province',120],['gps_province_code',12],['gps_ward',120],['gps_ward_code',12],['gps_hamlet',180]]) {
+        if (result[field] !== undefined) result[field] = String(result[field] || '').trim().slice(0, max);
+    }
+    if (result.gps_precision !== undefined && !['exact','ward',''].includes(String(result.gps_precision))) {
+        throw new Error('Mức chính xác vị trí không hợp lệ.');
+    }
+    return result;
+};
+
 const createMember = async (req, res) => {
     try {
         // Chuẩn hóa PID ngay tại máy chủ để bản ghi phối ngẫu luôn lưu ID
@@ -869,7 +894,7 @@ const createMember = async (req, res) => {
         }
         // Ghi PID trực tiếp vào payload lưu MongoDB; không chỉ dùng PID
         // tạm để xác định sheet hoặc cập nhật chiều liên kết của người còn lại.
-        const memberData = { ...req.body, pid: newPid };
+        const memberData = { ...normalizeMemberGpsFields(req.body), pid: newPid };
         // Lưu riêng ngày âm lịch; không thay đổi chuỗi ngày lịch sử đang dùng ở các màn hình cũ.
         for (const field of ['birth_calendar','death_calendar']) {
             if (!['solar','lunar',''].includes(String(memberData[field] || ''))) delete memberData[field];
@@ -984,7 +1009,7 @@ const updateMember = async (req, res) => {
         const newPid = req.body.pid || null; // ID của vợ/chồng mới (S_new)
         
         // Xử lý ảnh upload (nếu có)
-        let updateData = { ...req.body };
+        let updateData = normalizeMemberGpsFields(req.body);
         for (const field of ['birth_calendar','death_calendar']) {
             if (updateData[field] !== undefined && !['solar','lunar',''].includes(String(updateData[field]))) {
                 return res.status(400).json({ message: 'Kiểu lịch ngày sinh/ngày mất không hợp lệ.' });
