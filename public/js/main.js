@@ -412,7 +412,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const menuItems = [
             { target: '#dashboard-tab', icon: 'bi bi-grid-1x2', label: 'Tổng quan', group: 'main' },
             { target: '#members-tab', icon: 'bi bi-people', label: 'Thành viên', group: 'main' },
-            { target: '#relations-tab', icon: 'bi bi-diagram-3', label: 'Tra cứu quan hệ', group: 'main' },
+            { target: '#relations-tab', icon: 'bi bi-diagram-3', label: 'Tra cứu', group: 'main' },
             { target: '#tree-tab', icon: 'bi bi-diagram-3', label: 'Phả đồ', group: 'main' },
             { target: '#genealogy-tab', icon: 'bi bi-diagram-2', label: 'Phả hệ', group: 'main' },
             { target: '#family-map-tab', icon: 'bi bi-geo-alt', label: 'Bản đồ', group: 'main' },
