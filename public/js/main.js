@@ -2914,9 +2914,9 @@ function openAddModal() {
     setupSmartSearch('m-mid-search', 'm-mid', 'res-mid', m => m.gender === 'Nữ');
     setupSmartSearch('m-pid-search', 'm-pid', 'res-pid', () => true);
 
-    initMemberLocationEditor(null);
-    // Hiển thị modal
+    // Hiển thị modal trước để Leaflet đo đúng chiều rộng/chiều cao thực tế.
     document.getElementById('add-member-modal').style.display = 'flex';
+    initMemberLocationEditor(null);
 }
 
 // Mở modal Sửa từ thao tác đúp hoặc nút Sửa của bảng dữ liệu.
@@ -3143,8 +3143,9 @@ window.openEditModal = function(memberId, event) {
         }
     }
 
-    initMemberLocationEditor(member);
+    // Hiển thị modal trước để Leaflet không khởi tạo trong vùng đang ẩn.
     document.getElementById('add-member-modal').style.display = 'flex';
+    initMemberLocationEditor(member);
 }
 
 function openAddChildModal(parentId) {
@@ -3434,7 +3435,16 @@ function initMemberLocationEditor(member = null) {
         memberLocationMap.on('click', event => setMemberLocationCoordinates(event.latlng.lat, event.latlng.lng));
     }
     if (memberLocationMap) {
-        setTimeout(() => memberLocationMap.invalidateSize(), 80);
+        // Modal dùng flex + vùng cuộn; đợi layout hoàn tất rồi mới đo kích thước bản đồ.
+        const refreshMemberLocationMap = () => {
+            if (!memberLocationMap || memberLocationMap.getContainer() !== mapElement) return;
+            memberLocationMap.invalidateSize({ pan: false });
+        };
+        requestAnimationFrame(() => {
+            refreshMemberLocationMap();
+            setTimeout(refreshMemberLocationMap, 180);
+            setTimeout(refreshMemberLocationMap, 450);
+        });
         if (Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))) {
             setMemberLocationCoordinates(lat, lng);
         } else {
