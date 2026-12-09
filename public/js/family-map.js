@@ -6,6 +6,68 @@
     const layerColors = { people: '#2563eb', grave: '#16a34a', heritage: '#d97706' };
     let map = null;
     let markerLayer = null;
+    let baseTileLayer = null;
+    let baseTileFallbackActive = false;
+    let baseTileErrorCount = 0;
+    let baseTileLoadCount = 0;
+    let baseTileFallbackTimer = null;
+
+    function installBaseMapLayer() {
+        const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            subdomains: ['a', 'b', 'c'],
+            maxZoom: 19,
+            crossOrigin: true,
+            attribution: '&copy; OpenStreetMap contributors'
+        });
+        baseTileLayer = osm;
+        baseTileFallbackActive = false;
+        baseTileErrorCount = 0;
+        baseTileLoadCount = 0;
+
+        const useFallback = reason => {
+            if (baseTileFallbackActive || !map) return;
+            baseTileFallbackActive = true;
+            if (baseTileFallbackTimer) clearTimeout(baseTileFallbackTimer);
+            map.removeLayer(osm);
+            // Esri World Street Map is a public, keyless fallback. Its URL order is z/y/x.
+            const esri = L.tileLayer(
+                'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+                {
+                    maxZoom: 19,
+                    crossOrigin: true,
+                    attribution: 'Tiles &copy; Esri — Sources: Esri, HERE, Garmin, OpenStreetMap contributors'
+                }
+            );
+            baseTileLayer = esri;
+            let fallbackErrors = 0;
+            esri.on('tileerror', () => {
+                fallbackErrors += 1;
+                if (fallbackErrors >= 3) {
+                    const summary = $('map-summary');
+                    if (summary) summary.textContent = 'Không tải được bản đồ nền. Vui lòng kiểm tra kết nối mạng.';
+                }
+            });
+            esri.addTo(map);
+            const summary = $('map-summary');
+            if (summary && reason) summary.dataset.basemap = 'fallback';
+        };
+
+        osm.on('tileload', () => { baseTileLoadCount += 1; });
+        osm.on('tileerror', () => {
+            baseTileErrorCount += 1;
+            if (baseTileErrorCount >= 3 && baseTileLoadCount === 0) {
+                useFallback('osm-tile-error');
+            }
+        });
+        osm.addTo(map);
+        // Catch cases where the tile server silently stalls instead of returning an error.
+        baseTileFallbackTimer = setTimeout(() => {
+            if (baseTileLoadCount === 0) useFallback('osm-tile-timeout');
+        }, 9000);
+        osm.once('load', () => {
+            if (baseTileFallbackTimer) clearTimeout(baseTileFallbackTimer);
+        });
+    }
     let active = { people: true, grave: true, heritage: true };
     let data = { people: [], grave: [], heritage: [] };
     let editing = null;
@@ -30,9 +92,7 @@
     function ensureMap() {
         if (map) { map.invalidateSize(); return; }
         map = L.map('family-map-canvas', { scrollWheelZoom: true }).setView([16.2, 106.2], 5);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(map);
+        installBaseMapLayer();
         markerLayer = L.layerGroup().addTo(map);
         map.on('click', event => {
             const lat = event.latlng.lat.toFixed(6);
