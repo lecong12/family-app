@@ -3649,55 +3649,43 @@ let compressedAvatarBlob = null;
 // Hàm nén ảnh client-side (Canvas)
 function compressImage(file, maxWidth = 200, quality = 0.7, crop = true) {
     return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = (event) => {
-            const img = new Image();
-            img.src = event.target.result;
-            img.onload = () => {
-                const canvas = document.createElement('canvas');
-                let width = img.width;
-                let height = img.height;
-
-                const ctx = canvas.getContext('2d');
-
-                if (crop) {
-                    // Chế độ Cắt vuông (Dùng cho Avatar)
-                    const minSize = Math.min(width, height);
-                    canvas.width = maxWidth;
-                    canvas.height = maxWidth;
-                    
-                    const sx = (width - minSize) / 2;
-                    const sy = (height - minSize) / 2;
-                    ctx.drawImage(img, sx, sy, minSize, minSize, 0, 0, maxWidth, maxWidth);
-                } else {
-                    // Chế độ Giữ tỷ lệ (Dùng cho Bài viết)
-                    if (width > height) {
-                        if (width > maxWidth) {
-                            height *= maxWidth / width;
-                            width = maxWidth;
-                        }
-                    } else {
-                        if (height > maxWidth) {
-                            width *= maxWidth / height;
-                            height = maxWidth;
-                        }
-                    }
-                    canvas.width = width;
-                    canvas.height = height;
-                    // Vẽ ảnh full lên canvas đã resize
-                    ctx.drawImage(img, 0, 0, width, height);
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+            URL.revokeObjectURL(objectUrl);
+            const canvas = document.createElement('canvas');
+            let width = img.width;
+            let height = img.height;
+            const ctx = canvas.getContext('2d');
+            if (crop) {
+                const minSize = Math.min(width, height);
+                canvas.width = maxWidth;
+                canvas.height = maxWidth;
+                const sx = (width - minSize) / 2;
+                const sy = (height - minSize) / 2;
+                ctx.drawImage(img, sx, sy, minSize, minSize, 0, 0, maxWidth, maxWidth);
+            } else {
+                if (width > height && width > maxWidth) {
+                    height *= maxWidth / width;
+                    width = maxWidth;
+                } else if (height >= width && height > maxWidth) {
+                    width *= maxWidth / height;
+                    height = maxWidth;
                 }
-
-                // Trả về Blob
-                canvas.toBlob((blob) => {
-                    if (blob) resolve(blob);
-                    else reject(new Error('Canvas to Blob failed'));
-                }, 'image/jpeg', quality);
-            };
-            img.onerror = (error) => reject(error);
+                canvas.width = width;
+                canvas.height = height;
+                ctx.drawImage(img, 0, 0, width, height);
+            }
+            canvas.toBlob(blob => {
+                if (blob) resolve(blob);
+                else reject(new Error('Canvas to Blob failed'));
+            }, 'image/jpeg', quality);
         };
-        reader.onerror = (error) => reject(error);
+        img.onerror = error => {
+            URL.revokeObjectURL(objectUrl);
+            reject(error);
+        };
+        img.src = objectUrl;
     });
 }
 
@@ -3720,10 +3708,8 @@ window.handleAvatarSelect = async function(input) {
             previewAvatarFile(previewUrl);
         } catch (e) {
             console.error("Lỗi nén ảnh:", e);
-            // Fallback: hiển thị ảnh gốc nếu nén lỗi
-            const reader = new FileReader();
-            reader.onload = function(e) { previewAvatarFile(e.target.result); }
-            reader.readAsDataURL(input.files[0]);
+            // Preview ảnh gốc bằng object URL, không tạo data URI/Base64.
+            previewAvatarFile(URL.createObjectURL(input.files[0]));
         }
     }
 }
