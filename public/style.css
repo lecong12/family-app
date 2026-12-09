@@ -10374,3 +10374,66 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
     font-size: 14px;
   }
 }
+
+/* Cân đối bảng tra cứu quan hệ, ưu tiên đọc trọn họ tên trên điện thoại */
+#relations-tab .relations-table {
+  width: 100%;
+  table-layout: auto;
+}
+
+#relations-tab .relations-table td,
+#relations-tab .relations-table th {
+  vertical-align: middle;
+}
+
+#relations-tab .relations-table td:has(.relations-person-link) {
+  min-width: 130px;
+}
+
+#relations-tab .relations-person-link {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-height: 1.4;
+}
+
+@media (max-width: 600px) {
+  #relations-tab .relations-card-body {
+    overflow-x: hidden;
+  }
+
+  #relations-tab .relations-table,
+  #relations-tab .relations-person-overview {
+    width: 100%;
+    min-width: 0 !important;
+    table-layout: fixed;
+    font-size: 12px;
+  }
+
+  #relations-tab .relations-table th,
+  #relations-tab .relations-table td {
+    padding: 7px 6px;
+  }
+
+  #relations-tab .relations-table .relations-date-column,
+  #relations-tab .relations-table:not(.relations-person-overview) .relations-secondary-column {
+    display: none !important;
+  }
+
+  #relations-tab .relations-table td:has(.relations-person-link) {
+    width: 58%;
+    min-width: 0;
+  }
+
+  #relations-tab .relations-table .relations-person-link {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  #relations-tab .relations-table:not(.relations-person-overview) th,
+  #relations-tab .relations-table:not(.relations-person-overview) td {
+    overflow-wrap: anywhere;
+  }
+}
