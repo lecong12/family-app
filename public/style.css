@@ -10303,3 +10303,19 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
     font-size: 13px !important;
   }
 }
+
+/* Tinh chỉnh đồng bộ tờ lịch: lỗ treo tròn gọn, chú thích căn giữa và ngày âm cân đối */
+.family-cal-tear-edge span {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+}
+
+.family-calendar-note {
+  text-align: center;
+}
+
+.family-cal-lunar-core {
+  transform: translateY(-4px);
+}
