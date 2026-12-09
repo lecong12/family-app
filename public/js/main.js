@@ -10134,7 +10134,6 @@ window.jumpToBranchMember = function(memberId) {
     function normalizeGlobalSearch(value) {
         return normalizeVietnameseSearchText(value);
     }
-            .trim();
     }
 
     function escapeGlobalSearch(value) {
