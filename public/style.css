@@ -10319,3 +10319,22 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
 .family-cal-lunar-core {
   transform: translateY(-4px);
 }
+
+/* Chuẩn hóa chữ và chữ số trên tờ lịch: tránh tách nét tiếng Việt, dùng số cùng chiều cao */
+.family-cal-tear-off .family-cal-hours-grid > div,
+.family-cal-tear-off .family-cal-hours-grid > div b {
+  font-family: Arial, "Segoe UI", sans-serif !important;
+  letter-spacing: 0 !important;
+  word-spacing: 0 !important;
+  font-kerning: normal;
+  font-variant-ligatures: normal;
+  white-space: nowrap;
+}
+
+.family-cal-tear-off .family-cal-lunar-side b {
+  font-family: Arial, "Segoe UI", sans-serif !important;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+  letter-spacing: 0 !important;
+  line-height: 1.2;
+}

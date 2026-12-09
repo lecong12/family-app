@@ -49,7 +49,7 @@ function renderDay(){
  const anniversaries=ev.filter(x=>/Giỗ|Tiên thường/i.test(x.kind)||/^Giỗ /.test(x.title));
  const good=(r[30]||[]).map(x=>S[x]).filter(Boolean),bad=(r[31]||[]).map(x=>S[x]).filter(Boolean);
  const hours=(r[23]||[]).map((h,i)=>'<div class="'+(h[2]?'hd':'')+'"><b>'+['Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'][i]+'</b>'+['23–1','1–3','3–5','5–7','7–9','9–11','11–13','13–15','15–17','17–19','19–21','21–23'][i]+'h<br>'+esc(S[h[1]]||'')+'</div>').join('');
- const details=[['Can Chi ngày',ccDay],['Can Chi tháng',ccMonth],['Can Chi năm',r[7]],['Tiết khí',r[25]?S[r[25][0]]:S[r[24]]],['Trực',S[r[13]]],['Nhị thập bát tú',S[r[15]]],['Nạp âm',S[r[8]]]];
+ const details=[['Can Chi ngày',ccDay],['Can Chi tháng',ccMonth],['Can Chi năm',S[r[7]]||'—'],['Tiết khí',r[25]?S[r[25][0]]:S[r[24]]],['Trực',S[r[13]]],['Nhị thập bát tú',S[r[15]]],['Nạp âm',S[r[8]]]];
  const eventHtml=[...holiday,...anniversaries].map(x=>'<span class="family-cal-tag '+(anniversaries.includes(x)?'anniversary':'')+'">'+esc(x.title)+'</span>').join('');
  $('family-calendar-day').innerHTML=
  '<article class="family-cal-tear-off'+(dow(selected)===0?' sunday':'')+'">'+
@@ -58,7 +58,7 @@ function renderDay(){
  '<section class="family-cal-tear-main"><div class="family-cal-date-number">'+a[2]+'</div><div class="family-cal-weekday">'+wdLong[dow(selected)].toUpperCase()+'</div>'+
  (holiday.length?'<div class="family-cal-holiday">'+esc(holiday[0].title)+'</div>':'')+
  (anniversaries.length?'<div class="family-cal-anniversary">'+esc(anniversaries[0].title)+'</div>':'')+
- '<div class="family-cal-lunar-panel"><div class="family-cal-lunar-side"><small>THÁNG ÂM</small><b>'+esc(S[r[6]]||r[1])+'</b><span>'+esc(ccMonth)+'</span></div><div class="family-cal-lunar-core"><small>NGÀY ÂM LỊCH</small><strong>'+r[0]+'</strong><span>THÁNG '+esc(monthName.toUpperCase())+(r[3]?' · NHUẬN':'')+'</span></div><div class="family-cal-lunar-side"><small>NĂM ÂM</small><b>'+esc(r[2])+'</b><span>'+esc(S[r[7]]||'')+'</span></div></div>'+
+ '<div class="family-cal-lunar-panel"><div class="family-cal-lunar-side"><small>THÁNG ÂM</small><b>'+esc(S[r[6]]||r[1])+'</b><span>'+esc(ccMonth)+'</span></div><div class="family-cal-lunar-core"><small>NGÀY ÂM LỊCH</small><strong>'+r[0]+'</strong><span>THÁNG '+esc(monthName.toUpperCase())+(r[3]?' · NHUẬN':'')+' · THÁNG '+(Number(r[4])===30?'ĐỦ':'THIẾU')+'</span></div><div class="family-cal-lunar-side"><small>NĂM ÂM</small><b>'+esc(r[2])+'</b><span>'+esc(S[r[7]]||'')+'</span></div></div>'+
  '<div class="family-cal-can-chi">'+details.slice(0,3).map(x=>'<span><small>'+esc(x[0])+'</small><b>'+esc(x[1]||'—')+'</b></span>').join('')+'</div>'+
  '<div class="family-cal-day-events">'+(eventHtml||'<span class="family-cal-no-event">Ngày thường</span>')+'</div></section>'+
  '<section class="family-cal-tear-info"><div class="family-cal-info-grid">'+details.slice(3).map(x=>'<div><small>'+esc(x[0])+'</small><b>'+esc(x[1]||'—')+'</b></div>').join('')+
