@@ -5210,6 +5210,16 @@ async function deleteArchiveItem(id) {
     }
 }
 
+function showPostEditorModal() {
+    const modal = document.getElementById('post-modal');
+    if (!modal) return;
+    // Dùng flex để căn giữa theo viewport và đặt nổi trên sidebar.
+    modal.style.display = 'flex';
+    modal.style.alignItems = 'center';
+    modal.style.justifyContent = 'center';
+    modal.style.zIndex = '20000';
+}
+
 function openCreatePostModal() {
     currentPostId = null;
     document.getElementById('post-modal-title').innerText = 'Viết bài mới';
@@ -5219,7 +5229,7 @@ function openCreatePostModal() {
     document.getElementById('post-pinned').checked = false;
     if(document.getElementById('post-image')) document.getElementById('post-image').value = ''; // Reset file input
     
-    document.getElementById('post-modal').style.display = 'block';
+    showPostEditorModal();
 }
 
 function closePostModal() {
@@ -5243,7 +5253,7 @@ async function openEditPostModal(id) {
             document.getElementById('post-pinned').checked = post.is_pinned;
             if(document.getElementById('post-image')) document.getElementById('post-image').value = ''; // Reset file input
             
-            document.getElementById('post-modal').style.display = 'block';
+            showPostEditorModal();
         } else {
             alert(data.message);
         }
