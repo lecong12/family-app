@@ -10475,3 +10475,46 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
     font-size: 12px !important;
   }
 }
+
+/* Căn thẳng trục các cột trong những bảng có cùng bộ thông tin thành viên */
+#relations-tab .relations-table-person-list {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+#relations-tab .relations-table-person-list th:nth-child(1),
+#relations-tab .relations-table-person-list td:nth-child(1) { width: 40%; }
+
+#relations-tab .relations-table-person-list th:nth-child(2),
+#relations-tab .relations-table-person-list td:nth-child(2) { width: 14%; }
+
+#relations-tab .relations-table-person-list th:nth-child(3),
+#relations-tab .relations-table-person-list td:nth-child(3) { width: 12%; }
+
+#relations-tab .relations-table-person-list th:nth-child(4),
+#relations-tab .relations-table-person-list td:nth-child(4) { width: 12%; }
+
+#relations-tab .relations-table-person-list th:nth-child(5),
+#relations-tab .relations-table-person-list td:nth-child(5) { width: 22%; }
+
+#relations-tab .relations-table-person-list td:first-child {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  #relations-tab .relations-table-person-list th,
+  #relations-tab .relations-table-person-list td {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+
+  #relations-tab .relations-table-person-list th:nth-child(1),
+  #relations-tab .relations-table-person-list td:nth-child(1) { width: 48%; }
+
+  #relations-tab .relations-table-person-list th:nth-child(2),
+  #relations-tab .relations-table-person-list td:nth-child(2) { width: 18%; }
+
+  #relations-tab .relations-table-person-list th:nth-child(5),
+  #relations-tab .relations-table-person-list td:nth-child(5) { width: 34%; }
+}
