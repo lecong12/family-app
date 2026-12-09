@@ -150,7 +150,7 @@
         const count = all.length;
         const located = all.filter(hasPoint).length;
         $('map-summary').textContent = located + '/' + count + ' mục đã có tọa độ chính xác';
-        $('map-missing-summary').textContent = (count - located) + ' mục chưa có tọa độ; bản đồ không tự suy đoán vị trí.';
+        $('map-missing-summary').textContent = (count - located) + ' mục chưa có tọa độ';
         const pins = markerLayer.getLayers();
         if (pins.length && !window.__familyMapFirstFit) {
             map.fitBounds(L.featureGroup(pins).getBounds().pad(0.12), { maxZoom: 13 });
