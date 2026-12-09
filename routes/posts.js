@@ -9,14 +9,14 @@ const { normalizeImagePath } = require('../utils/image-path');
 async function resolvePostContentImages(content, files = {}) {
     let resolvedContent = String(content || '');
     const images = Array.isArray(files.contentImages) ? files.contentImages : [];
-    const markerPattern = /__POST_IMAGE_UPLOAD_(\\d+)__/g;
+    const markerPattern = /__POST_IMAGE_UPLOAD_([0-9]+)__/g;
     const indexes = [...resolvedContent.matchAll(markerPattern)].map(match => Number(match[1]));
     for (const index of [...new Set(indexes)]) {
         const file = images[index];
         if (!file || !file.path) throw new Error('Thiếu tệp ảnh nội dung bài viết ở vị trí ' + (index + 1));
         resolvedContent = resolvedContent.split('__POST_IMAGE_UPLOAD_' + index + '__').join(normalizeImagePath(file.path));
     }
-    if (/data:image\\/[^;]+;base64,/i.test(resolvedContent)) throw new Error('Nội dung còn chứa ảnh Base64. Vui lòng tải lại ảnh bằng chức năng đính kèm ảnh.');
+    if (/data:image[^;]+;base64,/i.test(resolvedContent)) throw new Error('Nội dung còn chứa ảnh Base64. Vui lòng tải lại ảnh bằng chức năng đính kèm ảnh.');
     return resolvedContent;
 }
 const serializePost = post => {
