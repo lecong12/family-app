@@ -10590,3 +10590,62 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
     #add-member-modal #m-location-map { height: 190px; }
     #add-member-modal .member-location-actions button { flex: 1 1 140px; }
 }
+
+
+/* Định vị thành viên: đặt cuối form và tuân thủ đầy đủ giao diện sáng/tối */
+#add-member-modal .member-location-editor {
+    margin: 22px 0 4px;
+    padding: 14px;
+    border: 1px solid #dbe4ee;
+    border-radius: 12px;
+    background: #f8fafc;
+    color: #1e293b;
+}
+#add-member-modal .member-location-editor .form-group label,
+#add-member-modal .member-location-editor .member-location-precision {
+    color: #334155;
+}
+#add-member-modal .member-location-editor input[type="number"],
+#add-member-modal .member-location-editor input[type="text"] {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #cbd5e1;
+}
+body.dark-mode #add-member-modal .member-location-editor,
+html.dark-mode #add-member-modal .member-location-editor {
+    background: #111827 !important;
+    border-color: #334155 !important;
+    color: #e5e7eb !important;
+}
+body.dark-mode #add-member-modal .member-location-editor .member-location-heading,
+html.dark-mode #add-member-modal .member-location-editor .member-location-heading {
+    color: #f8fafc !important;
+}
+body.dark-mode #add-member-modal .member-location-editor .form-group label,
+body.dark-mode #add-member-modal .member-location-editor .member-location-precision,
+html.dark-mode #add-member-modal .member-location-editor .form-group label,
+html.dark-mode #add-member-modal .member-location-editor .member-location-precision {
+    color: #cbd5e1 !important;
+}
+body.dark-mode #add-member-modal .member-location-editor input[type="number"],
+body.dark-mode #add-member-modal .member-location-editor input[type="text"],
+html.dark-mode #add-member-modal .member-location-editor input[type="number"],
+html.dark-mode #add-member-modal .member-location-editor input[type="text"] {
+    background: #1e293b !important;
+    border-color: #475569 !important;
+    color: #f8fafc !important;
+}
+body.dark-mode #add-member-modal .member-location-editor #m-location-status,
+html.dark-mode #add-member-modal .member-location-editor #m-location-status {
+    color: #94a3b8 !important;
+}
+body.dark-mode #add-member-modal .member-location-editor .member-location-help,
+html.dark-mode #add-member-modal .member-location-editor .member-location-help {
+    color: #94a3b8 !important;
+}
+body.dark-mode #add-member-modal .member-location-editor .member-location-actions .btn-control,
+html.dark-mode #add-member-modal .member-location-editor .member-location-actions .btn-control {
+    background: #0f172a !important;
+    border-color: #475569 !important;
+    color: #e2e8f0 !important;
+}
