@@ -9465,11 +9465,11 @@ function hideRelationshipSuggestions(input) {
 function renderRelationshipSuggestions(input) {
     const list = document.getElementById(input.id.replace('-member', '-suggestions'));
     if (!list) return;
-    const query = input.value.trim().toLocaleLowerCase('vi');
+    const query = normalizeVietnameseSearchText(input.value);
     const options = window.relationshipMemberOptions || [];
     const matches = options.filter(item =>
-        !query || item.label.toLocaleLowerCase('vi').includes(query) ||
-        item.name.toLocaleLowerCase('vi').includes(query) || item.id.toLocaleLowerCase().includes(query)
+        !query || normalizeVietnameseSearchText(item.label).includes(query) ||
+        normalizeVietnameseSearchText(item.name).includes(query) || item.id.toLocaleLowerCase().includes(query)
     ).slice(0, 30);
     list.replaceChildren();
     if (!matches.length) {
