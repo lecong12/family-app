@@ -874,7 +874,47 @@ function renderMemberDetailPage(memberId) {
             '<label>Sự kiện <input name="title" type="text" maxlength="200" required placeholder="Ví dụ: Tốt nghiệp đại học"></label></div>' +
             '<label>Nội dung <textarea name="body" maxlength="2000" rows="2" placeholder="Thông tin bổ sung (không bắt buộc)"></textarea></label>' +
             '<input type="hidden" name="event_id" value=""><div class="member-timeline-form-actions"><button type="submit" class="member-detail-edit">Lưu mốc</button><button type="button" data-timeline-cancel hidden>Hủy sửa</button></div>' +
-            '</form>' : '') +
+            '
+
+            <!-- Định vị thành viên: tọa độ khai báo thủ công/GPS, không suy đoán từ địa chỉ -->
+            <section class="member-location-editor" aria-labelledby="m-location-title">
+                <div class="member-location-heading">
+                    <strong id="m-location-title"><i class="fas fa-map-marker-alt"></i> Định vị thành viên</strong>
+                    <span id="m-location-status">Chưa có tọa độ</span>
+                </div>
+                <div class="form-row-compact member-location-coordinates">
+                    <div class="form-group">
+                        <label for="m-latitude">Vĩ độ</label>
+                        <input type="number" id="m-latitude" step="any" min="-90" max="90" placeholder="Chưa nhập">
+                    </div>
+                    <div class="form-group">
+                        <label for="m-longitude">Kinh độ</label>
+                        <input type="number" id="m-longitude" step="any" min="-180" max="180" placeholder="Chưa nhập">
+                    </div>
+                </div>
+                <div class="form-row-compact member-location-coordinates">
+                    <div class="form-group">
+                        <label for="m-gps-province">Tỉnh / Thành phố</label>
+                        <input type="text" id="m-gps-province" maxlength="120" placeholder="Không bắt buộc">
+                    </div>
+                    <div class="form-group">
+                        <label for="m-gps-ward">Xã / Phường</label>
+                        <input type="text" id="m-gps-ward" maxlength="120" placeholder="Không bắt buộc">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="m-gps-hamlet">Thôn / Xóm</label>
+                    <input type="text" id="m-gps-hamlet" maxlength="180" placeholder="Không bắt buộc">
+                </div>
+                <div class="member-location-actions">
+                    <button type="button" class="btn-control" id="m-location-current"><i class="fas fa-location-crosshairs"></i> Lấy vị trí thiết bị</button>
+                    <button type="button" class="btn-control" id="m-location-clear"><i class="fas fa-eraser"></i> Xóa tọa độ</button>
+                </div>
+                <div id="m-location-map" role="application" aria-label="Bản đồ chọn vị trí thành viên"></div>
+                <small class="member-location-help">Chạm hoặc nhấp lên bản đồ để đặt ghim. Có thể kéo ghim để điều chỉnh. Địa chỉ không tự chuyển thành tọa độ.</small>
+                <label class="member-location-precision"><input type="checkbox" id="m-gps-exact" checked> Vị trí chính xác (tọa độ tại địa điểm)</label>
+            </section>
+        </form>' : '') +
         '</div></section></div>';
     root.dataset.memberId = String(member.id);
 }
@@ -3619,7 +3659,24 @@ function renderAddMemberFormHTML() {
                 <label for="m-address">Địa chỉ</label>
                 <input type="text" id="m-address" placeholder="Nơi ở hiện tại">
             </div>
+<div class="form-group">
+                <label for="m-biography">Hồ sơ - Tiểu sử</label>
+                <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows="2"></textarea>
+            </div>
 
+            <div class="form-group">
+                <label for="m-note">Ghi chú</label>
+                <textarea id="m-note" placeholder="Ghi chú thêm về thành viên..." rows="2"></textarea>
+            </div>
+
+            <!-- Danh sách con cái (Mới) -->
+            <div class="form-group" style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #e5e7eb;">
+                <label>Danh sách con cái</label>
+                <div id="children-list-container" style="background: #f9fafb; padding: 12px; border-radius: 8px; font-size: 14px; color: #4b5563; max-height: 200px; overflow-y: auto; border: 1px solid #f3f4f6;">
+                    <em>Chưa có thông tin con cái.</em>
+                </div>
+            </div>
+        
 
             <!-- Định vị thành viên: tọa độ khai báo thủ công/GPS, không suy đoán từ địa chỉ -->
             <section class="member-location-editor" aria-labelledby="m-location-title">
@@ -3659,24 +3716,6 @@ function renderAddMemberFormHTML() {
                 <small class="member-location-help">Chạm hoặc nhấp lên bản đồ để đặt ghim. Có thể kéo ghim để điều chỉnh. Địa chỉ không tự chuyển thành tọa độ.</small>
                 <label class="member-location-precision"><input type="checkbox" id="m-gps-exact" checked> Vị trí chính xác (tọa độ tại địa điểm)</label>
             </section>
-
-            <div class="form-group">
-                <label for="m-biography">Hồ sơ - Tiểu sử</label>
-                <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows="2"></textarea>
-            </div>
-
-            <div class="form-group">
-                <label for="m-note">Ghi chú</label>
-                <textarea id="m-note" placeholder="Ghi chú thêm về thành viên..." rows="2"></textarea>
-            </div>
-
-            <!-- Danh sách con cái (Mới) -->
-            <div class="form-group" style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #e5e7eb;">
-                <label>Danh sách con cái</label>
-                <div id="children-list-container" style="background: #f9fafb; padding: 12px; border-radius: 8px; font-size: 14px; color: #4b5563; max-height: 200px; overflow-y: auto; border: 1px solid #f3f4f6;">
-                    <em>Chưa có thông tin con cái.</em>
-                </div>
-            </div>
         </form>
     </div>
     <div class="modal-footer form-actions">
@@ -3837,48 +3876,7 @@ function renderEditMemberFormHTML() {
                 <label for="m-address">Địa chỉ</label>
                 <input type="text" id="m-address" placeholder="Nơi ở hiện tại">
             </div>
-
-
-            <!-- Định vị thành viên: tọa độ khai báo thủ công/GPS, không suy đoán từ địa chỉ -->
-            <section class="member-location-editor" aria-labelledby="m-location-title">
-                <div class="member-location-heading">
-                    <strong id="m-location-title"><i class="fas fa-map-marker-alt"></i> Định vị thành viên</strong>
-                    <span id="m-location-status">Chưa có tọa độ</span>
-                </div>
-                <div class="form-row-compact member-location-coordinates">
-                    <div class="form-group">
-                        <label for="m-latitude">Vĩ độ</label>
-                        <input type="number" id="m-latitude" step="any" min="-90" max="90" placeholder="Chưa nhập">
-                    </div>
-                    <div class="form-group">
-                        <label for="m-longitude">Kinh độ</label>
-                        <input type="number" id="m-longitude" step="any" min="-180" max="180" placeholder="Chưa nhập">
-                    </div>
-                </div>
-                <div class="form-row-compact member-location-coordinates">
-                    <div class="form-group">
-                        <label for="m-gps-province">Tỉnh / Thành phố</label>
-                        <input type="text" id="m-gps-province" maxlength="120" placeholder="Không bắt buộc">
-                    </div>
-                    <div class="form-group">
-                        <label for="m-gps-ward">Xã / Phường</label>
-                        <input type="text" id="m-gps-ward" maxlength="120" placeholder="Không bắt buộc">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="m-gps-hamlet">Thôn / Xóm</label>
-                    <input type="text" id="m-gps-hamlet" maxlength="180" placeholder="Không bắt buộc">
-                </div>
-                <div class="member-location-actions">
-                    <button type="button" class="btn-control" id="m-location-current"><i class="fas fa-location-crosshairs"></i> Lấy vị trí thiết bị</button>
-                    <button type="button" class="btn-control" id="m-location-clear"><i class="fas fa-eraser"></i> Xóa tọa độ</button>
-                </div>
-                <div id="m-location-map" role="application" aria-label="Bản đồ chọn vị trí thành viên"></div>
-                <small class="member-location-help">Chạm hoặc nhấp lên bản đồ để đặt ghim. Có thể kéo ghim để điều chỉnh. Địa chỉ không tự chuyển thành tọa độ.</small>
-                <label class="member-location-precision"><input type="checkbox" id="m-gps-exact" checked> Vị trí chính xác (tọa độ tại địa điểm)</label>
-            </section>
-
-            <div class="form-group">
+<div class="form-group">
                 <label for="m-biography">Hồ sơ - Tiểu sử</label>
                 <textarea id="m-biography" placeholder="Tiểu sử, nơi sinh sống, quá trình công tác, đóng góp và kỷ niệm đáng nhớ..." rows="2"></textarea>
             </div>
