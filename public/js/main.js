@@ -756,7 +756,6 @@ function normalizeVietnameseSearchText(value) {
         .toLocaleLowerCase('vi')
         .replace(/\s+/g, ' ')
         .trim();
-}
 
 }
 
