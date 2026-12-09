@@ -10228,3 +10228,78 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
     font-size: 15px;
   }
 }
+
+
+/* FIX dứt điểm bố cục tờ lịch trên màn hình nhỏ: ngày dương không chồng thứ */
+@media (max-width: 640px) {
+  #family-calendar-tab .family-cal-tear-main {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 12px 12px 14px !important;
+  }
+  #family-calendar-tab .family-cal-date-number {
+    display: block !important;
+    position: static !important;
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: clamp(118px, 34vw, 168px) !important;
+    font-weight: 800 !important;
+    font-variant-numeric: lining-nums tabular-nums;
+    font-feature-settings: "lnum" 1, "tnum" 1;
+    letter-spacing: -0.045em !important;
+    line-height: 1.08 !important;
+    text-align: center;
+  }
+  #family-calendar-tab .family-cal-weekday {
+    display: block;
+    position: static !important;
+    z-index: auto !important;
+    width: 100%;
+    margin: 5px 0 0 !important;
+    padding: 0;
+    font-size: clamp(21px, 6vw, 28px) !important;
+    line-height: 1.25 !important;
+    letter-spacing: .08em;
+  }
+
+  /* Điều hướng chỉ gồm nút lùi – ngày hiện tại – nút tiến */
+  #family-calendar-tab .family-calendar-nav {
+    display: grid !important;
+    grid-template-columns: 40px minmax(0, 190px) 40px !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100%;
+    margin: 8px auto 10px !important;
+  }
+  #family-calendar-tab .family-calendar-nav button {
+    box-sizing: border-box;
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 !important;
+    justify-self: center;
+  }
+  #family-calendar-tab .family-calendar-nav input {
+    box-sizing: border-box;
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 190px !important;
+    height: 40px;
+    min-height: 40px;
+    margin: 0;
+    padding: 4px 6px !important;
+    justify-self: center;
+    text-align: center;
+    font-size: 13px !important;
+  }
+}
