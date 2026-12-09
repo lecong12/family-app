@@ -107,11 +107,9 @@ function pathSide(path) {
 function getAncestorTitle(distance, ancestor, side) {
     if (distance === 1) return side === 'paternal' ? 'Cha' : side === 'maternal' ? 'Mẹ' : 'Cha/mẹ';
     if (distance === 2) {
-        const gender = ancestor?.gender === 'Nữ' ? 'Bà' : ancestor?.gender === 'Nam' ? 'Ông' : 'Ông/bà';
-        const branch = side === 'paternal' ? 'nội' : side === 'maternal' ? 'ngoại' : 'nội/ngoại';
-        return gender + ' ' + branch;
+        return ancestor?.gender === 'Nữ' ? 'Bà' : 'Ông';
     }
-    if (distance === 3) return side === 'maternal' ? 'Cố ngoại' : 'Cố nội';
+    if (distance === 3) return ancestor?.gender === 'Nữ' ? 'Cố Bà' : 'Cố';
     if (distance === 4) return 'Vãi';
     if (distance === 5) return 'Cao';
     if (distance > 5) return 'Ngài';
