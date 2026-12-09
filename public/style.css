@@ -10154,3 +10154,77 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
     margin-top: 3px !important;
   }
 }
+
+
+/* Căn đều số ngày dương và căn giữa cụm điều hướng lịch */
+#family-calendar-tab .family-cal-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+#family-calendar-tab .family-cal-cell .solar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 1.4em;
+  line-height: 1.4;
+  font-family: Arial, Helvetica, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+#family-calendar-tab .family-cal-cell .lunar {
+  min-height: 1.35em;
+  line-height: 1.35;
+}
+#family-calendar-tab .family-cal-cell .event {
+  width: 100%;
+  text-align: center;
+}
+#family-calendar-tab .family-cal-month-title {
+  text-align: center;
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+#family-calendar-tab .family-calendar-nav {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100%;
+}
+#family-calendar-tab .family-calendar-nav input {
+  flex: 0 0 190px;
+  width: 190px;
+  max-width: 190px;
+  text-align: center;
+}
+#family-calendar-tab .family-calendar-nav button {
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+}
+@media (max-width: 640px) {
+  #family-calendar-tab .family-calendar-nav {
+    display: flex !important;
+    justify-content: center !important;
+    gap: 8px !important;
+  }
+  #family-calendar-tab .family-calendar-nav input {
+    flex: 0 1 170px;
+    width: 170px;
+    min-width: 0;
+    max-width: 170px;
+  }
+  #family-calendar-tab .family-calendar-nav button {
+    flex: 0 0 38px;
+    width: 38px;
+    min-width: 38px;
+  }
+  #family-calendar-tab .family-cal-cell .solar {
+    min-height: 1.45em;
+    line-height: 1.45;
+    font-size: 15px;
+  }
+}
