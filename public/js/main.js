@@ -422,8 +422,8 @@ document.addEventListener('DOMContentLoaded', () => {
             { target: '#member-data-table-tab', icon: 'bi bi-table', label: 'Dữ liệu', group: 'extended' },
             { target: '#archive-tab', icon: 'bi bi-archive', label: 'Tư liệu', group: 'extended' },
             { target: '#contributions-tab', icon: 'bi bi-inbox', label: 'Đóng góp', group: 'extended' },
-            { target: '#family-print-tab', icon: 'bi bi-printer', label: 'In Phả đồ', group: 'extended' },
-            { target: '#book-tab', icon: 'bi bi-journal-bookmark', label: 'Phục lục Phụ ý', group: 'extended' },
+            { target: '#family-print-tab', icon: 'bi bi-printer', label: 'In Phả đồ', group: 'main' },
+            { target: '#book-tab', icon: 'bi bi-journal-bookmark', label: 'Phục lục Phụ ý', group: 'main' },
             { target: '#data-management-tab', icon: 'bi bi-shield-check', label: 'Nhật ký & Sao lưu', group: 'extended' },
             { target: '#settings-tab', icon: 'bi bi-gear', label: 'Cài đặt', group: 'extended' }
         ];
