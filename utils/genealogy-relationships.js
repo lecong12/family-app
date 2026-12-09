@@ -112,8 +112,8 @@ function getAncestorTitle(distance, ancestor, side) {
         return gender + ' ' + branch;
     }
     if (distance === 3) return side === 'maternal' ? 'Cố ngoại' : 'Cố nội';
-    if (distance === 4) return side === 'maternal' ? 'Vãi ngoại' : 'Vãi nội';
-    if (distance === 5) return side === 'maternal' ? 'Cao ngoại' : 'Cao nội';
+    if (distance === 4) return 'Vãi';
+    if (distance === 5) return 'Cao';
     if (distance > 5) return 'Ngài';
     return '';
 }
@@ -255,11 +255,22 @@ function findRelationship(firstId, secondId, members) {
         candidates.push(relationship);
     }
 
-    candidates.sort((a, b) =>
-        a.totalGenerations - b.totalGenerations
-        || (a.sideA === 'paternal' ? -1 : b.sideA === 'paternal' ? 1 : 0)
-        || String(a.commonAncestor.full_name || '').localeCompare(String(b.commonAncestor.full_name || ''), 'vi')
-    );
+    candidates.sort((a, b) => {
+        // Khi hai bên có cùng khoảng cách huyết thống, ưu tiên đường tổ tiên theo cha
+        // nếu dữ liệu ghi nhận đầy đủ cả fid và mid.
+        const aPaternal = a.firstPath.length > 1 && a.firstPath[1]?.id === normalizeId(a.first.fid);
+        const bPaternal = b.firstPath.length > 1 && b.firstPath[1]?.id === normalizeId(b.first.fid);
+        const aSecondPaternal = a.secondPath.length > 1 && a.secondPath[1]?.id === normalizeId(a.second.fid);
+        const bSecondPaternal = b.secondPath.length > 1 && b.secondPath[1]?.id === normalizeId(b.second.fid);
+        const aHasBothParents = Boolean(normalizeId(a.first.fid) && normalizeId(a.first.mid) && normalizeId(a.second.fid) && normalizeId(a.second.mid));
+        const bHasBothParents = Boolean(normalizeId(b.first.fid) && normalizeId(b.first.mid) && normalizeId(b.second.fid) && normalizeId(b.second.mid));
+        const aPaternalPath = aHasBothParents && aPaternal && aSecondPaternal;
+        const bPaternalPath = bHasBothParents && bPaternal && bSecondPaternal;
+        return a.totalGenerations - b.totalGenerations
+            || Number(bPaternalPath) - Number(aPaternalPath)
+            || (a.sideA === 'paternal' ? -1 : b.sideA === 'paternal' ? 1 : 0)
+            || String(a.commonAncestor.full_name || '').localeCompare(String(b.commonAncestor.full_name || ''), 'vi');
+    });
 
     const closestRelationship = candidates[0];
     return {
