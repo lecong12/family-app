@@ -10518,3 +10518,10 @@ body:not(.dark-mode) .data-center-stat,body:not(.dark-mode) .data-center-panel{b
   #relations-tab .relations-table-person-list th:nth-child(5),
   #relations-tab .relations-table-person-list td:nth-child(5) { width: 34%; }
 }
+
+/* Làm nổi bật tên thành viên đang được tra cứu */
+#relations-tab .relations-selected-person .relations-selected-name {
+  color: #ff3030 !important;
+  font-weight: 800 !important;
+  text-shadow: 0 0 5px rgba(255, 48, 48, .22);
+}
