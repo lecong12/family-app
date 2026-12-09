@@ -750,17 +750,19 @@ let relationsSearchBound = false;
 function normalizeVietnameseSearchText(value) {
     return String(value == null ? '' : value)
         .normalize('NFD')
-        .replace(/[\\u0300\\u0301\\u0303\\u0309\\u0323]/g, '')
+        .replace(/[\u0300\u0301\u0303\u0309\u0323]/g, '')
         .replace(/[đĐ]/g, 'd')
         .normalize('NFC')
         .toLocaleLowerCase('vi')
-        .replace(/\\s+/g, ' ')
+        .replace(/\s+/g, ' ')
         .trim();
+}
+
 }
 
 let relationsLastReport = null;
 function relationValidId(value){const id=String(value??'').trim();return id&&id!=='0'&&!['null','undefined'].includes(id.toLowerCase())?id:'';}
-function relationNormalizeText(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLocaleLowerCase('vi').trim();}
+function relationNormalizeText(value){return normalizeVietnameseSearchText(value);}
 function relationYear(value){const text=String(value??'').trim();if(!text||text==='0')return '—';const match=text.match(/\b(?:18|19|20)\d{2}\b/);return match?match[0]:text;}
 function relationComparePeople(a,b){const ao=Number(a.order),bo=Number(b.order),ah=Number.isFinite(ao)&&String(a.order??'').trim()!=='',bh=Number.isFinite(bo)&&String(b.order??'').trim()!=='';if(ah&&bh&&ao!==bo)return ao-bo;if(ah!==bh)return ah?-1:1;const ay=relationYear(a.birth_date),by=relationYear(b.birth_date);if(ay!==by&&ay!=='—'&&by!=='—')return Number(ay)-Number(by);return String(a.full_name||'').localeCompare(String(b.full_name||''),'vi');}
 function buildFamilyRelationsIndex(members){const byId=new Map(members.map(p=>[String(p.id),p])),childrenOf=new Map(),spousesOf=new Map();for(const person of members){const f=relationValidId(person.fid),m=relationValidId(person.mid);for(const pid of new Set([f,m].filter(Boolean))){if(!childrenOf.has(pid))childrenOf.set(pid,[]);childrenOf.get(pid).push(person);}const spouseId=relationValidId(person.pid);if(spouseId&&byId.has(spouseId)&&spouseId!==String(person.id)){if(!spousesOf.has(String(person.id)))spousesOf.set(String(person.id),new Set());if(!spousesOf.has(spouseId))spousesOf.set(spouseId,new Set());spousesOf.get(String(person.id)).add(spouseId);spousesOf.get(spouseId).add(String(person.id));}}for(const list of childrenOf.values())list.sort(relationComparePeople);return{byId,childrenOf,spousesOf};}
@@ -1076,7 +1078,7 @@ function relationSearchComparePeople(a,b){
     if(aok!==bok)return aok?-1:1;
     return aok&&bok?ao-bo:0;
 }
-function renderRelationsSearchResults(){const search=document.getElementById('relations-person-search'),results=document.getElementById('relations-person-results');if(!search||!results)return;const normalizeExactName=value=>String(value??'').normalize('NFC').replace(/\s+/g,' ').trim().toLocaleLowerCase('vi');const q=normalizeExactName(search.value);if(!q){results.style.display='none';results.innerHTML='';return;}const hits=allMembers.filter(p=>{const fullName=normalizeExactName(p.full_name);return q.includes(' ')?fullName===q:fullName.split(' ').some(part=>part===q);}).sort(relationSearchComparePeople).slice(0,40);results.innerHTML=hits.length?hits.map(p=>'<button type="button" class="relations-search-result" role="option" data-rel-pick-id="'+relationEscapeHtml(p.id)+'"><strong>'+relationEscapeHtml(p.full_name)+'</strong><small>ID: '+relationEscapeHtml(p.id)+(p.generation?' · Đời '+relationEscapeHtml(p.generation):'')+(p.birth_date?' · Sinh '+relationEscapeHtml(relationYear(p.birth_date)):'')+'</small></button>').join(''):'<div class="relations-empty">Không tìm thấy người có tên khớp chính xác.</div>';results.style.display='block';}
+function renderRelationsSearchResults(){const search=document.getElementById('relations-person-search'),results=document.getElementById('relations-person-results');if(!search||!results)return;const normalizeExactName=value=>normalizeVietnameseSearchText(value);const q=normalizeExactName(search.value);if(!q){results.style.display='none';results.innerHTML='';return;}const hits=allMembers.filter(p=>{const fullName=normalizeExactName(p.full_name);return q.includes(' ')?fullName===q:fullName.split(' ').some(part=>part===q);}).sort(relationSearchComparePeople).slice(0,40);results.innerHTML=hits.length?hits.map(p=>'<button type="button" class="relations-search-result" role="option" data-rel-pick-id="'+relationEscapeHtml(p.id)+'"><strong>'+relationEscapeHtml(p.full_name)+'</strong><small>ID: '+relationEscapeHtml(p.id)+(p.generation?' · Đời '+relationEscapeHtml(p.generation):'')+(p.birth_date?' · Sinh '+relationEscapeHtml(relationYear(p.birth_date)):'')+'</small></button>').join(''):'<div class="relations-empty">Không tìm thấy người có tên khớp chính xác.</div>';results.style.display='block';}
 function relationsSelectPerson(id){if(!allMembers.some(p=>String(p.id)===String(id)))return;relationsSelectedId=String(id);renderRelationsReport();const p=allMembers.find(x=>String(x.id)===relationsSelectedId),selected=document.getElementById('relations-selected-person');if(selected)selected.innerHTML='Đang tra cứu: <strong class="relations-selected-name">'+relationEscapeHtml(p?relationDisplayName(p):id)+'</strong>';document.getElementById('relations-report')?.scrollIntoView({behavior:'smooth',block:'start'});}
 function renderRelationsReport(){const root=document.getElementById('relations-report');if(!root)return;ensureRelationsMobileDateStyles();const index=buildFamilyRelationsIndex(Array.isArray(allMembers)?allMembers:[]),focal=index.byId.get(String(relationsSelectedId));if(!focal){root.innerHTML='<div class="relations-empty">Chưa có dữ liệu thành viên để tra cứu.</div>';relationsLastReport=null;return;}const r=relationBuildReport(index,focal);relationsLastReport=r;const spouseLabel=focal.gender==='Nam'?'Vợ':focal.gender==='Nữ'?'Chồng':'Vợ / chồng';const overview='<div class="relations-card-body"><table class="relations-table relations-person-overview"><thead><tr>'+['Đời thứ','Giới tính','Sinh','Mất','Địa chỉ','Chi / phái'].map(h=>'<th class="'+relationColumnClass(h)+'">'+h+'</th>').join('')+'</tr></thead><tbody><tr><td>'+relationEscapeHtml(focal.generation||'—')+'</td><td>'+relationEscapeHtml(focal.gender||'—')+'</td><td class="relations-date-column">'+relationEscapeHtml(relationYear(focal.birth_date))+'</td><td class="relations-date-column">'+relationEscapeHtml(isMemberDeceased(focal)?relationYear(focal.death_date):'—')+'</td><td>'+relationEscapeHtml(focal.address||'—')+'</td><td>'+relationEscapeHtml(focal.branch||'—')+'</td></tr></tbody></table></div><div class="relations-card-actions"><button type="button" class="btn-control relations-export-pdf relations-action-button" id="relations-export-pdf"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Xuất PDF</button><button type="button" class="relations-open-profile-link" data-rel-open-profile="'+relationEscapeHtml(focal.id)+'"><span>Mở Hồ sơ</span><i class="bi bi-arrow-right" aria-hidden="true"></i></button></div>';let html=relationCard(relationDisplayName(focal)||'Thông tin thành viên',overview);const ar=r.ancestors.map(x=>[relationPersonButton(x.person),relationEscapeHtml(x.label),...relationPersonBasicCells(x.person)]);html+=relationCard('Tổ tiên',relationTable(['Họ tên','Quan hệ','Sinh','Mất','Địa chỉ'],ar,'Chưa ghi nhận cha mẹ.'));html+=relationCard(spouseLabel+' ('+r.spouses.length+')',relationTable(['Họ tên','Giới tính','Sinh','Mất','Địa chỉ'],r.spouses.map(p=>[relationPersonButton(p),relationEscapeHtml(p.gender||'—'),...relationPersonBasicCells(p)]),'Chưa ghi nhận vợ/chồng.'));if(r.siblings.length){
     const siblingTitle=person=>{
@@ -4235,9 +4237,7 @@ function setupSmartSearch(inputId, hiddenId, resultId, filterFn) {
         });
 
         const trimmedQuery = searchInput.value.trim();
-        const normalizeName = value => String(value || '').trim().normalize('NFD')
-            .replace(/\p{Diacritic}/gu, '')
-            .toLocaleLowerCase('vi');
+        const normalizeName = value => normalizeVietnameseSearchText(value);
         const exactMatchExists = dataSource.some(member =>
             normalizeName(member.full_name) === normalizeName(trimmedQuery) ||
             String(member.id) === trimmedQuery
@@ -10132,12 +10132,8 @@ window.jumpToBranchMember = function(memberId) {
     let searchOverlay = null;
 
     function normalizeGlobalSearch(value) {
-        return String(value == null ? '' : value)
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .replace(/[đĐ]/g, 'd')
-            .toLocaleLowerCase('vi')
-            .replace(/\s+/g, ' ')
+        return normalizeVietnameseSearchText(value);
+    }
             .trim();
     }
 
