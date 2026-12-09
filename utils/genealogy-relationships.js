@@ -256,16 +256,18 @@ function findRelationship(firstId, secondId, members) {
     }
 
     candidates.sort((a, b) => {
-        // Khi hai bên có cùng khoảng cách huyết thống, ưu tiên đường tổ tiên theo cha
-        // nếu dữ liệu ghi nhận đầy đủ cả fid và mid.
-        const aPaternal = a.firstPath.length > 1 && a.firstPath[1]?.id === normalizeId(a.first.fid);
-        const bPaternal = b.firstPath.length > 1 && b.firstPath[1]?.id === normalizeId(b.first.fid);
-        const aSecondPaternal = a.secondPath.length > 1 && a.secondPath[1]?.id === normalizeId(a.second.fid);
-        const bSecondPaternal = b.secondPath.length > 1 && b.secondPath[1]?.id === normalizeId(b.second.fid);
-        const aHasBothParents = Boolean(normalizeId(a.first.fid) && normalizeId(a.first.mid) && normalizeId(a.second.fid) && normalizeId(a.second.mid));
-        const bHasBothParents = Boolean(normalizeId(b.first.fid) && normalizeId(b.first.mid) && normalizeId(b.second.fid) && normalizeId(b.second.mid));
-        const aPaternalPath = aHasBothParents && aPaternal && aSecondPaternal;
-        const bPaternalPath = bHasBothParents && bPaternal && bSecondPaternal;
+        // Khi khoảng cách bằng nhau và cả hai phía đều có đủ cha/mẹ,
+        // ưu tiên tổ tiên chung theo đường cha ở cả hai nhánh.
+        const aFirst = a.firstPath[a.firstPath.length - 1];
+        const aSecond = a.secondPath[a.secondPath.length - 1];
+        const bFirst = b.firstPath[b.firstPath.length - 1];
+        const bSecond = b.secondPath[b.secondPath.length - 1];
+        const aHasBothParents = Boolean(normalizeId(aFirst?.fid) && normalizeId(aFirst?.mid)
+            && normalizeId(aSecond?.fid) && normalizeId(aSecond?.mid));
+        const bHasBothParents = Boolean(normalizeId(bFirst?.fid) && normalizeId(bFirst?.mid)
+            && normalizeId(bSecond?.fid) && normalizeId(bSecond?.mid));
+        const aPaternalPath = aHasBothParents && a.sideA === 'paternal' && a.sideB === 'paternal';
+        const bPaternalPath = bHasBothParents && b.sideA === 'paternal' && b.sideB === 'paternal';
         return a.totalGenerations - b.totalGenerations
             || Number(bPaternalPath) - Number(aPaternalPath)
             || (a.sideA === 'paternal' ? -1 : b.sideA === 'paternal' ? 1 : 0)
