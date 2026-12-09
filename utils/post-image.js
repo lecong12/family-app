@@ -2,7 +2,7 @@ const { isBase64ImageDataUrl } = require('./image-path');
 
 const INLINE_IMAGE_DATA_URL = /data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+/gi;
 
-const hasInlineBase64Image = value => INLINE_IMAGE_DATA_URL.test(String(value || ''));
+const hasInlineBase64Image = value => new RegExp(INLINE_IMAGE_DATA_URL.source, 'i').test(String(value || ''));
 
 const replaceInlineBase64Images = async (content, uploadImage) => {
     const source = String(content || '');
@@ -10,13 +10,18 @@ const replaceInlineBase64Images = async (content, uploadImage) => {
     if (!matches.length) return source;
 
     let result = source;
+    const uploadedUrls = new Map();
     for (const match of matches) {
+        if (uploadedUrls.has(match[0])) continue;
         const uploaded = await uploadImage(match[0]);
         const secureUrl = String(uploaded?.secure_url || '').trim();
         if (!/^https:\/\/res\.cloudinary\.com\//i.test(secureUrl)) {
             throw new Error('Cloudinary không trả về secure URL hợp lệ cho ảnh bài viết.');
         }
-        result = result.replace(match[0], secureUrl);
+        uploadedUrls.set(match[0], secureUrl);
+    }
+    for (const [dataUrl, secureUrl] of uploadedUrls) {
+        result = result.split(dataUrl).join(secureUrl);
     }
     return result;
 };

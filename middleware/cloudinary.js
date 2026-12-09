@@ -6,7 +6,8 @@ const { createMemberImagePublicId } = require('../utils/cloudinary-member-image'
 cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
     api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+    secure: true
 });
 
 // Cấu hình storage cho ảnh thành viên

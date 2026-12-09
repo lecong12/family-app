@@ -38,3 +38,21 @@ test('activity logs summarize image changes instead of storing or showing URL/Ba
         'đổi ảnh từ [ảnh đính kèm] sang ảnh mới'
     );
 });
+
+test('detects Base64 image data consistently across repeated checks', () => {
+    const content = 'data:image/png;base64,QUJDRA==';
+    assert.equal(hasInlineBase64Image(content), true);
+    assert.equal(hasInlineBase64Image('Văn bản thông thường'), false);
+    assert.equal(hasInlineBase64Image(content), true);
+});
+
+test('uploads each repeated legacy inline image only once and replaces every occurrence', async () => {
+    let uploads = 0;
+    const dataUrl = 'data:image/png;base64,QUJDRA==';
+    const migrated = await replaceInlineBase64Images(dataUrl + ' ' + dataUrl, async () => {
+        uploads += 1;
+        return { secure_url: 'https://res.cloudinary.com/family/image/upload/family-app/posts/shared.png' };
+    });
+    assert.equal(uploads, 1);
+    assert.equal(migrated, 'https://res.cloudinary.com/family/image/upload/family-app/posts/shared.png https://res.cloudinary.com/family/image/upload/family-app/posts/shared.png');
+});
