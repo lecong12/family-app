@@ -2007,7 +2007,7 @@ function renderMembersTab() {
         duplicateButton.id = 'btn-member-duplicate-review';
         duplicateButton.type = 'button';
         duplicateButton.className = 'btn-control';
-        duplicateButton.innerHTML = '<i class="fas fa-copy" aria-hidden="true"></i><span class="btn-text"> Kiểm tra trùng</span>';
+        duplicateButton.innerHTML = '<i class="fas fa-copy" aria-hidden="true"></i><span class="btn-text"> Check trùng</span>';
         duplicateButton.title = 'Phân tích các hồ sơ có khả năng trùng lặp';
         duplicateButton.addEventListener('click', openMemberDuplicateReview);
         const addButton = header.querySelector('.btn-add');
