@@ -789,9 +789,10 @@ function openRelationsMemberProfile(memberId) {
 
 let memberDetailPopstateBound = false;
 function memberDetailEscape(value) {
+    const text = String(value == null ? '' : value).normalize('NFC');
     return typeof escapeManagedUserText === 'function'
-        ? escapeManagedUserText(value == null ? '' : value)
-        : String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        ? escapeManagedUserText(text)
+        : text.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 function memberDetailYear(value) {
     const text = String(value == null ? '' : value).trim();
