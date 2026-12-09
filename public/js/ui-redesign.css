@@ -3164,3 +3164,29 @@ body.dark-mode .modal-content [style*="background-color:#f3f4f6"] {
 .app-sidebar-extended[hidden] { display: none !important; }
 .app-sidebar-extended .tab-btn { min-height: 42px; font-size: .94em; }
 .app-sidebar-extended .tab-btn i { font-size: 16px; }
+
+/* Genealogy diagnostics: keep CSV export beside its heading on desktop. */
+#genealogy-diagnostics-panel .managed-users-card-header {
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+#genealogy-diagnostics-panel .genealogy-diagnostics-download {
+    flex: 0 0 auto;
+    margin: 0 0 0 auto;
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    #genealogy-diagnostics-panel .managed-users-card-header {
+        align-items: flex-start;
+    }
+
+    #genealogy-diagnostics-panel .genealogy-diagnostics-download {
+        flex: 1 1 100%;
+        width: 100%;
+        min-height: 44px;
+        margin: 8px 0 0;
+        white-space: normal;
+    }
+}
