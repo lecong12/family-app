@@ -207,6 +207,22 @@ test('imports GEDCOM exported by this app without losing IDs, relationships or e
     assert.equal(child.biography, 'Tiểu sử');
 });
 
+test('imports generation from both _GEN and _GENERATION tags', () => {
+    const gedcom = [
+        '0 HEAD',
+        '0 @I1@ INDI','1 NAME /Nguyễn/ Thế Hệ Một','1 _GEN 1',
+        '0 @I2@ INDI','1 NAME /Nguyễn/ Thế Hệ Chín','1 _GEN 9',
+        '0 @I3@ INDI','1 NAME /Nguyễn/ Generation Ten','1 _GENERATION 10',
+        '0 @I4@ INDI','1 NAME /Nguyễn/ Generation Zero','1 _GEN 0',
+        '0 TRLR'
+    ].join('\\n');
+    const people = parseGedcom(gedcom);
+    assert.equal(people.find(person => person.id === 'GEDCOM_I1').generation, 1);
+    assert.equal(people.find(person => person.id === 'GEDCOM_I2').generation, 9);
+    assert.equal(people.find(person => person.id === 'GEDCOM_I3').generation, 10);
+    assert.equal(people.find(person => person.id === 'GEDCOM_I4').generation, 0);
+});
+
 test('imports standard GEDCOM INDI/FAM relationships without custom ID tags', () => {
     const gedcom = [
         '0 HEAD','1 CHAR UTF-8',
