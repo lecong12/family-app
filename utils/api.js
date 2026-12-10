@@ -36,7 +36,7 @@ const formatGedcomDate = (value) => {
     return `${day} ${MONTHS[month - 1]} ${year}`;
 };
 
-const formatGedcomLunarDate = value => {
+const formatGedcomLunarDate = (value, isLeapMonth = false) => {
     const text = String(value ?? '').trim();
     const isoDate = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
     const localDate = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(text);
@@ -47,7 +47,7 @@ const formatGedcomLunarDate = value => {
             : null;
     if (!match) return '';
 
-    const solarDate = lunarToSolar(match.day, match.month, match.year);
+    const solarDate = lunarToSolar(match.day, match.month, match.year, Boolean(isLeapMonth));
     if (!solarDate) return '';
     return `${solarDate.day} ${MONTHS[solarDate.month - 1]} ${solarDate.year}`;
 };
@@ -200,10 +200,12 @@ const generateGedcom = (members) => {
 
         const birthCalendar = String(person.source.birth_calendar || 'solar').toLowerCase();
         const deathCalendar = String(person.source.death_calendar || 'lunar').toLowerCase();
-        const birthRaw = String(person.source.birth_date || '').trim();
-        const deathRaw = String(person.source.death_date || '').trim();
+        const birthRaw = String(person.source.birth_date || (person.source.birth_lunar_year && person.source.birth_lunar_month && person.source.birth_lunar_day
+            ? `${person.source.birth_lunar_day}/${person.source.birth_lunar_month}/${person.source.birth_lunar_year}` : '')).trim();
+        const deathRaw = String(person.source.death_date || (person.source.death_lunar_year && person.source.death_lunar_month && person.source.death_lunar_day
+            ? `${person.source.death_lunar_day}/${person.source.death_lunar_month}/${person.source.death_lunar_year}` : '')).trim();
         const birthDate = birthCalendar === 'lunar'
-            ? formatGedcomLunarDate(birthRaw)
+            ? formatGedcomLunarDate(birthRaw, person.source.birth_lunar_is_leap)
             : formatGedcomDate(birthRaw);
         if (birthDate) {
             lines.push('1 BIRT');
@@ -217,7 +219,7 @@ const generateGedcom = (members) => {
         if (person.source.birth_lunar_is_leap) appendOptionalText(lines, '_BIRTH_LUNAR_LEAP', 'Y');
 
         const deathDate = deathCalendar === 'lunar'
-            ? formatGedcomLunarDate(deathRaw)
+            ? formatGedcomLunarDate(deathRaw, person.source.death_lunar_is_leap)
             : formatGedcomDate(deathRaw);
         if (deathDate) {
             lines.push('1 DEAT');
