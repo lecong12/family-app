@@ -266,7 +266,7 @@ const generateGedcom = (members) => {
                 person.source.latitude !== '' && person.source.longitude !== '') {
                 const lat = Number(person.source.latitude);
                 const lon = Number(person.source.longitude);
-                appendText(lines, 2, 'MAP', '');
+                lines.push('2 MAP');
                 lines.push(`3 LATI ${lat < 0 ? 'S' : 'N'}${Math.abs(lat).toFixed(6)}`);
                 lines.push(`3 LONG ${lon < 0 ? 'W' : 'E'}${Math.abs(lon).toFixed(6)}`);
             }
@@ -318,6 +318,17 @@ const generateGedcom = (members) => {
 const exportToGEDCOM = async (req, res) => {
     try {
         const members = await Member.find().lean();
+        const seenIds = new Set();
+        for (const member of members) {
+            const id = String(member?.id ?? '').trim();
+            if (!id) {
+                return res.status(422).json({ message: 'Không thể xuất GEDCOM: có thành viên chưa có mã ID.' });
+            }
+            if (seenIds.has(id)) {
+                return res.status(422).json({ message: `Không thể xuất GEDCOM: mã ID "${id}" bị trùng.` });
+            }
+            seenIds.add(id);
+        }
         const gedcom = generateGedcom(members);
         const date = new Date().toISOString().slice(0, 10);
 
