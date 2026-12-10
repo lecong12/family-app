@@ -175,7 +175,11 @@ const parseGedcom = content => {
             death_calendar: deathCalendar,
             is_live: valueOf(record,'_IS_LIVE') !== '' ? !['0','N','FALSE'].includes(valueOf(record,'_IS_LIVE').toUpperCase()) : !deathNode,
             other_names: valueOf(record,'_OTHER_NAMES') || aliases.join('; '),
-            generation: Number(valueOf(record,'_GENERATION')) || undefined,
+            // Hỗ trợ cả GEDCOM của Family App (_GENERATION) và Google Apps Script (_GEN).
+            generation: (() => {
+                const rawGeneration = valueOf(record, '_GENERATION') || valueOf(record, '_GEN');
+                return rawGeneration !== '' && Number.isFinite(Number(rawGeneration)) ? Number(rawGeneration) : undefined;
+            })(),
             order: Number(valueOf(record,'_ORDER')) || undefined,
             branch: valueOf(record,'_BRANCH'), sheet_source: valueOf(record,'_SHEET_SOURCE'),
             phone: valueOf(record,'_PHONE') || valueOf(record,'PHON'),
