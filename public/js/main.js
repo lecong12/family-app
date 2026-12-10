@@ -6224,6 +6224,11 @@ function renderSettingsTab() {
                         <h3>Xuất File GEDCOM</h3>
                         <p>Chuẩn MyHeritage.</p>
                     </div>
+                    <div class="settings-card" onclick="openGedcomImportModal()">
+                        <i class="fas fa-file-import" style="color: #0f766e;"></i>
+                        <h3>Nhập File GEDCOM</h3>
+                        <p>Nhập và cập nhật thành viên, bảo toàn liên kết gia đình.</p>
+                    </div>
                     <button class="settings-card settings-card-toggle" type="button" onclick="loadGenealogyDiagnostics()">
                         <i class="fas fa-stethoscope" style="color: #0f766e;" aria-hidden="true"></i>
                         <h3>Kiểm tra dữ liệu gia phả</h3>
@@ -6690,6 +6695,66 @@ async function exportToCSV() {
             btn.innerHTML = originalText;
             btn.style.pointerEvents = 'auto';
         }
+    }
+}
+
+
+function openGedcomImportModal() {
+    const modal = document.getElementById('gedcom-import-modal');
+    const input = document.getElementById('gedcom-file-input');
+    const status = document.getElementById('gedcom-import-status');
+    const button = document.getElementById('btn-upload-gedcom');
+    if (input) input.value = '';
+    if (status) { status.textContent = ''; status.className = ''; }
+    if (button) { button.disabled = true; button.textContent = 'Tải lên & nhập'; }
+    const name = document.getElementById('gedcom-file-name');
+    if (name) name.textContent = 'Chưa chọn tệp GEDCOM';
+    if (modal) modal.style.display = 'block';
+}
+
+function updateGedcomFileName(input) {
+    const name = document.getElementById('gedcom-file-name');
+    const button = document.getElementById('btn-upload-gedcom');
+    const file = input?.files?.[0];
+    if (name) name.textContent = file ? 'Đã chọn: ' + file.name : 'Chưa chọn tệp GEDCOM';
+    if (button) button.disabled = !file;
+}
+
+async function handleGedcomUpload() {
+    const input = document.getElementById('gedcom-file-input');
+    const status = document.getElementById('gedcom-import-status');
+    const button = document.getElementById('btn-upload-gedcom');
+    const file = input?.files?.[0];
+    if (!file) return;
+    if (!/\.(ged|gedcom)$/i.test(file.name)) {
+        if (status) { status.className = 'error'; status.textContent = 'Chỉ chấp nhận tệp .ged hoặc .gedcom.'; }
+        return;
+    }
+    const form = new FormData();
+    form.append('gedcomfile', file);
+    button.disabled = true;
+    button.textContent = 'Đang kiểm tra và nhập...';
+    if (status) { status.className = 'info'; status.textContent = 'Đang đọc cá nhân, đối chiếu ID và kiểm tra liên kết gia đình. Vui lòng không đóng cửa sổ.'; }
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_URL}/api/import-gedcom`, {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + token },
+            body: form
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Không thể nhập GEDCOM.');
+        if (status) { status.className = 'success'; status.textContent = result.message || 'Nhập GEDCOM thành công.'; }
+        button.textContent = 'Đã nhập thành công';
+        if (typeof loadMembers === 'function') await loadMembers();
+        window.setTimeout(() => {
+            const modal = document.getElementById('gedcom-import-modal');
+            if (modal) modal.style.display = 'none';
+        }, 3000);
+    } catch (error) {
+        if (status) { status.className = 'error'; status.textContent = 'Lỗi: ' + error.message; }
+        button.disabled = false;
+        button.textContent = 'Thử nhập lại';
     }
 }
 
