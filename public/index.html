@@ -536,6 +536,29 @@
         </div>
     </div>
 
+    <div id="gedcom-import-modal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 540px;">
+            <h2>Nhập dữ liệu GEDCOM</h2>
+            <p>Hệ thống sẽ ghép thành viên theo mã ID; cập nhật hồ sơ trùng ID và giữ nguyên thành viên không có trong tệp. Không tự xóa dữ liệu hiện có.</p>
+            <div class="import-container" style="padding: 20px; border: 2px dashed #ccc; text-align: center; border-radius: 8px;">
+                <input type="file" id="gedcom-file-input" accept=".ged,.gedcom,application/x-gedcom,text/plain" style="display:none" onchange="updateGedcomFileName(this)">
+                <label for="gedcom-file-input" style="cursor:pointer;color:#0f766e;">
+                    <i class="fas fa-file-import" style="font-size:40px;margin-bottom:10px;"></i>
+                    <p id="gedcom-file-name">Chưa chọn tệp GEDCOM</p>
+                </label>
+            </div>
+            <div style="margin-top:12px;font-size:13px;color:#666;">
+                Hỗ trợ GEDCOM 5.5.1, quan hệ INDI/FAM, ID riêng của Family App, ngày âm/dương và các trường mở rộng do ứng dụng xuất.
+                Tệp tối đa 10 MB.
+            </div>
+            <div id="gedcom-import-status" style="margin-top:15px;font-size:14px;" role="status" aria-live="polite"></div>
+            <div class="modal-footer" style="margin-top:20px;text-align:right;">
+                <button class="btn-cancel" type="button" onclick="document.getElementById('gedcom-import-modal').style.display='none'">Đóng</button>
+                <button id="btn-upload-gedcom" class="btn-save" type="button" onclick="handleGedcomUpload()" disabled>Tải lên & nhập</button>
+            </div>
+        </div>
+    </div>
+
     <div id="member-image-batch-modal" class="modal" style="display: none;">
         <div class="modal-content member-image-batch-dialog">
             <div class="modal-header">

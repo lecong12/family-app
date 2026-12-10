@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { generateGedcom } = require('../utils/api');
+const { parseGedcom } = require('../utils/importers');
 
 test('exports valid GEDCOM records and family relationships', () => {
     const gedcom = generateGedcom([
@@ -129,4 +130,106 @@ test('wraps long UTF-8 text without exceeding GEDCOM line length', () => {
 
     assert.ok(lines.some(line => line.startsWith('2 CONC ')));
     assert.ok(lines.every(line => Buffer.byteLength(line, 'utf8') <= 255));
+});
+
+
+test('exports current member fields and respects explicit solar/lunar calendar settings', () => {
+    const gedcom = generateGedcom([
+        {
+            id: 'current-1',
+            full_name: 'Nguyễn Văn A',
+            other_names: 'A Nguyễn; Văn A',
+            birth_date: '2000-01-07',
+            birth_calendar: 'solar',
+            death_date: '1/1/2024',
+            death_calendar: 'lunar',
+            death_lunar_year: 2024,
+            death_lunar_month: 1,
+            death_lunar_day: 1,
+            death_lunar_is_leap: false,
+            death_anniv_lunar_month: 1,
+            death_anniv_lunar_day: 1,
+            biography: 'Tiểu sử thành viên',
+            latitude: 16.047079,
+            longitude: 108.206230,
+            gps_province: 'Đà Nẵng',
+            gps_province_code: '48',
+            gps_ward: 'Hải Châu',
+            gps_ward_code: '20194',
+            gps_hamlet: 'Tổ 1',
+            gps_precision: 'exact',
+            sheet_source: 'Data'
+        }
+    ]);
+
+    assert.match(gedcom, /^1 BIRT\\r\\n2 DATE 7 JAN 2000\\r\\n/m);
+    assert.match(gedcom, /^1 DEAT\\r\\n2 DATE 10 FEB 2024\\r\\n/m);
+    assert.match(gedcom, /^1 _BIRTH_CAL solar\\r\\n/m);
+    assert.match(gedcom, /^1 _DEATH_CAL lunar\\r\\n/m);
+    assert.match(gedcom, /^1 _DEATH_LUNAR 1\\/1\\/2024\\r\\n/m);
+    assert.match(gedcom, /^1 _DEATH_ANNIV_LUNAR_MONTH 1\\r\\n/m);
+    assert.match(gedcom, /^1 _DEATH_ANNIV_LUNAR_DAY 1\\r\\n/m);
+    assert.match(gedcom, /^1 _OTHER_NAMES A Nguyễn; Văn A\\r\\n/m);
+    assert.match(gedcom, /^1 NAME A Nguyễn\\r\\n2 TYPE aka\\r\\n/m);
+    assert.match(gedcom, /^1 _BIOGRAPHY Tiểu sử thành viên\\r\\n/m);
+    assert.match(gedcom, /^2 MAP\\r\\n3 LATI N16\\.047079\\r\\n3 LONG E108\\.206230\\r\\n/m);
+    assert.match(gedcom, /^1 _GPS_PROVINCE Đà Nẵng\\r\\n/m);
+    assert.match(gedcom, /^1 _GPS_WARD Hải Châu\\r\\n/m);
+    assert.match(gedcom, /^1 _GPS_HAMLET Tổ 1\\r\\n/m);
+    assert.match(gedcom, /^1 _GPS_PRECISION exact\\r\\n/m);
+    assert.match(gedcom, /^1 _SHEET_SOURCE Data\\r\\n/m);
+});
+
+
+test('imports GEDCOM exported by this app without losing IDs, relationships or extended fields', () => {
+    const source = [
+        { id: 'F-1', full_name: 'Nguyễn Văn Cha', gender: 'Nam', pid: 'M-1', generation: 1, birth_date: '1970-01-02', birth_calendar: 'solar', other_names: 'Ông @@; Cha', latitude: 16.047079, longitude: 108.20623, address: 'Đà Nẵng', gps_province: 'Đà Nẵng', phone: '0900' },
+        { id: 'M-1', full_name: 'Trần Thị Mẹ', gender: 'Nữ', pid: 'F-1' },
+        { id: 'C-1', full_name: 'Nguyễn Văn Con', gender: 'Nam', fid: 'F-1', mid: 'M-1', generation: 2, birth_date: '1/1/2000', birth_calendar: 'lunar', birth_lunar_year: 2000, birth_lunar_month: 1, birth_lunar_day: 1, birth_lunar_is_leap: false, death_anniv_lunar_month: 2, death_anniv_lunar_day: 3, biography: 'Tiểu sử' }
+    ];
+    const gedcom = generateGedcom(source);
+    const imported = parseGedcom(gedcom);
+    const father = imported.find(person => person.id === 'F-1');
+    const child = imported.find(person => person.id === 'C-1');
+
+    assert.equal(imported.length, 3);
+    assert.equal(father.full_name, 'Nguyễn Văn Cha');
+    assert.equal(father.pid, 'M-1');
+    assert.equal(father.latitude, 16.047079);
+    assert.equal(father.longitude, 108.20623);
+    assert.equal(father.gps_province, 'Đà Nẵng');
+    assert.equal(child.fid, 'F-1');
+    assert.equal(child.mid, 'M-1');
+    assert.equal(child.birth_calendar, 'lunar');
+    assert.equal(child.birth_date, '1/1/2000');
+    assert.equal(child.birth_lunar_day, 1);
+    assert.equal(child.death_anniv_lunar_month, 2);
+    assert.equal(child.biography, 'Tiểu sử');
+});
+
+test('imports standard GEDCOM INDI/FAM relationships without custom ID tags', () => {
+    const gedcom = [
+        '0 HEAD','1 CHAR UTF-8',
+        '0 @I1@ INDI','1 NAME Nguyễn Văn Cha','1 SEX M',
+        '0 @I2@ INDI','1 NAME Trần Thị Mẹ','1 SEX F',
+        '0 @I3@ INDI','1 NAME Nguyễn Văn Con','1 SEX M',
+        '0 @F1@ FAM','1 HUSB @I1@','1 WIFE @I2@','1 CHIL @I3@',
+        '0 TRLR'
+    ].join('\n');
+    const people = parseGedcom(gedcom);
+    const child = people.find(person => person.id === 'GEDCOM_I3');
+    assert.equal(child.fid, 'GEDCOM_I1');
+    assert.equal(child.mid, 'GEDCOM_I2');
+    assert.equal(people.find(person => person.id === 'GEDCOM_I1' ).pid, 'GEDCOM_I2');
+    assert.equal(people.find(person => person.id === 'GEDCOM_I2' ).pid, 'GEDCOM_I1');
+});
+
+test('rejects GEDCOM files with duplicate member IDs or missing names', () => {
+    const duplicate = [
+        '0 HEAD','0 @I1@ INDI','1 NAME Người Một','1 _ID DUP',
+        '0 @I2@ INDI','1 NAME Người Hai','1 _ID DUP','0 TRLR'
+    ].join('\n');
+    const missingName = ['0 HEAD','0 @I1@ INDI','1 SEX M','0 TRLR'].join('\n');
+    assert.throws(() => parseGedcom(duplicate), /bị trùng/);
+    assert.throws(() => parseGedcom(missingName), /không có họ tên/);
 });

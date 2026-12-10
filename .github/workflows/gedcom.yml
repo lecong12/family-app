@@ -1,0 +1,32 @@
+name: GEDCOM import-export tests
+
+on:
+  pull_request:
+    paths:
+      - 'utils/api.js'
+      - 'utils/importers.js'
+      - 'routes/api.js'
+      - 'models/Member.js'
+      - 'test/gedcom.test.js'
+      - '.github/workflows/gedcom.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'utils/api.js'
+      - 'utils/importers.js'
+      - 'routes/api.js'
+      - 'models/Member.js'
+      - 'test/gedcom.test.js'
+      - '.github/workflows/gedcom.yml'
+
+jobs:
+  gedcom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: node --test test/gedcom.test.js test/import-safety.test.js

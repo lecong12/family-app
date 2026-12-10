@@ -36,7 +36,7 @@ const formatGedcomDate = (value) => {
     return `${day} ${MONTHS[month - 1]} ${year}`;
 };
 
-const formatGedcomLunarDate = value => {
+const formatGedcomLunarDate = (value, isLeapMonth = false) => {
     const text = String(value ?? '').trim();
     const isoDate = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
     const localDate = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(text);
@@ -47,7 +47,7 @@ const formatGedcomLunarDate = value => {
             : null;
     if (!match) return '';
 
-    const solarDate = lunarToSolar(match.day, match.month, match.year);
+    const solarDate = lunarToSolar(match.day, match.month, match.year, Boolean(isLeapMonth));
     if (!solarDate) return '';
     return `${solarDate.day} ${MONTHS[solarDate.month - 1]} ${solarDate.year}`;
 };
@@ -198,43 +198,99 @@ const generateGedcom = (members) => {
         appendText(lines, 1, 'NAME', person.name);
         lines.push(`1 SEX ${person.sex}`);
 
-        const birthDate = formatGedcomDate(person.source.birth_date);
+        const birthCalendar = String(person.source.birth_calendar || 'solar').toLowerCase();
+        const deathCalendar = String(person.source.death_calendar || 'lunar').toLowerCase();
+        const birthRaw = String(person.source.birth_date || (person.source.birth_lunar_year && person.source.birth_lunar_month && person.source.birth_lunar_day
+            ? `${person.source.birth_lunar_day}/${person.source.birth_lunar_month}/${person.source.birth_lunar_year}` : '')).trim();
+        const deathRaw = String(person.source.death_date || (person.source.death_lunar_year && person.source.death_lunar_month && person.source.death_lunar_day
+            ? `${person.source.death_lunar_day}/${person.source.death_lunar_month}/${person.source.death_lunar_year}` : '')).trim();
+        const birthDate = birthCalendar === 'lunar'
+            ? formatGedcomLunarDate(birthRaw, person.source.birth_lunar_is_leap)
+            : formatGedcomDate(birthRaw);
         if (birthDate) {
             lines.push('1 BIRT');
             appendText(lines, 2, 'DATE', birthDate);
         }
+        appendOptionalText(lines, '_BIRTH_CAL', birthCalendar);
+        if (birthCalendar === 'lunar') appendOptionalText(lines, '_BIRTH_LUNAR', birthRaw);
+        appendOptionalText(lines, '_BIRTH_LUNAR_YEAR', person.source.birth_lunar_year);
+        appendOptionalText(lines, '_BIRTH_LUNAR_MONTH', person.source.birth_lunar_month);
+        appendOptionalText(lines, '_BIRTH_LUNAR_DAY', person.source.birth_lunar_day);
+        if (person.source.birth_lunar_is_leap) appendOptionalText(lines, '_BIRTH_LUNAR_LEAP', 'Y');
 
-        const deathDate = formatGedcomLunarDate(person.source.death_date);
+        const deathDate = deathCalendar === 'lunar'
+            ? formatGedcomLunarDate(deathRaw, person.source.death_lunar_is_leap)
+            : formatGedcomDate(deathRaw);
         if (deathDate) {
             lines.push('1 DEAT');
             appendText(lines, 2, 'DATE', deathDate);
-        } else if (!person.alive || person.source.death_date) {
+        } else if (!person.alive || deathRaw) {
             lines.push('1 DEAT Y');
         }
-        appendOptionalText(lines, '_DEATH_LUNAR', person.source.death_date);
+        appendOptionalText(lines, '_DEATH_CAL', deathCalendar);
+        if (deathCalendar === 'lunar') appendOptionalText(lines, '_DEATH_LUNAR', deathRaw);
+        appendOptionalText(lines, '_DEATH_LUNAR_YEAR', person.source.death_lunar_year);
+        appendOptionalText(lines, '_DEATH_LUNAR_MONTH', person.source.death_lunar_month);
+        appendOptionalText(lines, '_DEATH_LUNAR_DAY', person.source.death_lunar_day);
+        if (person.source.death_lunar_is_leap) appendOptionalText(lines, '_DEATH_LUNAR_LEAP', 'Y');
+        appendOptionalText(lines, '_DEATH_ANNIV_LUNAR_MONTH', person.source.death_anniv_lunar_month);
+        appendOptionalText(lines, '_DEATH_ANNIV_LUNAR_DAY', person.source.death_anniv_lunar_day);
+        if (person.source.death_anniv_lunar_is_leap) appendOptionalText(lines, '_DEATH_ANNIV_LUNAR_LEAP', 'Y');
 
         appendOptionalText(lines, '_ID', person.id);
         appendOptionalText(lines, '_FID', person.source.fid);
         appendOptionalText(lines, '_MID', person.source.mid);
         appendOptionalText(lines, '_PID', person.source.pid);
         appendOptionalText(lines, '_IS_LIVE', person.alive ? '1' : '0');
+        appendOptionalText(lines, '_OTHER_NAMES', person.source.other_names);
+        if (person.source.other_names) {
+            for (const alias of String(person.source.other_names).split(/[;,|]/).map(v => v.trim()).filter(Boolean)) {
+                appendText(lines, 1, 'NAME', alias);
+                lines.push('2 TYPE aka');
+            }
+        }
         appendOptionalText(lines, '_BRANCH', person.source.branch);
         appendOptionalText(lines, '_GENERATION', person.source.generation);
         appendOptionalText(lines, '_ORDER', person.source.order);
+        appendOptionalText(lines, '_SHEET_SOURCE', person.source.sheet_source);
         appendOptionalText(lines, '_PHONE', person.source.phone);
         appendOptionalText(lines, '_ADDRESS', person.source.address);
         appendOptionalText(lines, '_JOB', person.source.job);
+        appendOptionalText(lines, '_BIOGRAPHY', person.source.biography);
         appendOptionalText(lines, '_NOTE', person.source.note);
 
         appendOptionalText(lines, 'PHON', person.source.phone);
-        if (person.source.address !== undefined &&
-            person.source.address !== null &&
-            person.source.address !== '') {
+        if (person.source.address) {
             lines.push('1 RESI');
             appendText(lines, 2, 'ADDR', person.source.address);
+            if (Number.isFinite(Number(person.source.latitude)) && Number.isFinite(Number(person.source.longitude)) &&
+                person.source.latitude !== null && person.source.longitude !== null &&
+                person.source.latitude !== '' && person.source.longitude !== '') {
+                const lat = Number(person.source.latitude);
+                const lon = Number(person.source.longitude);
+                lines.push('2 MAP');
+                lines.push(`3 LATI ${lat < 0 ? 'S' : 'N'}${Math.abs(lat).toFixed(6)}`);
+                lines.push(`3 LONG ${lon < 0 ? 'W' : 'E'}${Math.abs(lon).toFixed(6)}`);
+            }
+        } else if (Number.isFinite(Number(person.source.latitude)) && Number.isFinite(Number(person.source.longitude)) &&
+            person.source.latitude !== null && person.source.longitude !== null &&
+            person.source.latitude !== '' && person.source.longitude !== '') {
+            lines.push('1 RESI');
+            lines.push('2 MAP');
+            const lat = Number(person.source.latitude);
+            const lon = Number(person.source.longitude);
+            lines.push(`3 LATI ${lat < 0 ? 'S' : 'N'}${Math.abs(lat).toFixed(6)}`);
+            lines.push(`3 LONG ${lon < 0 ? 'W' : 'E'}${Math.abs(lon).toFixed(6)}`);
         }
+        appendOptionalText(lines, '_GPS_PROVINCE', person.source.gps_province);
+        appendOptionalText(lines, '_GPS_PROVINCE_CODE', person.source.gps_province_code);
+        appendOptionalText(lines, '_GPS_WARD', person.source.gps_ward);
+        appendOptionalText(lines, '_GPS_WARD_CODE', person.source.gps_ward_code);
+        appendOptionalText(lines, '_GPS_HAMLET', person.source.gps_hamlet);
+        appendOptionalText(lines, '_GPS_PRECISION', person.source.gps_precision);
         appendOptionalText(lines, 'OCCU', person.source.job);
         appendOptionalText(lines, 'NOTE', person.source.note);
+        appendOptionalText(lines, 'NOTE', person.source.biography);
         const image = cleanGedcomValue(person.source.image);
         if (image) {
             lines.push('1 OBJE');
@@ -264,6 +320,17 @@ const generateGedcom = (members) => {
 const exportToGEDCOM = async (req, res) => {
     try {
         const members = await Member.find().lean();
+        const seenIds = new Set();
+        for (const member of members) {
+            const id = String(member?.id ?? '').trim();
+            if (!id) {
+                return res.status(422).json({ message: 'Không thể xuất GEDCOM: có thành viên chưa có mã ID.' });
+            }
+            if (seenIds.has(id)) {
+                return res.status(422).json({ message: `Không thể xuất GEDCOM: mã ID "${id}" bị trùng.` });
+            }
+            seenIds.add(id);
+        }
         const gedcom = generateGedcom(members);
         const date = new Date().toISOString().slice(0, 10);
 
