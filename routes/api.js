@@ -2009,7 +2009,31 @@ router.post('/export-sheets', auth, adminOnly, exportToGoogleSheets);
 router.get('/export-csv', auth, adminOnly, exportToCSV);
 
 // Export family data in GEDCOM format
+
 router.get('/export-gedcom', auth, adminOnly, exportToGEDCOM);
+
+// Import GEDCOM: chỉ thêm/cập nhật theo ID, không xóa thành viên không có trong tệp.
+router.post('/import-gedcom', auth, adminOnly, uploadFile.single('gedcomfile'), async (req, res) => {
+    if (!req.file) return res.status(400).json({ success: false, message: 'Vui lòng chọn tệp GEDCOM (.ged hoặc .gedcom).' });
+    const filePath = req.file.path;
+    const originalName = String(req.file.originalname || '').toLowerCase();
+    if (!/\.(ged|gedcom)$/.test(originalName)) {
+        fs.unlink(filePath, () => {});
+        return res.status(400).json({ success: false, message: 'Định dạng tệp không hợp lệ. Chỉ chấp nhận .ged hoặc .gedcom.' });
+    }
+    try {
+        const result = await importGedcom(filePath);
+        const message = 'Đã nhập ' + result.total + ' cá nhân: thêm mới ' + result.created + ', cập nhật ' + result.updated + '. Thành viên ngoài tệp được giữ nguyên.';
+        await logToDB(req, 'update', 'nhập GEDCOM: ' + message);
+        return res.json({ success: true, message, ...result });
+    } catch (error) {
+        console.error('Lỗi nhập GEDCOM:', error);
+        return res.status(422).json({ success: false, message: error.message || 'Không thể xử lý tệp GEDCOM.' });
+    } finally {
+        fs.unlink(filePath, error => { if (error) console.error('Không thể xóa tệp GEDCOM tạm:', error); });
+    }
+});
+
 
 // THÊM MỚI: Route để import từ file CSV do người dùng tải lên
 router.post('/import-csv', auth, adminOnly, uploadFile.single('csvfile'), async (req, res) => {
