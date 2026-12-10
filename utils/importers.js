@@ -237,7 +237,7 @@ const importGedcom = async (filePath, options = {}) => {
     if (options.dryRun) return {...summary,dryRun:true};
     const ops = people.map(p => {
         const update = {...p}; delete update._xref;
-        return {updateOne:{filter:{id:p.id},update:{$set:update},upsert:true}};
+        return {updateOne:{filter:{id:p.id},update:{$set:update},upsert:true,runValidators:true}};
     });
     const result = await Member.bulkWrite(ops,{ordered:true,runValidators:true});
     return {...summary,matched:result.matchedCount||0,upserted:result.upsertedCount||0};
