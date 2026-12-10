@@ -150,6 +150,9 @@ const parseGedcom = content => {
         const birthRaw = valueOf(record, '_BIRTH_LUNAR'), deathRaw = valueOf(record, '_DEATH_LUNAR');
         const birthCalendar = valueOf(record, '_BIRTH_CAL') || (birthRaw ? 'lunar' : 'solar');
         const deathCalendar = valueOf(record, '_DEATH_CAL') || (deathRaw ? 'lunar' : 'solar');
+        if (!['solar','lunar'].includes(birthCalendar) || !['solar','lunar'].includes(deathCalendar)) {
+            throw new Error('Cá nhân "' + id + '" có kiểu lịch ngày sinh hoặc ngày mất không hợp lệ.');
+        }
         const by = valueOf(record, '_BIRTH_LUNAR_YEAR'), bm = valueOf(record, '_BIRTH_LUNAR_MONTH'), bd = valueOf(record, '_BIRTH_LUNAR_DAY');
         const dy = valueOf(record, '_DEATH_LUNAR_YEAR'), dm = valueOf(record, '_DEATH_LUNAR_MONTH'), dd = valueOf(record, '_DEATH_LUNAR_DAY');
         const birthNode = child(record, 'BIRT'), deathNode = child(record, 'DEAT'), resi = child(record, 'RESI');
@@ -236,7 +239,7 @@ const importGedcom = async (filePath, options = {}) => {
         const update = {...p}; delete update._xref;
         return {updateOne:{filter:{id:p.id},update:{$set:update},upsert:true}};
     });
-    const result = await Member.bulkWrite(ops,{ordered:true});
+    const result = await Member.bulkWrite(ops,{ordered:true,runValidators:true});
     return {...summary,matched:result.matchedCount||0,upserted:result.upsertedCount||0};
 };
 
