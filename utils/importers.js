@@ -139,7 +139,7 @@ const parseGedcom = content => {
     if (!individuals.length) throw new Error('Tệp GEDCOM không có bản ghi cá nhân (INDI).');
     const people = [], xrefToId = new Map(), seen = new Set();
     for (const record of individuals) {
-        const id = valueOf(record, '_ID') || String(record.xref || '').replace(/^@|@$/g, '');
+        const id = valueOf(record, '_ID') || ('GEDCOM_' + String(record.xref || '').replace(/^@|@$/g, ''));
         if (!id) throw new Error('Có cá nhân không có ID hoặc mã XREF hợp lệ.');
         if (seen.has(id)) throw new Error('ID "'+id+'" bị trùng trong tệp GEDCOM.');
         seen.add(id);
