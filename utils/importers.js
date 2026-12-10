@@ -113,7 +113,7 @@ const parseGedcomTree = content => {
         const match = raw.match(/^(\d+)\s+(?:(@[^@]+@)\s+)?([A-Za-z0-9_]+)(?:\s+(.*))?$/);
         if (!match) continue;
         const level = Number(match[1]);
-        const node = { level, xref: match[2] || null, tag: match[3].toUpperCase(), value: (match[4] || '').trim(), children: [] };
+        const node = { level, xref: match[2] || null, tag: match[3].toUpperCase(), value: (match[4] || '').trim().replace(/@@/g, '@'), children: [] };
         while (stack.length && stack[stack.length - 1].level >= level) stack.pop();
         if (stack.length) stack[stack.length - 1].children.push(node); else roots.push(node);
         stack.push(node);
