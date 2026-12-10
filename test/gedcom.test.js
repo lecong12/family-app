@@ -215,7 +215,7 @@ test('imports standard GEDCOM INDI/FAM relationships without custom ID tags', ()
         '0 @I3@ INDI','1 NAME Nguyễn Văn Con','1 SEX M',
         '0 @F1@ FAM','1 HUSB @I1@','1 WIFE @I2@','1 CHIL @I3@',
         '0 TRLR'
-    ].join('\\n');
+    ].join('\n');
     const people = parseGedcom(gedcom);
     const child = people.find(person => person.id === 'GEDCOM_I3');
     assert.equal(child.fid, 'GEDCOM_I1');
@@ -228,8 +228,8 @@ test('rejects GEDCOM files with duplicate member IDs or missing names', () => {
     const duplicate = [
         '0 HEAD','0 @I1@ INDI','1 NAME Người Một','1 _ID DUP',
         '0 @I2@ INDI','1 NAME Người Hai','1 _ID DUP','0 TRLR'
-    ].join('\\n');
-    const missingName = ['0 HEAD','0 @I1@ INDI','1 SEX M','0 TRLR'].join('\\n');
+    ].join('\n');
+    const missingName = ['0 HEAD','0 @I1@ INDI','1 SEX M','0 TRLR'].join('\n');
     assert.throws(() => parseGedcom(duplicate), /bị trùng/);
     assert.throws(() => parseGedcom(missingName), /không có họ tên/);
 });
