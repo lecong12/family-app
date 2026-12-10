@@ -217,11 +217,11 @@ test('imports standard GEDCOM INDI/FAM relationships without custom ID tags', ()
         '0 TRLR'
     ].join('\\n');
     const people = parseGedcom(gedcom);
-    const child = people.find(person => person.id === 'I3');
-    assert.equal(child.fid, 'I1');
-    assert.equal(child.mid, 'I2');
-    assert.equal(people.find(person => person.id === 'I1').pid, 'I2');
-    assert.equal(people.find(person => person.id === 'I2').pid, 'I1');
+    const child = people.find(person => person.id === 'GEDCOM_I3');
+    assert.equal(child.fid, 'GEDCOM_I1');
+    assert.equal(child.mid, 'GEDCOM_I2');
+    assert.equal(people.find(person => person.id === 'GEDCOM_I1' ).pid, 'GEDCOM_I2');
+    assert.equal(people.find(person => person.id === 'GEDCOM_I2' ).pid, 'GEDCOM_I1');
 });
 
 test('rejects GEDCOM files with duplicate member IDs or missing names', () => {
