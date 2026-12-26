@@ -132,11 +132,13 @@ async function loadTraditionalAssetsModule() {
         };
     };
 }
-import vietnameseSerifFont from '../../fonts/NotoSerif-Vietnamese.ttf';
-import charmFont from '../../fonts/name-charm-400.ttf';
-import cormorantFont from '../../fonts/name-cormorant-600.ttf';
-import dancingFont from '../../fonts/name-dancing-600.ttf';
-import playfairFont from '../../fonts/name-playfair-600.ttf';
+// Fonts are referenced by URL instead of inlined as base64: they already
+// live in public/fonts, and inlining added ~3 MB to every exporter bundle.
+const vietnameseSerifFont = '/fonts/NotoSerif-Vietnamese.ttf';
+const charmFont = '/fonts/name-charm-400.ttf';
+const cormorantFont = '/fonts/name-cormorant-600.ttf';
+const dancingFont = '/fonts/name-dancing-600.ttf';
+const playfairFont = '/fonts/name-playfair-600.ttf';
 
 const PT_PER_MM = 72 / 25.4;
 const mmToPt = value => value * PT_PER_MM;

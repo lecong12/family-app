@@ -12,9 +12,11 @@ import {
     pdf
 } from '@react-pdf/renderer';
 import { planTreePdfPages } from './tree-pdf-pages';
-import vietnameseSerifFont from '../fonts/NotoSerif-Vietnamese.ttf';
-import vietnameseSansFont from '../fonts/be-vietnam-pro-400.ttf';
-import vietnameseSansSemiBoldFont from '../fonts/be-vietnam-pro-600.ttf';
+// Fonts are referenced by URL instead of inlined as base64: they already
+// live in public/fonts, and inlining added ~3 MB to every exporter bundle.
+const vietnameseSerifFont = '/fonts/NotoSerif-Vietnamese.ttf';
+const vietnameseSansFont = '/fonts/be-vietnam-pro-400.ttf';
+const vietnameseSansSemiBoldFont = '/fonts/be-vietnam-pro-600.ttf';
 import {
     branchKeyOf,
     branchLabelOf,
