@@ -4,7 +4,10 @@ import { calculateLayout } from './layout-engine.mjs?v=20261202-all-phai-labels'
 import { createA0TilePlan, createContinuousPosterPlan } from './export-plans.mjs';
 
 export function buildTraditionalGenealogyDocument(allMembers, overrides = {}) {
-    const config = resolveConfig(overrides);
+    const config = resolveConfig(
+        overrides,
+        Array.isArray(allMembers) ? allMembers.length : 0
+    );
     const graph = buildFamilyGraph(allMembers);
     const layout = calculateLayout(graph, config);
     const allSourceMembersHaveCards = graph.sourceMemberCount === layout.cards.length;

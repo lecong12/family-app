@@ -8710,7 +8710,8 @@ function renderFamilyPrintTab() {
                 </label>
             </div>
             <div class="traditional-genealogy-decoration-options" style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:18px;">
-                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-frame" checked> Viền trang</label>
+                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-frame" checked> Khung trang</label>
+                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-diem" checked> Đường diềm</label>
                 <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-background" checked> Nền hoa văn</label>
                 <label style="display:flex; align-items:center; gap:7px;">
                     Nền trang
@@ -8732,8 +8733,10 @@ function renderFamilyPrintTab() {
                         <option value="none">Không dùng</option>
                     </select>
                 </label>
-                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-dragon" checked> Họa tiết rồng</label>
-                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-hoanh-phi" checked> Hoành phi</label>
+                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-dragon" checked> Cặp rồng</label>
+                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-hoanh-phi" checked> Cuốn thư / hoành phi</label>
+                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-couplet" checked> Câu đối</label>
+                <label style="display:flex; align-items:center; gap:7px;"><input type="checkbox" id="traditional-genealogy-pine-pair" checked> Cặp tùng</label>
                 <label style="display:flex; align-items:center; gap:7px;">
                     Hình nền chìm
                     <select id="traditional-genealogy-watermark" class="form-control" style="width:auto;">
@@ -8764,7 +8767,7 @@ function initializeTraditionalGenealogyControls() {
     const getTraditionalExporter = () => {
         if (!traditionalExporterPromise) {
             const bundleUrl = new URL(
-                '/js/traditional-genealogy-v2.bundle.js?v=20261207-artwork-outside-svg-v4',
+                '/js/traditional-genealogy-v2.bundle.js?v=20261225-large-print-v1',
                 window.location.origin
             );
             traditionalExporterPromise = import(bundleUrl.href);
@@ -8799,6 +8802,9 @@ function initializeTraditionalGenealogyControls() {
     const background = document.getElementById('traditional-genealogy-background');
     const dragon = document.getElementById('traditional-genealogy-dragon');
     const hoanhPhi = document.getElementById('traditional-genealogy-hoanh-phi');
+    const diem = document.getElementById('traditional-genealogy-diem');
+    const couplet = document.getElementById('traditional-genealogy-couplet');
+    const pinePair = document.getElementById('traditional-genealogy-pine-pair');
     const watermark = document.getElementById('traditional-genealogy-watermark');
     const backgroundPreset = document.getElementById('traditional-genealogy-background-preset');
     const nameFont = document.getElementById('traditional-genealogy-name-font');
@@ -8809,7 +8815,7 @@ function initializeTraditionalGenealogyControls() {
     const warningList = document.getElementById('traditional-genealogy-warnings');
     const optionControls = [
         scopeSelect, branchSelect, generationSelect,
-        mode, years, generations, frame, background, dragon, hoanhPhi, watermark,
+        mode, years, generations, frame, diem, background, dragon, hoanhPhi, couplet, pinePair, watermark,
         backgroundPreset, nameFont, pattern
     ];
     if (!scopeSelect || !branchSelect || !generationSelect || !mode
@@ -8871,12 +8877,16 @@ function initializeTraditionalGenealogyControls() {
             generationSelect.value = String(saved.generation);
         }
         if (saved.mode === 'continuous' || saved.mode === 'tiles') mode.value = saved.mode;
+        else if (Array.isArray(allMembers) && allMembers.length >= 1000) mode.value = 'tiles';
         if (typeof saved.years === 'boolean') years.checked = saved.years;
         if (typeof saved.generations === 'boolean') generations.checked = saved.generations;
         if (typeof saved.frame === 'boolean') frame.checked = saved.frame;
         if (typeof saved.background === 'boolean') background.checked = saved.background;
         if (typeof saved.dragon === 'boolean') dragon.checked = saved.dragon;
         if (typeof saved.hoanhPhi === 'boolean') hoanhPhi.checked = saved.hoanhPhi;
+        if (typeof saved.diem === 'boolean' && diem) diem.checked = saved.diem;
+        if (typeof saved.couplet === 'boolean' && couplet) couplet.checked = saved.couplet;
+        if (typeof saved.pinePair === 'boolean' && pinePair) pinePair.checked = saved.pinePair;
         if (['phoenix', 'dragon', 'none'].includes(saved.watermark)) watermark.value = saved.watermark;
         if (['son-thuy-light', 'mai-light', 'sen-light', 'truc-light', 'tung-nui-light', 'nui-suong-light'].includes(saved.backgroundPreset)) {
             backgroundPreset.value = saved.backgroundPreset;
@@ -8903,6 +8913,9 @@ function initializeTraditionalGenealogyControls() {
         background: background.checked,
         dragon: dragon.checked,
         hoanhPhi: hoanhPhi.checked,
+        diem: diem ? diem.checked : true,
+        couplet: couplet ? couplet.checked : true,
+        pinePair: pinePair ? pinePair.checked : true,
         watermark: watermark.value,
         backgroundPreset: backgroundPreset.value,
         nameFont: nameFont.value,
@@ -8939,7 +8952,7 @@ function initializeTraditionalGenealogyControls() {
                 throw new Error('Chưa có dữ liệu thành viên để tạo phả đồ.');
             }
             const engineUrl = new URL(
-                '/js/traditional-genealogy-v2/index.mjs?v=20261207-hoanhphi-verified-v3',
+                '/js/traditional-genealogy-v2/index.mjs?v=20261225-large-print-v1',
                 window.location.origin
             );
             const engine = await import(engineUrl.href);
@@ -8961,6 +8974,9 @@ function initializeTraditionalGenealogyControls() {
                     background: options.background,
                     dragon: options.dragon,
                     hoanhPhi: options.hoanhPhi,
+                    diem: options.diem,
+                    couplet: options.couplet,
+                    pinePair: options.pinePair,
                     watermark: options.watermark,
                     backgroundPreset: options.backgroundPreset,
                     nameFont: options.nameFont,
@@ -8989,8 +9005,8 @@ function initializeTraditionalGenealogyControls() {
             const planDescription = !plan
                 ? 'không thể tạo kế hoạch xuất do dữ liệu chưa hợp lệ'
                 : plan.mode === 'tiles'
-                    ? `${plan.grid.pageCount} tờ A0 ngang (${plan.grid.columns} cột × ${plan.grid.rows} hàng)`
-                    : `poster ${Math.round(plan.page.widthMm)} × ${Math.round(plan.page.heightMm)} mm${plan.page.scale < 1 ? ` (thu tỷ lệ còn ${Math.round(plan.page.scale * 100)}%)` : ''}`;
+                    ? `${plan.grid.pageCount} tờ A0 ngang (${plan.grid.columns} cột × ${plan.grid.rows} hàng), ghép thành phả đồ ${Math.round(plan.assembled.widthMm)} × ${Math.round(plan.assembled.heightMm)} mm ở tỷ lệ 1:1`
+                    : `poster ${Math.round(plan.page.widthMm)} × ${Math.round(plan.page.heightMm)} mm${plan.page.scale < 1 ? ` (thu tỷ lệ còn ${Math.round(plan.page.scale * 100)}%, chữ tên còn khoảng ${plan.readability.effectiveNameFontMm.toFixed(1)} mm)` : ''}`;
             summary.textContent = integrity.allSourceMembersHaveCards
                 ? `${integrity.cardCount} ô thành viên • ${scopeDescription} • ${layout.stats.generationCount} thế hệ • ${planDescription}`
                 : `Không thể xuất an toàn: ${integrity.cardCount}/${integrity.sourceMemberCount} bản ghi có ô. Hãy xử lý ID thiếu/trùng hoặc bản ghi không hợp lệ.`;
@@ -9011,8 +9027,15 @@ function initializeTraditionalGenealogyControls() {
             }
             if (plan?.mode === 'continuous' && plan.page.scale < 1) {
                 const scaleItem = window.document.createElement('li');
-                scaleItem.textContent = `Poster lớn hơn giới hạn một trang PDF và sẽ được thu tỷ lệ đồng đều còn ${Math.round(plan.page.scale * 100)}% để xuất liên tục.`;
+                scaleItem.textContent = plan.readability.readable
+                    ? `Poster lớn hơn giới hạn một trang PDF và sẽ được thu tỷ lệ đồng đều còn ${Math.round(plan.page.scale * 100)}% để xuất liên tục.`
+                    : `Poster liên tục sẽ bị thu còn ${Math.round(plan.page.scale * 100)}% và chữ tên chỉ còn khoảng ${plan.readability.effectiveNameFontMm.toFixed(1)} mm, rất khó đọc. Với gia phả trên 1000 người, hãy chọn “Ghép nhiều tờ A0 ngang” để giữ tỷ lệ 1:1, hoặc in theo từng phái.`;
                 warningList.appendChild(scaleItem);
+            }
+            if (exportMembers.length >= 1000) {
+                const largeItem = window.document.createElement('li');
+                largeItem.textContent = 'Đã áp dụng khổ in cho gia phả trên 1000 người: ô thành viên 15 × 44 mm, lề chừa cho đường diềm và câu đối, nền/hoa văn lặp theo kích thước thật thay vì kéo giãn toàn tấm.';
+                warningList.appendChild(largeItem);
             }
             exportButton.disabled = !integrity.allSourceMembersHaveCards;
             return true;
@@ -9161,7 +9184,7 @@ async function openGenealogyPdfOptionsModal() {
                         <label><input type="checkbox" name="showPageNumbers"> Số trang</label>
                     </fieldset>
                     <div class="clan-book-export-fields">
-                        <label>Khổ sơ đồ cây<select name="paperSize"><option value="A4">A4</option><option value="A3">A3</option></select></label>
+                        <label>Khổ sơ đồ cây<select name="paperSize"><option value="A4">A4</option><option value="A3">A3</option><option value="A2">A2</option><option value="A1">A1</option><option value="A0">A0</option></select></label>
                         <label>Sơ đồ cây<select name="treeLayout"><option value="single">Một trang lớn chứa cả cây (mặc định)</option><option value="paged">Tách nhiều trang A4 theo đời</option></select></label>
                         <label data-tree-density>Mật độ sơ đồ<select name="treeDensity"><option value="readable">Thoáng, dễ đọc</option><option value="balanced">Cân bằng</option><option value="compact">Gọn, ít trang</option></select></label>
                         <label>Font chữ<select name="font"><option value="serif">Noto Serif</option><option value="sans">Be Vietnam Pro</option></select></label>

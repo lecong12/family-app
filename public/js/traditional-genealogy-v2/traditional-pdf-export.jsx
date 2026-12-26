@@ -1,8 +1,11 @@
 import React from 'react';
 import {
+    Circle,
     Document,
+    Ellipse,
     Font,
     Image,
+    Line,
     Page,
     Path,
     Rect,
@@ -14,19 +17,38 @@ import {
 import { displayMember } from './data-adapter.mjs';
 let DRAGON_PAIR_ARTWORK = {
     src: '/mascot/dragon-traditional.jpeg',
-    width: 450,
-    height: 154,
-    maxWidthMm: 180,
-    topOffsetMm: 18
+    width: 1600,
+    height: 560,
+    widthRatio: 0.16,
+    minWidthMm: 190,
+    maxWidthMm: 680,
+    topOffsetMm: 16
 };
-let TRADITIONAL_HEADER_ARTWORK = {
-    src: '/mascot/hoanhphi.png',
-    width: 800,
-    height: 500,
-    maxWidthMm: 590,
-    displayHeightScale: 0.9,
-    topOffsetMm: 22
+// The cuốn thư is vector artwork (see assets.mjs): no raster altar photo,
+// no baked-in stock watermark, and the lettering stays sharp at any size.
+const SCROLL_BANNER = {
+    widthRatio: 0.34,
+    minWidthMm: 520,
+    maxWidthMm: 1500,
+    heightRatio: 0.16,
+    minHeightMm: 100,
+    maxHeightMm: 190,
+    topOffsetMm: 20
 };
+const COUPLET_ARTWORK = {
+    widthMm: 25,
+    insetMm: 9,
+    leftText: 'Tổ tiên tích đức ngàn năm thịnh',
+    rightText: 'Con cháu thảo hiền vạn đại vinh'
+};
+const DIEM_ARTWORK = {
+    insetMm: 5,
+    motifMm: 7,
+    maxMotifsPerLongEdge: 240,
+    minPitchMm: 18
+};
+const clampValue = (value, minimum, maximum) =>
+    Math.max(minimum, Math.min(maximum, value));
 let computeHeaderArtworkLayout = null;
 let traditionalAssetsPromise = null;
 
@@ -43,51 +65,61 @@ async function loadTraditionalAssetsModule() {
                 throw new Error(`Không tải được assets.mjs: ${response.status}`);
             }
             const source = await response.text();
-            const readAsset = name => {
-                const declaration = `export const ${name}`;
-                const declarationIndex = source.indexOf(declaration);
-                if (declarationIndex < 0) {
-                    throw new Error(`Không tìm thấy khai báo ${name} trong assets.mjs.`);
-                }
-                const objectEnd = source.indexOf('});', declarationIndex);
-                const objectSource = source.slice(declarationIndex, objectEnd < 0 ? undefined : objectEnd);
-                const match = objectSource.match(/src:\s*['"]([^'"]+)['"]/);
-                if (!match) {
-                    throw new Error(`Không tìm thấy đường dẫn ${name} trong assets.mjs.`);
-                }
-                return match[1];
-            };
-            return {
-                headerSrc: readAsset('TRADITIONAL_HEADER_ARTWORK'),
-                dragonSrc: readAsset('DRAGON_PAIR_ARTWORK')
-            };
+            const declaration = 'export const DRAGON_PAIR_ARTWORK';
+            const declarationIndex = source.indexOf(declaration);
+            if (declarationIndex < 0) {
+                throw new Error('Không tìm thấy khai báo DRAGON_PAIR_ARTWORK trong assets.mjs.');
+            }
+            const objectEnd = source.indexOf('});', declarationIndex);
+            const objectSource = source.slice(declarationIndex, objectEnd < 0 ? undefined : objectEnd);
+            const match = objectSource.match(/src:\s*['"]([^'"]+)['"]/);
+            if (!match) {
+                throw new Error('Không tìm thấy đường dẫn DRAGON_PAIR_ARTWORK trong assets.mjs.');
+            }
+            return { dragonSrc: match[1] };
         })().catch(error => {
             traditionalAssetsPromise = null;
             throw error;
         });
     }
     const assets = await traditionalAssetsPromise;
-    TRADITIONAL_HEADER_ARTWORK = { ...TRADITIONAL_HEADER_ARTWORK, src: assets.headerSrc };
     DRAGON_PAIR_ARTWORK = { ...DRAGON_PAIR_ARTWORK, src: assets.dragonSrc };
+    // Keep this geometry in sync with computeHeaderArtworkLayout in assets.mjs.
     computeHeaderArtworkLayout = (canvasWidthMm, config) => {
-        const marginMm = config?.layout?.marginMm ?? 24;
-        const baseHeaderMm = config?.layout?.headerMm ?? 112;
+        const marginMm = config?.layout?.marginMm ?? 36;
+        const baseHeaderMm = config?.layout?.headerMm ?? 150;
         const availableWidthMm = Math.max(1, canvasWidthMm - marginMm * 2);
         const hasHoanhPhi = Boolean(config?.decoration?.hoanhPhi);
         const hasDragon = Boolean(config?.decoration?.dragon);
-        const dragonPairWidthMm = Math.min(DRAGON_PAIR_ARTWORK.maxWidthMm, availableWidthMm);
-        const dragonPairHeightMm = dragonPairWidthMm * DRAGON_PAIR_ARTWORK.height / DRAGON_PAIR_ARTWORK.width;
+        const dragonPairWidthMm = Math.min(
+            availableWidthMm,
+            clampValue(
+                canvasWidthMm * DRAGON_PAIR_ARTWORK.widthRatio,
+                DRAGON_PAIR_ARTWORK.minWidthMm,
+                DRAGON_PAIR_ARTWORK.maxWidthMm
+            )
+        );
+        const dragonPairHeightMm = dragonPairWidthMm *
+            DRAGON_PAIR_ARTWORK.height / DRAGON_PAIR_ARTWORK.width;
         const dragonPairYOffsetMm = DRAGON_PAIR_ARTWORK.topOffsetMm;
-        const headerWidthMm = Math.min(TRADITIONAL_HEADER_ARTWORK.maxWidthMm, availableWidthMm);
-        const headerHeightMm = headerWidthMm * TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width
-            * TRADITIONAL_HEADER_ARTWORK.displayHeightScale;
-        const headerScale = headerWidthMm / TRADITIONAL_HEADER_ARTWORK.width;
+        const headerWidthMm = Math.min(
+            availableWidthMm,
+            clampValue(
+                canvasWidthMm * SCROLL_BANNER.widthRatio,
+                SCROLL_BANNER.minWidthMm,
+                SCROLL_BANNER.maxWidthMm
+            )
+        );
+        const headerHeightMm = clampValue(
+            headerWidthMm * SCROLL_BANNER.heightRatio,
+            SCROLL_BANNER.minHeightMm,
+            SCROLL_BANNER.maxHeightMm
+        );
+        const headerScale = headerWidthMm / 800;
         const headerYOffsetMm = hasDragon
-            ? dragonPairYOffsetMm + dragonPairHeightMm + 6
-            : TRADITIONAL_HEADER_ARTWORK.topOffsetMm;
-        const titleY = hasDragon
-            ? dragonPairYOffsetMm + dragonPairHeightMm + 26
-            : 37;
+            ? dragonPairYOffsetMm + dragonPairHeightMm + 8
+            : SCROLL_BANNER.topOffsetMm;
+        const titleY = headerYOffsetMm + headerHeightMm / 2;
         const reservedHeaderMm = hasHoanhPhi
             ? Math.max(baseHeaderMm, headerYOffsetMm + headerHeightMm)
             : hasDragon
@@ -110,13 +142,10 @@ const PT_PER_MM = 72 / 25.4;
 const mmToPt = value => value * PT_PER_MM;
 const NAME_SIZE_INCREASE = 0.25;
 let dragonPairDataUrlPromise = null;
-let headerArtworkDataUrlPromise = null;
-let phoenixAssetDataUrlPromise = null;
 let dragonWatermarkDataUrlPromise = null;
 let phoenixWatermarkDataUrlPromise = null;
 let patternDataUrlPromise = null;
 let patternDataUrlKey = '';
-let appIconDataUrlPromise = null;
 
 async function rasterizeSvgDataUrl(svgMarkup, width, height) {
     const image = document.createElement('img');
@@ -240,7 +269,41 @@ async function stripWhiteBackgroundToPngDataUrl(blob) {
         }
 
         context.putImageData(imageData, 0, 0);
-        return canvas.toDataURL('image/png');
+
+        // Trim the white surround.  The source pair occupies only the
+        // middle band of its 1600 x 800 file; embedding the whole file
+        // made the dragons look squashed and wasted header height.
+        let minX = width;
+        let minY = height;
+        let maxX = -1;
+        let maxY = -1;
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                if (data[(y * width + x) * 4 + 3] > 8) {
+                    if (x < minX) minX = x;
+                    if (y < minY) minY = y;
+                    if (x > maxX) maxX = x;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+        if (maxX < minX || maxY < minY) return canvas.toDataURL('image/png');
+        const pad = 8;
+        minX = Math.max(0, minX - pad);
+        minY = Math.max(0, minY - pad);
+        maxX = Math.min(width - 1, maxX + pad);
+        maxY = Math.min(height - 1, maxY + pad);
+        const cropped = document.createElement('canvas');
+        cropped.width = maxX - minX + 1;
+        cropped.height = maxY - minY + 1;
+        const croppedContext = cropped.getContext('2d');
+        if (!croppedContext) return canvas.toDataURL('image/png');
+        croppedContext.drawImage(
+            canvas,
+            minX, minY, cropped.width, cropped.height,
+            0, 0, cropped.width, cropped.height
+        );
+        return cropped.toDataURL('image/png');
     } catch {
         return blobToDataUrl(blob, 'Không thể đọc họa tiết rồng đôi.');
     } finally {
@@ -254,63 +317,6 @@ async function loadDragonPairArtworkDataUrl() {
     if (!response.ok) throw new Error(`Không tải được họa tiết rồng đôi: ${response.status}`);
     const blob = await response.blob();
     return stripWhiteBackgroundToPngDataUrl(blob);
-}
-
-async function loadHeaderArtworkImageDataUrl() {
-    if (typeof window === 'undefined') return null;
-    const response = await fetch(TRADITIONAL_HEADER_ARTWORK.src, { cache: 'no-store' });
-    if (!response.ok) throw new Error(`Không tải được họa tiết hoành phi: ${response.status}`);
-    const imageBlob = await response.blob();
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-            if (typeof reader.result !== 'string') {
-                reject(new Error('Không thể đọc họa tiết hoành phi.'));
-                return;
-            }
-            resolve(reader.result);
-        };
-        reader.onerror = () => reject(
-            reader.error || new Error('Không thể đọc họa tiết hoành phi.')
-        );
-        reader.readAsDataURL(imageBlob);
-    });
-}
-
-function loadDragonPairDataUrl() {
-    if (dragonPairDataUrlPromise) return dragonPairDataUrlPromise;
-    dragonPairDataUrlPromise = loadDragonPairArtworkDataUrl().catch(error => {
-        dragonPairDataUrlPromise = null;
-        throw error;
-    });
-    return dragonPairDataUrlPromise;
-}
-
-function loadHeaderArtworkDataUrl() {
-    if (headerArtworkDataUrlPromise) return headerArtworkDataUrlPromise;
-    headerArtworkDataUrlPromise = loadHeaderArtworkImageDataUrl().catch(error => {
-        headerArtworkDataUrlPromise = null;
-        throw error;
-    });
-    return headerArtworkDataUrlPromise;
-}
-
-async function loadPhoenixArtworkDataUrl() {
-    if (typeof window === 'undefined') return null;
-    const response = await fetch('/mascot/phoenix.svg', { cache: 'no-store' });
-    if (!response.ok) throw new Error(`Không tải được tài nguyên phượng: ${response.status}`);
-    const svgText = await response.text();
-    return rasterizeSvgDataUrl(svgText, 800, 500);
-}
-
-function loadPhoenixAssetDataUrl() {
-    if (!phoenixAssetDataUrlPromise) {
-        phoenixAssetDataUrlPromise = loadPhoenixArtworkDataUrl().catch(error => {
-            phoenixAssetDataUrlPromise = null;
-            throw error;
-        });
-    }
-    return phoenixAssetDataUrlPromise;
 }
 
 async function loadPngWatermarkDataUrl(path) {
@@ -402,12 +408,6 @@ function loadPatternDataUrl(pattern) {
     return patternDataUrlPromise;
 }
 
-function loadAppIconDataUrl() {
-    if (!appIconDataUrlPromise) {
-        appIconDataUrlPromise = loadLocalSvgDataUrl('/icons/app-icon.svg', 512, 512);
-    }
-    return appIconDataUrlPromise;
-}
 const COLORS = {
     ink: '#18130f',
     muted: '#332820',
@@ -591,74 +591,551 @@ function memberCard(card, config, index) {
     );
 }
 
+function intersectsView(x, y, width, height, view, pad = 0) {
+    return x + width >= view.x - pad
+        && x <= view.x + view.width + pad
+        && y + height >= view.y - pad
+        && y <= view.y + view.height + pad;
+}
+
+function tiledStarts(totalMm, tileMm, viewStartMm, viewSizeMm) {
+    const starts = [];
+    for (let start = 0; start < totalMm; start += tileMm) {
+        if (start + tileMm >= viewStartMm && start <= viewStartMm + viewSizeMm) {
+            starts.push(start);
+        }
+    }
+    return starts.length ? starts : [0];
+}
+
+function DiemMotif({ x, y, size }) {
+    const half = size / 2;
+    return (
+        <React.Fragment>
+            <Path
+                d={`M ${x} ${y - half} L ${x + half} ${y} L ${x} ${y + half} L ${x - half} ${y} Z`}
+                fill="none"
+                stroke={COLORS.gold}
+                strokeWidth={0.45}
+            />
+            <Circle cx={x} cy={y} r={size * 0.13} fill={COLORS.red} opacity={0.75} />
+        </React.Fragment>
+    );
+}
+
+function DiemBorder({ canvas, view }) {
+    const inset = DIEM_ARTWORK.insetMm;
+    const pitch = Math.max(
+        DIEM_ARTWORK.minPitchMm,
+        Math.max(canvas.widthMm, canvas.heightMm) / DIEM_ARTWORK.maxMotifsPerLongEdge
+    );
+    const motif = DIEM_ARTWORK.motifMm;
+    const horizontal = [];
+    for (let x = inset + pitch / 2; x < canvas.widthMm - inset; x += pitch) {
+        horizontal.push(x);
+    }
+    const vertical = [];
+    for (let y = inset + pitch / 2; y < canvas.heightMm - inset; y += pitch) {
+        vertical.push(y);
+    }
+    const corner = 34;
+    const corners = [
+        [inset, inset, 1, 1],
+        [canvas.widthMm - inset, inset, -1, 1],
+        [inset, canvas.heightMm - inset, 1, -1],
+        [canvas.widthMm - inset, canvas.heightMm - inset, -1, -1]
+    ];
+    return (
+        <React.Fragment>
+            <Rect
+                x={inset}
+                y={inset}
+                width={canvas.widthMm - inset * 2}
+                height={canvas.heightMm - inset * 2}
+                fill="none"
+                stroke={COLORS.red}
+                strokeWidth={1.35}
+            />
+            <Rect
+                x={inset + 6}
+                y={inset + 6}
+                width={canvas.widthMm - (inset + 6) * 2}
+                height={canvas.heightMm - (inset + 6) * 2}
+                fill="none"
+                stroke={COLORS.gold}
+                strokeWidth={0.5}
+            />
+            {horizontal
+                .filter(x => intersectsView(x - motif, inset - motif, motif * 2, motif * 2, view))
+                .map(x => <DiemMotif key={`diem-top-${x}`} x={x} y={inset + 3} size={motif} />)}
+            {horizontal
+                .filter(x => intersectsView(
+                    x - motif,
+                    canvas.heightMm - inset - motif,
+                    motif * 2,
+                    motif * 2,
+                    view
+                ))
+                .map(x => (
+                    <DiemMotif
+                        key={`diem-bottom-${x}`}
+                        x={x}
+                        y={canvas.heightMm - inset - 3}
+                        size={motif}
+                    />
+                ))}
+            {vertical
+                .filter(y => intersectsView(inset - motif, y - motif, motif * 2, motif * 2, view))
+                .map(y => <DiemMotif key={`diem-left-${y}`} x={inset + 3} y={y} size={motif} />)}
+            {vertical
+                .filter(y => intersectsView(
+                    canvas.widthMm - inset - motif,
+                    y - motif,
+                    motif * 2,
+                    motif * 2,
+                    view
+                ))
+                .map(y => (
+                    <DiemMotif
+                        key={`diem-right-${y}`}
+                        x={canvas.widthMm - inset - 3}
+                        y={y}
+                        size={motif}
+                    />
+                ))}
+            {corners
+                .filter(([x, y]) => intersectsView(x - corner, y - corner, corner * 2, corner * 2, view))
+                .map(([x, y, dx, dy], index) => (
+                    <React.Fragment key={`corner-${index}`}>
+                        <Path
+                            d={`M ${x + dx * corner} ${y + dy * 3} H ${x + dx * 3} V ${y + dy * corner}`}
+                            fill="none"
+                            stroke={COLORS.gold}
+                            strokeWidth={1.1}
+                        />
+                        <Path
+                            d={`M ${x + dx * (corner - 7)} ${y + dy * 9} H ${x + dx * 9} V ${y + dy * (corner - 7)}`}
+                            fill="none"
+                            stroke={COLORS.red}
+                            strokeWidth={0.55}
+                        />
+                        <DiemMotif x={x + dx * 14} y={y + dy * 14} size={10} />
+                    </React.Fragment>
+                ))}
+        </React.Fragment>
+    );
+}
+
+function ScrollBanner({ centerX, y, width, height, familyName }) {
+    const x = centerX - width / 2;
+    const rollWidth = clampValue(height * 0.36, 30, 64);
+    const plaqueX = x + rollWidth * 0.72;
+    const plaqueWidth = width - rollWidth * 1.44;
+    const bandHeight = Math.max(8, height * 0.09);
+    const titleSize = clampValue(height * 0.22, 13, 42);
+    const familySize = clampValue(height * 0.3, 17, 58);
+    const motifPitch = Math.max(26, plaqueWidth / 28);
+    const motifs = [];
+    for (let mx = plaqueX + motifPitch / 2; mx < plaqueX + plaqueWidth; mx += motifPitch) {
+        motifs.push(mx);
+    }
+    const roll = rollX => (
+        <React.Fragment key={`roll-${rollX}`}>
+            <Rect
+                x={rollX}
+                y={y + height * 0.08}
+                width={rollWidth}
+                height={height * 0.84}
+                rx={rollWidth * 0.18}
+                ry={rollWidth * 0.18}
+                fill="#991b1b"
+                stroke={COLORS.gold}
+                strokeWidth={Math.max(1, height * 0.012)}
+            />
+            <Ellipse
+                cx={rollX + rollWidth / 2}
+                cy={y + height * 0.08}
+                rx={rollWidth / 2}
+                ry={height * 0.055}
+                fill="#d4a017"
+                stroke={COLORS.gold}
+                strokeWidth={0.7}
+            />
+            <Ellipse
+                cx={rollX + rollWidth / 2}
+                cy={y + height * 0.92}
+                rx={rollWidth / 2}
+                ry={height * 0.055}
+                fill="#d4a017"
+                stroke={COLORS.gold}
+                strokeWidth={0.7}
+            />
+            {[0.3, 0.5, 0.7].map(ratio => (
+                <Line
+                    key={`roll-line-${ratio}`}
+                    x1={rollX + rollWidth * ratio}
+                    y1={y + height * 0.14}
+                    x2={rollX + rollWidth * ratio}
+                    y2={y + height * 0.86}
+                    stroke="#f3d27a"
+                    strokeWidth={0.7}
+                    opacity={0.8}
+                />
+            ))}
+            <Circle
+                cx={rollX + rollWidth / 2}
+                cy={y + height / 2}
+                r={rollWidth * 0.24}
+                fill="#fff3d6"
+                stroke={COLORS.gold}
+                strokeWidth={0.8}
+            />
+            <DiemMotif x={rollX + rollWidth / 2} y={y + height / 2} size={rollWidth * 0.42} />
+        </React.Fragment>
+    );
+
+    return (
+        <React.Fragment>
+            <Rect
+                x={plaqueX + 3}
+                y={y + 4}
+                width={plaqueWidth}
+                height={height}
+                rx={height * 0.08}
+                ry={height * 0.08}
+                fill="#7c2d12"
+                opacity={0.18}
+            />
+            <Rect
+                x={plaqueX}
+                y={y}
+                width={plaqueWidth}
+                height={height}
+                rx={height * 0.08}
+                ry={height * 0.08}
+                fill="#fff6dc"
+                stroke={COLORS.gold}
+                strokeWidth={Math.max(1.4, height * 0.016)}
+            />
+            <Rect
+                x={plaqueX + 5}
+                y={y + 5}
+                width={plaqueWidth - 10}
+                height={height - 10}
+                rx={height * 0.06}
+                ry={height * 0.06}
+                fill="none"
+                stroke={COLORS.red}
+                strokeWidth={0.65}
+            />
+            <Rect x={plaqueX} y={y} width={plaqueWidth} height={bandHeight} fill="#991b1b" />
+            <Rect
+                x={plaqueX}
+                y={y + height - bandHeight}
+                width={plaqueWidth}
+                height={bandHeight}
+                fill="#991b1b"
+            />
+            {motifs.map(mx => (
+                <React.Fragment key={`scroll-motif-${mx}`}>
+                    <DiemMotif x={mx} y={y + bandHeight / 2} size={bandHeight * 0.72} />
+                    <DiemMotif
+                        x={mx}
+                        y={y + height - bandHeight / 2}
+                        size={bandHeight * 0.72}
+                    />
+                </React.Fragment>
+            ))}
+            {roll(x)}
+            {roll(x + width - rollWidth)}
+            <Circle
+                cx={centerX}
+                cy={y + bandHeight / 2}
+                r={bandHeight * 0.42}
+                fill="#fff6dc"
+                stroke={COLORS.gold}
+                strokeWidth={0.8}
+            />
+            <Circle cx={centerX} cy={y + bandHeight / 2} r={bandHeight * 0.16} fill={COLORS.red} />
+            <Text
+                x={centerX}
+                y={y + height * 0.42}
+                style={{
+                    fontFamily: 'TraditionalGenealogySerif',
+                    fontSize: titleSize,
+                    fontWeight: 700,
+                    fill: '#b00000',
+                    textAnchor: 'middle',
+                    letterSpacing: titleSize * 0.18
+                }}
+            >
+                GIA PHẢ
+            </Text>
+            <Text
+                x={centerX}
+                y={y + height * 0.76}
+                style={{
+                    fontFamily: 'TraditionalGenealogySerif',
+                    fontSize: familySize,
+                    fontWeight: 700,
+                    fill: '#b00000',
+                    textAnchor: 'middle',
+                    letterSpacing: familySize * 0.08
+                }}
+            >
+                {familyName}
+            </Text>
+        </React.Fragment>
+    );
+}
+
+function CoupletColumn({ x, y, width, height, text }) {
+    const words = String(text).split(/\s+/).filter(Boolean);
+    const fontSize = clampValue(width * 0.36, 8, 10.5);
+    const blockHeight = Math.min(height - 36, words.length * fontSize * 3.4);
+    const startY = y + (height - blockHeight) / 2;
+    const step = words.length > 1 ? blockHeight / (words.length - 1) : 0;
+    return (
+        <React.Fragment>
+            <Rect
+                x={x}
+                y={y}
+                width={width}
+                height={height}
+                rx={3}
+                ry={3}
+                fill="#991b1b"
+                stroke={COLORS.gold}
+                strokeWidth={1}
+            />
+            <Rect
+                x={x + 2.5}
+                y={y + 2.5}
+                width={width - 5}
+                height={height - 5}
+                rx={2}
+                ry={2}
+                fill="none"
+                stroke="#f3d27a"
+                strokeWidth={0.45}
+            />
+            <DiemMotif x={x + width / 2} y={y + 13} size={9} />
+            <DiemMotif x={x + width / 2} y={y + height - 13} size={9} />
+            {words.map((word, index) => (
+                <Text
+                    key={`couplet-${index}`}
+                    x={x + width / 2}
+                    y={startY + index * step + fontSize * 0.36}
+                    style={{
+                        fontFamily: 'TraditionalGenealogySerif',
+                        fontSize,
+                        fontWeight: 700,
+                        fill: '#ffe9a8',
+                        textAnchor: 'middle'
+                    }}
+                >
+                    {word}
+                </Text>
+            ))}
+        </React.Fragment>
+    );
+}
+
+function PineTree({ x, y, width, height, flip = false }) {
+    const transform = flip
+        ? `translate(${x + width} ${y}) scale(${-width / 100} ${height / 100})`
+        : `translate(${x} ${y}) scale(${width / 100} ${height / 100})`;
+    const tiers = [
+        [38, 34, 30],
+        [34, 48, 38],
+        [40, 62, 44],
+        [46, 76, 48]
+    ];
+    return (
+        <React.Fragment>
+            <Path
+                d="M50 100 C47 78 43 58 37 40 C34 31 29 24 22 18"
+                transform={transform}
+                fill="none"
+                stroke="#6b4423"
+                strokeWidth={3.2}
+                strokeLinecap="round"
+                opacity={0.72}
+            />
+            <Path
+                d="M45 72 C58 66 70 66 84 72 M42 56 C56 49 69 48 82 53 M38 42 C50 34 62 32 76 36"
+                transform={transform}
+                fill="none"
+                stroke="#6b4423"
+                strokeWidth={2}
+                strokeLinecap="round"
+                opacity={0.68}
+            />
+            {tiers.map(([cx, cy, spread], tierIndex) => (
+                <React.Fragment key={`pine-tier-${tierIndex}`}>
+                    {[-1, -0.66, -0.33, 0, 0.33, 0.66, 1].map((ratio, needleIndex) => (
+                        <Line
+                            key={`pine-needle-${tierIndex}-${needleIndex}`}
+                            x1={cx}
+                            y1={cy}
+                            x2={cx + ratio * spread}
+                            y2={cy + 7 + Math.abs(ratio) * 5}
+                            transform={transform}
+                            stroke="#2f5d3a"
+                            strokeWidth={1.55}
+                            strokeLinecap="round"
+                            opacity={0.62}
+                        />
+                    ))}
+                    <Path
+                        d={`M ${cx - spread} ${cy + 10} Q ${cx} ${cy - 5} ${cx + spread} ${cy + 10}`}
+                        transform={transform}
+                        fill="none"
+                        stroke="#3d7350"
+                        strokeWidth={1.7}
+                        opacity={0.58}
+                    />
+                </React.Fragment>
+            ))}
+        </React.Fragment>
+    );
+}
+
 function TraditionalArtwork({ document, view }) {
     const { layout, config } = document;
     const { canvas } = layout;
     const outputWidthMm = view.outputWidthMm ?? view.width;
     const outputHeightMm = view.outputHeightMm ?? view.height;
     const centerX = canvas.widthMm / 2;
-    // Poster liên tục có thể được thu nhỏ để nằm trong giới hạn PDF.
-    // Tính tọa độ ảnh trên lớp View theo đúng tỷ lệ đầu ra; không đặt Image
-    // trang trí trong Svg vì tọa độ Image SVG không đồng nhất với viewBox của cây.
     const isContinuousPoster = view.outputWidthMm != null;
     const artworkScaleX = isContinuousPoster ? outputWidthMm / canvas.widthMm : 1;
     const artworkScaleY = isContinuousPoster ? outputHeightMm / canvas.heightMm : 1;
     const artworkLocalX = x => (x - view.x) * artworkScaleX;
     const artworkLocalY = y => (y - view.y) * artworkScaleY;
-
-    // Dùng một trục giữa duy nhất cho ảnh trang trí: tâm trang PDF.
-    // Với bản PDF liên tục (view bắt đầu từ x = 0 và phủ toàn bộ canvas),
-    // trục này cũng chính là tâm phả đồ sau khi áp dụng tỷ lệ thu phóng.
-    // Phần hiệu chỉnh giúp ảnh vẫn bám đúng tâm trang nếu view có offset.
-    const pageCenterX = outputWidthMm / 2;
-    const chartCenterX = artworkLocalX(centerX);
-    const centerAxisCorrectionX = pageCenterX - chartCenterX;
     const centeredArtworkLeft = artworkWidthMm =>
-        chartCenterX + centerAxisCorrectionX - artworkWidthMm * artworkScaleX / 2;
+        artworkLocalX(centerX - artworkWidthMm / 2);
 
-    const plaqueWidth = Math.min(390, canvas.widthMm - config.layout.marginMm * 2);
-    const plaqueX = centerX - plaqueWidth / 2;
     const {
         dragonPairWidthMm,
         dragonPairHeightMm,
         dragonPairYOffsetMm,
         headerWidthMm,
         headerHeightMm,
-        headerScale,
-        headerYOffsetMm,
-        titleY
+        headerYOffsetMm
     } = computeHeaderArtworkLayout(canvas.widthMm, config);
     const firstCardY = layout.cards.reduce(
         (top, card) => Math.min(top, card.y),
         Infinity
     );
-    // Khi bật cả họa tiết rồng đôi và hoành phi, xếp dọc rồng đôi ở trên và hoành phi ngay bên dưới.
-    const hasHeaderArtwork = config.decoration.hoanhPhi
-        && document.printAssets?.headerPng;
-    const visibleHeaderBottomMm = hasHeaderArtwork
+    const visibleHeaderBottomMm = config.decoration.hoanhPhi
         ? headerYOffsetMm + headerHeightMm
-        : config.decoration.hoanhPhi
-            ? titleY + 20
-            : config.decoration.dragon
-                ? dragonPairYOffsetMm + dragonPairHeightMm
-                : config.layout.headerMm;
+        : config.decoration.dragon
+            ? dragonPairYOffsetMm + dragonPairHeightMm
+            : config.layout.headerMm;
     const branchTitleY = Number.isFinite(firstCardY)
         ? (visibleHeaderBottomMm + firstCardY) / 2 + 1.5
         : null;
+    const isLarge = config.printProfile === 'large-1000'
+        || layout.stats.memberCount >= 1000;
+
+    // Scenic backgrounds are tiled at a fixed physical size instead of
+    // being stretched over a multi-metre canvas (which turned a 1920px
+    // painting into a few dots per inch and distorted it).
+    const backgroundTileWidthMm = clampValue(canvas.heightMm * 1.55, 850, 1600);
+    const backgroundTileHeightMm = backgroundTileWidthMm * 9 / 16;
+    const backgroundXs = tiledStarts(
+        canvas.widthMm, backgroundTileWidthMm, view.x, view.width
+    );
+    const backgroundYs = tiledStarts(
+        canvas.heightMm, backgroundTileHeightMm, view.y, view.height
+    );
+
+    let patternTileMm = clampValue(canvas.heightMm * 0.34, 220, 360);
+    while (canvas.widthMm / patternTileMm > 28) patternTileMm *= 1.5;
+    const patternXs = tiledStarts(canvas.widthMm, patternTileMm, view.x, view.width);
+    const patternYs = tiledStarts(canvas.heightMm, patternTileMm, view.y, view.height);
+
     const watermarkRatio = config.decoration.watermark === 'phoenix'
         ? 1200 / 1502
         : 1602 / 731;
-    const watermarkWidthMm = Math.min(
-        canvas.widthMm * 0.72,
-        canvas.heightMm * 0.72 * watermarkRatio
+    const watermarkWidthMm = clampValue(
+        canvas.heightMm * 0.58 * watermarkRatio,
+        420,
+        980
     );
     const watermarkHeightMm = watermarkWidthMm / watermarkRatio;
-    const watermarkOpacity = config.decoration.watermark === 'phoenix' ? 0.06 : 0.11;
-    const watermarkYOffsetMm = config.decoration.watermark === 'phoenix' ? 80 : 0;
-    const watermarkY = Math.min(
-        canvas.heightMm - watermarkHeightMm - 24,
-        (canvas.heightMm - watermarkHeightMm) / 2 + watermarkYOffsetMm
+    const watermarkOpacity = isLarge
+        ? (config.decoration.watermark === 'phoenix' ? 0.04 : 0.065)
+        : (config.decoration.watermark === 'phoenix' ? 0.06 : 0.11);
+    const watermarkStepMm = Math.max(1500, watermarkWidthMm * 1.75);
+    const watermarkCenters = [];
+    for (
+        let cx = watermarkStepMm / 2;
+        cx < canvas.widthMm + watermarkStepMm / 2;
+        cx += watermarkStepMm
+    ) {
+        watermarkCenters.push(Math.min(cx, canvas.widthMm - watermarkWidthMm / 2));
+    }
+    if (!watermarkCenters.length) watermarkCenters.push(centerX);
+
+    const coupletY = 16;
+    const coupletHeight = Math.max(120, canvas.heightMm - 32);
+    const pineHeightMm = clampValue(headerHeightMm * 1.05, 92, 210);
+    const pineWidthMm = pineHeightMm * 0.86;
+    const pineY = Math.max(14, headerYOffsetMm - pineHeightMm * 0.04);
+    const pineLeftX = centerX - headerWidthMm / 2 - pineWidthMm - 46;
+    const pineRightX = centerX + headerWidthMm / 2 + 46;
+
+    // On A0 assembly sheets only the cards/connectors that intersect the
+    // sheet are emitted.  Rendering all 1000+ cards on every one of 30+
+    // sheets was the main export-time and file-size cost.
+    const visibleCards = layout.cards.filter(card =>
+        intersectsView(card.x, card.y, card.width, card.height, view, 2)
     );
+    const visibleConnectors = layout.connectors.filter(connector => {
+        const xs = [
+            connector.parentJoin.x,
+            connector.busLeft,
+            connector.busRight,
+            ...connector.childCenters.map(child => child.x)
+        ];
+        const ys = [
+            connector.parentJoin.y,
+            connector.childBusY,
+            ...connector.childCenters.map(child => child.y)
+        ];
+        return intersectsView(
+            Math.min(...xs),
+            Math.min(...ys),
+            Math.max(...xs) - Math.min(...xs),
+            Math.max(...ys) - Math.min(...ys),
+            view,
+            2
+        );
+    });
+    const visibleSpouseConnectors = layout.spouseConnectors.filter(connector =>
+        intersectsView(
+            Math.min(connector.x1, connector.x2),
+            Math.min(connector.y1, connector.y2),
+            Math.abs(connector.x2 - connector.x1),
+            Math.abs(connector.y2 - connector.y1),
+            view,
+            2
+        )
+    );
+    const visibleBranchLabels = layout.branchLabels.filter(label =>
+        intersectsView(label.x - label.width / 2, label.y - 7, label.width, 14, view, 2)
+    );
+    const dragonVisible = config.decoration.dragon
+        && document.printAssets?.dragonPairPng
+        && intersectsView(
+            centerX - dragonPairWidthMm / 2,
+            dragonPairYOffsetMm,
+            dragonPairWidthMm,
+            dragonPairHeightMm,
+            view
+        );
+    const footerFontMm = clampValue(canvas.widthMm / 1100, 3.1, 9);
 
     return (
         <View
@@ -669,19 +1146,7 @@ function TraditionalArtwork({ document, view }) {
                 backgroundColor: config.decoration.background ? COLORS.paper : '#ffffff'
             }}
         >
-            {config.decoration.hoanhPhi && document.printAssets?.headerPng && (
-                <Image
-                    src={document.printAssets.headerPng}
-                    style={{
-                        position: 'absolute',
-                        left: mmToPt(centeredArtworkLeft(headerWidthMm)),
-                        top: mmToPt(artworkLocalY(headerYOffsetMm)),
-                        width: mmToPt(headerWidthMm * artworkScaleX),
-                        height: mmToPt(headerHeightMm * artworkScaleY)
-                    }}
-                />
-            )}
-            {config.decoration.dragon && document.printAssets?.dragonPairPng && (
+            {dragonVisible && (
                 <Image
                     src={document.printAssets.dragonPairPng}
                     style={{
@@ -701,49 +1166,88 @@ function TraditionalArtwork({ document, view }) {
                 preserveAspectRatio="none"
             >
             {config.decoration.background && document.printAssets?.backgroundPng && (
-                <Image
-                    src={document.printAssets.backgroundPng}
-                    x={0}
-                    y={0}
-                    width={canvas.widthMm}
-                    height={canvas.heightMm}
-                    opacity={0.12}
-                    preserveAspectRatio="none"
-                />
+                <React.Fragment>
+                    {backgroundYs.map(y => backgroundXs.map(x => (
+                        <Image
+                            key={`background-${x}-${y}`}
+                            src={document.printAssets.backgroundPng}
+                            x={x}
+                            y={y}
+                            width={backgroundTileWidthMm}
+                            height={backgroundTileHeightMm}
+                            opacity={isLarge ? 0.07 : 0.1}
+                            preserveAspectRatio="none"
+                        />
+                    )))}
+                </React.Fragment>
             )}
             {config.decoration.background && document.printAssets?.patternPng && (
-                <>
-                    {[
-                        [canvas.widthMm * 0.03, canvas.heightMm * 0.14],
-                        [canvas.widthMm * 0.75, canvas.heightMm * 0.14],
-                        [canvas.widthMm * 0.03, canvas.heightMm * 0.68],
-                        [canvas.widthMm * 0.75, canvas.heightMm * 0.68]
-                    ].map(([x, y], index) => (
+                <React.Fragment>
+                    {patternYs.map(y => patternXs.map(x => (
                         <Image
-                            key={`pattern-corner-${index}`}
+                            key={`pattern-${x}-${y}`}
                             src={document.printAssets.patternPng}
                             x={x}
                             y={y}
-                            width={canvas.widthMm * 0.22}
-                            height={canvas.heightMm * 0.18}
-                            opacity={0.09}
+                            width={patternTileMm}
+                            height={patternTileMm}
+                            opacity={isLarge ? 0.04 : 0.07}
                             preserveAspectRatio="none"
                         />
-                    ))}
-                </>
+                    )))}
+                </React.Fragment>
             )}
             {config.decoration.watermark !== 'none' && document.printAssets?.watermarkPng && (
-                <Image
-                    src={document.printAssets.watermarkPng}
-                    x={(canvas.widthMm - watermarkWidthMm) / 2}
-                    y={watermarkY}
-                    width={watermarkWidthMm}
-                    height={watermarkHeightMm}
-                    opacity={watermarkOpacity}
-                />
+                <React.Fragment>
+                    {watermarkCenters
+                        .filter(cx => intersectsView(
+                            cx - watermarkWidthMm / 2,
+                            (canvas.heightMm - watermarkHeightMm) / 2,
+                            watermarkWidthMm,
+                            watermarkHeightMm,
+                            view
+                        ))
+                        .map(cx => (
+                            <Image
+                                key={`watermark-${cx}`}
+                                src={document.printAssets.watermarkPng}
+                                x={cx - watermarkWidthMm / 2}
+                                y={(canvas.heightMm - watermarkHeightMm) / 2}
+                                width={watermarkWidthMm}
+                                height={watermarkHeightMm}
+                                opacity={watermarkOpacity}
+                            />
+                        ))}
+                </React.Fragment>
             )}
-            {config.decoration.frame && (
-                <>
+            {config.decoration.pinePair && (
+                <React.Fragment>
+                    {pineLeftX > config.layout.marginMm
+                        && intersectsView(pineLeftX, pineY, pineWidthMm, pineHeightMm, view) && (
+                        <PineTree
+                            x={pineLeftX}
+                            y={pineY}
+                            width={pineWidthMm}
+                            height={pineHeightMm}
+                        />
+                    )}
+                    {pineRightX + pineWidthMm < canvas.widthMm - config.layout.marginMm
+                        && intersectsView(pineRightX, pineY, pineWidthMm, pineHeightMm, view) && (
+                        <PineTree
+                            x={pineRightX}
+                            y={pineY}
+                            width={pineWidthMm}
+                            height={pineHeightMm}
+                            flip
+                        />
+                    )}
+                </React.Fragment>
+            )}
+            {config.decoration.frame && config.decoration.diem !== false && (
+                <DiemBorder canvas={canvas} view={view} />
+            )}
+            {config.decoration.frame && config.decoration.diem === false && (
+                <React.Fragment>
                     <Rect
                         x={7}
                         y={7}
@@ -762,115 +1266,56 @@ function TraditionalArtwork({ document, view }) {
                         stroke={COLORS.gold}
                         strokeWidth={0.45}
                     />
-                    {document.printAssets?.appIconPng && (
-                        <>
-                            {[
-                                [20, 20],
-                                [canvas.widthMm - 50, 20],
-                                [20, canvas.heightMm - 50],
-                                [canvas.widthMm - 50, canvas.heightMm - 50]
-                            ].map(([x, y], index) => (
-                                <Image
-                                    key={`app-icon-corner-${index}`}
-                                    src={document.printAssets.appIconPng}
-                                    x={x}
-                                    y={y}
-                                    width={30}
-                                    height={30}
-                                    opacity={0.9}
-                                />
-                            ))}
-                        </>
+                </React.Fragment>
+            )}
+            {config.decoration.couplet && (
+                <React.Fragment>
+                    {intersectsView(
+                        COUPLET_ARTWORK.insetMm,
+                        coupletY,
+                        COUPLET_ARTWORK.widthMm,
+                        coupletHeight,
+                        view
+                    ) && (
+                        <CoupletColumn
+                            x={COUPLET_ARTWORK.insetMm}
+                            y={coupletY}
+                            width={COUPLET_ARTWORK.widthMm}
+                            height={coupletHeight}
+                            text={config.decoration.coupletLeft || COUPLET_ARTWORK.leftText}
+                        />
                     )}
-                </>
+                    {intersectsView(
+                        canvas.widthMm - COUPLET_ARTWORK.insetMm - COUPLET_ARTWORK.widthMm,
+                        coupletY,
+                        COUPLET_ARTWORK.widthMm,
+                        coupletHeight,
+                        view
+                    ) && (
+                        <CoupletColumn
+                            x={canvas.widthMm - COUPLET_ARTWORK.insetMm - COUPLET_ARTWORK.widthMm}
+                            y={coupletY}
+                            width={COUPLET_ARTWORK.widthMm}
+                            height={coupletHeight}
+                            text={config.decoration.coupletRight || COUPLET_ARTWORK.rightText}
+                        />
+                    )}
+                </React.Fragment>
             )}
-            {config.decoration.hoanhPhi && document.printAssets?.headerPng && (
-                <>
-                    {/* Lớp chữ độc lập, được vẽ sau ảnh hoành phi để nổi rõ ở phía trước. */}
-                    <Text
-                        x={centerX}
-                        y={headerYOffsetMm + 168 * headerScale}
-                        style={{
-                            fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 25 * headerScale,
-                            fontWeight: 700,
-                            fill: '#b00000',
-                            textAnchor: 'middle',
-                            stroke: '#fff4d6',
-                            strokeWidth: 0.35,
-                            paintOrder: 'stroke'
-                        }}
-                    >
-                        GIA PHẢ
-                    </Text>
-                    <Text
-                        x={centerX}
-                        y={headerYOffsetMm + 218 * headerScale}
-                        style={{
-                            fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 27 * headerScale,
-                            fontWeight: 700,
-                            fill: '#b00000',
-                            textAnchor: 'middle',
-                            stroke: '#fff4d6',
-                            strokeWidth: 0.45,
-                            paintOrder: 'stroke'
-                        }}
-                    >
-                        HỌ LÊ CÔNG
-                    </Text>
-                </>
-            )}
-            {config.decoration.hoanhPhi && !document.printAssets?.headerPng && (
-                <>
-                    <Rect
-                        x={plaqueX}
-                        y={titleY - 20}
-                        width={plaqueWidth}
-                        height={36}
-                        rx={3}
-                        ry={3}
-                        fill={COLORS.paper}
-                        stroke={COLORS.gold}
-                        strokeWidth={1.5}
-                    />
-                    <Rect
-                        x={plaqueX + 3}
-                        y={titleY - 17}
-                        width={plaqueWidth - 6}
-                        height={30}
-                        rx={2}
-                        ry={2}
-                        fill="none"
-                        stroke={COLORS.red}
-                        strokeWidth={0.35}
-                    />
-                    <Text
-                        x={centerX}
-                        y={titleY - 10}
-                        style={{
-                            fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 5.5,
-                            fill: '#e60000',
-                            textAnchor: 'middle'
-                        }}
-                    >
-                        GIA PHẢ
-                    </Text>
-                    <Text
-                        x={centerX}
-                        y={titleY + 1}
-                        style={{
-                            fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 8,
-                            fontWeight: 700,
-                            fill: '#e60000',
-                            textAnchor: 'middle'
-                        }}
-                    >
-                        HỌ LÊ CÔNG
-                    </Text>
-                </>
+            {config.decoration.hoanhPhi && intersectsView(
+                centerX - headerWidthMm / 2,
+                headerYOffsetMm,
+                headerWidthMm,
+                headerHeightMm,
+                view
+            ) && (
+                <ScrollBanner
+                    centerX={centerX}
+                    y={headerYOffsetMm}
+                    width={headerWidthMm}
+                    height={headerHeightMm}
+                    familyName={String(config.familyName || 'HỌ LÊ CÔNG').toLocaleUpperCase('vi')}
+                />
             )}
             {config.branchTitle && branchTitleY !== null && (
                 <Text
@@ -878,7 +1323,7 @@ function TraditionalArtwork({ document, view }) {
                     y={branchTitleY}
                     style={{
                         fontFamily: 'TraditionalGenealogySerif',
-                        fontSize: 16,
+                        fontSize: clampValue(headerWidthMm / 55, 10, 22),
                         fontWeight: 700,
                         fill: COLORS.branchLabel,
                         textAnchor: 'middle'
@@ -889,17 +1334,17 @@ function TraditionalArtwork({ document, view }) {
             )}
             <Text
                 x={centerX}
-                y={canvas.heightMm - 14}
+                y={canvas.heightMm - Math.max(12, footerFontMm + 5)}
                 style={{
                     fontFamily: 'TraditionalGenealogySerif',
-                    fontSize: 3.1,
+                    fontSize: footerFontMm,
                     fill: COLORS.muted,
                     textAnchor: 'middle'
                 }}
             >
                 {`${layout.stats.memberCount} thành viên • ${layout.stats.generationCount} thế hệ • Tổng phả`}
             </Text>
-            {layout.connectors.map((connector, index) => {
+            {visibleConnectors.map((connector, index) => {
                 const path = [
                     `M ${connector.parentJoin.x} ${connector.parentJoin.y} V ${connector.childBusY}`,
                     ...(connector.busRight > connector.busLeft
@@ -922,7 +1367,7 @@ function TraditionalArtwork({ document, view }) {
                     />
                 );
             })}
-            {layout.spouseConnectors.map((connector, index) => (
+            {visibleSpouseConnectors.map((connector, index) => (
                 <Path
                     key={`spouse-${connector.memberA}-${connector.memberB}-${index}`}
                     d={`M ${connector.x1} ${connector.y1} L ${connector.x2} ${connector.y2}`}
@@ -931,35 +1376,42 @@ function TraditionalArtwork({ document, view }) {
                     fill="none"
                 />
             ))}
-            {layout.branchLabels.map(label => (
-                <React.Fragment key={`branch-${label.id}`}>
-                    <Rect
-                        x={label.x - label.width / 2}
-                        y={label.y - 7}
-                        width={label.width}
-                        height={14}
-                        rx={2}
-                        ry={2}
-                        fill="#b91c1c"
-                        stroke="#b91c1c"
-                        strokeWidth={0.35}
-                    />
-                    <Text
-                        x={label.x}
-                        y={label.y + 5}
-                        style={{
-                            fontFamily: 'TraditionalGenealogySerif',
-                            fontSize: 15.4,
-                            fontWeight: 800,
-                            fill: "#fff200",
-                            textAnchor: 'middle'
-                        }}
-                    >
-                        {label.text.toLocaleUpperCase('vi')}
-                    </Text>
-                </React.Fragment>
-            ))}
-            {layout.cards.map((card, index) => memberCard(card, config, index))}
+            {visibleBranchLabels.map(label => {
+                const labelText = label.text.toLocaleUpperCase('vi');
+                const labelFontMm = Math.min(
+                    9,
+                    (label.width - 10) / Math.max(1, Array.from(labelText).length * 0.62)
+                );
+                return (
+                    <React.Fragment key={`branch-${label.id}`}>
+                        <Rect
+                            x={label.x - label.width / 2}
+                            y={label.y - 7}
+                            width={label.width}
+                            height={14}
+                            rx={2}
+                            ry={2}
+                            fill="#b91c1c"
+                            stroke="#b91c1c"
+                            strokeWidth={0.35}
+                        />
+                        <Text
+                            x={label.x}
+                            y={label.y + labelFontMm * 0.36}
+                            style={{
+                                fontFamily: 'TraditionalGenealogySerif',
+                                fontSize: labelFontMm,
+                                fontWeight: 800,
+                                fill: '#fff200',
+                                textAnchor: 'middle'
+                            }}
+                        >
+                            {labelText}
+                        </Text>
+                    </React.Fragment>
+                );
+            })}
+            {visibleCards.map((card, index) => memberCard(card, config, index))}
             </Svg>
         </View>
     );
@@ -983,23 +1435,20 @@ function TilePage({ document, tile, pageCount }) {
         >
             <Svg fixed width={pageWidthPt} height={pageHeightPt} viewBox={`0 0 ${paper.widthMm} ${paper.heightMm}`}>
                 <Rect x={0} y={0} width={paper.widthMm} height={paper.heightMm} fill={COLORS.paper} />
+                {/* Assembly guides only: the poster's own đường diềm is
+                    drawn once on the full canvas and clipped per sheet, so
+                    a decorative frame on every sheet would repeat inside
+                    the finished poster. */}
                 <Rect
-                    x={6}
-                    y={6}
-                    width={paper.widthMm - 12}
-                    height={paper.heightMm - 12}
+                    x={safeMarginMm}
+                    y={safeMarginMm}
+                    width={usableWidthMm}
+                    height={usableHeightMm}
                     fill="none"
                     stroke={COLORS.red}
-                    strokeWidth={1.1}
-                />
-                <Rect
-                    x={10}
-                    y={10}
-                    width={paper.widthMm - 20}
-                    height={paper.heightMm - 20}
-                    fill="none"
-                    stroke={COLORS.gold}
                     strokeWidth={0.35}
+                    strokeDasharray="4 3"
+                    opacity={0.55}
                 />
                 <Text
                     x={paper.widthMm / 2}
@@ -1109,14 +1558,6 @@ export async function createTraditionalGenealogyPdfBlob(document, plan) {
         throw new Error('Bản liên tục vượt giới hạn kích thước một trang PDF. Hãy chọn chế độ chia nhiều tờ A0.');
     }
 
-    if (document.config.decoration.hoanhPhi) {
-        const headerPng = await loadHeaderArtworkDataUrl();
-        if (!headerPng) throw new Error('Không thể nạp họa tiết hoành phi rồng chầu mặt nguyệt.');
-        document.printAssets = {
-            ...(document.printAssets || {}),
-            headerPng
-        };
-    }
     if (document.config.decoration.dragon) {
         const dragonPairPng = await loadDragonPairDataUrl();
         if (!dragonPairPng) throw new Error('Không thể nạp họa tiết rồng đôi.');
@@ -1159,16 +1600,6 @@ export async function createTraditionalGenealogyPdfBlob(document, plan) {
             document.printAssets = {
                 ...(document.printAssets || {}),
                 patternPng
-            };
-        }
-    }
-
-    if (document.config.decoration.frame) {
-        const appIconPng = await loadAppIconDataUrl();
-        if (appIconPng) {
-            document.printAssets = {
-                ...(document.printAssets || {}),
-                appIconPng
             };
         }
     }

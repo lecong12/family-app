@@ -28,6 +28,14 @@ export function createContinuousPosterPlan(document) {
     );
     const widthMm = contentWidthMm * scale;
     const heightMm = contentHeightMm * scale;
+    const cardWidthMm = document.config?.layout?.cardWidthMm ?? 16;
+    const effectiveCardWidthMm = cardWidthMm * scale;
+    // Name type is drawn at about 3.45 mm on the unscaled poster.  Below
+    // roughly 2.2 mm it stops being comfortable to read at arm's length,
+    // which is the point where assembling A0 sheets (scale 1) or splitting
+    // by phái is the honest recommendation instead of one squeezed poster.
+    const effectiveNameFontMm = 3.45 * scale;
+    const readable = effectiveNameFontMm >= 2.2;
     return {
         mode: 'continuous',
         format: 'pdf',
@@ -39,6 +47,13 @@ export function createContinuousPosterPlan(document) {
             scale,
             orientation: 'custom',
             withinPdfPageLimit: true
+        },
+        readability: {
+            scale,
+            effectiveCardWidthMm,
+            effectiveNameFontMm,
+            readable,
+            recommendedMode: readable ? 'continuous' : 'tiles'
         },
         cards: document.layout.cards,
         connectors: document.layout.connectors,
@@ -85,7 +100,7 @@ export function createA0TilePlan(document, options = {}) {
                 column: column + 1,
                 paper: {
                     size: 'A0',
-                    orientation: 'landscape',
+                    orientation: paperWidthMm >= paperHeightMm ? 'landscape' : 'portrait',
                     widthMm: paperWidthMm,
                     heightMm: paperHeightMm
                 },
@@ -113,11 +128,26 @@ export function createA0TilePlan(document, options = {}) {
         format: 'pdf',
         paper: {
             size: 'A0',
-            orientation: 'landscape',
+            orientation: paperWidthMm >= paperHeightMm ? 'landscape' : 'portrait',
             widthMm: paperWidthMm,
             heightMm: paperHeightMm
         },
         grid: { rows, columns, pageCount: tiles.length, overlapMm, safeMarginMm },
+        // Physical size of the finished poster once the sheets are trimmed
+        // on the overlap and joined.  Tiles are exported at scale 1, so
+        // member cards keep their designed millimetre size.
+        assembled: {
+            widthMm: canvas.widthMm,
+            heightMm: canvas.heightMm,
+            scale: 1
+        },
+        readability: {
+            scale: 1,
+            effectiveCardWidthMm: document.config?.layout?.cardWidthMm ?? 16,
+            effectiveNameFontMm: 3.45,
+            readable: true,
+            recommendedMode: 'tiles'
+        },
         tiles,
         memberCount: document.layout.stats.memberCount
     };

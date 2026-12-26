@@ -52,6 +52,19 @@ const SIDE_PAD = 56;
 const TOP_PAD = 60;
 const BOTTOM_PAD = 68;
 const MAX_PDF_SIDE = 14400;
+// Tree-diagram sheet sizes in PDF points, landscape.  A2-A0 exist so a
+// genealogy with more than a thousand people can be printed as a readable
+// wall chart instead of being shrunk onto A4/A3.
+const TREE_PAPER_SIZES = {
+    A4: [842, 595],
+    A3: [1191, 842],
+    A2: [1684, 1191],
+    A1: [2384, 1684],
+    A0: [3370, 2384]
+};
+function treePaperSize(options) {
+    return TREE_PAPER_SIZES[options?.paperSize] || TREE_PAPER_SIZES.A4;
+}
 
 Font.register({
     family: 'TreeSerif',
@@ -169,6 +182,25 @@ function VineBorder({ width, height, options }) {
             ? '/textures/pat-4-point-stars.svg'
             : '/textures/pat-endless-clouds.svg';
     const backgroundPreset = options?.backgroundPreset || 'son-thuy-light';
+    // Decoration is sized from the sheet, not fixed in points: on an A0 or
+    // multi-metre tree page the old fixed 18pt hoa văn and 28pt corner
+    // icons all but disappeared, and the scenic background was stretched
+    // across the whole sheet.  Tile the background at a bounded size and
+    // scale the border furniture with the sheet instead.
+    const decorScale = Math.max(1, Math.min(4, Math.min(width, height) / 595));
+    const backgroundTileWidth = Math.min(width, 1500);
+    const backgroundTileHeight = backgroundTileWidth * 9 / 16;
+    const backgroundTiles = [];
+    for (let y = 0; y < height; y += backgroundTileHeight) {
+        for (let x = 0; x < width; x += backgroundTileWidth) {
+            backgroundTiles.push([x, y]);
+        }
+    }
+    const patternWidth = 18 * decorScale;
+    const patternHeight = 9 * decorScale;
+    const iconSize = 28 * decorScale;
+    const borderInset = 24 * decorScale;
+    const innerInset = 32 * decorScale;
     return (
         <View
             fixed
@@ -181,26 +213,27 @@ function VineBorder({ width, height, options }) {
             }}
         >
             <WatermarkBackground width={width} height={height} watermark={options?.watermark} />
-            {options?.backgroundPreset && (
+            {options?.backgroundPreset && backgroundTiles.map(([x, y], index) => (
                 <Image
+                    key={`clan-background-${index}`}
                     src={`/backgrounds/${backgroundPreset}-lg.webp`}
                     style={{
                         position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        width,
-                        height,
-                        opacity: 0.10
+                        top: y,
+                        left: x,
+                        width: backgroundTileWidth,
+                        height: backgroundTileHeight,
+                        opacity: width > 1600 ? 0.07 : 0.1
                     }}
                 />
-            )}
+            ))}
             {options?.pattern !== 'none' && (
                 <>
                     {[
-                        [24, height * 0.28],
-                        [width - 42, height * 0.28],
-                        [24, height * 0.68],
-                        [width - 42, height * 0.68]
+                        [borderInset, height * 0.28],
+                        [width - borderInset - patternWidth, height * 0.28],
+                        [borderInset, height * 0.68],
+                        [width - borderInset - patternWidth, height * 0.68]
                     ].map(([x, y], index) => (
                         <Image
                             key={`clan-pattern-${index}`}
@@ -209,19 +242,19 @@ function VineBorder({ width, height, options }) {
                                 position: 'absolute',
                                 left: x,
                                 top: y,
-                                width: 18,
-                                height: 9,
-                                opacity: 0.10
+                                width: patternWidth,
+                                height: patternHeight,
+                                opacity: 0.1
                             }}
                         />
                     ))}
                 </>
             )}
             {[
-                [32, 32],
-                [width - 60, 32],
-                [32, height - 60],
-                [width - 60, height - 60]
+                [innerInset, innerInset],
+                [width - innerInset - iconSize, innerInset],
+                [innerInset, height - innerInset - iconSize],
+                [width - innerInset - iconSize, height - innerInset - iconSize]
             ].map(([x, y], index) => (
                 <Image
                     key={`clan-icon-${index}`}
@@ -230,52 +263,30 @@ function VineBorder({ width, height, options }) {
                         position: 'absolute',
                         left: x,
                         top: y,
-                        width: 28,
-                        height: 28,
+                        width: iconSize,
+                        height: iconSize,
                         opacity: 0.72
                     }}
                 />
             ))}
-            <Image
-                src="/icons/app-icon.svg"
-                style={{
-                    position: 'absolute',
-                    left: (width - 24) / 2,
-                    top: 16,
-                    width: 24,
-                    height: 24,
-                    opacity: 0.72
-                }}
-            />
-            <Image
-                src="/icons/app-icon.svg"
-                style={{
-                    position: 'absolute',
-                    left: (width - 24) / 2,
-                    top: height - 40,
-                    width: 24,
-                    height: 24,
-                    opacity: 0.72
-                }}
-            />
             <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
                 <Rect
-                    x={24}
-                    y={24}
-                    width={width - 48}
-                    height={height - 48}
+                    x={borderInset}
+                    y={borderInset}
+                    width={width - borderInset * 2}
+                    height={height - borderInset * 2}
                     fill="none"
                     stroke={COLORS.primary}
-                    strokeWidth={1.4}
+                    strokeWidth={1.4 * decorScale}
                 />
                 <Rect
-                    x={32}
-                    y={32}
-                    width={width - 64}
-                    height={height - 64}
+                    x={innerInset}
+                    y={innerInset}
+                    width={width - innerInset * 2}
+                    height={height - innerInset * 2}
                     fill="none"
                     stroke={COLORS.accent}
-                    strokeWidth={0.7}
+                    strokeWidth={0.7 * decorScale}
                 />
             </Svg>
         </View>
@@ -435,8 +446,9 @@ function TreeDiagramPage({
     if (singleRoots.length) {
         const treeBottom = cards.reduce((max, card) => Math.max(max, card.y + cardHeight), 0);
         const gridTop = connectedRoots.length ? treeBottom + rowGap * 1.4 : 0;
-        const layoutWidth = options.paperSize === 'A3' ? 1191 - SIDE_PAD * 2 : SVG_WIDTH;
-        const layoutHeight = options.paperSize === 'A3' ? 580 : SVG_HEIGHT;
+        const [sheetWidth, sheetHeight] = treePaperSize(options);
+        const layoutWidth = sheetWidth - SIDE_PAD * 2;
+        const layoutHeight = sheetHeight - 262;
         const columns = Math.max(1, Math.ceil(Math.sqrt(singleRoots.length * (layoutWidth / layoutHeight))));
         let x = 0;
         let y = gridTop;
@@ -496,10 +508,10 @@ function TreeDiagramPage({
         cards.reduce((max, card) => Math.max(max, card.y + cardHeight), 0)
     );
     const fitPage = page.fitPage === true;
-    const treePageWidth = options.paperSize === 'A3' ? 1191 : PAGE_WIDTH;
-    const treePageHeight = options.paperSize === 'A3' ? 842 : PAGE_HEIGHT;
+    const [treePageWidth, treePageHeight] = treePaperSize(options);
     const diagramWidth = treePageWidth - SIDE_PAD * 2;
-    const diagramHeight = options.paperSize === 'A3' ? 580 : SVG_HEIGHT;
+    const diagramHeight = Math.max(SVG_HEIGHT, treePageHeight - 262);
+    const paperScale = Math.max(1, Math.min(2, treePageWidth / PAGE_WIDTH));
     const headerHeight = 96;
     const fit = fitPage
         ? Math.min(
@@ -625,9 +637,9 @@ function TreeDiagramPage({
         >
             <VineBorder width={pageWidth} height={pageHeight} options={options} />
             <PageNumber options={options} />
-            <Text style={pageStyles.heading}>{page.title}</Text>
+            <Text style={{ ...pageStyles.heading, fontSize: 22 * paperScale }}>{page.title}</Text>
             <View style={pageStyles.underline} />
-            <Text style={pageStyles.intro}>
+            <Text style={{ ...pageStyles.intro, fontSize: 11 * paperScale }}>
                 {page.subtitle ||
                     'Mỗi ô là một thành viên; ô nhạt viền đứt là dâu/rể kết hôn vào họ. Tên đọc từ trên xuống. Thuỷ tổ ở đầu, các đời xuôi xuống dưới; con cái được xếp theo thứ tự Order.'}
             </Text>

@@ -58,7 +58,11 @@ export function normalizeClanBookOptions(input = {}) {
             : DEFAULT_OPTIONS[key];
     });
 
-    normalized.paperSize = source.paperSize === 'A3' ? 'A3' : 'A4';
+    // A2/A1/A0 are for the tree diagram of a large genealogy; the book
+    // pages themselves stay A4 (see clan-book-pdf-export.jsx).
+    normalized.paperSize = ['A4', 'A3', 'A2', 'A1', 'A0'].includes(source.paperSize)
+        ? source.paperSize
+        : 'A4';
     normalized.treeDensity = ['readable', 'balanced', 'compact'].includes(source.treeDensity)
         ? source.treeDensity
         : DEFAULT_OPTIONS.treeDensity;

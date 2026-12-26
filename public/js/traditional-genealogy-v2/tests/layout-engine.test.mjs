@@ -55,16 +55,14 @@ test('reserves traditional header artwork space when only hoành phi is enabled'
         { decoration: { hoanhPhi: true, dragon: false } }
     );
     const firstCard = document.layout.cards[0];
-    const artworkWidthMm = Math.min(
-        TRADITIONAL_HEADER_ARTWORK.maxWidthMm,
-        document.layout.canvas.widthMm - document.config.layout.marginMm * 2
+    const headerLayout = computeHeaderArtworkLayout(
+        document.layout.canvas.widthMm,
+        document.config
     );
-    const artworkHeightMm = artworkWidthMm *
-        TRADITIONAL_HEADER_ARTWORK.height / TRADITIONAL_HEADER_ARTWORK.width
-        * TRADITIONAL_HEADER_ARTWORK.displayHeightScale;
 
-    assert.ok(firstCard.y >= TRADITIONAL_HEADER_ARTWORK.topOffsetMm
-        + artworkHeightMm + document.config.layout.marginMm);
+    assert.equal(TRADITIONAL_HEADER_ARTWORK.kind, 'vector-scroll');
+    assert.ok(firstCard.y >= headerLayout.headerYOffsetMm
+        + headerLayout.headerHeightMm + document.config.layout.marginMm);
 });
 
 test('reserves vertical space for the standalone dragon pair when hoành phi is disabled', () => {
@@ -76,15 +74,13 @@ test('reserves vertical space for the standalone dragon pair when hoành phi is 
         }
     );
     const firstCard = document.layout.cards[0];
-    const artworkWidthMm = Math.min(
-        DRAGON_PAIR_ARTWORK.maxWidthMm,
-        document.layout.canvas.widthMm - document.config.layout.marginMm * 2
+    const headerLayout = computeHeaderArtworkLayout(
+        document.layout.canvas.widthMm,
+        document.config
     );
-    const artworkHeightMm = artworkWidthMm *
-        DRAGON_PAIR_ARTWORK.height / DRAGON_PAIR_ARTWORK.width;
 
-    assert.ok(firstCard.y >= DRAGON_PAIR_ARTWORK.topOffsetMm
-        + artworkHeightMm + document.config.layout.marginMm);
+    assert.ok(firstCard.y >= headerLayout.dragonPairYOffsetMm
+        + headerLayout.dragonPairHeightMm + document.config.layout.marginMm);
 });
 
 test('centers all visible tree cards and branch labels on the header axis', () => {
@@ -460,4 +456,70 @@ test('keeps co-spouses together in the tree tab order using wife order', () => {
         document.layout.cards.map(card => card.id),
         ['wife-one', 'husband', 'wife-two']
     );
+});
+
+test('uses correct ISO paper orientation for A0 landscape and portrait', () => {
+    const landscape = buildTraditionalGenealogyDocument(
+        [{ id: 'root', full_name: 'Tổ tiên', generation: 1 }],
+        { paper: { size: 'A0', orientation: 'landscape' } }
+    );
+    const portrait = buildTraditionalGenealogyDocument(
+        [{ id: 'root', full_name: 'Tổ tiên', generation: 1 }],
+        { paper: { size: 'A0', orientation: 'portrait' } }
+    );
+
+    assert.deepEqual(
+        [landscape.config.paper.widthMm, landscape.config.paper.heightMm],
+        [1189, 841]
+    );
+    assert.deepEqual(
+        [portrait.config.paper.widthMm, portrait.config.paper.heightMm],
+        [841, 1189]
+    );
+    // Poster height follows the content rather than forcing a full A0 sheet.
+    assert.ok(landscape.layout.canvas.heightMm < 841);
+});
+
+test('applies the large-print profile above one thousand members', () => {
+    const document = buildTraditionalGenealogyDocument(people(1200));
+
+    assert.equal(document.config.printProfile, 'large-1000');
+    assert.equal(document.config.layout.cardWidthMm, 15);
+    assert.equal(document.config.layout.cardHeightMm, 44);
+    assert.equal(document.config.layout.marginMm, 38);
+    assert.equal(document.config.decoration.couplet, true);
+    assert.equal(document.config.decoration.pinePair, true);
+    assert.equal(document.config.decoration.diem, true);
+    // Cards stay clear of the câu đối gutter on both sides.
+    const left = Math.min(...document.layout.cards.map(card => card.x));
+    const right = Math.max(...document.layout.cards.map(card => card.x + card.width));
+    assert.ok(left >= document.config.layout.marginMm - 0.001);
+    assert.ok(right <= document.layout.canvas.widthMm - document.config.layout.marginMm + 0.001);
+
+    const continuous = createContinuousPosterPlan(document);
+    const tiles = createA0TilePlan(document);
+    assert.equal(continuous.readability.readable, false);
+    assert.equal(continuous.readability.recommendedMode, 'tiles');
+    assert.ok(continuous.readability.effectiveNameFontMm < 2.2);
+    assert.equal(tiles.readability.scale, 1);
+    assert.equal(tiles.assembled.widthMm, document.layout.canvas.widthMm);
+    assert.equal(tiles.paper.orientation, 'landscape');
+    assert.deepEqual([tiles.paper.widthMm, tiles.paper.heightMm], [1189, 841]);
+});
+
+test('scales cuốn thư and dragon pair with poster width within bounds', () => {
+    const small = computeHeaderArtworkLayout(1189, {
+        layout: { marginMm: 36, headerMm: 150 },
+        decoration: { hoanhPhi: true, dragon: true }
+    });
+    const large = computeHeaderArtworkLayout(16000, {
+        layout: { marginMm: 38, headerMm: 168 },
+        decoration: { hoanhPhi: true, dragon: true }
+    });
+
+    assert.ok(large.headerWidthMm > small.headerWidthMm);
+    assert.ok(large.headerWidthMm <= TRADITIONAL_HEADER_ARTWORK.maxWidthMm);
+    assert.ok(large.dragonPairWidthMm > small.dragonPairWidthMm);
+    assert.ok(large.dragonPairWidthMm <= DRAGON_PAIR_ARTWORK.maxWidthMm);
+    assert.ok(large.headerYOffsetMm >= large.dragonPairYOffsetMm + large.dragonPairHeightMm);
 });

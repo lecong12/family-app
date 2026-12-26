@@ -364,11 +364,11 @@ export function calculateLayout(graph, inputConfig) {
 
     const rowsHeight = rowData.reduce((total, row) => total + row.height, 0)
         + Math.max(0, rowData.length - 1) * layoutConfig.verticalGapMm;
-    const canvasHeightMm = Math.max(
-        config.paper.heightMm,
-        headerMm + layoutConfig.marginMm * 2 +
-            rowsHeight + layoutConfig.footerMm
-    );
+    // Poster height follows the content.  Forcing at least one A0 height
+    // left a large blank band under shallow trees and made the printed
+    // roll taller (and dearer) than the genealogy needs.
+    const canvasHeightMm = headerMm + layoutConfig.marginMm * 2 +
+        rowsHeight + layoutConfig.footerMm;
 
     const cards = [];
     const positions = new Map();

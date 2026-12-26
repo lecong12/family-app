@@ -232,3 +232,12 @@ test('preserves sibling order when one parent family spans multiple branches', a
         ['Phái 2', 2, [2]]
     ]);
 });
+
+test('accepts large tree-diagram paper sizes up to A0', async () => {
+    const { normalizeClanBookOptions } = await import('../public/js/pdf-clan-book-options.mjs');
+
+    for (const paperSize of ['A4', 'A3', 'A2', 'A1', 'A0']) {
+        assert.equal(normalizeClanBookOptions({ paperSize }).paperSize, paperSize);
+    }
+    assert.equal(normalizeClanBookOptions({ paperSize: 'A5' }).paperSize, 'A4');
+});

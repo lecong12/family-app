@@ -72,8 +72,11 @@ async function buildPdfExporters() {
         'assets.mjs'
     );
     const traditionalAssets = fs.readFileSync(traditionalAssetsPath, 'utf8');
-    if (!traditionalAssets.includes("src: '/mascot/hoanhphi.png'")) {
-        throw new Error('Traditional assets.mjs is missing the current hoanhphi artwork path.');
+    if (!traditionalAssets.includes("kind: 'vector-scroll'")) {
+        throw new Error('Traditional assets.mjs is missing the vector cuốn thư artwork.');
+    }
+    if (!traditionalAssets.includes("src: '/mascot/dragon-traditional.jpeg'")) {
+        throw new Error('Traditional assets.mjs is missing the dragon pair artwork path.');
     }
 
     const traditionalBundlePath = path.join(outputDirectory, 'traditional-genealogy-v2.bundle.js');
