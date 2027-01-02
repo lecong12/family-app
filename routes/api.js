@@ -58,6 +58,7 @@ const {
 const MemberTombstone = require('../models/MemberTombstone');
 const {
     localSyncStamp,
+    localImageStamp,
     stripSyncFields,
     createMongoSyncStore,
     pushMembersToPeers,
@@ -955,6 +956,7 @@ const createMember = async (req, res) => {
         }
         console.log('📸 Dữ liệu tạo thành viên:', { ...req.body, image: imagePath });
 
+        const createStamp = localSyncStamp();
         const newMember = new Member({
             ...memberData,
             // Đặt sau spread để bảo đảm PID không bị giá trị từ req.body ghi đè.
@@ -962,7 +964,11 @@ const createMember = async (req, res) => {
             sheet_source: newSheetName,
             image: imagePath, // Lưu đường dẫn ảnh
             id: newId,
-            ...localSyncStamp()
+            ...createStamp,
+            // Có ảnh ngay khi tạo: đóng mốc riêng của ảnh.
+            ...(imagePath
+                ? localImageStamp(createStamp.sync_updated_at)
+                : {})
         });
         // Nếu hai request đồng thời chọn cùng một ID, unique index của MongoDB
         // chỉ cho một request lưu. Request còn lại lấy lại ID lớn nhất mới và thử lại.
@@ -1091,7 +1097,16 @@ const updateMember = async (req, res) => {
             || req.body.allow_multiple_wives === 'true')
             && req.body.gender === 'Nữ';
         delete updateData.allow_multiple_wives;
-        Object.assign(updateData, localSyncStamp());
+        const updateStamp = localSyncStamp();
+        Object.assign(updateData, updateStamp);
+        // Chỉ đóng mốc riêng của ảnh khi ảnh thật sự đổi (upload mới,
+        // xóa ảnh, hoặc client gửi link khác); sửa trường khác không
+        // làm ảnh thành mới nhất.
+        if (updateData.image !== undefined
+            && normalizeImagePath(updateData.image)
+                !== normalizeImagePath(memberM_before.image)) {
+            Object.assign(updateData, localImageStamp(updateStamp.sync_updated_at));
+        }
         const selectedSpouseForValidation = newPid
             ? await Member.findOne({ id: newPid }).select('id pid gender').lean()
             : null;
@@ -1223,9 +1238,16 @@ const updateMemberImage = async (req, res) => {
             await cleanupMemberImageIfUnused(newImage, req.params.id, res);
             return res.status(404).json({ message: 'Không tìm thấy thành viên' });
         }
+        const imageStamp = localSyncStamp();
         const updatedMember = await Member.findOneAndUpdate(
             { id: req.params.id },
-            { $set: { image: newImage, ...localSyncStamp() } },
+            {
+                $set: {
+                    image: newImage,
+                    ...imageStamp,
+                    ...localImageStamp(imageStamp.sync_updated_at)
+                }
+            },
             { new: true, runValidators: true }
         );
         if (!updatedMember) {
@@ -1854,11 +1876,30 @@ const importSheets = async (req, res) => {
             await session.withTransaction(async () => {
                 replacedMemberCount = await Member.countDocuments({}).session(session);
                 const existingMembers = await Member.find({ id: { $in: uniquePeople.map(person => person.id) } })
-                    .select('id')
+                    .select('id image image_updated_at')
                     .session(session)
                     .lean();
+                const existingById = new Map(existingMembers.map(
+                    member => [String(member.id), member]
+                ));
+                // Mốc ảnh: ảnh không đổi thì giữ mốc cũ, tránh import
+                // hàng loạt làm mọi ảnh thành mới nhất; ảnh đổi (kể cả
+                // xóa/thêm mới) mới đóng mốc import.
+                const peopleToInsert = uniquePeople.map(person => {
+                    const existing = existingById.get(String(person.id));
+                    const imageChanged = !existing
+                        ? Boolean(normalizeImagePath(person.image))
+                        : normalizeImagePath(person.image)
+                            !== normalizeImagePath(existing.image);
+                    return {
+                        ...person,
+                        image_updated_at: imageChanged
+                            ? importStamp.sync_updated_at
+                            : (existing?.image_updated_at || null)
+                    };
+                });
                 await Member.deleteMany({}, { session });
-                docs = await Member.insertMany(uniquePeople, { session, ordered: true });
+                docs = await Member.insertMany(peopleToInsert, { session, ordered: true });
             });
         } finally {
             await session.endSession();
@@ -1934,6 +1975,8 @@ router.post('/members/merge',auth,adminOnly,async(req,res)=>{
   const updates=changed.map(p=>{const set={...localSyncStamp()};for(const f of ['fid','mid','pid'])if(String(p[f]||'')===dropId)set[f]=f==='pid'&&String(p.id)===keepId?null:keepId;return{id:String(p.id),set};});
   if(updates.some(x=>x.set.fid&&x.set.mid&&x.set.fid===x.set.mid)){const e=new Error('Việc chuyển quan hệ sẽ làm một thành viên có cùng mã cha và mẹ.');e.status=409;throw e;}
   Object.assign(keepUpdate,localSyncStamp());
+  // Gộp hồ sơ lấy ảnh của hồ sơ bị gộp: giữ mốc ảnh của ảnh đó nếu có.
+  if(keepUpdate.image&&keepUpdate.image!==keep.image)keepUpdate.image_updated_at=drop.image_updated_at||keepUpdate.sync_updated_at;
   const mergeDeleteStamp=localSyncStamp();
   await Member.updateOne({id:keepId},{$set:keepUpdate},{session,runValidators:true});for(const x of updates)await Member.updateOne({id:x.id},{$set:x.set},{session,runValidators:true});await Member.deleteOne({id:dropId},{session});
   await MemberTombstone.findOneAndUpdate({id:dropId},{$set:{id:dropId,sync_updated_at:mergeDeleteStamp.sync_updated_at,sync_source:mergeDeleteStamp.sync_source,sync_event_id:mergeDeleteStamp.sync_event_id,deleted_at:new Date()}},{upsert:true,new:true,runValidators:true,session});
@@ -2078,7 +2121,8 @@ router.use('/map', mapRouter);
 
 // Endpoint cũ chỉ đồng bộ link ảnh, giữ tương thích ngược. Đồng bộ mới
 // dùng POST /member-sync (mọi trường, ảnh nằm trong fields). Endpoint cũ
-// không đổi sync_updated_at để không chặn bản upsert đầy đủ sắp tới.
+// không đổi sync_updated_at toàn cục để không chặn bản upsert đầy đủ sắp
+// tới, nhưng đóng mốc riêng image_updated_at = now cho ảnh vừa nhận.
 router.post('/member-image-sync', async (req, res) => {
     const secret = process.env.IMAGE_SYNC_SECRET || '';
     if (!secret) return res.status(501).json({ message: 'Chưa đặt IMAGE_SYNC_SECRET' });
@@ -2093,7 +2137,9 @@ router.post('/member-image-sync', async (req, res) => {
         const before = await Member.findOne({ id: memberId }).lean();
         if (!before) return res.status(404).json({ message: 'Không tìm thấy thành viên', memberId });
         const updated = await Member.findOneAndUpdate(
-            { id: memberId }, { $set: { image } }, { new: true, runValidators: true }
+            { id: memberId },
+            { $set: { image, ...localImageStamp() } },
+            { new: true, runValidators: true }
         );
         await recordMemberAudit(req, {
             action_type: 'update',

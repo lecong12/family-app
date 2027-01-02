@@ -37,6 +37,10 @@ const memberSchema = new mongoose.Schema({
     // (last-write-wins), nguồn sửa và mã sự kiện chống trùng/vòng lặp.
     // Bản ghi cũ chưa có sync_updated_at được coi như cũ nhất (epoch).
     sync_updated_at: { type: Date, default: null },
+    // Mốc riêng của trường image: ảnh quyết định LWW theo mốc này, độc lập
+    // với sync_updated_at toàn bản ghi (sửa trường khác không thắng được
+    // ảnh mới hơn ở phía bên kia). Null = chưa rõ mốc ảnh (bản ghi cũ).
+    image_updated_at: { type: Date, default: null },
     sync_source: { type: String, default: '' },
     sync_event_id: { type: String, default: '' }
 });

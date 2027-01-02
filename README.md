@@ -133,6 +133,14 @@ Cách hoạt động:
 - Xung đột theo **LWW**: bản sửa mới hơn (`sync_updated_at`) thắng; bản cũ
   hơn bị bỏ qua và đếm là conflict; cùng thời gian + cùng `sync_event_id`
   là idempotent. Bản ghi cũ chưa từng đồng bộ được coi như cũ nhất.
+  Riêng **ảnh** có mốc LWW riêng: entry gửi kèm `imageUpdatedAt`
+  (lưu ở `Member.image_updated_at`), độc lập với `updatedAt` toàn bản
+  ghi — bản ghi cũ hơn toàn cục nhưng ảnh mới hơn thì chỉ áp ảnh (không
+  đổi `sync_updated_at`), bản ghi mới hơn nhưng ảnh cũ/không rõ mốc
+  (`imageUpdatedAt` vắng mặt) thì áp trường khác và giữ ảnh hiện tại;
+  ảnh không rõ mốc chỉ áp khi ảnh hiện tại rỗng/trùng. Đổi/xóa ảnh ở
+  family-app (kể cả import khi ảnh thật sự đổi) đều đóng mốc ảnh mới;
+  counts nhận đồng bộ có thêm `imageApplied`.
 - Xóa chỉ áp dụng khi `confirmed: true` và mới hơn bản ghi; xóa cứng kèm
   bia mộ (`member_tombstones`) để bản upsert cũ không hồi sinh người đã xóa.
   Đồng bộ toàn bộ (`full`) thiếu người ở một bên **không** xóa người đó.
@@ -142,8 +150,10 @@ Cách hoạt động:
   khớp / chỉ-family-app / chỉ-giaphatree / applied / conflict từng đầu mối.
 - File ảnh Cloudinary cũ chỉ bị xóa sau khi giaphatree đã nhận link mới
   (hoặc khi chưa cấu hình đồng bộ).
-- Endpoint cũ `POST /api/member-image-sync` vẫn giữ tương thích ngược,
-  nhưng đồng bộ mới dùng `/api/member-sync` (ảnh nằm trong `fields.image`).
+- Endpoint cũ `POST /api/member-image-sync` vẫn giữ tương thích ngược
+  (nhận ảnh thì đóng `image_updated_at` = thời điểm nhận, không đổi
+  `sync_updated_at`), nhưng đồng bộ mới dùng `/api/member-sync`
+  (ảnh nằm trong `fields.image`, mốc ảnh ở `imageUpdatedAt`).
 
 Trường đồng bộ hai chiều (canonical, cùng tên ở hai phía):
 

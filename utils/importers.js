@@ -3,7 +3,8 @@ const csv = require('csv-parser');
 const xlsx = require('xlsx');
 const Member = require('../models/Member');
 const MemberTombstone = require('../models/MemberTombstone');
-const { localSyncStamp } = require('./member-sync');
+const { localSyncStamp, localImageStamp } = require('./member-sync');
+const { normalizeImagePath } = require('./image-path');
 
 // Hàm hỗ trợ lấy dữ liệu từ nhiều tên cột khác nhau (Tiếng Anh/Tiếng Việt)
 const getCol = (row, keys, defaultVal = null) => {
@@ -52,7 +53,19 @@ const saveMember = async (row) => {
         image: getCol(row, ['image', 'photo', 'avatar', 'ảnh', 'anh', 'hình', 'hinh', 'url'], '')
     };
     if (memberData.full_name !== 'Unknown') {
-        Object.assign(memberData, localSyncStamp());
+        const stamp = localSyncStamp();
+        Object.assign(memberData, stamp);
+        // Chỉ đóng mốc riêng của ảnh khi ảnh thật sự đổi (hoặc người mới
+        // có ảnh); import lại cùng ảnh giữ nguyên mốc cũ.
+        const existing = await Member.findOne({ id: memberData.id })
+            .select('image').lean();
+        const imageChanged = !existing
+            ? Boolean(normalizeImagePath(memberData.image))
+            : normalizeImagePath(memberData.image)
+                !== normalizeImagePath(existing.image);
+        if (imageChanged) {
+            Object.assign(memberData, localImageStamp(stamp.sync_updated_at));
+        }
         await Member.findOneAndUpdate({ id: memberData.id }, memberData, { upsert: true, new: true });
         await MemberTombstone.deleteOne({ id: String(memberData.id) });
         return 1;
@@ -231,7 +244,7 @@ const parseGedcom = content => {
 };
 const importGedcom = async (filePath, options = {}) => {
     const people = parseGedcom(fs.readFileSync(filePath,'utf8'));
-    const existing = await Member.find({}, {id:1}).lean();
+    const existing = await Member.find({}, {id:1, image:1}).lean();
     const allIds = new Set(existing.map(m=>String(m.id)).concat(people.map(p=>p.id)));
     const bad = [];
     for (const p of people) for (const field of ['fid','mid','pid']) {
@@ -244,8 +257,16 @@ const importGedcom = async (filePath, options = {}) => {
     const summary = {total:people.length,created:people.filter(p=>!existingIds.has(p.id)).length,updated:people.filter(p=>existingIds.has(p.id)).length};
     if (options.dryRun) return {...summary,dryRun:true};
     const importStamp = localSyncStamp();
+    const existingImageById = new Map(existing.map(m => [String(m.id), m.image || '']));
     const ops = people.map(p => {
         const update = {...p, ...importStamp}; delete update._xref;
+        // Chỉ đóng mốc ảnh khi tệp có ảnh khác ảnh đang lưu (người mới
+        // có ảnh cũng đóng); không có ảnh trong tệp thì giữ ảnh/mốc cũ.
+        if ('image' in p
+            && normalizeImagePath(p.image)
+                !== normalizeImagePath(existingImageById.get(String(p.id)) || '')) {
+            Object.assign(update, localImageStamp(importStamp.sync_updated_at));
+        }
         return {updateOne:{filter:{id:p.id},update:{$set:update},upsert:true,runValidators:true}};
     });
     const result = await Member.bulkWrite(ops,{ordered:true,runValidators:true});

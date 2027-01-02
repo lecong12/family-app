@@ -9,8 +9,16 @@
 // x-image-sync-secret cũ) = IMAGE_SYNC_SECRET dùng chung.
 // Body: { source, origin, eventId, sentAt, mode, members, deleted }
 //   mode: 'upsert' | 'delete' | 'pull' | 'full'
-//   members: [{ id, updatedAt, eventId?, fields: { ...canonical } }]
+//   members: [{ id, updatedAt, imageUpdatedAt?, eventId?,
+//               fields: { ...canonical } }]
 //   deleted: [{ id, updatedAt, eventId?, confirmed: true }]
+//
+// Riêng trường image có mốc LWW riêng (imageUpdatedAt <->
+// Member.image_updated_at), độc lập với updatedAt toàn bản ghi: bản ghi
+// cũ hơn toàn cục nhưng ảnh mới hơn thì chỉ áp ảnh; bản ghi mới hơn
+// nhưng ảnh cũ/không rõ mốc thì áp trường khác và giữ ảnh hiện tại.
+// imageUpdatedAt vắng mặt = mốc không rõ (0): chỉ áp ảnh khi ảnh hiện
+// tại rỗng (và chưa có mốc xóa ảnh) hoặc trùng, không đè ảnh khác.
 const crypto = require('crypto');
 const { MEMBER_ID_RE, isSyncableImage, safeEqual } = require('./image-sync');
 
@@ -81,12 +89,18 @@ function localSyncStamp(eventId = newSyncEventId(), now = new Date()) {
     };
 }
 
+/** Dấu mốc ảnh: đặt khi family-app tự đổi/xóa ảnh của một người. */
+function localImageStamp(now = new Date()) {
+    return { image_updated_at: now };
+}
+
 /** Không cho client tự ghi trường đồng bộ qua form sửa thành viên. */
 function stripSyncFields(data) {
     if (!data || typeof data !== 'object') return data;
     delete data.sync_updated_at;
     delete data.sync_source;
     delete data.sync_event_id;
+    delete data.image_updated_at;
     return data;
 }
 
@@ -153,6 +167,16 @@ const storedTimeMs = member => {
     // Bản ghi cũ chưa từng đồng bộ: coi như cũ nhất.
     return Number.isFinite(ms) ? ms : 0;
 };
+
+/** Mốc ảnh đang lưu; chưa có (bản ghi cũ) = 0, tức không rõ/cũ nhất. */
+const storedImageTimeMs = member => {
+    const ms = member?.image_updated_at
+        ? new Date(member.image_updated_at).getTime()
+        : NaN;
+    return Number.isFinite(ms) && ms > 0 ? ms : 0;
+};
+
+const MAX_IMAGE_FUTURE_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Kiểm tra + chuẩn hóa fields nhận được. Chỉ nhận trường canonical,
@@ -324,6 +348,21 @@ function validateSyncPayload(body) {
             memberErrors.push({ id, message: 'updatedAt phải là thời gian ISO hợp lệ' });
             continue;
         }
+        // imageUpdatedAt tùy chọn: vắng mặt/null = mốc ảnh không rõ.
+        let imageMs = null;
+        if (raw.imageUpdatedAt !== undefined && raw.imageUpdatedAt !== null) {
+            const parsedImageMs = parseSyncTime(raw.imageUpdatedAt);
+            if (!Number.isFinite(parsedImageMs)) {
+                memberErrors.push({ id, message: 'imageUpdatedAt phải là thời gian ISO hợp lệ' });
+                continue;
+            }
+            if (parsedImageMs > Date.now() + MAX_IMAGE_FUTURE_MS) {
+                memberErrors.push({ id, message: 'imageUpdatedAt không được ở tương lai quá 1 ngày' });
+                continue;
+            }
+            // Mốc epoch/trước epoch coi như không rõ.
+            imageMs = parsedImageMs > 0 ? parsedImageMs : null;
+        }
         const checked = validateSyncFields(raw.fields, id);
         if (!checked.ok) {
             memberErrors.push({ id, message: checked.errors.join('; ') });
@@ -333,13 +372,35 @@ function validateSyncPayload(body) {
             id,
             updatedAt: new Date(updatedMs).toISOString(),
             updatedMs,
+            ...(imageMs !== null
+                ? { imageUpdatedAt: new Date(imageMs).toISOString(), imageMs }
+                : {}),
             eventId: String(raw.eventId || eventId).trim().slice(0, 128) || eventId,
             fields: checked.fields
         };
-        // Trùng mã trong cùng gói: giữ bản mới nhất (bằng nhau giữ bản sau).
+        // Trùng mã trong cùng gói: giữ bản mới nhất toàn cục (bằng nhau
+        // giữ bản sau), nhưng ảnh của bản còn lại thắng nếu mốc ảnh của
+        // nó mới hơn — ảnh quyết định theo mốc riêng.
         const previous = membersById.get(id);
-        if (!previous || entry.updatedMs >= previous.updatedMs) {
+        if (!previous) {
             membersById.set(id, entry);
+        } else {
+            const [winner, loser] = entry.updatedMs >= previous.updatedMs
+                ? [entry, previous]
+                : [previous, entry];
+            if ('image' in loser.fields
+                && (!('image' in winner.fields)
+                    || (loser.imageMs || 0) > (winner.imageMs || 0))) {
+                winner.fields = { ...winner.fields, image: loser.fields.image };
+                if (loser.imageMs) {
+                    winner.imageMs = loser.imageMs;
+                    winner.imageUpdatedAt = loser.imageUpdatedAt;
+                } else {
+                    delete winner.imageMs;
+                    delete winner.imageUpdatedAt;
+                }
+            }
+            membersById.set(id, winner);
         }
     }
 
@@ -424,11 +485,18 @@ function memberToSyncFields(member) {
 
 function memberToSyncEntry(member) {
     const ms = storedTimeMs(member);
+    const fields = memberToSyncFields(member);
+    const imageMs = storedImageTimeMs(member);
     return {
         id: String(member.id),
         updatedAt: ms > 0 ? new Date(ms).toISOString() : EPOCH_ISO,
+        // Chỉ gửi mốc ảnh khi ảnh được gửi kèm: ảnh không syncable bị
+        // memberToSyncFields bỏ thì cũng không gửi imageUpdatedAt.
+        ...('image' in fields && imageMs > 0
+            ? { imageUpdatedAt: new Date(imageMs).toISOString() }
+            : {}),
         ...(member.sync_event_id ? { eventId: String(member.sync_event_id) } : {}),
-        fields: memberToSyncFields(member)
+        fields
     };
 }
 
@@ -461,6 +529,46 @@ function buildSyncPayload({ mode, members = [], deleted = [], eventId, env } = {
 }
 
 /**
+ * Quyết định riêng cho trường image của một entry so với bản đang lưu.
+ * Trả { apply, stampMs, changed, counted } (counted: tính vào counts.imageApplied):
+ * - Không có trường image trong entry: không đụng ảnh/mốc ảnh.
+ * - Người mới: áp tất cả; mốc = imageUpdatedAt, vắng mặt thì updatedAt.
+ * - Ảnh trùng hiện tại: chỉ áp khi mốc ảnh gửi tới mới hơn mốc đang
+ *   lưu (ghi lại cùng ảnh + mốc mới để bản ảnh cũ hơn không đè sau này).
+ * - Ảnh khác, có mốc: áp khi mốc mới hơn mốc ảnh đang lưu.
+ * - Ảnh khác, không rõ mốc: chỉ áp khi ảnh hiện tại rỗng và chưa có
+ *   mốc ảnh (chưa từng có/xóa ảnh); mốc ghi = updatedAt của entry.
+ *   Ảnh hiện tại rỗng nhưng đã có mốc (đã xóa ảnh) thì không hồi sinh
+ *   ảnh không rõ mốc.
+ */
+function decideImageApply(entry, existing) {
+    if (!('image' in entry.fields)) return { apply: false };
+    const incoming = entry.fields.image;
+    if (!existing) {
+        return {
+            apply: true,
+            stampMs: entry.imageMs || entry.updatedMs,
+            changed: incoming !== '', counted: incoming !== ''
+        };
+    }
+    const current = String(existing.image || '').trim();
+    const storedMs = storedImageTimeMs(existing);
+    if (incoming === current) {
+        return entry.imageMs && entry.imageMs > storedMs
+            ? { apply: true, stampMs: entry.imageMs, changed: false, counted: true }
+            : { apply: false };
+    }
+    if (entry.imageMs) {
+        return entry.imageMs > storedMs
+            ? { apply: true, stampMs: entry.imageMs, changed: true, counted: true }
+            : { apply: false };
+    }
+    return current === '' && storedMs === 0
+        ? { apply: true, stampMs: entry.updatedMs, changed: true, counted: true }
+        : { apply: false };
+}
+
+/**
  * Áp dụng một gói upsert/delete/full vào store theo LWW.
  * store cần: getMember, getTombstone, upsertMember, deleteMember,
  * putTombstone, deleteTombstone; tùy chọn preload(ids) để nạp hàng loạt,
@@ -482,7 +590,7 @@ async function applySyncPayload(body, store) {
         receivedMembers: payload.members.length,
         receivedDeleted: payload.deleted.length,
         applied: 0, created: 0, updated: 0, deleted: 0,
-        skippedOlder: 0, conflict: 0, idempotent: 0,
+        skippedOlder: 0, conflict: 0, idempotent: 0, imageApplied: 0,
         rejected: payload.memberErrors.length + payload.deletedErrors.length,
         tombstoned: 0
     };
@@ -517,36 +625,67 @@ async function applySyncPayload(body, store) {
             }
             continue;
         }
+        // Ảnh quyết định riêng theo imageUpdatedAt, tách khỏi LWW toàn
+        // bản ghi bên dưới.
+        const imageDecision = decideImageApply(entry, existing);
+        let fieldsToApply = entry.fields;
+        let meta;
         if (existing) {
             const existingMs = storedTimeMs(existing);
-            if (entry.updatedMs < existingMs) {
-                counts.skippedOlder += 1;
-                counts.conflict += 1;
-                continue;
-            }
-            if (entry.updatedMs === existingMs) {
-                if (entry.eventId === existing.sync_event_id) {
-                    counts.idempotent += 1;
-                } else {
-                    counts.skippedOlder += 1;
-                    counts.conflict += 1;
+            if (entry.updatedMs <= existingMs) {
+                if (!imageDecision.apply) {
+                    if (entry.updatedMs === existingMs
+                        && entry.eventId === existing.sync_event_id) {
+                        counts.idempotent += 1;
+                    } else {
+                        counts.skippedOlder += 1;
+                        counts.conflict += 1;
+                    }
+                    continue;
                 }
+                // Bản ghi cũ/bằng toàn cục nhưng ảnh mới hơn: chỉ áp
+                // image + image_updated_at, không đè trường khác và
+                // không đổi sync_updated_at/sync_source/sync_event_id.
+                fieldsToApply = { image: entry.fields.image };
+                meta = { image_updated_at: new Date(imageDecision.stampMs) };
+            } else {
+                // Bản ghi mới hơn toàn cục: áp trường khác; ảnh chỉ áp
+                // khi mốc ảnh thắng, không thì giữ image + mốc ảnh cũ.
+                meta = {
+                    sync_updated_at: new Date(entry.updatedMs),
+                    sync_source: payload.source,
+                    sync_event_id: entry.eventId
+                };
+                if (imageDecision.apply) {
+                    meta.image_updated_at = new Date(imageDecision.stampMs);
+                } else if ('image' in entry.fields) {
+                    fieldsToApply = { ...entry.fields };
+                    delete fieldsToApply.image;
+                }
+            }
+        } else {
+            if (!entry.fields.full_name) {
+                counts.rejected += 1;
+                noteError(entry.id, 'tạo mới từ đồng bộ cần full_name');
                 continue;
             }
-        } else if (!entry.fields.full_name) {
-            counts.rejected += 1;
-            noteError(entry.id, 'tạo mới từ đồng bộ cần full_name');
-            continue;
+            // Người mới: áp tất cả, kể cả ảnh.
+            meta = {
+                sync_updated_at: new Date(entry.updatedMs),
+                sync_source: payload.source,
+                sync_event_id: entry.eventId
+            };
+            if (imageDecision.apply) {
+                meta.image_updated_at = new Date(imageDecision.stampMs);
+            }
         }
-        const meta = {
-            sync_updated_at: new Date(entry.updatedMs),
-            sync_source: payload.source,
-            sync_event_id: entry.eventId
-        };
-        const saved = await store.upsertMember(entry.id, entry.fields, meta, !existing);
+        const saved = await store.upsertMember(entry.id, fieldsToApply, meta, !existing);
         if (cache) {
-            cache.members.set(entry.id, saved || { ...existing, id: entry.id, ...entry.fields, ...meta });
+            cache.members.set(entry.id, saved || { ...existing, id: entry.id, ...fieldsToApply, ...meta });
             cache.tombstones.delete(entry.id);
+        }
+        if (imageDecision.apply && imageDecision.counted) {
+            counts.imageApplied += 1;
         }
         if (tombstone) await store.deleteTombstone(entry.id);
         if (existing) counts.updated += 1;
@@ -1269,6 +1408,7 @@ module.exports = {
     EPOCH_ISO,
     newSyncEventId,
     localSyncStamp,
+    localImageStamp,
     stripSyncFields,
     syncInstanceId,
     normalizePeerUrl,

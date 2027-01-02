@@ -436,3 +436,174 @@ test('hàng đợi thử lại: gửi thẳng thành công xóa mục chờ cũ 
     assert.equal(sent.queued, false);
     assert.equal(await outboxStore.count(), 0);
 });
+
+const IMAGE_CU = 'https://res.cloudinary.com/demo/image/upload/v1/family-app/members/anh-cu.jpg';
+const IMAGE_QUAN_PHUC = 'https://res.cloudinary.com/demo/image/upload/v1/family-app/members/anh-quan-phuc.jpg';
+
+test('ảnh mốc riêng: bản ghi cũ hơn toàn cục nhưng imageUpdatedAt mới hơn thì chỉ áp ảnh quân phục', async () => {
+    // family-app vừa sửa trường khác (sync T3) nhưng ảnh vẫn cũ (mốc T1);
+    // giaphatree up ảnh quân phục lúc 02:30, bản ghi toàn cục chỉ tới T2.
+    const store = fakeStore([{
+        id: '11', full_name: 'LÊ CÔNG SANG', phone: '090-moi',
+        image: IMAGE_CU, image_updated_at: new Date(T1),
+        sync_updated_at: new Date(T3), sync_source: 'family-app',
+        sync_event_id: 'evt-family-moi'
+    }]);
+    const result = await applySyncPayload(upsertPayload([{
+        id: '11', updatedAt: T2,
+        imageUpdatedAt: '2027-01-02T02:30:00.000Z',
+        fields: {
+            full_name: 'LÊ CÔNG SANG', phone: '090-cu',
+            image: IMAGE_QUAN_PHUC
+        }
+    }], 'evt-gia-anh'), store);
+    assert.equal(result.counts.imageApplied, 1);
+    assert.equal(result.counts.skippedOlder, 0);
+    assert.equal(result.counts.conflict, 0);
+    const saved = store.members.get('11');
+    assert.equal(saved.image, IMAGE_QUAN_PHUC, 'ảnh quân phục sang được');
+    assert.equal(saved.image_updated_at.toISOString(), '2027-01-02T02:30:00.000Z');
+    assert.equal(saved.phone, '090-moi', 'trường khác giữ bản family-app mới hơn');
+    assert.equal(saved.sync_updated_at.toISOString(), T3,
+        'không đổi sync_updated_at toàn cục');
+    assert.equal(saved.sync_event_id, 'evt-family-moi');
+    assert.equal(saved.sync_source, 'family-app');
+});
+
+test('ảnh mốc riêng: bản ghi mới hơn nhưng ảnh cũ/không rõ mốc không đè ảnh hiện tại', async () => {
+    const store = fakeStore([{
+        id: '11', full_name: 'Tên cũ', image: IMAGE_QUAN_PHUC,
+        image_updated_at: new Date(T2),
+        sync_updated_at: new Date(T1), sync_event_id: 'evt-0'
+    }]);
+    // Mới hơn toàn cục, nhưng mốc ảnh cũ hơn mốc đang lưu.
+    const olderImage = await applySyncPayload(upsertPayload([{
+        id: '11', updatedAt: T3, imageUpdatedAt: T1,
+        fields: { full_name: 'Tên mới', image: IMAGE_CU }
+    }], 'evt-1'), store);
+    assert.equal(olderImage.counts.updated, 1);
+    assert.equal(olderImage.counts.imageApplied, 0);
+    assert.equal(store.members.get('11').full_name, 'Tên mới',
+        'trường khác vẫn áp');
+    assert.equal(store.members.get('11').image, IMAGE_QUAN_PHUC,
+        'ảnh cũ không đè');
+    assert.equal(store.members.get('11').image_updated_at.toISOString(), T2);
+
+    // Mới hơn toàn cục, ảnh không rõ mốc (vắng imageUpdatedAt).
+    const unknownImage = await applySyncPayload(upsertPayload([{
+        id: '11',
+        updatedAt: '2027-01-02T04:00:00.000Z',
+        fields: { phone: '091', image: IMAGE_CU }
+    }], 'evt-2'), store);
+    assert.equal(unknownImage.counts.updated, 1);
+    assert.equal(unknownImage.counts.imageApplied, 0);
+    assert.equal(store.members.get('11').phone, '091');
+    assert.equal(store.members.get('11').image, IMAGE_QUAN_PHUC,
+        'ảnh không rõ mốc không đè ảnh khác');
+    assert.equal(store.members.get('11').image_updated_at.toISOString(), T2);
+});
+
+test('ảnh mốc riêng: không rõ mốc chỉ áp khi ảnh hiện tại rỗng; đã xóa ảnh thì không hồi sinh', async () => {
+    const store = fakeStore([
+        {
+            id: '1', full_name: 'Chưa có ảnh', image: '',
+            sync_updated_at: new Date(T3), sync_event_id: 'evt-a'
+        },
+        {
+            id: '2', full_name: 'Đã xóa ảnh', image: '',
+            image_updated_at: new Date(T2),
+            sync_updated_at: new Date(T1), sync_event_id: 'evt-b'
+        }
+    ]);
+    const result = await applySyncPayload(upsertPayload([
+        // Cũ hơn toàn cục, không rõ mốc ảnh, hiện tại rỗng chưa có mốc.
+        { id: '1', updatedAt: T2, fields: { image: IMAGE_QUAN_PHUC } },
+        // Mới hơn toàn cục, không rõ mốc, nhưng ảnh đã bị xóa lúc T2.
+        { id: '2', updatedAt: T3, fields: { phone: '092', image: IMAGE_CU } }
+    ], 'evt-c'), store);
+    assert.equal(result.counts.imageApplied, 1);
+    assert.equal(store.members.get('1').image, IMAGE_QUAN_PHUC);
+    assert.equal(store.members.get('1').image_updated_at.toISOString(), T2,
+        'vắng imageUpdatedAt mà áp vì rỗng thì mốc = updatedAt entry');
+    assert.equal(store.members.get('1').sync_updated_at.toISOString(), T3);
+    assert.equal(store.members.get('2').image, '', 'không hồi sinh ảnh đã xóa');
+    assert.equal(store.members.get('2').phone, '092');
+});
+
+test('ảnh mốc riêng: xóa ảnh mốc mới hơn áp dù bản ghi cũ hơn; người mới áp tất cả', async () => {
+    const store = fakeStore([{
+        id: '1', full_name: 'A', image: IMAGE_CU,
+        image_updated_at: new Date(T1),
+        sync_updated_at: new Date(T3), sync_event_id: 'evt-a'
+    }]);
+    const result = await applySyncPayload(upsertPayload([
+        {
+            id: '1', updatedAt: T2,
+            imageUpdatedAt: '2027-01-02T02:30:00.000Z',
+            fields: { image: '' }
+        },
+        {
+            id: '2', updatedAt: T2, imageUpdatedAt: T1,
+            fields: { full_name: 'Người mới', image: IMAGE_QUAN_PHUC }
+        },
+        {
+            id: '3', updatedAt: T2,
+            fields: { full_name: 'Mới không mốc ảnh', image: IMAGE_CU }
+        }
+    ], 'evt-d'), store);
+    assert.equal(result.counts.imageApplied, 3);
+    assert.equal(store.members.get('1').image, '');
+    assert.equal(store.members.get('1').image_updated_at.toISOString(),
+        '2027-01-02T02:30:00.000Z');
+    assert.equal(store.members.get('1').sync_updated_at.toISOString(), T3);
+    assert.equal(store.members.get('2').image, IMAGE_QUAN_PHUC);
+    assert.equal(store.members.get('2').image_updated_at.toISOString(), T1);
+    assert.equal(store.members.get('3').image_updated_at.toISOString(), T2,
+        'người mới vắng imageUpdatedAt thì mốc = updatedAt');
+});
+
+test('gửi đi: entry có imageUpdatedAt; ảnh không syncable thì không gửi mốc ảnh', () => {
+    const entry = memberToSyncEntry({
+        id: '11', full_name: 'LÊ CÔNG SANG', image: IMAGE_QUAN_PHUC,
+        image_updated_at: new Date(T2),
+        sync_updated_at: new Date(T3), sync_event_id: 'evt-x'
+    });
+    assert.equal(entry.imageUpdatedAt, T2);
+    assert.equal(entry.fields.image, IMAGE_QUAN_PHUC);
+    assert.equal(entry.updatedAt, T3);
+
+    // Ảnh lạ bị bỏ khỏi fields thì cũng không gửi imageUpdatedAt.
+    const dropped = memberToSyncEntry({
+        id: '11', full_name: 'A', image: 'https://example.com/old.jpg',
+        image_updated_at: new Date(T2), sync_updated_at: new Date(T3)
+    });
+    assert.equal('image' in dropped.fields, false);
+    assert.equal('imageUpdatedAt' in dropped, false);
+
+    // Chưa có mốc ảnh thì không gửi imageUpdatedAt.
+    const legacy = memberToSyncEntry({
+        id: '11', full_name: 'A', image: IMAGE_CU,
+        sync_updated_at: new Date(T3)
+    });
+    assert.equal(legacy.fields.image, IMAGE_CU);
+    assert.equal('imageUpdatedAt' in legacy, false);
+});
+
+test('validate imageUpdatedAt: ISO hợp lệ, không tương lai quá 1 ngày', () => {
+    const bad = validateSyncPayload(upsertPayload([
+        { id: '1', updatedAt: T1, imageUpdatedAt: 'không phải ngày', fields: { full_name: 'A' } },
+        {
+            id: '2', updatedAt: T1,
+            imageUpdatedAt: new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString(),
+            fields: { full_name: 'B' }
+        },
+        { id: '3', updatedAt: T1, imageUpdatedAt: T2, fields: { full_name: 'C' } },
+        { id: '4', updatedAt: T1, imageUpdatedAt: null, fields: { full_name: 'D' } }
+    ]));
+    assert.equal(bad.ok, true);
+    assert.deepEqual(bad.payload.members.map(member => member.id), ['3', '4']);
+    assert.equal(bad.payload.memberErrors.length, 2);
+    assert.equal(bad.payload.members[0].imageUpdatedAt, T2);
+    assert.equal('imageUpdatedAt' in bad.payload.members[1], false,
+        'null coi như vắng mặt');
+});
