@@ -31,7 +31,14 @@ const memberSchema = new mongoose.Schema({
     job: { type: String, default: '' },     // Thêm nghề nghiệp
     biography: { type: String, default: '' },
     note: { type: String, default: '' },    // Thêm ghi chú
-    image: { type: String, default: '' }    // Thêm ảnh đại diện
+    image: { type: String, default: '' },   // Thêm ảnh đại diện
+    // Đồng bộ nhiều đầu mối (giaphatree/Supabase, family-app Render,
+    // family-app Vercel): thời điểm sửa gần nhất để so LWW
+    // (last-write-wins), nguồn sửa và mã sự kiện chống trùng/vòng lặp.
+    // Bản ghi cũ chưa có sync_updated_at được coi như cũ nhất (epoch).
+    sync_updated_at: { type: Date, default: null },
+    sync_source: { type: String, default: '' },
+    sync_event_id: { type: String, default: '' }
 });
 
 module.exports = mongoose.model('Member', memberSchema);

@@ -22,6 +22,7 @@
 
 - Nhập và xuất dữ liệu CSV, Excel và GEDCOM.
 - Đồng bộ dữ liệu với Google Sheets.
+- Đồng bộ tất cả trường thành viên hai chiều với giaphatree (Render và Vercel cùng code, cùng MongoDB).
 - Xuất PDF sổ gia phả, cây gia phả và phả đồ truyền thống.
 
 ### Tài khoản và trợ lý
@@ -92,12 +93,71 @@ OPENAI_API_KEY=
 OPENAI_MODEL=
 
 IMAGE_SYNC_SECRET=
-GIAPHATREE_SYNC_URL=https://giaphatree.lecong12.workers.dev/api/member-image-sync
+GIAPHATREE_SYNC_URL=https://giaphatree.lecong12.workers.dev/api/member-sync
+# SYNC_PEERS=https://giaphatree.lecong12.workers.dev/api/member-sync
+# SYNC_INSTANCE_ID=family-app-render
 ```
 
-`IMAGE_SYNC_SECRET` là khóa đồng bộ link ảnh đại diện với giaphatree: đặt
-cùng một giá trị bí mật ở Vercel của family-app và Cloudflare của giaphatree,
-không commit giá trị thật. Up ảnh ở app nào thì app kia nhận link theo mã người.
+### Đồng bộ thành viên với giaphatree
+
+Chỉ có **hai database**: Supabase của giaphatree và MongoDB của family-app.
+family-app chạy ở Render (`https://family-app-a02b.onrender.com/`) và Vercel
+(`https://holecong.vercel.app/`) với **cùng code và cùng một MongoDB**, nên:
+
+- Đặt **cùng** `IMAGE_SYNC_SECRET` và `GIAPHATREE_SYNC_URL` ở cả Render,
+  Vercel và Cloudflare của giaphatree (không commit giá trị thật).
+- **Không đặt peer Render ↔ Vercel**: dữ liệu đã chung một MongoDB, hai nơi
+  chỉ báo về giaphatree và cùng nhận từ giaphatree. Chống trùng bằng
+  `sync_event_id` + LWW vì cả hai cùng ghi một MongoDB.
+- `SYNC_PEERS` (tùy chọn, các URL `/api/member-sync` cách nhau dấu phẩy)
+  thay cho `GIAPHATREE_SYNC_URL` nếu cần nhiều đầu mối; với cấu trúc hiện
+  tại nó chỉ chứa giaphatree. `SYNC_INSTANCE_ID` (tùy chọn, vd
+  `family-app-render` / `family-app-vercel`) chỉ để nhận diện nguồn sự kiện
+  trong log. Giá trị cũ của `GIAPHATREE_SYNC_URL` trỏ
+  `/api/member-image-sync` được tự chuyển sang `/api/member-sync`.
+
+Cách hoạt động:
+
+- Thêm/sửa/xóa thành viên, đổi ảnh, sửa vị trí GPS, gộp hồ sơ và import
+  GEDCOM/CSV/Google Sheets ở family-app đều tự báo sang giaphatree
+  (`POST /api/member-sync`, header `x-sync-secret`); giaphatree sửa thì báo
+  ngược lại cùng endpoint này ở family-app. Bên nhận không báo tiếp
+  (chống vòng lặp). Lỗi đồng bộ không làm hỏng thao tác chính, chỉ ghi log
+  và trả header `X-Member-Sync` / trường `memberSync`. Gửi sang
+  giaphatree hụt thì mục đó vào hàng đợi bền vững `sync_outbox` trong
+  MongoDB (gộp theo từng người + đầu mối), worker thử lại mỗi phút với
+  backoff 30 giây → tối đa 30 phút, lúc gửi lại đọc bản mới nhất của
+  người đó/bia mộ. Render và Vercel chung MongoDB nên chung hàng đợi;
+  claim nguyên tử chống hai nơi gửi trùng. Header
+  `X-Member-Sync: queued` nghĩa là đã xếp hàng chờ thử lại.
+- Xung đột theo **LWW**: bản sửa mới hơn (`sync_updated_at`) thắng; bản cũ
+  hơn bị bỏ qua và đếm là conflict; cùng thời gian + cùng `sync_event_id`
+  là idempotent. Bản ghi cũ chưa từng đồng bộ được coi như cũ nhất.
+- Xóa chỉ áp dụng khi `confirmed: true` và mới hơn bản ghi; xóa cứng kèm
+  bia mộ (`member_tombstones`) để bản upsert cũ không hồi sinh người đã xóa.
+  Đồng bộ toàn bộ (`full`) thiếu người ở một bên **không** xóa người đó.
+- Admin bấm **Cài đặt → Đồng bộ với giaphatree** (hoặc gọi
+  `POST /api/member-sync/full` bằng JWT admin) để kéo dữ liệu từ giaphatree
+  về áp dụng LWW rồi đẩy toàn bộ sang, nhận báo cáo
+  khớp / chỉ-family-app / chỉ-giaphatree / applied / conflict từng đầu mối.
+- File ảnh Cloudinary cũ chỉ bị xóa sau khi giaphatree đã nhận link mới
+  (hoặc khi chưa cấu hình đồng bộ).
+- Endpoint cũ `POST /api/member-image-sync` vẫn giữ tương thích ngược,
+  nhưng đồng bộ mới dùng `/api/member-sync` (ảnh nằm trong `fields.image`).
+
+Trường đồng bộ hai chiều (canonical, cùng tên ở hai phía):
+
+| Nhóm | Trường |
+|---|---|
+| Hồ sơ | `full_name`, `other_names`, `gender` (`Nam`/`Nữ`), `birth_date`, `death_date`, `is_live`, `address`, `phone`, `job`, `biography`, `note`, `image` (link Cloudinary `family-app/members` hoặc rỗng) |
+| Quan hệ | `fid`, `mid`, `pid` (rỗng = `null`), `sheet_source` (`Data`/`dData`), `generation`, `order`, `branch` |
+| Âm lịch | `birth_calendar`, `birth_lunar_year/month/day/is_leap`, `death_calendar`, `death_lunar_year/month/day/is_leap`, `death_anniv_lunar_month/day/is_leap` |
+| GPS | `latitude`, `longitude`, `gps_province`, `gps_province_code`, `gps_ward`, `gps_ward_code`, `gps_hamlet`, `gps_precision` |
+
+Trường chỉ giaphatree có **không đồng bộ** và không bị ghi đè: `vai_tro`
+(suy từ `sheet_source`), `thong_tin_chong`, `noi_cong_tac`, `hoc_vi`,
+`hoc_ham`, `giai_thuong`, `ngay_gio_am`, `chua_xac_minh`, `hien_thi_in`,
+`xac_nhan`, `noi_an_tang`, `link_ban_do`.
 
 Chỉ cấu hình tích hợp đang sử dụng. Không commit `.env` hoặc secret.
 

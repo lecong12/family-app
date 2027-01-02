@@ -1,0 +1,1298 @@
+// Đồng bộ tất cả trường thành viên giữa giaphatree (Supabase) và
+// family-app (MongoDB). family-app chạy ở Render và Vercel với CÙNG code
+// và CÙNG một MongoDB, nên cả hai chỉ báo về giaphatree và cùng nhận từ
+// giaphatree — không đặt peer Render <-> Vercel. Chống trùng/vòng lặp
+// bằng LWW (last-write-wins) theo sync_updated_at + sync_event_id:
+// bên nhận không bao giờ báo ngược lại sự kiện vừa nhận.
+//
+// Giao thức: POST /api/member-sync, header x-sync-secret (hoặc
+// x-image-sync-secret cũ) = IMAGE_SYNC_SECRET dùng chung.
+// Body: { source, origin, eventId, sentAt, mode, members, deleted }
+//   mode: 'upsert' | 'delete' | 'pull' | 'full'
+//   members: [{ id, updatedAt, eventId?, fields: { ...canonical } }]
+//   deleted: [{ id, updatedAt, eventId?, confirmed: true }]
+const crypto = require('crypto');
+const { MEMBER_ID_RE, isSyncableImage, safeEqual } = require('./image-sync');
+
+const SYNC_SOURCE = 'family-app';
+const DEFAULT_PEER_URL = 'https://giaphatree.lecong12.workers.dev/api/member-sync';
+const EPOCH_ISO = '1970-01-01T00:00:00.000Z';
+const MAX_MEMBERS_PER_PAYLOAD = 5000;
+const MAX_DELETED_PER_PAYLOAD = 5000;
+
+// Trường canonical đồng bộ hai chiều. Trường chỉ giaphatree có
+// (vai_tro, thong_tin_chong, noi_cong_tac, hoc_vi, hoc_ham, giai_thuong,
+// ngay_gio_am, chua_xac_minh, hien_thi_in, xac_nhan, noi_an_tang,
+// link_ban_do) không nằm trong danh sách này nên không bị ghi đè.
+const CANONICAL_FIELDS = [
+    'full_name', 'other_names', 'gender', 'birth_date', 'death_date',
+    'is_live', 'fid', 'mid', 'pid', 'sheet_source', 'generation', 'order',
+    'branch', 'address', 'phone', 'job', 'biography', 'note', 'image',
+    'birth_calendar', 'birth_lunar_year', 'birth_lunar_month',
+    'birth_lunar_day', 'birth_lunar_is_leap',
+    'death_calendar', 'death_lunar_year', 'death_lunar_month',
+    'death_lunar_day', 'death_lunar_is_leap',
+    'death_anniv_lunar_month', 'death_anniv_lunar_day',
+    'death_anniv_lunar_is_leap',
+    'latitude', 'longitude', 'gps_province', 'gps_province_code',
+    'gps_ward', 'gps_ward_code', 'gps_hamlet', 'gps_precision'
+];
+const CANONICAL_FIELD_SET = new Set(CANONICAL_FIELDS);
+
+const STRING_FIELD_MAX = {
+    full_name: 200, other_names: 500, birth_date: 50, death_date: 50,
+    branch: 200, address: 1000, phone: 50, job: 500,
+    biography: 50000, note: 20000, image: 1000,
+    gps_province: 120, gps_province_code: 12, gps_ward: 120,
+    gps_ward_code: 12, gps_hamlet: 180
+};
+const RELATION_FIELDS = ['fid', 'mid', 'pid'];
+const BOOLEAN_FIELDS = [
+    'is_live', 'birth_lunar_is_leap', 'death_lunar_is_leap',
+    'death_anniv_lunar_is_leap'
+];
+const INT_FIELD_RANGE = {
+    generation: [1, 50], order: [0, 1000],
+    birth_lunar_year: [1200, 2200], birth_lunar_month: [1, 12],
+    birth_lunar_day: [1, 30],
+    death_lunar_year: [1200, 2200], death_lunar_month: [1, 12],
+    death_lunar_day: [1, 30],
+    death_anniv_lunar_month: [1, 12], death_anniv_lunar_day: [1, 30]
+};
+const ENUM_FIELDS = {
+    gender: ['Nam', 'Nữ'],
+    sheet_source: ['Data', 'dData'],
+    birth_calendar: ['solar', 'lunar', ''],
+    death_calendar: ['solar', 'lunar', ''],
+    gps_precision: ['ward', 'exact', '']
+};
+// Enum được phép rỗng nghĩa là "chưa biết": bỏ trường thay vì ghi rỗng
+// (schema MongoDB không nhận gender/sheet_source rỗng).
+const EMPTY_ENUM_OMITTED = new Set(['gender', 'sheet_source']);
+
+const newSyncEventId = () => crypto.randomUUID();
+
+/** Dấu sửa cục bộ: đặt khi create/update/image/import ở family-app. */
+function localSyncStamp(eventId = newSyncEventId(), now = new Date()) {
+    return {
+        sync_updated_at: now,
+        sync_source: SYNC_SOURCE,
+        sync_event_id: eventId
+    };
+}
+
+/** Không cho client tự ghi trường đồng bộ qua form sửa thành viên. */
+function stripSyncFields(data) {
+    if (!data || typeof data !== 'object') return data;
+    delete data.sync_updated_at;
+    delete data.sync_source;
+    delete data.sync_event_id;
+    return data;
+}
+
+/** Định danh đầu mối này (vd family-app-render / family-app-vercel). */
+function syncInstanceId(env = process.env) {
+    return String(env.SYNC_INSTANCE_ID || SYNC_SOURCE).trim() || SYNC_SOURCE;
+}
+
+function normalizePeerUrl(raw) {
+    let url;
+    try {
+        url = new URL(String(raw || '').trim());
+    } catch {
+        return '';
+    }
+    if (!['http:', 'https:'].includes(url.protocol)) return '';
+    // Biến cũ trỏ endpoint đồng bộ ảnh: tự chuyển sang member-sync.
+    if (url.pathname.endsWith('/member-image-sync')) {
+        url.pathname = url.pathname.replace(/\/member-image-sync$/, '/member-sync');
+    } else if (url.pathname === '/' || url.pathname === '') {
+        url.pathname = '/api/member-sync';
+    }
+    url.search = '';
+    url.hash = '';
+    return url.toString();
+}
+
+/**
+ * Danh sách đầu mối cần báo. Ưu tiên SYNC_PEERS (các URL /api/member-sync
+ * cách nhau dấu phẩy), sau đó GIAPHATREE_SYNC_URL cũ, cuối cùng mặc định
+ * giaphatree. Render và Vercel dùng chung MongoDB nên SYNC_PEERS ở cả hai
+ * chỉ chứa giaphatree; SYNC_SELF_URL (nếu đặt) bị loại khỏi danh sách để
+ * không tự báo cho chính mình.
+ */
+function syncPeerUrls(env = process.env) {
+    const rawList = String(env.SYNC_PEERS || '').split(',')
+        .map(item => item.trim()).filter(Boolean);
+    const candidates = rawList.length
+        ? rawList
+        : [env.GIAPHATREE_SYNC_URL || DEFAULT_PEER_URL];
+    const selfUrl = normalizePeerUrl(env.SYNC_SELF_URL || '');
+    const urls = [];
+    for (const candidate of candidates) {
+        const url = normalizePeerUrl(candidate);
+        if (url && url !== selfUrl && !urls.includes(url)) urls.push(url);
+    }
+    return urls;
+}
+
+function isMemberSyncConfigured(env = process.env) {
+    return Boolean(env.IMAGE_SYNC_SECRET) && syncPeerUrls(env).length > 0;
+}
+
+const parseSyncTime = value => {
+    if (value instanceof Date) return value.getTime();
+    if (typeof value !== 'string' || !value.trim()) return NaN;
+    return Date.parse(value);
+};
+
+const storedTimeMs = member => {
+    const ms = member?.sync_updated_at
+        ? new Date(member.sync_updated_at).getTime()
+        : NaN;
+    // Bản ghi cũ chưa từng đồng bộ: coi như cũ nhất.
+    return Number.isFinite(ms) ? ms : 0;
+};
+
+/**
+ * Kiểm tra + chuẩn hóa fields nhận được. Chỉ nhận trường canonical,
+ * đúng kiểu/giá trị; fid/mid/pid rỗng thành null; image phải là link
+ * Cloudinary family-app/members hoặc rỗng.
+ * Trả { ok, fields, errors }.
+ */
+function validateSyncFields(rawFields, memberId) {
+    const errors = [];
+    const fields = {};
+    if (!rawFields || typeof rawFields !== 'object' || Array.isArray(rawFields)) {
+        return { ok: false, fields, errors: ['fields phải là object'] };
+    }
+    for (const key of Object.keys(rawFields)) {
+        if (!CANONICAL_FIELD_SET.has(key)) {
+            errors.push(`trường không được đồng bộ: ${key}`);
+        }
+    }
+    for (const field of CANONICAL_FIELDS) {
+        if (!(field in rawFields) || rawFields[field] === undefined) continue;
+        const value = rawFields[field];
+
+        if (RELATION_FIELDS.includes(field)) {
+            if (value === null || value === '') {
+                fields[field] = null;
+            } else if (typeof value === 'string' && MEMBER_ID_RE.test(value.trim())) {
+                const relationId = value.trim();
+                if (memberId && relationId === String(memberId)) {
+                    errors.push(`${field} không được tự tham chiếu chính mình`);
+                } else {
+                    fields[field] = relationId;
+                }
+            } else {
+                errors.push(`${field} không phải mã người hợp lệ`);
+            }
+            continue;
+        }
+
+        if (BOOLEAN_FIELDS.includes(field)) {
+            if (typeof value === 'boolean') fields[field] = value;
+            else if (value === 0 || value === 1) fields[field] = value === 1;
+            else errors.push(`${field} phải là boolean`);
+            continue;
+        }
+
+        if (field in INT_FIELD_RANGE) {
+            if (value === null || value === '') {
+                fields[field] = null;
+            } else if (Number.isInteger(value)) {
+                const [min, max] = INT_FIELD_RANGE[field];
+                if (value < min || value > max) {
+                    errors.push(`${field} nằm ngoài khoảng ${min}-${max}`);
+                } else {
+                    fields[field] = value;
+                }
+            } else {
+                errors.push(`${field} phải là số nguyên hoặc null`);
+            }
+            continue;
+        }
+
+        if (field === 'latitude' || field === 'longitude') {
+            const max = field === 'latitude' ? 90 : 180;
+            if (value === null || value === '') {
+                fields[field] = null;
+            } else if (typeof value === 'number' && Number.isFinite(value)
+                && Math.abs(value) <= max) {
+                fields[field] = value;
+            } else {
+                errors.push(`${field} phải là số trong khoảng ±${max} hoặc null`);
+            }
+            continue;
+        }
+
+        if (field in ENUM_FIELDS) {
+            if (typeof value !== 'string' || !ENUM_FIELDS[field].includes(value)) {
+                if (value === '' && EMPTY_ENUM_OMITTED.has(field)) continue;
+                errors.push(`${field} không hợp lệ`);
+            } else if (value === '' && EMPTY_ENUM_OMITTED.has(field)) {
+                continue;
+            } else {
+                fields[field] = value;
+            }
+            continue;
+        }
+
+        // Còn lại là trường chuỗi.
+        if (value === null) {
+            fields[field] = '';
+            continue;
+        }
+        if (typeof value !== 'string') {
+            errors.push(`${field} phải là chuỗi`);
+            continue;
+        }
+        if (value.length > (STRING_FIELD_MAX[field] || 1000)) {
+            errors.push(`${field} quá dài`);
+            continue;
+        }
+        if (field === 'full_name' && !value.trim()) {
+            errors.push('full_name không được rỗng');
+            continue;
+        }
+        if (field === 'image' && !isSyncableImage(value.trim())) {
+            errors.push('image phải là link Cloudinary family-app/members hoặc rỗng');
+            continue;
+        }
+        fields[field] = (field === 'image' || field === 'full_name')
+            ? value.trim()
+            : value;
+    }
+    if ('latitude' in fields && 'longitude' in fields
+        && (fields.latitude === null) !== (fields.longitude === null)) {
+        errors.push('latitude/longitude phải cùng có hoặc cùng null');
+    }
+    return { ok: errors.length === 0, fields, errors };
+}
+
+/**
+ * Kiểm tra payload ở mức gói tin. Lỗi từng thành viên được gom vào
+ * memberErrors/deletedErrors để các thành viên còn lại vẫn áp dụng được.
+ */
+function validateSyncPayload(body) {
+    const errors = [];
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return { ok: false, errors: ['body phải là object JSON'] };
+    }
+    const source = String(body.source || '').trim();
+    if (!['giaphatree', 'family-app'].includes(source)) {
+        errors.push('source phải là giaphatree hoặc family-app');
+    }
+    const mode = String(body.mode || '').trim();
+    if (!['upsert', 'delete', 'pull', 'full'].includes(mode)) {
+        errors.push('mode phải là upsert, delete, pull hoặc full');
+    }
+    const eventId = String(body.eventId || '').trim();
+    if (!eventId || eventId.length > 128) {
+        errors.push('eventId bắt buộc, tối đa 128 ký tự');
+    }
+    const origin = String(body.origin || source).trim().slice(0, 128);
+    let sentAt = new Date().toISOString();
+    if (body.sentAt !== undefined) {
+        const sentMs = parseSyncTime(body.sentAt);
+        if (!Number.isFinite(sentMs)) errors.push('sentAt phải là thời gian ISO hợp lệ');
+        else sentAt = new Date(sentMs).toISOString();
+    }
+    const rawMembers = body.members === undefined ? [] : body.members;
+    const rawDeleted = body.deleted === undefined ? [] : body.deleted;
+    if (!Array.isArray(rawMembers)) errors.push('members phải là mảng');
+    if (!Array.isArray(rawDeleted)) errors.push('deleted phải là mảng');
+    if (Array.isArray(rawMembers) && rawMembers.length > MAX_MEMBERS_PER_PAYLOAD) {
+        errors.push(`members tối đa ${MAX_MEMBERS_PER_PAYLOAD} bản ghi mỗi gói`);
+    }
+    if (Array.isArray(rawDeleted) && rawDeleted.length > MAX_DELETED_PER_PAYLOAD) {
+        errors.push(`deleted tối đa ${MAX_DELETED_PER_PAYLOAD} bản ghi mỗi gói`);
+    }
+    if (errors.length) return { ok: false, errors };
+
+    const memberErrors = [];
+    const membersById = new Map();
+    for (const raw of rawMembers) {
+        const id = String(raw?.id ?? '').trim();
+        if (!MEMBER_ID_RE.test(id)) {
+            memberErrors.push({ id: id || null, message: 'mã người không hợp lệ' });
+            continue;
+        }
+        const updatedMs = parseSyncTime(raw.updatedAt);
+        if (!Number.isFinite(updatedMs)) {
+            memberErrors.push({ id, message: 'updatedAt phải là thời gian ISO hợp lệ' });
+            continue;
+        }
+        const checked = validateSyncFields(raw.fields, id);
+        if (!checked.ok) {
+            memberErrors.push({ id, message: checked.errors.join('; ') });
+            continue;
+        }
+        const entry = {
+            id,
+            updatedAt: new Date(updatedMs).toISOString(),
+            updatedMs,
+            eventId: String(raw.eventId || eventId).trim().slice(0, 128) || eventId,
+            fields: checked.fields
+        };
+        // Trùng mã trong cùng gói: giữ bản mới nhất (bằng nhau giữ bản sau).
+        const previous = membersById.get(id);
+        if (!previous || entry.updatedMs >= previous.updatedMs) {
+            membersById.set(id, entry);
+        }
+    }
+
+    const deletedErrors = [];
+    const deletedById = new Map();
+    for (const raw of rawDeleted) {
+        const id = String(raw?.id ?? '').trim();
+        if (!MEMBER_ID_RE.test(id)) {
+            deletedErrors.push({ id: id || null, message: 'mã người không hợp lệ' });
+            continue;
+        }
+        const updatedMs = parseSyncTime(raw.updatedAt);
+        if (!Number.isFinite(updatedMs)) {
+            deletedErrors.push({ id, message: 'updatedAt phải là thời gian ISO hợp lệ' });
+            continue;
+        }
+        const entry = {
+            id,
+            updatedAt: new Date(updatedMs).toISOString(),
+            updatedMs,
+            eventId: String(raw.eventId || eventId).trim().slice(0, 128) || eventId,
+            confirmed: raw.confirmed === true
+        };
+        const previous = deletedById.get(id);
+        if (!previous || entry.updatedMs >= previous.updatedMs) {
+            deletedById.set(id, entry);
+        }
+    }
+
+    return {
+        ok: true,
+        errors: [],
+        payload: {
+            source, origin, mode, eventId, sentAt,
+            members: [...membersById.values()],
+            deleted: [...deletedById.values()],
+            memberErrors, deletedErrors
+        }
+    };
+}
+
+/** Chuyển một bản ghi Member (MongoDB) thành fields canonical để gửi đi. */
+function memberToSyncFields(member) {
+    const fields = {};
+    for (const field of CANONICAL_FIELDS) {
+        const value = member?.[field];
+        if (value === undefined) continue;
+        if (RELATION_FIELDS.includes(field)) {
+            fields[field] = value ? String(value) : null;
+            continue;
+        }
+        if (field === 'image') {
+            const image = String(value || '').trim();
+            // Ảnh cũ không thuộc Cloudinary family-app/members: bỏ trường
+            // để không ghi đè/xóa ảnh phía bên kia bằng link không hợp lệ.
+            if (image && !isSyncableImage(image)) continue;
+            fields[field] = image;
+            continue;
+        }
+        if (BOOLEAN_FIELDS.includes(field)) {
+            fields[field] = value === true || value === 1;
+            continue;
+        }
+        if (field in INT_FIELD_RANGE || field === 'latitude' || field === 'longitude') {
+            fields[field] = (typeof value === 'number' && Number.isFinite(value))
+                ? value
+                : null;
+            continue;
+        }
+        if (field in ENUM_FIELDS) {
+            if (ENUM_FIELDS[field].includes(value)) {
+                if (!(value === '' && EMPTY_ENUM_OMITTED.has(field))) {
+                    fields[field] = value;
+                }
+            }
+            continue;
+        }
+        fields[field] = value === null ? '' : String(value);
+    }
+    return fields;
+}
+
+function memberToSyncEntry(member) {
+    const ms = storedTimeMs(member);
+    return {
+        id: String(member.id),
+        updatedAt: ms > 0 ? new Date(ms).toISOString() : EPOCH_ISO,
+        ...(member.sync_event_id ? { eventId: String(member.sync_event_id) } : {}),
+        fields: memberToSyncFields(member)
+    };
+}
+
+function tombstoneToSyncEntry(tombstone) {
+    const ms = storedTimeMs(tombstone);
+    return {
+        id: String(tombstone.id),
+        updatedAt: ms > 0 ? new Date(ms).toISOString() : EPOCH_ISO,
+        ...(tombstone.sync_event_id
+            ? { eventId: String(tombstone.sync_event_id) }
+            : {}),
+        confirmed: true
+    };
+}
+
+function buildSyncPayload({ mode, members = [], deleted = [], eventId, env } = {}) {
+    return {
+        source: SYNC_SOURCE,
+        origin: syncInstanceId(env),
+        eventId: eventId || newSyncEventId(),
+        sentAt: new Date().toISOString(),
+        mode,
+        members: members.map(member =>
+            (member && member.fields ? member : memberToSyncEntry(member))),
+        deleted: deleted.map(entry =>
+            (entry && entry.confirmed === true && entry.updatedAt
+                ? entry
+                : tombstoneToSyncEntry(entry)))
+    };
+}
+
+/**
+ * Áp dụng một gói upsert/delete/full vào store theo LWW.
+ * store cần: getMember, getTombstone, upsertMember, deleteMember,
+ * putTombstone, deleteTombstone; tùy chọn preload(ids) để nạp hàng loạt,
+ * listMembers, listTombstones cho pull/full.
+ * Không báo ngược sang đầu mối nào (chống vòng lặp).
+ */
+async function applySyncPayload(body, store) {
+    const checked = validateSyncPayload(body);
+    if (!checked.ok) {
+        const error = new Error(checked.errors.join('; '));
+        error.status = 400;
+        error.validationErrors = checked.errors;
+        throw error;
+    }
+    const payload = checked.payload;
+    const counts = {
+        received: payload.members.length + payload.deleted.length
+            + payload.memberErrors.length + payload.deletedErrors.length,
+        receivedMembers: payload.members.length,
+        receivedDeleted: payload.deleted.length,
+        applied: 0, created: 0, updated: 0, deleted: 0,
+        skippedOlder: 0, conflict: 0, idempotent: 0,
+        rejected: payload.memberErrors.length + payload.deletedErrors.length,
+        tombstoned: 0
+    };
+    const errors = [...payload.memberErrors, ...payload.deletedErrors].slice(0, 50);
+    const noteError = (id, message) => {
+        if (errors.length < 50) errors.push({ id, message });
+    };
+
+    const ids = [...new Set([
+        ...payload.members.map(member => member.id),
+        ...payload.deleted.map(entry => entry.id)
+    ])];
+    const cache = store.preload ? await store.preload(ids) : null;
+    const getMember = async id => (cache
+        ? (cache.members.get(id) || null)
+        : store.getMember(id));
+    const getTombstone = async id => (cache
+        ? (cache.tombstones.get(id) || null)
+        : store.getTombstone(id));
+
+    for (const entry of payload.members) {
+        const existing = await getMember(entry.id);
+        const tombstone = await getTombstone(entry.id);
+        if (tombstone && entry.updatedMs <= storedTimeMs(tombstone)) {
+            // Bia mộ chặn bản upsert cũ/equal hồi sinh người đã xóa.
+            if (entry.updatedMs === storedTimeMs(tombstone)
+                && entry.eventId === tombstone.sync_event_id) {
+                counts.idempotent += 1;
+            } else {
+                counts.skippedOlder += 1;
+                counts.conflict += 1;
+            }
+            continue;
+        }
+        if (existing) {
+            const existingMs = storedTimeMs(existing);
+            if (entry.updatedMs < existingMs) {
+                counts.skippedOlder += 1;
+                counts.conflict += 1;
+                continue;
+            }
+            if (entry.updatedMs === existingMs) {
+                if (entry.eventId === existing.sync_event_id) {
+                    counts.idempotent += 1;
+                } else {
+                    counts.skippedOlder += 1;
+                    counts.conflict += 1;
+                }
+                continue;
+            }
+        } else if (!entry.fields.full_name) {
+            counts.rejected += 1;
+            noteError(entry.id, 'tạo mới từ đồng bộ cần full_name');
+            continue;
+        }
+        const meta = {
+            sync_updated_at: new Date(entry.updatedMs),
+            sync_source: payload.source,
+            sync_event_id: entry.eventId
+        };
+        const saved = await store.upsertMember(entry.id, entry.fields, meta, !existing);
+        if (cache) {
+            cache.members.set(entry.id, saved || { ...existing, id: entry.id, ...entry.fields, ...meta });
+            cache.tombstones.delete(entry.id);
+        }
+        if (tombstone) await store.deleteTombstone(entry.id);
+        if (existing) counts.updated += 1;
+        else counts.created += 1;
+        counts.applied += 1;
+    }
+
+    for (const entry of payload.deleted) {
+        if (entry.confirmed !== true) {
+            counts.rejected += 1;
+            noteError(entry.id, 'xóa từ đồng bộ cần confirmed=true');
+            continue;
+        }
+        const existing = await getMember(entry.id);
+        const tombstone = await getTombstone(entry.id);
+        if (existing && entry.updatedMs <= storedTimeMs(existing)) {
+            if (entry.updatedMs === storedTimeMs(existing)
+                && entry.eventId === existing.sync_event_id) {
+                counts.idempotent += 1;
+            } else {
+                counts.skippedOlder += 1;
+                counts.conflict += 1;
+            }
+            continue;
+        }
+        if (tombstone && entry.updatedMs <= storedTimeMs(tombstone)) {
+            if (entry.updatedMs === storedTimeMs(tombstone)
+                && entry.eventId === tombstone.sync_event_id) {
+                counts.idempotent += 1;
+            } else {
+                counts.skippedOlder += 1;
+                counts.conflict += 1;
+            }
+            continue;
+        }
+        if (existing) {
+            await store.deleteMember(entry.id);
+            counts.deleted += 1;
+            counts.applied += 1;
+            if (cache) cache.members.delete(entry.id);
+        }
+        const savedTombstone = {
+            id: entry.id,
+            sync_updated_at: new Date(entry.updatedMs),
+            sync_source: payload.source,
+            sync_event_id: entry.eventId,
+            deleted_at: new Date()
+        };
+        await store.putTombstone(savedTombstone);
+        counts.tombstoned += 1;
+        if (cache) cache.tombstones.set(entry.id, savedTombstone);
+    }
+
+    return {
+        ok: true,
+        source: payload.source,
+        origin: payload.origin,
+        mode: payload.mode,
+        eventId: payload.eventId,
+        counts,
+        errors
+    };
+}
+
+/** Dữ liệu trả cho mode pull: toàn bộ thành viên + bia mộ. */
+async function buildPullResponse(store, env = process.env) {
+    const [members, tombstones] = await Promise.all([
+        store.listMembers(),
+        store.listTombstones()
+    ]);
+    return {
+        ok: true,
+        source: SYNC_SOURCE,
+        origin: syncInstanceId(env),
+        eventId: newSyncEventId(),
+        sentAt: new Date().toISOString(),
+        members: members.map(memberToSyncEntry),
+        deleted: tombstones.map(tombstoneToSyncEntry)
+    };
+}
+
+/** Store MongoDB thật từ hai model Member + MemberTombstone. */
+function createMongoSyncStore(Member, MemberTombstone) {
+    return {
+        async preload(ids) {
+            const [members, tombstones] = await Promise.all([
+                Member.find({ id: { $in: ids } }).lean(),
+                MemberTombstone.find({ id: { $in: ids } }).lean()
+            ]);
+            return {
+                members: new Map(members.map(member => [String(member.id), member])),
+                tombstones: new Map(tombstones.map(item => [String(item.id), item]))
+            };
+        },
+        getMember: id => Member.findOne({ id }).lean(),
+        getTombstone: id => MemberTombstone.findOne({ id }).lean(),
+        async upsertMember(id, fields, meta, isNew) {
+            const set = { ...fields, ...meta };
+            if (isNew && !set.sheet_source) {
+                const numericId = Number(id);
+                set.sheet_source = Number.isFinite(numericId) && numericId > 5000
+                    ? 'dData'
+                    : 'Data';
+            }
+            return Member.findOneAndUpdate(
+                { id },
+                { $set: set },
+                { upsert: true, new: true, runValidators: true }
+            ).lean();
+        },
+        deleteMember: id => Member.deleteOne({ id }),
+        putTombstone: tombstone => MemberTombstone.findOneAndUpdate(
+            { id: tombstone.id },
+            { $set: tombstone },
+            { upsert: true, new: true, runValidators: true }
+        ).lean(),
+        deleteTombstone: id => MemberTombstone.deleteOne({ id }),
+        listMembers: () => Member.find().lean(),
+        listTombstones: () => MemberTombstone.find().lean()
+    };
+}
+
+/**
+ * Gửi một gói tới MỌI đầu mối cấu hình. Không bao giờ throw: lỗi đồng bộ
+ * không được làm hỏng thao tác chính, chỉ ghi log + trả trạng thái.
+ * ok=true chỉ khi mọi đầu mối đều nhận (để quyết định xóa file ảnh cũ).
+ */
+async function sendSyncPayload(payload, options = {}) {
+    const env = options.env || process.env;
+    const secret = env.IMAGE_SYNC_SECRET || '';
+    const peers = options.peers || syncPeerUrls(env);
+    if (!secret || peers.length === 0) {
+        return {
+            ok: false, configured: false, peers: [],
+            error: !secret ? 'Chưa đặt IMAGE_SYNC_SECRET' : 'Chưa cấu hình đầu mối đồng bộ'
+        };
+    }
+    const fetchImpl = options.fetchImpl || fetch;
+    const timeoutMs = options.timeoutMs
+        || (payload.mode === 'full' || payload.mode === 'pull' ? 30000 : 8000);
+    const results = await Promise.all(peers.map(async url => {
+        try {
+            const res = await fetchImpl(url, {
+                method: 'POST',
+                headers: {
+                    'content-type': 'application/json',
+                    'x-sync-secret': secret,
+                    'x-image-sync-secret': secret
+                },
+                body: JSON.stringify(payload),
+                signal: AbortSignal.timeout(timeoutMs)
+            });
+            let result = null;
+            try {
+                result = await res.json();
+            } catch {
+                result = null;
+            }
+            if (!res.ok) {
+                console.error(`Đồng bộ sang ${url} bị từ chối (${res.status}):`,
+                    result?.message || result?.error || '');
+            }
+            return {
+                url, ok: res.ok, status: res.status, result,
+                counts: result?.counts || null,
+                error: res.ok ? null : (result?.message || `HTTP ${res.status}`)
+            };
+        } catch (error) {
+            console.error(`Không đồng bộ được sang ${url}:`, error.message);
+            return { url, ok: false, status: null, result: null, counts: null, error: error.message };
+        }
+    }));
+    return {
+        ok: results.every(peer => peer.ok),
+        configured: true,
+        peers: results,
+        error: results.every(peer => peer.ok)
+            ? null
+            : results.filter(peer => !peer.ok)
+                .map(peer => `${peer.url}: ${peer.error}`).join('; ')
+    };
+}
+
+// --- Hàng đợi thử lại (SyncOutbox) -------------------------------------
+// Gửi sang giaphatree hụt (mạng, 5xx, đầu mối đang ngủ...) thì xếp hàng
+// bền vững trong MongoDB theo từng người + đầu mối, thử lại backoff
+// 30 giây -> 30 phút. Lúc thử lại đọc bản MỚI NHẤT từ Member/tombstone
+// nên không gửi bản cũ. Render và Vercel chung MongoDB nên chung hàng
+// đợi; claim nguyên tử bằng next_attempt_at + lock_token chống hai nơi
+// cùng gửi một mục (trùng vẫn vô hại nhờ LWW + sync_event_id).
+const OUTBOX_INITIAL_DELAY_MS = 30000;
+const OUTBOX_MAX_DELAY_MS = 30 * 60000;
+const OUTBOX_LEASE_MS = 5 * 60000;
+const OUTBOX_BATCH_LIMIT = 500;
+
+function outboxBackoffMs(attempts) {
+    const exponent = Math.max(0, Math.min(10, (attempts || 1) - 1));
+    return Math.min(OUTBOX_MAX_DELAY_MS, OUTBOX_INITIAL_DELAY_MS * (2 ** exponent));
+}
+
+function payloadOutboxEntries(payload) {
+    const entries = [];
+    for (const member of payload.members || []) {
+        entries.push({
+            member_id: String(member.id), kind: 'upsert',
+            event_id: String(member.eventId || payload.eventId || ''),
+            sync_updated_at: member.updatedAt ? new Date(member.updatedAt) : null
+        });
+    }
+    for (const deleted of payload.deleted || []) {
+        entries.push({
+            member_id: String(deleted.id), kind: 'delete',
+            event_id: String(deleted.eventId || payload.eventId || ''),
+            sync_updated_at: deleted.updatedAt ? new Date(deleted.updatedAt) : null
+        });
+    }
+    return entries;
+}
+
+/** Hàng đợi trong bộ nhớ: dùng cho test, không dùng production. */
+function createMemoryOutboxStore() {
+    const rows = new Map();
+    const keyOf = (peerUrl, memberId) => `${peerUrl}\n${memberId}`;
+    return {
+        rows,
+        async enqueue(peerUrl, entries, error, now = new Date()) {
+            for (const entry of entries) {
+                const key = keyOf(peerUrl, entry.member_id);
+                const previous = rows.get(key);
+                rows.set(key, {
+                    _id: previous?._id || key,
+                    peer_url: peerUrl,
+                    ...entry,
+                    attempts: 0,
+                    next_attempt_at: new Date(now.getTime() + OUTBOX_INITIAL_DELAY_MS),
+                    lock_token: '',
+                    last_error: String(error || '').slice(0, 500)
+                });
+            }
+            return entries.length;
+        },
+        async clear(peerUrl, entries) {
+            let cleared = 0;
+            for (const entry of entries) {
+                const key = keyOf(peerUrl, entry.member_id);
+                const row = rows.get(key);
+                if (!row) continue;
+                const queuedMs = row.sync_updated_at
+                    ? new Date(row.sync_updated_at).getTime() : 0;
+                const sentMs = entry.sync_updated_at
+                    ? new Date(entry.sync_updated_at).getTime() : 0;
+                if (queuedMs <= sentMs) {
+                    rows.delete(key);
+                    cleared += 1;
+                }
+            }
+            return cleared;
+        },
+        async claimDue(now = new Date(), limit = OUTBOX_BATCH_LIMIT) {
+            const token = newSyncEventId();
+            const claimed = [];
+            for (const row of rows.values()) {
+                if (claimed.length >= limit) break;
+                if (new Date(row.next_attempt_at).getTime() > now.getTime()) continue;
+                row.lock_token = token;
+                row.next_attempt_at = new Date(now.getTime() + OUTBOX_LEASE_MS);
+                claimed.push({ ...row });
+            }
+            return claimed;
+        },
+        async complete(entry) {
+            const key = keyOf(entry.peer_url, entry.member_id);
+            const row = rows.get(key);
+            if (row && row.lock_token === entry.lock_token
+                && row.event_id === entry.event_id) {
+                rows.delete(key);
+                return true;
+            }
+            return false;
+        },
+        async fail(entry, error, nextAttemptAt) {
+            const key = keyOf(entry.peer_url, entry.member_id);
+            const row = rows.get(key);
+            if (row && row.lock_token === entry.lock_token
+                && row.event_id === entry.event_id) {
+                row.attempts = (row.attempts || 0) + 1;
+                row.next_attempt_at = nextAttemptAt;
+                row.lock_token = '';
+                row.last_error = String(error || '').slice(0, 500);
+                return true;
+            }
+            return false;
+        },
+        count: async () => rows.size
+    };
+}
+
+/** Hàng đợi MongoDB thật từ model SyncOutbox. */
+function createMongoOutboxStore(SyncOutbox) {
+    return {
+        async enqueue(peerUrl, entries, error, now = new Date()) {
+            if (!entries.length) return 0;
+            const nextAttemptAt = new Date(now.getTime() + OUTBOX_INITIAL_DELAY_MS);
+            await SyncOutbox.bulkWrite(entries.map(entry => ({
+                updateOne: {
+                    filter: { peer_url: peerUrl, member_id: entry.member_id },
+                    update: {
+                        $set: {
+                            kind: entry.kind,
+                            event_id: entry.event_id,
+                            sync_updated_at: entry.sync_updated_at,
+                            attempts: 0,
+                            next_attempt_at: nextAttemptAt,
+                            lock_token: '',
+                            last_error: String(error || '').slice(0, 500)
+                        }
+                    },
+                    upsert: true
+                }
+            })), { ordered: false });
+            return entries.length;
+        },
+        async clear(peerUrl, entries) {
+            if (!entries.length) return 0;
+            const result = await SyncOutbox.bulkWrite(entries.map(entry => ({
+                deleteOne: {
+                    filter: {
+                        peer_url: peerUrl,
+                        member_id: entry.member_id,
+                        $or: [
+                            { sync_updated_at: null },
+                            {
+                                sync_updated_at: {
+                                    $lte: entry.sync_updated_at || new Date(0)
+                                }
+                            }
+                        ]
+                    }
+                }
+            })), { ordered: false });
+            return result.deletedCount || 0;
+        },
+        async claimDue(now = new Date(), limit = OUTBOX_BATCH_LIMIT) {
+            const due = await SyncOutbox.find({ next_attempt_at: { $lte: now } })
+                .sort({ next_attempt_at: 1 }).limit(limit).lean();
+            const token = newSyncEventId();
+            const leaseUntil = new Date(now.getTime() + OUTBOX_LEASE_MS);
+            const claimed = [];
+            for (const row of due) {
+                // Claim nguyên tử: chỉ nơi đổi được next_attempt_at từ
+                // quá khứ sang hạn thuê mới được xử lý mục này.
+                const updated = await SyncOutbox.findOneAndUpdate(
+                    { _id: row._id, next_attempt_at: { $lte: now } },
+                    { $set: { next_attempt_at: leaseUntil, lock_token: token } },
+                    { new: true }
+                ).lean();
+                if (updated) claimed.push(updated);
+            }
+            return claimed;
+        },
+        async complete(entry) {
+            const result = await SyncOutbox.deleteOne({
+                _id: entry._id,
+                lock_token: entry.lock_token,
+                event_id: entry.event_id
+            });
+            return result.deletedCount > 0;
+        },
+        async fail(entry, error, nextAttemptAt) {
+            const result = await SyncOutbox.updateOne(
+                {
+                    _id: entry._id,
+                    lock_token: entry.lock_token,
+                    event_id: entry.event_id
+                },
+                {
+                    $inc: { attempts: 1 },
+                    $set: {
+                        next_attempt_at: nextAttemptAt,
+                        lock_token: '',
+                        last_error: String(error || '').slice(0, 500)
+                    }
+                }
+            );
+            return result.modifiedCount > 0;
+        },
+        count: () => SyncOutbox.countDocuments()
+    };
+}
+
+let defaultOutboxStore = null;
+function resolveOutboxStore(options = {}) {
+    if (options.outbox === false) return null;
+    if (options.outboxStore) return options.outboxStore;
+    try {
+        const mongoose = require('mongoose');
+        if (mongoose.connection.readyState !== 1) return null;
+        if (!defaultOutboxStore) {
+            defaultOutboxStore = createMongoOutboxStore(require('../models/SyncOutbox'));
+        }
+        return defaultOutboxStore;
+    } catch (error) {
+        console.error('Không mở được hàng đợi đồng bộ:', error.message);
+        return null;
+    }
+}
+
+function resolveMemberStore(options = {}) {
+    if (options.store) return options.store;
+    const Member = require('../models/Member');
+    const MemberTombstone = require('../models/MemberTombstone');
+    return createMongoSyncStore(Member, MemberTombstone);
+}
+
+/**
+ * Gửi gói + xếp hàng thử lại cho đầu mối gửi hụt; đầu mối nhận được thì
+ * xóa mục chờ cũ của đúng những người đó. Không throw vì lỗi hàng đợi.
+ */
+async function sendWithOutbox(payload, options = {}) {
+    const result = await sendSyncPayload(payload, options);
+    result.queued = false;
+    result.queuedCount = 0;
+    if (!result.configured || payload.mode === 'pull') return result;
+    const outbox = resolveOutboxStore(options);
+    if (!outbox) return result;
+    const entries = payloadOutboxEntries(payload);
+    if (!entries.length) return result;
+    try {
+        for (const peer of result.peers) {
+            if (peer.ok) {
+                await outbox.clear(peer.url, entries);
+            } else {
+                result.queuedCount += await outbox.enqueue(
+                    peer.url, entries, peer.error || result.error
+                );
+            }
+        }
+        result.queued = result.queuedCount > 0;
+    } catch (error) {
+        console.error('Không xếp hàng thử lại đồng bộ được:', error.message);
+        result.queueError = error.message;
+    }
+    return result;
+}
+
+/**
+ * Xử lý các mục đến hạn thử lại: gom theo đầu mối, đọc bản mới nhất của
+ * từng người (thành viên hoặc bia mộ, cái nào mới hơn) rồi gửi một gói.
+ * Thành công xóa mục; hụt nữa tăng attempts + backoff. Không throw.
+ */
+async function processSyncOutbox(options = {}) {
+    const env = options.env || process.env;
+    const report = { claimed: 0, sent: 0, failed: 0, skipped: 0, peers: [] };
+    if (!env.IMAGE_SYNC_SECRET) return { ...report, configured: false };
+    const outbox = resolveOutboxStore(options);
+    if (!outbox) return { ...report, configured: true, unavailable: true };
+    const now = options.now || new Date();
+    let claimed;
+    try {
+        claimed = await outbox.claimDue(now, options.limit || OUTBOX_BATCH_LIMIT);
+    } catch (error) {
+        console.error('Không đọc được hàng đợi đồng bộ:', error.message);
+        return { ...report, configured: true, error: error.message };
+    }
+    report.claimed = claimed.length;
+    if (!claimed.length) return { ...report, configured: true };
+
+    const store = resolveMemberStore(options);
+    const byPeer = new Map();
+    for (const entry of claimed) {
+        if (!byPeer.has(entry.peer_url)) byPeer.set(entry.peer_url, []);
+        byPeer.get(entry.peer_url).push(entry);
+    }
+
+    for (const [peerUrl, entries] of byPeer) {
+        const ids = entries.map(entry => String(entry.member_id));
+        let membersById;
+        let tombstonesById;
+        if (store.preload) {
+            const preloaded = await store.preload(ids);
+            membersById = preloaded.members;
+            tombstonesById = preloaded.tombstones;
+        } else {
+            membersById = new Map();
+            tombstonesById = new Map();
+            for (const id of ids) {
+                const [member, tombstone] = await Promise.all([
+                    store.getMember(id), store.getTombstone(id)
+                ]);
+                if (member) membersById.set(id, member);
+                if (tombstone) tombstonesById.set(id, tombstone);
+            }
+        }
+        const memberEntries = [];
+        const deletedEntries = [];
+        const obsolete = [];
+        for (const entry of entries) {
+            const id = String(entry.member_id);
+            const member = membersById.get(id);
+            const tombstone = tombstonesById.get(id);
+            if (member && (!tombstone
+                || storedTimeMs(member) >= storedTimeMs(tombstone))) {
+                memberEntries.push(memberToSyncEntry(member));
+            } else if (tombstone) {
+                deletedEntries.push(tombstoneToSyncEntry(tombstone));
+            } else {
+                obsolete.push(entry);
+            }
+        }
+        for (const entry of obsolete) {
+            if (await outbox.complete(entry)) report.skipped += 1;
+        }
+        const active = entries.filter(entry => !obsolete.includes(entry));
+        if (!active.length) continue;
+        const payload = buildSyncPayload({
+            mode: deletedEntries.length ? 'delete' : 'upsert',
+            members: memberEntries,
+            deleted: deletedEntries,
+            env
+        });
+        const sent = await sendSyncPayload(payload, {
+            ...options, peers: [peerUrl], timeoutMs: options.timeoutMs || 30000
+        });
+        const peerResult = sent.peers[0] || { ok: false, error: sent.error };
+        if (peerResult.ok) {
+            for (const entry of active) {
+                if (await outbox.complete(entry)) report.sent += 1;
+            }
+        } else {
+            for (const entry of active) {
+                const attempts = (entry.attempts || 0) + 1;
+                const nextAttemptAt = new Date(
+                    now.getTime() + outboxBackoffMs(attempts)
+                );
+                if (await outbox.fail(entry, peerResult.error, nextAttemptAt)) {
+                    report.failed += 1;
+                }
+            }
+        }
+        report.peers.push({
+            url: peerUrl, ok: peerResult.ok,
+            count: active.length, error: peerResult.error || null
+        });
+    }
+    return { ...report, configured: true };
+}
+
+let outboxWorkerTimer = null;
+/** Worker thử lại mỗi phút (Render chạy dài hạn; Vercel serverless vẫn
+ *  xếp hàng vào cùng MongoDB để Render xử lý). Chỉ một timer mỗi tiến trình. */
+function startSyncOutboxWorker(options = {}) {
+    if (outboxWorkerTimer) return outboxWorkerTimer;
+    const intervalMs = options.intervalMs || 60000;
+    const tick = async () => {
+        try {
+            const mongoose = require('mongoose');
+            if (mongoose.connection.readyState !== 1) return;
+            const report = await processSyncOutbox(options);
+            if (report.claimed) {
+                console.log(
+                    `Hàng đợi đồng bộ: thử lại ${report.claimed}, `
+                    + `gửi được ${report.sent}, còn hụt ${report.failed}`
+                );
+            }
+        } catch (error) {
+            console.error('Lỗi worker hàng đợi đồng bộ:', error.message);
+        }
+    };
+    outboxWorkerTimer = setInterval(tick, intervalMs);
+    if (outboxWorkerTimer.unref) outboxWorkerTimer.unref();
+    tick();
+    return outboxWorkerTimer;
+}
+
+async function pushMembersToPeers(members, options = {}) {
+    const list = (members || []).filter(Boolean);
+    if (!list.length) return { ok: true, configured: isMemberSyncConfigured(options.env), peers: [], error: null, queued: false, queuedCount: 0 };
+    return sendWithOutbox(
+        buildSyncPayload({ mode: 'upsert', members: list, env: options.env }),
+        options
+    );
+}
+
+/** Báo xóa một người (confirmed) kèm các thành viên liên quan vừa sửa. */
+async function pushDeleteToPeers(deletedEntry, relatedMembers = [], options = {}) {
+    return sendWithOutbox(
+        buildSyncPayload({
+            mode: 'delete',
+            members: (relatedMembers || []).filter(Boolean),
+            deleted: [deletedEntry],
+            env: options.env
+        }),
+        options
+    );
+}
+
+/** Push toàn bộ (full) từ store: mọi thành viên + bia mộ. Thiếu người ở
+ *  phía bên kia không bị xóa (full không phải replace-all). */
+async function pushFullToPeers(store, options = {}) {
+    const [members, tombstones] = await Promise.all([
+        store.listMembers(),
+        store.listTombstones()
+    ]);
+    return sendWithOutbox(
+        buildSyncPayload({
+            mode: 'full', members, deleted: tombstones, env: options.env
+        }),
+        { ...options, store }
+    );
+}
+
+/**
+ * Đồng bộ toàn bộ với từng đầu mối: pull về áp dụng LWW trước, rồi push
+ * full trạng thái đã gộp. Trả báo cáo từng peer: khớp / chỉ-family /
+ * chỉ-peer / applied / conflict + counts phía push.
+ */
+async function fullSyncWithPeers(store, options = {}) {
+    const env = options.env || process.env;
+    const peers = options.peers || syncPeerUrls(env);
+    if (!env.IMAGE_SYNC_SECRET || peers.length === 0) {
+        return {
+            ok: false, configured: false, peers: [],
+            error: !env.IMAGE_SYNC_SECRET
+                ? 'Chưa đặt IMAGE_SYNC_SECRET'
+                : 'Chưa cấu hình đầu mối đồng bộ'
+        };
+    }
+    const peerReports = [];
+    for (const url of peers) {
+        const localBefore = await store.listMembers();
+        const localIds = new Set(localBefore.map(member => String(member.id)));
+        const pullSent = await sendSyncPayload(
+            buildSyncPayload({ mode: 'pull', env }),
+            { ...options, peers: [url] }
+        );
+        const pullPeer = pullSent.peers[0] || { ok: false, error: pullSent.error };
+        const report = {
+            url,
+            pull: { ok: pullPeer.ok, error: pullPeer.error || null, counts: null },
+            push: { ok: false, error: null, counts: null },
+            matched: null, onlyFamily: null, onlyPeer: null,
+            applied: 0, conflict: 0
+        };
+        if (pullPeer.ok && pullPeer.result) {
+            const pulled = pullPeer.result;
+            const pulledMembers = Array.isArray(pulled.members) ? pulled.members : [];
+            const pulledIds = new Set(pulledMembers.map(member => String(member.id)));
+            report.matched = [...localIds].filter(id => pulledIds.has(id)).length;
+            report.onlyFamily = [...localIds].filter(id => !pulledIds.has(id)).length;
+            report.onlyPeer = [...pulledIds].filter(id => !localIds.has(id)).length;
+            try {
+                const appliedResult = await applySyncPayload({
+                    source: pulled.source === 'family-app' ? 'family-app' : 'giaphatree',
+                    origin: pulled.origin || url,
+                    mode: 'full',
+                    eventId: pulled.eventId || newSyncEventId(),
+                    sentAt: pulled.sentAt,
+                    // Thiếu eventId từng người: suy ra ổn định từ updatedAt
+                    // để pull lại lần sau là idempotent, không báo conflict giả.
+                    members: pulledMembers.map(member => ({
+                        ...member,
+                        eventId: member.eventId
+                            || `pull:${member.id}:${member.updatedAt}`
+                    })),
+                    deleted: (Array.isArray(pulled.deleted) ? pulled.deleted : [])
+                        .map(entry => ({
+                            ...entry,
+                            eventId: entry.eventId
+                                || `pull-delete:${entry.id}:${entry.updatedAt}`
+                        }))
+                }, store);
+                report.pull.counts = appliedResult.counts;
+                report.pull.errors = appliedResult.errors;
+                report.applied = appliedResult.counts.applied;
+                report.conflict = appliedResult.counts.conflict;
+            } catch (error) {
+                report.pull.ok = false;
+                report.pull.error = `Dữ liệu pull không hợp lệ: ${error.message}`;
+            }
+        }
+        const pushSent = await pushFullToPeers(store, { ...options, peers: [url] });
+        const pushPeer = pushSent.peers[0] || { ok: false, error: pushSent.error };
+        report.push = {
+            ok: pushPeer.ok,
+            error: pushPeer.error || null,
+            counts: pushPeer.counts || null,
+            queued: Boolean(pushSent.queued),
+            queuedCount: pushSent.queuedCount || 0
+        };
+        report.ok = report.pull.ok && report.push.ok;
+        peerReports.push(report);
+    }
+    const first = peerReports[0] || {};
+    return {
+        ok: peerReports.every(peer => peer.ok),
+        configured: true,
+        // Số liệu peer đầu tiên (thường chỉ có giaphatree) để UI đọc nhanh.
+        matched: first.matched ?? null,
+        onlyFamily: first.onlyFamily ?? null,
+        onlyPeer: first.onlyPeer ?? null,
+        onlyGiaphatree: first.onlyPeer ?? null,
+        applied: peerReports.reduce((sum, peer) => sum + (peer.applied || 0), 0),
+        conflict: peerReports.reduce((sum, peer) => sum + (peer.conflict || 0), 0),
+        peers: peerReports
+    };
+}
+
+/** Kiểm tra khóa đồng bộ từ header (x-sync-secret hoặc header cũ). */
+function isValidSyncSecret(req, env = process.env) {
+    const secret = env.IMAGE_SYNC_SECRET || '';
+    if (!secret) return false;
+    return safeEqual(req.header('x-sync-secret'), secret)
+        || safeEqual(req.header('x-image-sync-secret'), secret);
+}
+
+module.exports = {
+    CANONICAL_FIELDS,
+    SYNC_SOURCE,
+    DEFAULT_PEER_URL,
+    EPOCH_ISO,
+    newSyncEventId,
+    localSyncStamp,
+    stripSyncFields,
+    syncInstanceId,
+    normalizePeerUrl,
+    syncPeerUrls,
+    isMemberSyncConfigured,
+    validateSyncFields,
+    validateSyncPayload,
+    memberToSyncFields,
+    memberToSyncEntry,
+    tombstoneToSyncEntry,
+    buildSyncPayload,
+    applySyncPayload,
+    buildPullResponse,
+    createMongoSyncStore,
+    createMemoryOutboxStore,
+    createMongoOutboxStore,
+    outboxBackoffMs,
+    sendSyncPayload,
+    sendWithOutbox,
+    processSyncOutbox,
+    startSyncOutboxWorker,
+    pushMembersToPeers,
+    pushDeleteToPeers,
+    pushFullToPeers,
+    fullSyncWithPeers,
+    isValidSyncSecret
+};

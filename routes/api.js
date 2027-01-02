@@ -53,10 +53,18 @@ const { extractMemberImagePublicId } = require('../utils/cloudinary-member-image
 const {
     MEMBER_ID_RE,
     isSyncableImage,
-    safeEqual,
-    isSyncConfigured,
-    notifyGiaphatree
+    safeEqual
 } = require('../utils/image-sync');
+const MemberTombstone = require('../models/MemberTombstone');
+const {
+    localSyncStamp,
+    stripSyncFields,
+    createMongoSyncStore,
+    pushMembersToPeers,
+    pushDeleteToPeers,
+    pushFullToPeers
+} = require('../utils/member-sync');
+const { createMemberSyncRouter } = require('./member-sync');
 const {
     describeMemberImageChange,
     shortenMemberImageUrlsInDescription
@@ -303,11 +311,33 @@ const scheduleMemberChangeLog = (req, before, after) => {
 // --- Middleware phân quyền Admin ---
 const adminOnly = (req, res, next) => {
     if (req.user && (req.user.role === 'admin' || req.user.role === 'owner')) {
-        next(); 
+        next();
     } else {
         res.status(403).json({ success: false, message: 'Bạn không có quyền thực hiện hành động này.' });
     }
 };
+
+// Đồng bộ tất cả trường với giaphatree: POST /member-sync (nhận/pull)
+// và POST /member-sync/full (admin đồng bộ toàn bộ hai chiều).
+router.use(createMemberSyncRouter({ auth, adminOnly }));
+
+const memberSyncStore = createMongoSyncStore(Member, MemberTombstone);
+
+// Báo thay đổi cục bộ sang các đầu mối (mặc định chỉ giaphatree; Render
+// và Vercel cùng MongoDB nên không báo lẫn nhau). Lỗi đồng bộ không làm
+// hỏng thao tác chính: ghi log + header X-Member-Sync cho client biết.
+const reportMemberSync = (res, result) => {
+    const status = !result.configured ? 'not-configured' : (result.ok ? 'ok' : (result.queued ? 'queued' : 'failed'));
+    if (res && !res.headersSent) res.set('X-Member-Sync', status);
+    if (result.configured && !result.ok) {
+        console.error('Đồng bộ thành viên sang giaphatree chưa thành công:', result.error);
+    }
+    return result;
+};
+const syncMembersToPeers = async (members, res) =>
+    reportMemberSync(res, await pushMembersToPeers(members));
+const syncFullToPeers = async res =>
+    reportMemberSync(res, await pushFullToPeers(memberSyncStore));
 
 router.get('/clan-book-content', auth, async (req, res) => {
     try {
@@ -904,7 +934,7 @@ const createMember = async (req, res) => {
         }
         // Ghi PID trực tiếp vào payload lưu MongoDB; không chỉ dùng PID
         // tạm để xác định sheet hoặc cập nhật chiều liên kết của người còn lại.
-        const memberData = { ...normalizeMemberGpsFields(req.body), pid: newPid };
+        const memberData = stripSyncFields({ ...normalizeMemberGpsFields(req.body), pid: newPid });
         // Lưu riêng ngày âm lịch; không thay đổi chuỗi ngày lịch sử đang dùng ở các màn hình cũ.
         for (const field of ['birth_calendar','death_calendar']) {
             if (!['solar','lunar',''].includes(String(memberData[field] || ''))) delete memberData[field];
@@ -931,7 +961,8 @@ const createMember = async (req, res) => {
             pid: newPid,
             sheet_source: newSheetName,
             image: imagePath, // Lưu đường dẫn ảnh
-            id: newId
+            id: newId,
+            ...localSyncStamp()
         });
         // Nếu hai request đồng thời chọn cùng một ID, unique index của MongoDB
         // chỉ cho một request lưu. Request còn lại lấy lại ID lớn nhất mới và thử lại.
@@ -971,10 +1002,10 @@ const createMember = async (req, res) => {
             if (spouse && spouse.pid && !preserveExistingWife) {
                 const previousSpouse = await Member.findOne({ id: spouse.pid });
                 if (previousSpouse) relatedMembersBefore.push(previousSpouse.toObject());
-                await Member.updateOne({ id: spouse.pid }, { $set: { pid: null } });
+                await Member.updateOne({ id: spouse.pid }, { $set: { pid: null, ...localSyncStamp() } });
             }
             // Tạo liên kết 2 chiều mới
-            await Member.updateOne({ id: newPid }, { $set: { pid: newId } });
+            await Member.updateOne({ id: newPid }, { $set: { pid: newId, ...localSyncStamp() } });
         }
 
         const details = await formatMemberDetails(newMember);
@@ -1007,7 +1038,9 @@ const createMember = async (req, res) => {
             if (updatedMember) await logMemberChanges(req, previousMember, updatedMember);
         }
 
-        if (newMember.image) await notifyGiaphatree(newMember.id, newMember.image);
+        // Mã mới có thể trùng mã người đã xóa trước đó: gỡ bia mộ cũ.
+        await MemberTombstone.deleteOne({ id: String(newMember.id) });
+        await syncMembersToPeers([newMember, ...relatedMembersAfter], res);
         res.status(201).json(newMember);
     } catch (err) {
         res.status(400).json({ message: "Lỗi tạo thành viên: " + err.message });
@@ -1020,7 +1053,7 @@ const updateMember = async (req, res) => {
         const newPid = req.body.pid || null; // ID của vợ/chồng mới (S_new)
         
         // Xử lý ảnh upload (nếu có)
-        let updateData = normalizeMemberGpsFields(req.body);
+        let updateData = stripSyncFields(normalizeMemberGpsFields(req.body));
         for (const field of ['birth_calendar','death_calendar']) {
             if (updateData[field] !== undefined && !['solar','lunar',''].includes(String(updateData[field]))) {
                 return res.status(400).json({ message: 'Kiểu lịch ngày sinh/ngày mất không hợp lệ.' });
@@ -1058,6 +1091,7 @@ const updateMember = async (req, res) => {
             || req.body.allow_multiple_wives === 'true')
             && req.body.gender === 'Nữ';
         delete updateData.allow_multiple_wives;
+        Object.assign(updateData, localSyncStamp());
         const selectedSpouseForValidation = newPid
             ? await Member.findOne({ id: newPid }).select('id pid gender').lean()
             : null;
@@ -1115,7 +1149,7 @@ const updateMember = async (req, res) => {
         if (oldPid) {
             const oldSpouse = await Member.findOne({ id: oldPid });
             if (oldSpouse) relatedMembersBefore.push(oldSpouse.toObject());
-            await Member.updateOne({ id: oldPid }, { $set: { pid: null } });
+            await Member.updateOne({ id: oldPid }, { $set: { pid: null, ...localSyncStamp() } });
         }
 
         // Ngắt liên kết của vợ/chồng hiện tại của S_new (nếu có) và gán liên kết mới
@@ -1126,9 +1160,9 @@ const updateMember = async (req, res) => {
             if (memberS_new && memberS_new.pid && !preserveExistingWife) {
                 const previousSpouse = await Member.findOne({ id: memberS_new.pid });
                 if (previousSpouse) relatedMembersBefore.push(previousSpouse.toObject());
-                await Member.updateOne({ id: memberS_new.pid }, { $set: { pid: null } });
+                await Member.updateOne({ id: memberS_new.pid }, { $set: { pid: null, ...localSyncStamp() } });
             }
-            await Member.updateOne({ id: newPid }, { $set: { pid: id } }); // Gán S_new trỏ về M
+            await Member.updateOne({ id: newPid }, { $set: { pid: id, ...localSyncStamp() } }); // Gán S_new trỏ về M
         }
 
         // Cập nhật M với pid mới và các thông tin khác
@@ -1161,7 +1195,7 @@ const updateMember = async (req, res) => {
             summary: 'Chỉnh sửa hồ sơ và quan hệ vợ/chồng liên quan',
             snapshots: updateAuditSnapshots
         });
-        await syncImageAndCleanupPrevious(memberM_before, updatedMember, res);
+        await syncImageAndCleanupPrevious(memberM_before, updatedMember, res, relatedMembersAfter);
         const relatedMembersLogged = new Set();
         for (const previousMember of relatedMembersBefore) {
             const memberId = String(previousMember.id);
@@ -1191,7 +1225,7 @@ const updateMemberImage = async (req, res) => {
         }
         const updatedMember = await Member.findOneAndUpdate(
             { id: req.params.id },
-            { $set: { image: newImage } },
+            { $set: { image: newImage, ...localSyncStamp() } },
             { new: true, runValidators: true }
         );
         if (!updatedMember) {
@@ -1229,13 +1263,28 @@ const deleteMember = async (req, res) => {
             $or: [{ fid: id }, { mid: id }, { pid: id }]
         }).lean();
 
-        // Xóa thành viên khỏi database
+        // Xóa thành viên khỏi database + lưu bia mộ để bản upsert cũ từ
+        // giaphatree không hồi sinh người đã xóa.
+        const deleteStamp = localSyncStamp();
         await Member.deleteOne({ id: id });
+        await MemberTombstone.findOneAndUpdate(
+            { id: String(id) },
+            {
+                $set: {
+                    id: String(id),
+                    sync_updated_at: deleteStamp.sync_updated_at,
+                    sync_source: deleteStamp.sync_source,
+                    sync_event_id: deleteStamp.sync_event_id,
+                    deleted_at: new Date()
+                }
+            },
+            { upsert: true, new: true, runValidators: true }
+        );
 
         // Cập nhật lại các thành viên khác có liên quan (gỡ bỏ liên kết)
-        await Member.updateMany({ fid: id }, { $set: { fid: null } }); // Gỡ liên kết cha
-        await Member.updateMany({ mid: id }, { $set: { mid: null } }); // Gỡ liên kết mẹ
-        await Member.updateMany({ pid: id }, { $set: { pid: null } }); // Gỡ liên kết vợ/chồng
+        await Member.updateMany({ fid: id }, { $set: { fid: null, ...localSyncStamp() } }); // Gỡ liên kết cha
+        await Member.updateMany({ mid: id }, { $set: { mid: null, ...localSyncStamp() } }); // Gỡ liên kết mẹ
+        await Member.updateMany({ pid: id }, { $set: { pid: null, ...localSyncStamp() } }); // Gỡ liên kết vợ/chồng
 
         const updatedRelatedMembers = await Member.find({
             id: { $in: affectedMembers.map(member => member.id) }
@@ -1256,8 +1305,17 @@ const deleteMember = async (req, res) => {
             summary: 'Xóa thành viên và gỡ các liên kết cha, mẹ, vợ/chồng liên quan',
             snapshots: deleteAuditSnapshots
         });
-        const imageSynced = await notifyGiaphatree(id, '');
-        if (imageSynced || !isSyncConfigured()) {
+        const deleteSyncResult = reportMemberSync(res, await pushDeleteToPeers(
+            {
+                id: String(id),
+                updatedAt: deleteStamp.sync_updated_at.toISOString(),
+                eventId: deleteStamp.sync_event_id,
+                confirmed: true
+            },
+            updatedRelatedMembers
+        ));
+        const imageSynced = deleteSyncResult.ok;
+        if (imageSynced || !deleteSyncResult.configured) {
             await cleanupMemberImageIfUnused(memberToDelete.image, id, res);
         }
         let sheetSyncWarning = '';
@@ -1276,22 +1334,30 @@ const deleteMember = async (req, res) => {
         }
 
         await logToDB(req, 'delete', `xóa thành viên: ${memberToDelete.full_name}`);
-        res.json({ message: `Đã xóa thành viên "${memberToDelete.full_name}".${sheetSyncWarning}` });
+        res.json({
+            message: `Đã xóa thành viên "${memberToDelete.full_name}".${sheetSyncWarning}`,
+            memberSync: {
+                ok: deleteSyncResult.ok,
+                configured: deleteSyncResult.configured,
+                error: deleteSyncResult.error
+            }
+        });
     } catch (err) {
         console.error("Lỗi xóa thành viên:", err);
         res.status(500).json({ message: "Lỗi server khi xóa thành viên: " + err.message });
     }
 };
 
-// Báo link ảnh mới sang giaphatree trước khi xóa file Cloudinary cũ:
-// chỉ xóa khi giaphatree đã nhận link mới, hoặc khi chưa cấu hình đồng bộ.
-async function syncImageAndCleanupPrevious(previousMember, updatedMember, res) {
-    if (!previousMember || previousMember.image === updatedMember.image) return true;
-    const synced = await notifyGiaphatree(updatedMember.id, updatedMember.image || '');
-    if (synced || !isSyncConfigured()) {
+// Báo bản ghi vừa sửa (mọi trường, gồm link ảnh mới) sang giaphatree
+// trước khi xóa file Cloudinary cũ: chỉ xóa file cũ khi mọi đầu mối đã
+// nhận bản mới, hoặc khi chưa cấu hình đồng bộ.
+async function syncImageAndCleanupPrevious(previousMember, updatedMember, res, relatedMembers = []) {
+    const result = await syncMembersToPeers([updatedMember, ...relatedMembers], res);
+    if (previousMember && previousMember.image !== updatedMember.image
+        && (result.ok || !result.configured)) {
         await cleanupPreviousMemberImage(previousMember, updatedMember, res);
     }
-    return synced;
+    return result.ok;
 }
 
 async function cleanupPreviousMemberImage(previousMember, updatedMember, res) {
@@ -1777,7 +1843,9 @@ const importSheets = async (req, res) => {
             }))
         ];
 
-        const uniquePeople = validateReplacementMembers(allPeople);
+        const importStamp = localSyncStamp();
+        const uniquePeople = validateReplacementMembers(allPeople)
+            .map(person => ({ ...stripSyncFields({ ...person }), ...importStamp }));
 
         let replacedMemberCount = 0;
         let docs = [];
@@ -1800,7 +1868,21 @@ const importSheets = async (req, res) => {
             'update',
             `thay thế danh sách bằng dữ liệu Google Sheets (xóa ${replacedMemberCount} thành viên cũ, nạp ${docs.length} thành viên mới)`
         );
-        res.json({ message: `Đã nạp thành công ${docs.length} thành viên từ Google Sheets!` });
+        await MemberTombstone.deleteMany({
+            id: { $in: uniquePeople.map(person => String(person.id)) }
+        });
+        const memberSync = await syncFullToPeers(res);
+        res.json({
+            message: `Đã nạp thành công ${docs.length} thành viên từ Google Sheets!`,
+            memberSync: {
+                ok: memberSync.ok,
+                configured: memberSync.configured,
+                error: memberSync.error,
+                peers: memberSync.peers.map(peer => ({
+                    url: peer.url, ok: peer.ok, counts: peer.counts, error: peer.error
+                }))
+            }
+        });
     } catch (error) {
         console.error('Google Sheets Import Error:', error);
         res.status(500).json({ message: 'Lỗi khi nạp dữ liệu từ Google Sheets: ' + error.message });
@@ -1837,7 +1919,7 @@ router.post('/members/merge-preview',auth,adminOnly,async(req,res)=>{
 });
 router.post('/members/merge',auth,adminOnly,async(req,res)=>{
  const keepId=String(req.body?.keepId||'').trim(),dropId=String(req.body?.dropId||'').trim(),confirmName=String(req.body?.confirmName||'').trim();if(!keepId||!dropId||keepId===dropId)return res.status(400).json({success:false,message:'Hãy chọn hai hồ sơ khác nhau.'});
- const session=await mongoose.startSession();let result;
+ const session=await mongoose.startSession();let result;let mergeSync=null;
  try{await session.withTransaction(async()=>{
   const members=await Member.find().session(session).lean(),byId=new Map(members.map(m=>[String(m.id),m])),keep=byId.get(keepId),drop=byId.get(dropId);
   if(!keep||!drop){const e=new Error('Không tìm thấy một trong hai hồ sơ.');e.status=404;throw e;}if(confirmName!==String(drop.full_name||'').trim()){const e=new Error('Tên xác nhận không khớp với hồ sơ sẽ gộp.');e.status=400;throw e;}
@@ -1849,15 +1931,21 @@ router.post('/members/merge',auth,adminOnly,async(req,res)=>{
   const unique=[...new Map(aliases.filter(v=>v.toLocaleLowerCase('vi')!==String(keep.full_name||'').trim().toLocaleLowerCase('vi')).map(v=>[v.toLocaleLowerCase('vi'),v])).values()];if(unique.length)keepUpdate.other_names=unique.join('; ');
   for(const f of ['fid','mid'])if(!keep[f]&&drop[f])keepUpdate[f]=drop[f];
   const kp=String(keep.pid||''),dp=String(drop.pid||'');if(kp===dropId)keepUpdate.pid=dp&&dp!==keepId?dp:null;else if(!kp&&dp&&dp!==keepId)keepUpdate.pid=dp;if(drop.is_live===false&&keep.is_live!==false)keepUpdate.is_live=false;
-  const updates=changed.map(p=>{const set={};for(const f of ['fid','mid','pid'])if(String(p[f]||'')===dropId)set[f]=f==='pid'&&String(p.id)===keepId?null:keepId;return{id:String(p.id),set};});
+  const updates=changed.map(p=>{const set={...localSyncStamp()};for(const f of ['fid','mid','pid'])if(String(p[f]||'')===dropId)set[f]=f==='pid'&&String(p.id)===keepId?null:keepId;return{id:String(p.id),set};});
   if(updates.some(x=>x.set.fid&&x.set.mid&&x.set.fid===x.set.mid)){const e=new Error('Việc chuyển quan hệ sẽ làm một thành viên có cùng mã cha và mẹ.');e.status=409;throw e;}
-  if(Object.keys(keepUpdate).length)await Member.updateOne({id:keepId},{$set:keepUpdate},{session,runValidators:true});for(const x of updates)if(Object.keys(x.set).length)await Member.updateOne({id:x.id},{$set:x.set},{session,runValidators:true});await Member.deleteOne({id:dropId},{session});
+  Object.assign(keepUpdate,localSyncStamp());
+  const mergeDeleteStamp=localSyncStamp();
+  await Member.updateOne({id:keepId},{$set:keepUpdate},{session,runValidators:true});for(const x of updates)await Member.updateOne({id:x.id},{$set:x.set},{session,runValidators:true});await Member.deleteOne({id:dropId},{session});
+  await MemberTombstone.findOneAndUpdate({id:dropId},{$set:{id:dropId,sync_updated_at:mergeDeleteStamp.sync_updated_at,sync_source:mergeDeleteStamp.sync_source,sync_event_id:mergeDeleteStamp.sync_event_id,deleted_at:new Date()}},{upsert:true,new:true,runValidators:true,session});
   const mapRows=await MapFeature.find({member_ids:dropId}).session(session);for(const row of mapRows){row.member_ids=[...new Set((row.member_ids||[]).map(id=>String(id)===dropId?keepId:String(id)))];await row.save({session});}
   await ArchiveItem.updateMany({member_id:dropId},{$set:{member_id:keepId}},{session});await MemberTimeline.updateMany({member_id:dropId},{$set:{member_id:keepId}},{session});await ContributionRequest.updateMany({member_id:dropId},{$set:{member_id:keepId,member_name:String(keep.full_name||'')}},{session});
   const afterRows=await Member.find({id:{$in:[...beforeById.keys()].filter(id=>id!==dropId)}}).session(session).lean(),afterById=new Map(afterRows.map(p=>[String(p.id),p])),snapshots=[...beforeById.entries()].map(([id,before])=>({member_id:id,before,after:id===dropId?null:(afterById.get(id)||null)})),updatedKeep=afterById.get(keepId)||{...keep,...keepUpdate};
   await MemberAudit.create([{action_type:'update',target_member_id:keepId,target_member_name:updatedKeep.full_name,summary:'Gộp hồ sơ ID '+dropId+' ('+drop.full_name+') vào ID '+keepId+'; chuyển '+changed.length+' hồ sơ liên quan, tư liệu, bản đồ, dòng thời gian và phiếu đóng góp.',actor_id:String(req.user?.id||''),actor_name:String(req.user?.username||'Không rõ'),actor_role:String(req.user?.role||'admin'),snapshots}],{session});
+  mergeSync={stamp:mergeDeleteStamp,members:afterRows};
   result={keep:{id:keepId,full_name:updatedKeep.full_name},removed:{id:dropId,full_name:drop.full_name},movedReferences:preview.movedReferences,message:'Đã gộp hồ sơ. Google Sheets chưa được đồng bộ tự động; hãy kiểm tra và đồng bộ theo quy trình hiện tại.'};
- });await logToDB(req,'update','gộp hồ sơ thành viên '+dropId+' vào '+keepId);res.json({success:true,...result});
+ });await logToDB(req,'update','gộp hồ sơ thành viên '+dropId+' vào '+keepId);
+ const memberSync=mergeSync?reportMemberSync(res,await pushDeleteToPeers({id:dropId,updatedAt:mergeSync.stamp.sync_updated_at.toISOString(),eventId:mergeSync.stamp.sync_event_id,confirmed:true},mergeSync.members)):null;
+ res.json({success:true,...result,memberSync:memberSync?{ok:memberSync.ok,configured:memberSync.configured,error:memberSync.error}:null});
  }catch(e){console.error('Lỗi gộp hồ sơ thành viên:',e);res.status(e.status||500).json({success:false,message:e.message||'Không thể gộp hồ sơ.',...(e.preview?{preview:e.preview}:{})});}
  finally{await session.endSession();}
 });
@@ -1988,8 +2076,9 @@ router.get('/members/relationship', auth, async (req, res) => {
 });
 router.use('/map', mapRouter);
 
-// Nhận đồng bộ link ảnh từ giaphatree (không dùng JWT, dùng khóa chung
-// IMAGE_SYNC_SECRET đặt cùng giá trị ở Vercel và Cloudflare).
+// Endpoint cũ chỉ đồng bộ link ảnh, giữ tương thích ngược. Đồng bộ mới
+// dùng POST /member-sync (mọi trường, ảnh nằm trong fields). Endpoint cũ
+// không đổi sync_updated_at để không chặn bản upsert đầy đủ sắp tới.
 router.post('/member-image-sync', async (req, res) => {
     const secret = process.env.IMAGE_SYNC_SECRET || '';
     if (!secret) return res.status(501).json({ message: 'Chưa đặt IMAGE_SYNC_SECRET' });
@@ -2079,7 +2168,17 @@ router.post('/import-gedcom', auth, adminOnly, uploadFile.single('gedcomfile'), 
         const result = await importGedcom(filePath);
         const message = 'Đã nhập ' + result.total + ' cá nhân: thêm mới ' + result.created + ', cập nhật ' + result.updated + '. Thành viên ngoài tệp được giữ nguyên.';
         await logToDB(req, 'update', 'nhập GEDCOM: ' + message);
-        return res.json({ success: true, message, ...result });
+        const memberSync = await syncFullToPeers(res);
+        return res.json({
+            success: true, message, ...result,
+            memberSync: {
+                ok: memberSync.ok, configured: memberSync.configured,
+                error: memberSync.error,
+                peers: memberSync.peers.map(peer => ({
+                    url: peer.url, ok: peer.ok, counts: peer.counts, error: peer.error
+                }))
+            }
+        });
     } catch (error) {
         console.error('Lỗi nhập GEDCOM:', error);
         return res.status(422).json({ success: false, message: error.message || 'Không thể xử lý tệp GEDCOM.' });
@@ -2105,7 +2204,17 @@ router.post('/import-csv', auth, adminOnly, uploadFile.single('csvfile'), async 
         if (result.orphans > 0) {
             message += `\n\n⚠️ Cảnh báo: Phát hiện ${result.orphans} thành viên không có liên kết cha/mẹ. Vui lòng kiểm tra lại các cột 'fid' và 'mid' trong file CSV.`;
         }
-        res.json({ message });
+        const memberSync = await syncFullToPeers(res);
+        res.json({
+            message,
+            memberSync: {
+                ok: memberSync.ok, configured: memberSync.configured,
+                error: memberSync.error,
+                peers: memberSync.peers.map(peer => ({
+                    url: peer.url, ok: peer.ok, counts: peer.counts, error: peer.error
+                }))
+            }
+        });
     } catch (error) {
         console.error('Lỗi khi import CSV:', error);
         res.status(500).json({ message: 'Lỗi xử lý file CSV: ' + error.message });

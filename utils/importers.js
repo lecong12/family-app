@@ -2,6 +2,8 @@
 const csv = require('csv-parser');
 const xlsx = require('xlsx');
 const Member = require('../models/Member');
+const MemberTombstone = require('../models/MemberTombstone');
+const { localSyncStamp } = require('./member-sync');
 
 // Hàm hỗ trợ lấy dữ liệu từ nhiều tên cột khác nhau (Tiếng Anh/Tiếng Việt)
 const getCol = (row, keys, defaultVal = null) => {
@@ -50,7 +52,9 @@ const saveMember = async (row) => {
         image: getCol(row, ['image', 'photo', 'avatar', 'ảnh', 'anh', 'hình', 'hinh', 'url'], '')
     };
     if (memberData.full_name !== 'Unknown') {
+        Object.assign(memberData, localSyncStamp());
         await Member.findOneAndUpdate({ id: memberData.id }, memberData, { upsert: true, new: true });
+        await MemberTombstone.deleteOne({ id: String(memberData.id) });
         return 1;
     }
     return 0;
@@ -239,11 +243,13 @@ const importGedcom = async (filePath, options = {}) => {
     const existingIds = new Set(existing.map(m=>String(m.id)));
     const summary = {total:people.length,created:people.filter(p=>!existingIds.has(p.id)).length,updated:people.filter(p=>existingIds.has(p.id)).length};
     if (options.dryRun) return {...summary,dryRun:true};
+    const importStamp = localSyncStamp();
     const ops = people.map(p => {
-        const update = {...p}; delete update._xref;
+        const update = {...p, ...importStamp}; delete update._xref;
         return {updateOne:{filter:{id:p.id},update:{$set:update},upsert:true,runValidators:true}};
     });
     const result = await Member.bulkWrite(ops,{ordered:true,runValidators:true});
+    await MemberTombstone.deleteMany({ id: { $in: people.map(p => String(p.id)) } });
     return {...summary,matched:result.matchedCount||0,upserted:result.upsertedCount||0};
 };
 

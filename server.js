@@ -25,6 +25,7 @@ const postsRouter = require('./routes/posts');
 const archiveRouter = require('./routes/archive');
 const memberAuditRouter = require('./routes/member-audit');
 const dataBackupRouter = require('./routes/data-backup');
+const { startSyncOutboxWorker } = require('./utils/member-sync');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -34,7 +35,7 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(cors({
     origin: '*',
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    exposedHeaders: ['X-Image-Cleanup-Warning']
+    exposedHeaders: ['X-Image-Cleanup-Warning', 'X-Member-Sync']
 }));
 
 app.use((req, res, next) => {
@@ -164,6 +165,9 @@ const gracefulShutdown = () => {
 
 if (require.main === module) {
     const server = app.listen(PORT, '0.0.0.0', () => {
+        // Thử lại đồng bộ sang giaphatree mỗi phút khi lần gửi đầu hụt.
+        // Render/Vercel chung MongoDB nên chung hàng đợi sync_outbox.
+        startSyncOutboxWorker();
         console.log(`🚀 Server đang chạy tại cổng ${PORT}`);
         console.log(`👉 Truy cập web tại: http://localhost:${PORT}`);
 

@@ -4,6 +4,7 @@ const MapFeature = require('../models/MapFeature');
 const Member = require('../models/Member');
 const auth = require('../middleware/auth');
 const { canEditMember } = require('../utils/member-permissions');
+const { localSyncStamp, pushMembersToPeers } = require('../utils/member-sync');
 
 const LAYERS = new Set(['grave', 'heritage']);
 const text = (value, max = 500) => String(value == null ? '' : value).trim().slice(0, max);
@@ -61,7 +62,10 @@ router.post('/members/:id/location', auth, async (req, res) => {
             return res.status(403).json({ success: false, message: 'Bạn không có quyền sửa thành viên thuộc phái này.' });
         }
         member.latitude=latitude;member.longitude=longitude;member.gps_province=text(req.body.province,120);member.gps_province_code=text(req.body.province_code,12);member.gps_ward=text(req.body.ward,120);member.gps_ward_code=text(req.body.ward_code,12);member.gps_hamlet=text(req.body.hamlet,180);member.gps_precision=req.body.precision==='exact'?'exact':'ward';
+        Object.assign(member, localSyncStamp());
         await member.save();
+        const memberSync = await pushMembersToPeers([member]);
+        res.set('X-Member-Sync', !memberSync.configured ? 'not-configured' : (memberSync.ok ? 'ok' : (memberSync.queued ? 'queued' : 'failed')));
         res.json({ success: true, member_id: member.id, latitude, longitude });
     } catch (error) {
         console.error('Lỗi lưu vị trí thành viên:', error);
@@ -78,7 +82,10 @@ router.delete('/members/:id/location', auth, async (req, res) => {
         }
         member.latitude = null;
         member.longitude = null;
+        Object.assign(member, localSyncStamp());
         await member.save();
+        const memberSync = await pushMembersToPeers([member]);
+        res.set('X-Member-Sync', !memberSync.configured ? 'not-configured' : (memberSync.ok ? 'ok' : (memberSync.queued ? 'queued' : 'failed')));
         res.json({ success: true, member_id: member.id, latitude: null, longitude: null });
     } catch (error) {
         console.error('Lỗi xóa tọa độ thành viên:', error);

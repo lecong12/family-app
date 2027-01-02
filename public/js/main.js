@@ -4944,6 +4944,64 @@ async function syncGoogleSheets() {
     }
 }
 
+// Đồng bộ toàn bộ thành viên với giaphatree (hai chiều, bản sửa mới hơn thắng)
+async function syncWithGiaphatree(card) {
+    if (!isAdmin()) {
+        alert("Bạn không có quyền thực hiện chức năng này.");
+        return;
+    }
+    const confirmSync = confirm(
+        "Đồng bộ toàn bộ thành viên với giaphatree?\n\n"
+        + "Hệ thống kéo dữ liệu từ giaphatree về rồi đẩy dữ liệu hiện tại sang. "
+        + "Người nào sửa mới hơn thì bản đó thắng; người chỉ có ở một bên sẽ được tạo ở bên kia; "
+        + "không ai bị xóa chỉ vì thiếu ở một bên."
+    );
+    if (!confirmSync) return;
+
+    const originalContent = card ? card.innerHTML : '';
+    if (card) {
+        card.style.pointerEvents = 'none';
+        card.innerHTML = '<i class="fas fa-spinner fa-spin" style="color: #6c3483;"></i><h3>Đang đồng bộ...</h3><p>Vui lòng chờ</p>';
+    }
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_URL}/api/member-sync/full`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            }
+        });
+        const result = await response.json().catch(() => ({}));
+        if (response.ok || result.peers) {
+            const lines = (result.peers || []).map(peer => {
+                const pushCounts = peer.push?.counts;
+                return [
+                    `Đầu mối: ${peer.url}`,
+                    `Khớp hai bên: ${peer.matched ?? '?'}, chỉ family-app: ${peer.onlyFamily ?? '?'}, chỉ phía bên kia: ${peer.onlyPeer ?? '?'}`,
+                    `Đã áp dụng từ phía bên kia: ${peer.applied ?? 0}, xung đột/bản cũ bỏ qua: ${peer.conflict ?? 0}`,
+                    pushCounts
+                        ? `Đã đẩy sang: tạo ${pushCounts.created ?? 0}, sửa ${pushCounts.updated ?? 0}, xóa ${pushCounts.deleted ?? 0}, bỏ qua cũ ${pushCounts.skippedOlder ?? 0}`
+                        : `Đẩy sang: ${peer.push?.ok ? 'thành công' : 'lỗi ' + (peer.push?.error || '')}`,
+                    peer.pull?.ok ? '' : `Kéo về lỗi: ${peer.pull?.error || ''}`
+                ].filter(Boolean).join('\n');
+            });
+            alert((result.ok ? "✅ Đồng bộ xong!\n\n" : "⚠️ Đồng bộ chưa trọn vẹn:\n\n") + lines.join('\n\n'));
+            loadMembers();
+        } else {
+            alert("❌ Lỗi: " + (result.message || response.statusText));
+        }
+    } catch (error) {
+        console.error("Member Sync Error:", error);
+        alert("❌ Lỗi kết nối đến Server!");
+    } finally {
+        if (card) {
+            card.style.pointerEvents = '';
+            card.innerHTML = originalContent;
+        }
+    }
+}
+
 // 7. Hàm đồng bộ ngược lên Google Sheets (Sync Up)
 async function syncToGoogleSheets() {
     if (!isAdmin()) {
@@ -6204,6 +6262,11 @@ function renderSettingsTab() {
                         <i class="fas fa-cloud-upload-alt" style="color: #e74c3c;"></i>
                         <h3>Sao lưu lên Google Sheet</h3>
                         <p>Lưu dữ liệu từ web lên Sheet.</p>
+                    </div>
+                    <div class="settings-card" onclick="syncWithGiaphatree(this)">
+                        <i class="fas fa-exchange-alt" style="color: #6c3483;"></i>
+                        <h3>Đồng bộ với giaphatree</h3>
+                        <p>Đồng bộ toàn bộ thành viên hai chiều, bản sửa mới hơn thắng.</p>
                     </div>
                 ` : ''}
                 ${isAdmin() ? `
