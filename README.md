@@ -90,7 +90,14 @@ GOOGLE_PRIVATE_KEY=
 
 OPENAI_API_KEY=
 OPENAI_MODEL=
+
+IMAGE_SYNC_SECRET=
+GIAPHATREE_SYNC_URL=https://giaphatree.lecong12.workers.dev/api/member-image-sync
 ```
+
+`IMAGE_SYNC_SECRET` là khóa đồng bộ link ảnh đại diện với giaphatree: đặt
+cùng một giá trị bí mật ở Vercel của family-app và Cloudflare của giaphatree,
+không commit giá trị thật. Up ảnh ở app nào thì app kia nhận link theo mã người.
 
 Chỉ cấu hình tích hợp đang sử dụng. Không commit `.env` hoặc secret.
 

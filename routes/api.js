@@ -51,6 +51,13 @@ const { normalizeImagePath } = require('../utils/image-path');
 const { redactBase64ImagesInActivity: redactPostImageData } = require('../utils/post-image');
 const { extractMemberImagePublicId } = require('../utils/cloudinary-member-image');
 const {
+    MEMBER_ID_RE,
+    isSyncableImage,
+    safeEqual,
+    isSyncConfigured,
+    notifyGiaphatree
+} = require('../utils/image-sync');
+const {
     describeMemberImageChange,
     shortenMemberImageUrlsInDescription
 } = require('../utils/member-activity');
@@ -1000,6 +1007,7 @@ const createMember = async (req, res) => {
             if (updatedMember) await logMemberChanges(req, previousMember, updatedMember);
         }
 
+        if (newMember.image) await notifyGiaphatree(newMember.id, newMember.image);
         res.status(201).json(newMember);
     } catch (err) {
         res.status(400).json({ message: "Lỗi tạo thành viên: " + err.message });
@@ -1097,7 +1105,7 @@ const updateMember = async (req, res) => {
                 snapshots: [{ member_id: id, before: memberM_before, after: updatedMember }]
             });
             await scheduleMemberChangeLog(req, memberM_before, updatedMember);
-            await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
+            await syncImageAndCleanupPrevious(memberM_before, updatedMember, res);
 
             return res.json(updatedMember);
         }
@@ -1153,7 +1161,7 @@ const updateMember = async (req, res) => {
             summary: 'Chỉnh sửa hồ sơ và quan hệ vợ/chồng liên quan',
             snapshots: updateAuditSnapshots
         });
-        await cleanupPreviousMemberImage(memberM_before, updatedMember, res);
+        await syncImageAndCleanupPrevious(memberM_before, updatedMember, res);
         const relatedMembersLogged = new Set();
         for (const previousMember of relatedMembersBefore) {
             const memberId = String(previousMember.id);
@@ -1198,10 +1206,10 @@ const updateMemberImage = async (req, res) => {
             summary: 'Cập nhật ảnh đại diện thành viên',
             snapshots: [{ member_id: updatedMember.id, before: memberBefore, after: updatedMember }]
         });
-        await cleanupPreviousMemberImage(memberBefore, updatedMember, res);
+        const imageSynced = await syncImageAndCleanupPrevious(memberBefore, updatedMember, res);
 
         await logToDB(req, 'update', `cập nhật ảnh thành viên ${updatedMember.full_name}`);
-        return res.json(updatedMember);
+        return res.json({ ...updatedMember.toObject(), imageSynced });
     } catch (error) {
         await cleanupMemberImageIfUnused(newImage, req.params.id, res);
         console.error('Lỗi cập nhật ảnh thành viên:', error);
@@ -1248,7 +1256,10 @@ const deleteMember = async (req, res) => {
             summary: 'Xóa thành viên và gỡ các liên kết cha, mẹ, vợ/chồng liên quan',
             snapshots: deleteAuditSnapshots
         });
-        await cleanupMemberImageIfUnused(memberToDelete.image, id, res);
+        const imageSynced = await notifyGiaphatree(id, '');
+        if (imageSynced || !isSyncConfigured()) {
+            await cleanupMemberImageIfUnused(memberToDelete.image, id, res);
+        }
         let sheetSyncWarning = '';
         try {
 
@@ -1271,6 +1282,17 @@ const deleteMember = async (req, res) => {
         res.status(500).json({ message: "Lỗi server khi xóa thành viên: " + err.message });
     }
 };
+
+// Báo link ảnh mới sang giaphatree trước khi xóa file Cloudinary cũ:
+// chỉ xóa khi giaphatree đã nhận link mới, hoặc khi chưa cấu hình đồng bộ.
+async function syncImageAndCleanupPrevious(previousMember, updatedMember, res) {
+    if (!previousMember || previousMember.image === updatedMember.image) return true;
+    const synced = await notifyGiaphatree(updatedMember.id, updatedMember.image || '');
+    if (synced || !isSyncConfigured()) {
+        await cleanupPreviousMemberImage(previousMember, updatedMember, res);
+    }
+    return synced;
+}
 
 async function cleanupPreviousMemberImage(previousMember, updatedMember, res) {
     if (previousMember.image && previousMember.image !== updatedMember.image) {
@@ -1965,6 +1987,38 @@ router.get('/members/relationship', auth, async (req, res) => {
     }
 });
 router.use('/map', mapRouter);
+
+// Nhận đồng bộ link ảnh từ giaphatree (không dùng JWT, dùng khóa chung
+// IMAGE_SYNC_SECRET đặt cùng giá trị ở Vercel và Cloudflare).
+router.post('/member-image-sync', async (req, res) => {
+    const secret = process.env.IMAGE_SYNC_SECRET || '';
+    if (!secret) return res.status(501).json({ message: 'Chưa đặt IMAGE_SYNC_SECRET' });
+    if (!safeEqual(req.header('x-image-sync-secret'), secret)) {
+        return res.status(401).json({ message: 'Sai khóa đồng bộ' });
+    }
+    const memberId = String(req.body?.memberId || '').trim();
+    const image = String(req.body?.image ?? '').trim();
+    if (!MEMBER_ID_RE.test(memberId)) return res.status(400).json({ message: 'Mã người không hợp lệ' });
+    if (!isSyncableImage(image)) return res.status(400).json({ message: 'Link ảnh không hợp lệ' });
+    try {
+        const before = await Member.findOne({ id: memberId }).lean();
+        if (!before) return res.status(404).json({ message: 'Không tìm thấy thành viên', memberId });
+        const updated = await Member.findOneAndUpdate(
+            { id: memberId }, { $set: { image } }, { new: true, runValidators: true }
+        );
+        await recordMemberAudit(req, {
+            action_type: 'update',
+            target_member_id: memberId,
+            target_member_name: updated.full_name,
+            summary: 'Đồng bộ ảnh đại diện từ giaphatree',
+            snapshots: [{ member_id: memberId, before, after: updated }]
+        });
+        return res.json({ ok: true, memberId, image, source: 'giaphatree' });
+    } catch (error) {
+        console.error('Lỗi đồng bộ ảnh từ giaphatree:', error);
+        return res.status(500).json({ message: 'Không thể đồng bộ ảnh.' });
+    }
+});
 
 router.get('/members', auth, getMembers);
 
