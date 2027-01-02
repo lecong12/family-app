@@ -63,8 +63,9 @@ const {
     parseImageUpdatedAt,
     decideLegacyImageSync,
     createMongoSyncStore,
-    pushMembersToPeers,
     pushDeleteToPeers,
+    queueMembersToPeers,
+    queueDeleteToPeers,
     pushFullToPeers
 } = require('../utils/member-sync');
 const { createMemberSyncRouter } = require('./member-sync');
@@ -297,18 +298,25 @@ const logMemberChanges = async (req, before, after) => {
     await logToDB(req, 'update', `chỉnh sửa thông tin thành viên ${memberName}: ${changeSummary}`);
 };
 
-const scheduleMemberChangeLog = (req, before, after) => {
+// Nhật ký hoạt động là việc phụ: luôn ghi nền (Vercel waitUntil,
+// Render tiến trình dài hạn chạy thẳng) để phản hồi sửa người không
+// chờ tra tên quan hệ + ghi Activity. Hồ sơ kiểm toán (MemberAudit)
+// vẫn ghi trước phản hồi, song song với xếp hàng đồng bộ.
+const runInBackground = task => {
+    const guarded = Promise.resolve(task).catch(error => {
+        console.error('Lỗi tác vụ nền:', error);
+    });
     if (process.env.VERCEL) {
         try {
-            waitUntil(logMemberChanges(req, before, after).catch(error => {
-                console.error('Lỗi ghi lịch sử chỉnh sửa thành viên:', error);
-            }));
-            return;
+            waitUntil(guarded);
         } catch (error) {
-            console.error('Không thể đưa lịch sử chỉnh sửa vào tác vụ nền:', error);
+            console.error('Không thể đưa tác vụ vào nền:', error);
         }
     }
-    return logMemberChanges(req, before, after);
+    return guarded;
+};
+const scheduleMemberChangeLog = (req, before, after) => {
+    runInBackground(logMemberChanges(req, before, after));
 };
 
 // --- Middleware phân quyền Admin ---
@@ -337,8 +345,12 @@ const reportMemberSync = (res, result) => {
     }
     return result;
 };
-const syncMembersToPeers = async (members, res) =>
-    reportMemberSync(res, await pushMembersToPeers(members));
+// Đường sửa một người: xếp hàng bền vững trước rồi gửi nền ngay
+// (queueMembersToPeers), phản hồi không chờ fetch sang giaphatree.
+// Header queued = đã xếp hàng, đang gửi nền/thử lại, không mất sửa.
+// Full/import/gộp vẫn gửi thẳng chờ báo cáo như cũ.
+const syncMembersToPeers = async (members, res, options = {}) =>
+    reportMemberSync(res, await queueMembersToPeers(members, options));
 const syncFullToPeers = async res =>
     reportMemberSync(res, await pushFullToPeers(memberSyncStore));
 
@@ -1016,8 +1028,6 @@ const createMember = async (req, res) => {
             await Member.updateOne({ id: newPid }, { $set: { pid: newId, ...localSyncStamp() } });
         }
 
-        const details = await formatMemberDetails(newMember);
-        await logToDB(req, 'create', `thêm thành viên: ${newMember.full_name}${details}`);
         const relatedMembersAfter = await Member.find({
             id: { $in: relatedMembersBefore.map(member => member.id) }
         }).lean();
@@ -1034,21 +1044,27 @@ const createMember = async (req, res) => {
                 after: relatedMembersAfterById.get(relatedId) || null
             });
         }
-        await recordMemberAudit(req, {
-            action_type: 'create',
-            target_member_id: newMember.id,
-            target_member_name: newMember.full_name,
-            summary: 'Thêm thành viên và cập nhật các liên kết phối ngẫu liên quan',
-            snapshots: createAuditSnapshots
-        });
-        for (const previousMember of relatedMembersBefore) {
-            const updatedMember = relatedMembersAfterById.get(String(previousMember.id));
-            if (updatedMember) await logMemberChanges(req, previousMember, updatedMember);
-        }
-
         // Mã mới có thể trùng mã người đã xóa trước đó: gỡ bia mộ cũ.
         await MemberTombstone.deleteOne({ id: String(newMember.id) });
-        await syncMembersToPeers([newMember, ...relatedMembersAfter], res);
+        // Kiểm toán và xếp hàng đồng bộ độc lập: chạy song song.
+        await Promise.all([
+            recordMemberAudit(req, {
+                action_type: 'create',
+                target_member_id: newMember.id,
+                target_member_name: newMember.full_name,
+                summary: 'Thêm thành viên và cập nhật các liên kết phối ngẫu liên quan',
+                snapshots: createAuditSnapshots
+            }),
+            syncMembersToPeers([newMember, ...relatedMembersAfter], res)
+        ]);
+        runInBackground((async () => {
+            const details = await formatMemberDetails(newMember);
+            await logToDB(req, 'create', `thêm thành viên: ${newMember.full_name}${details}`);
+            for (const previousMember of relatedMembersBefore) {
+                const updatedMember = relatedMembersAfterById.get(String(previousMember.id));
+                if (updatedMember) await logMemberChanges(req, previousMember, updatedMember);
+            }
+        })());
         res.status(201).json(newMember);
     } catch (err) {
         res.status(400).json({ message: "Lỗi tạo thành viên: " + err.message });
@@ -1109,13 +1125,17 @@ const updateMember = async (req, res) => {
                 !== normalizeImagePath(memberM_before.image)) {
             Object.assign(updateData, localImageStamp(updateStamp.sync_updated_at));
         }
-        const selectedSpouseForValidation = newPid
+        // PID không đổi thì không cần tra vợ/chồng để kiểm tra lại
+        // (bớt một truy vấn trên đường sửa thông thường nhất) và cũng
+        // không chặn sửa trường khác vì dữ liệu liên kết cũ lệch.
+        const pidChanged = String(newPid || '') !== String(oldPid || '');
+        const selectedSpouseForValidation = newPid && pidChanged
             ? await Member.findOne({ id: newPid }).select('id pid gender').lean()
             : null;
-        if (newPid && !selectedSpouseForValidation) {
+        if (newPid && pidChanged && !selectedSpouseForValidation) {
             return res.status(400).json({ message: 'Không tìm thấy người được chọn để liên kết vợ/chồng.' });
         }
-        if (newPid && String(newPid) !== String(oldPid || '')) {
+        if (newPid && pidChanged) {
             // Dùng dữ liệu cha/mẹ sau chỉnh sửa để không thể lách kiểm tra huyết thống.
             const existingGenealogy = await Member.find().select('id fid mid').lean();
             const proposedMember = {
@@ -1138,25 +1158,29 @@ const updateMember = async (req, res) => {
             !isAllowedPolygamy) {
             return res.status(409).json({ message: 'Người được chọn đã có liên kết PID. Vui lòng chọn người chưa có PID.' });
         }
+        // Đã có pid của vợ/chồng từ truy vấn kiểm tra ở trên, không
+        // cần thêm Member.exists riêng.
         const spouseAlreadyLinked = Boolean(
-            newPid
-            && String(newPid) !== String(oldPid || '')
-            && await Member.exists({ id: newPid, pid: id })
+            newPid && pidChanged
+            && String(selectedSpouseForValidation?.pid || '') === String(id)
         );
 
         // Nếu quan hệ vợ/chồng không đổi, chỉ cần cập nhật và thoát
         if (oldPid === newPid || spouseAlreadyLinked) {
             if (spouseAlreadyLinked) delete updateData.pid;
             const updatedMember = await Member.findOneAndUpdate({ id: id }, updateData, { new: true });
-            await recordMemberAudit(req, {
+            scheduleMemberChangeLog(req, memberM_before, updatedMember);
+            const auditPromise = recordMemberAudit(req, {
                 action_type: 'update',
                 target_member_id: id,
                 target_member_name: updatedMember.full_name,
                 summary: 'Chỉnh sửa hồ sơ thành viên',
                 snapshots: [{ member_id: id, before: memberM_before, after: updatedMember }]
             });
-            await scheduleMemberChangeLog(req, memberM_before, updatedMember);
-            await syncImageAndCleanupPrevious(memberM_before, updatedMember, res);
+            await Promise.all([
+                auditPromise,
+                syncImageAndCleanupPrevious(memberM_before, updatedMember, res, [], auditPromise)
+            ]);
 
             return res.json(updatedMember);
         }
@@ -1188,7 +1212,7 @@ const updateMember = async (req, res) => {
             updateData, 
             { new: true } // Trả về dữ liệu mới sau khi update
         );
-        await logMemberChanges(req, memberM_before, updatedMember);
+        scheduleMemberChangeLog(req, memberM_before, updatedMember);
         const relatedMembersAfter = await Member.find({
             id: { $in: [...new Set(relatedMembersBefore.map(member => String(member.id)))].filter(memberId => memberId !== String(id)) }
         }).lean();
@@ -1205,21 +1229,24 @@ const updateMember = async (req, res) => {
                 after: relatedMembersAfterById.get(relatedId) || null
             });
         }
-        await recordMemberAudit(req, {
+        const auditPromise = recordMemberAudit(req, {
             action_type: 'update',
             target_member_id: id,
             target_member_name: updatedMember.full_name,
             summary: 'Chỉnh sửa hồ sơ và quan hệ vợ/chồng liên quan',
             snapshots: updateAuditSnapshots
         });
-        await syncImageAndCleanupPrevious(memberM_before, updatedMember, res, relatedMembersAfter);
+        await Promise.all([
+            auditPromise,
+            syncImageAndCleanupPrevious(memberM_before, updatedMember, res, relatedMembersAfter, auditPromise)
+        ]);
         const relatedMembersLogged = new Set();
         for (const previousMember of relatedMembersBefore) {
             const memberId = String(previousMember.id);
             if (relatedMembersLogged.has(memberId) || memberId === String(id)) continue;
             relatedMembersLogged.add(memberId);
             const relatedMember = relatedMembersAfterById.get(memberId);
-            if (relatedMember) await scheduleMemberChangeLog(req, previousMember, relatedMember);
+            if (relatedMember) scheduleMemberChangeLog(req, previousMember, relatedMember);
         }
 
         res.json(updatedMember);
@@ -1257,16 +1284,24 @@ const updateMemberImage = async (req, res) => {
             return res.status(404).json({ message: 'Không tìm thấy thành viên' });
         }
 
-        await recordMemberAudit(req, {
+        const auditPromise = recordMemberAudit(req, {
             action_type: 'update',
             target_member_id: updatedMember.id,
             target_member_name: updatedMember.full_name,
             summary: 'Cập nhật ảnh đại diện thành viên',
             snapshots: [{ member_id: updatedMember.id, before: memberBefore, after: updatedMember }]
         });
-        const imageSynced = await syncImageAndCleanupPrevious(memberBefore, updatedMember, res);
+        const [, syncResult] = await Promise.all([
+            auditPromise,
+            syncImageAndCleanupPrevious(memberBefore, updatedMember, res, [], auditPromise)
+        ]);
+        // true = đầu mối đã nhận ngay (gửi thẳng dự phòng);
+        // 'queued' = đã xếp hàng bền vững, đang gửi nền/thử lại.
+        const imageSynced = syncResult.ok
+            ? true
+            : (syncResult.queued ? 'queued' : false);
 
-        await logToDB(req, 'update', `cập nhật ảnh thành viên ${updatedMember.full_name}`);
+        runInBackground(logToDB(req, 'update', `cập nhật ảnh thành viên ${updatedMember.full_name}`));
         return res.json({ ...updatedMember.toObject(), imageSynced });
     } catch (error) {
         await cleanupMemberImageIfUnused(newImage, req.params.id, res);
@@ -1322,24 +1357,36 @@ const deleteMember = async (req, res) => {
                 after: updatedRelatedById.get(String(previousMember.id)) || null
             });
         }
-        await recordMemberAudit(req, {
+        const auditPromise = recordMemberAudit(req, {
             action_type: 'delete',
             target_member_id: id,
             target_member_name: memberToDelete.full_name,
             summary: 'Xóa thành viên và gỡ các liên kết cha, mẹ, vợ/chồng liên quan',
             snapshots: deleteAuditSnapshots
         });
-        const deleteSyncResult = reportMemberSync(res, await pushDeleteToPeers(
-            {
-                id: String(id),
-                updatedAt: deleteStamp.sync_updated_at.toISOString(),
-                eventId: deleteStamp.sync_event_id,
-                confirmed: true
-            },
-            updatedRelatedMembers
-        ));
-        const imageSynced = deleteSyncResult.ok;
-        if (imageSynced || !deleteSyncResult.configured) {
+        const [, deleteSyncResult] = await Promise.all([
+            auditPromise,
+            queueDeleteToPeers(
+                {
+                    id: String(id),
+                    updatedAt: deleteStamp.sync_updated_at.toISOString(),
+                    eventId: deleteStamp.sync_event_id,
+                    confirmed: true
+                },
+                updatedRelatedMembers,
+                {
+                    // File ảnh cũ chỉ xóa khi đầu mối đã nhận bản xóa
+                    // và kiểm toán đã ghi (nhật ký còn giữ ảnh cũ).
+                    onSynced: async () => {
+                        await auditPromise.catch(() => {});
+                        await cleanupMemberImageIfUnused(
+                            memberToDelete.image, id, res
+                        );
+                    }
+                }
+            ).then(result => reportMemberSync(res, result))
+        ]);
+        if (!deleteSyncResult.configured) {
             await cleanupMemberImageIfUnused(memberToDelete.image, id, res);
         }
         let sheetSyncWarning = '';
@@ -1349,20 +1396,21 @@ const deleteMember = async (req, res) => {
             console.error('Lỗi xóa thành viên khỏi Google Sheets:', error);
             sheetSyncWarning = ' Không thể xóa thành viên khỏi Google Sheets; hãy đồng bộ lên Sheets trước khi nạp dữ liệu từ Sheets.';
         }
-        for (const previousMember of affectedMembers) {
-            const updatedMember = updatedRelatedById.get(String(previousMember.id));
-            if (updatedMember) {
-                await logMemberChanges(req, previousMember, updatedMember);
-
+        runInBackground((async () => {
+            for (const previousMember of affectedMembers) {
+                const updatedMember = updatedRelatedById.get(String(previousMember.id));
+                if (updatedMember) {
+                    await logMemberChanges(req, previousMember, updatedMember);
+                }
             }
-        }
-
-        await logToDB(req, 'delete', `xóa thành viên: ${memberToDelete.full_name}`);
+            await logToDB(req, 'delete', `xóa thành viên: ${memberToDelete.full_name}`);
+        })());
         res.json({
             message: `Đã xóa thành viên "${memberToDelete.full_name}".${sheetSyncWarning}`,
             memberSync: {
                 ok: deleteSyncResult.ok,
                 configured: deleteSyncResult.configured,
+                queued: Boolean(deleteSyncResult.queued),
                 error: deleteSyncResult.error
             }
         });
@@ -1372,16 +1420,33 @@ const deleteMember = async (req, res) => {
     }
 };
 
-// Báo bản ghi vừa sửa (mọi trường, gồm link ảnh mới) sang giaphatree
-// trước khi xóa file Cloudinary cũ: chỉ xóa file cũ khi mọi đầu mối đã
-// nhận bản mới, hoặc khi chưa cấu hình đồng bộ.
-async function syncImageAndCleanupPrevious(previousMember, updatedMember, res, relatedMembers = []) {
-    const result = await syncMembersToPeers([updatedMember, ...relatedMembers], res);
-    if (previousMember && previousMember.image !== updatedMember.image
-        && (result.ok || !result.configured)) {
+// Xếp hàng báo bản ghi vừa sửa (mọi trường, gồm link ảnh mới) sang
+// giaphatree và gửi nền ngay; file Cloudinary cũ chỉ xóa khi mọi đầu
+// mối đã nhận bản mới (onSynced ở nền), hoặc khi chưa cấu hình đồng
+// bộ. Gửi nền hụt thì giữ file cũ (an toàn) và hàng đợi thử lại.
+async function syncImageAndCleanupPrevious(previousMember, updatedMember, res, relatedMembers = [], auditPromise = null) {
+    const imageChanged = previousMember
+        && previousMember.image !== updatedMember.image;
+    const result = await syncMembersToPeers(
+        [updatedMember, ...relatedMembers],
+        res,
+        imageChanged
+            ? {
+                // Chờ kiểm toán ghi xong mới xét xóa file cũ: nhật ký
+                // phiên bản còn tham chiếu ảnh cũ thì phải giữ file.
+                onSynced: async () => {
+                    if (auditPromise) await auditPromise.catch(() => {});
+                    await cleanupPreviousMemberImage(
+                        previousMember, updatedMember, res
+                    );
+                }
+            }
+            : {}
+    );
+    if (imageChanged && !result.configured) {
         await cleanupPreviousMemberImage(previousMember, updatedMember, res);
     }
-    return result.ok;
+    return result;
 }
 
 async function cleanupPreviousMemberImage(previousMember, updatedMember, res) {
@@ -1414,11 +1479,11 @@ async function cleanupMemberImageIfUnused(imageUrl, excludedMemberId, res) {
         const result = await cloudinary.uploader.destroy(publicId);
         if (result.result !== 'ok' && result.result !== 'not found') {
             console.error(`Không thể xóa ảnh thành viên trên Cloudinary (${publicId}):`, result);
-            res.set('X-Image-Cleanup-Warning', 'true');
+            if (res && !res.headersSent) res.set('X-Image-Cleanup-Warning', 'true');
         }
     } catch (error) {
         console.error(`Lỗi xóa ảnh thành viên trên Cloudinary (${publicId}):`, error);
-        res.set('X-Image-Cleanup-Warning', 'true');
+        if (res && !res.headersSent) res.set('X-Image-Cleanup-Warning', 'true');
     }
 }
 

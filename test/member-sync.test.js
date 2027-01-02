@@ -15,6 +15,7 @@ const {
     outboxBackoffMs,
     pushMembersToPeers,
     pushDeleteToPeers,
+    queueMembersToPeers,
     processSyncOutbox,
     parseImageUpdatedAt,
     decideLegacyImageSync
@@ -349,7 +350,7 @@ test('hàng đợi thử lại: gửi hụt thì xếp hàng, thử lại gửi 
         sync_source: 'family-app', sync_event_id: 'evt-v1'
     };
     const failed = await pushMembersToPeers([memberV1], {
-        env, outboxStore,
+        env, outboxStore, scheduleRetry: false,
         fetchImpl: async () => { throw new Error('giaphatree hụt'); }
     });
     assert.equal(failed.ok, false);
@@ -364,7 +365,7 @@ test('hàng đợi thử lại: gửi hụt thì xếp hàng, thử lại gửi 
     }]);
     const bodies = [];
     const report = await processSyncOutbox({
-        env, outboxStore, store,
+        env, outboxStore, store, scheduleRetry: false,
         now: new Date(Date.now() + 60000),
         fetchImpl: async (url, options) => {
             bodies.push(JSON.parse(options.body));
@@ -380,8 +381,8 @@ test('hàng đợi thử lại: gửi hụt thì xếp hàng, thử lại gửi 
 });
 
 test('hàng đợi thử lại: hụt nữa thì backoff tăng dần, xóa cũng xếp hàng', async () => {
-    assert.equal(outboxBackoffMs(1), 30000);
-    assert.equal(outboxBackoffMs(2), 60000);
+    assert.equal(outboxBackoffMs(1), 10000);
+    assert.equal(outboxBackoffMs(2), 20000);
     assert.equal(outboxBackoffMs(20), 30 * 60000);
 
     const outboxStore = createMemoryOutboxStore();
@@ -389,7 +390,7 @@ test('hàng đợi thử lại: hụt nữa thì backoff tăng dần, xóa cũng
     const failed = await pushDeleteToPeers(
         { id: '2', updatedAt: T2, eventId: 'evt-del', confirmed: true },
         [],
-        { env, outboxStore, fetchImpl: async () => { throw new Error('hụt'); } }
+        { env, outboxStore, scheduleRetry: false, fetchImpl: async () => { throw new Error('hụt'); } }
     );
     assert.equal(failed.queued, true);
     assert.equal(await outboxStore.count(), 1);
@@ -400,7 +401,7 @@ test('hàng đợi thử lại: hụt nữa thì backoff tăng dần, xóa cũng
     const now = new Date(Date.now() + 60000);
     const bodies = [];
     const report = await processSyncOutbox({
-        env, outboxStore, store, now,
+        env, outboxStore, store, now, scheduleRetry: false,
         fetchImpl: async (url, options) => {
             bodies.push(JSON.parse(options.body));
             return { ok: false, status: 503, json: async () => ({ message: 'đang ngủ' }) };
@@ -414,7 +415,7 @@ test('hàng đợi thử lại: hụt nữa thì backoff tăng dần, xóa cũng
     );
     const row = [...outboxStore.rows.values()][0];
     assert.equal(row.attempts, 1);
-    assert.equal(new Date(row.next_attempt_at).getTime(), now.getTime() + 30000);
+    assert.equal(new Date(row.next_attempt_at).getTime(), now.getTime() + 10000);
     assert.match(row.last_error, /đang ngủ/);
 });
 
@@ -424,14 +425,14 @@ test('hàng đợi thử lại: gửi thẳng thành công xóa mục chờ cũ 
     await pushMembersToPeers([{
         id: '1', full_name: 'Cũ', sync_updated_at: new Date(T1),
         sync_event_id: 'evt-cu'
-    }], { env, outboxStore, fetchImpl: async () => { throw new Error('hụt'); } });
+    }], { env, outboxStore, scheduleRetry: false, fetchImpl: async () => { throw new Error('hụt'); } });
     assert.equal(await outboxStore.count(), 1);
 
     const sent = await pushMembersToPeers([{
         id: '1', full_name: 'Mới', sync_updated_at: new Date(T2),
         sync_event_id: 'evt-moi'
     }], {
-        env, outboxStore,
+        env, outboxStore, scheduleRetry: false,
         fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ ok: true }) })
     });
     assert.equal(sent.ok, true);
@@ -826,4 +827,93 @@ test('trùng mã trong cùng gói, mốc ảnh bằng nhau: tie-break URL tất 
     assert.equal(checked.payload.members.length, 1);
     assert.equal(checked.payload.members[0].fields.image, IMAGE_ZZZ);
     assert.equal(checked.payload.members[0].imageUpdatedAt, T2);
+});
+
+
+test('xếp hàng trước gửi nền: trả lời queued ngay, nền gửi xong xóa mục + onSynced', async () => {
+    const outboxStore = createMemoryOutboxStore();
+    const env = { IMAGE_SYNC_SECRET: 'test-secret' };
+    let releaseFetch;
+    let background;
+    let synced = 0;
+    const result = await queueMembersToPeers([{
+        id: '1', full_name: 'Sửa nhanh', sync_updated_at: new Date(T2),
+        sync_event_id: 'evt-nhanh'
+    }], {
+        env, outboxStore, scheduleRetry: false,
+        schedule: task => { background = task; },
+        onSynced: async () => { synced += 1; },
+        fetchImpl: () => new Promise(resolve => {
+            releaseFetch = () => resolve({
+                ok: true, status: 200, json: async () => ({ ok: true })
+            });
+        })
+    });
+    // Phản hồi không chờ fetch: đã queued, mục bền vững đã nằm hàng đợi,
+    // onSynced chưa chạy.
+    assert.equal(result.queued, true);
+    assert.equal(result.background, true);
+    assert.equal(await outboxStore.count(), 1);
+    assert.equal(synced, 0);
+    releaseFetch();
+    await background;
+    assert.equal(await outboxStore.count(), 0);
+    assert.equal(synced, 1);
+});
+
+test('xếp hàng trước gửi nền: nền hụt giữ mục thử lại, không onSynced, mục mới không bị bản cũ đè', async () => {
+    const outboxStore = createMemoryOutboxStore();
+    const env = { IMAGE_SYNC_SECRET: 'test-secret' };
+    let background;
+    let synced = 0;
+    const result = await queueMembersToPeers([{
+        id: '1', full_name: 'Bản cũ', sync_updated_at: new Date(T1),
+        sync_event_id: 'evt-cu-nen'
+    }], {
+        env, outboxStore, scheduleRetry: false,
+        schedule: task => { background = task; },
+        onSynced: async () => { synced += 1; },
+        fetchImpl: async () => { throw new Error('giaphatree hụt'); }
+    });
+    assert.equal(result.queued, true);
+    // Sửa mới hơn xếp hàng trong lúc bản cũ đang gửi nền.
+    await outboxStore.enqueue(
+        'https://giaphatree.lecong12.workers.dev/api/member-sync',
+        [{
+            member_id: '1', kind: 'upsert', event_id: 'evt-moi-nen',
+            sync_updated_at: new Date(T3)
+        }],
+        '', new Date(), 15000
+    );
+    await background;
+    assert.equal(synced, 0);
+    assert.equal(await outboxStore.count(), 1);
+    const row = [...outboxStore.rows.values()][0];
+    assert.equal(row.event_id, 'evt-moi-nen');
+});
+
+test('nhận đồng bộ: ghi nhiều người song song, cùng người giữ thứ tự', async () => {
+    let active = 0;
+    let maxActive = 0;
+    const order = [];
+    const store = fakeStore();
+    const baseUpsert = store.upsertMember;
+    store.upsertMember = async (id, fields, meta) => {
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        await new Promise(resolve => setTimeout(resolve, 15));
+        order.push(`${id}:${fields.full_name}`);
+        active -= 1;
+        return baseUpsert(id, fields, meta);
+    };
+    const members = Array.from({ length: 12 }, (_, index) => ({
+        id: String(index + 1),
+        updatedAt: T2,
+        eventId: `evt-${index + 1}`,
+        fields: { full_name: `Người ${index + 1}` }
+    }));
+    const result = await applySyncPayload(upsertPayload(members), store);
+    assert.equal(result.counts.applied, 12);
+    assert.ok(maxActive > 1, `maxActive=${maxActive}`);
+    assert.equal(store.members.size, 12);
 });

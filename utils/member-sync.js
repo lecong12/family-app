@@ -687,6 +687,13 @@ async function applySyncPayload(body, store) {
         ...payload.deleted.map(entry => entry.id)
     ])];
     const cache = store.preload ? await store.preload(ids) : null;
+    // Quyết định LWW chạy nối tiếp trên cache (đúng thứ tự gói), nhưng
+    // ghi MongoDB gom lại chạy song song theo từng người: người khác
+    // nhau ghi cùng lúc, cùng một người giữ nguyên thứ tự. Gói 1 người
+    // không đổi; gói full/pull gần nghìn người không còn chờ từng
+    // round-trip nối tiếp.
+    const writeOps = [];
+    const queueWrite = (id, run) => writeOps.push({ id: String(id), run });
     const getMember = async id => (cache
         ? (cache.members.get(id) || null)
         : store.getMember(id));
@@ -768,15 +775,19 @@ async function applySyncPayload(body, store) {
                 meta.image_updated_at = new Date(imageDecision.stampMs);
             }
         }
-        const saved = await store.upsertMember(entry.id, fieldsToApply, meta, !existing);
+        queueWrite(entry.id, () => store.upsertMember(
+            entry.id, fieldsToApply, meta, !existing
+        ));
         if (cache) {
-            cache.members.set(entry.id, saved || { ...existing, id: entry.id, ...fieldsToApply, ...meta });
+            cache.members.set(entry.id, {
+                ...existing, id: entry.id, ...fieldsToApply, ...meta
+            });
             cache.tombstones.delete(entry.id);
         }
         if (imageDecision.apply && imageDecision.counted) {
             counts.imageApplied += 1;
         }
-        if (tombstone) await store.deleteTombstone(entry.id);
+        if (tombstone) queueWrite(entry.id, () => store.deleteTombstone(entry.id));
         if (existing) counts.updated += 1;
         else counts.created += 1;
         counts.applied += 1;
@@ -811,7 +822,7 @@ async function applySyncPayload(body, store) {
             continue;
         }
         if (existing) {
-            await store.deleteMember(entry.id);
+            queueWrite(entry.id, () => store.deleteMember(entry.id));
             counts.deleted += 1;
             counts.applied += 1;
             if (cache) cache.members.delete(entry.id);
@@ -823,10 +834,12 @@ async function applySyncPayload(body, store) {
             sync_event_id: entry.eventId,
             deleted_at: new Date()
         };
-        await store.putTombstone(savedTombstone);
+        queueWrite(entry.id, () => store.putTombstone(savedTombstone));
         counts.tombstoned += 1;
         if (cache) cache.tombstones.set(entry.id, savedTombstone);
     }
+
+    await runQueuedWrites(writeOps);
 
     return {
         ok: true,
@@ -837,6 +850,39 @@ async function applySyncPayload(body, store) {
         counts,
         errors
     };
+}
+
+/** Chạy các ghi đã gom: song song tối đa 16 người, cùng người nối tiếp.
+ *  Một ghi hụt không chặn các ghi khác; xong hết mới throw lỗi đầu tiên
+ *  để bên gửi thử lại cả gói (LWW + event_id làm lần thử lại an toàn). */
+async function runQueuedWrites(writeOps) {
+    if (!writeOps.length) return;
+    const byId = new Map();
+    for (const op of writeOps) {
+        if (!byId.has(op.id)) byId.set(op.id, []);
+        byId.get(op.id).push(op.run);
+    }
+    const groups = [...byId.values()];
+    let next = 0;
+    let firstError = null;
+    const worker = async () => {
+        while (next < groups.length) {
+            const group = groups[next];
+            next += 1;
+            for (const run of group) {
+                try {
+                    await run();
+                } catch (error) {
+                    if (!firstError) firstError = error;
+                    break;
+                }
+            }
+        }
+    };
+    await Promise.all(
+        Array.from({ length: Math.min(16, groups.length) }, worker)
+    );
+    if (firstError) throw firstError;
 }
 
 /** Dữ liệu trả cho mode pull: toàn bộ thành viên + bia mộ. */
@@ -856,21 +902,31 @@ async function buildPullResponse(store, env = process.env) {
     };
 }
 
+// Chỉ lấy trường đồng bộ cần (bỏ _id/__v và trường ngoài canonical)
+// để gói pull/full và preload nhẹ hơn.
+const MEMBER_SYNC_SELECT = [
+    'id', ...CANONICAL_FIELDS,
+    'sync_updated_at', 'image_updated_at', 'sync_source', 'sync_event_id'
+].join(' ') + ' -_id';
+const TOMBSTONE_SYNC_SELECT = 'id sync_updated_at sync_source sync_event_id -_id';
+
 /** Store MongoDB thật từ hai model Member + MemberTombstone. */
 function createMongoSyncStore(Member, MemberTombstone) {
     return {
         async preload(ids) {
             const [members, tombstones] = await Promise.all([
-                Member.find({ id: { $in: ids } }).lean(),
-                MemberTombstone.find({ id: { $in: ids } }).lean()
+                Member.find({ id: { $in: ids } }).select(MEMBER_SYNC_SELECT).lean(),
+                MemberTombstone.find({ id: { $in: ids } })
+                    .select(TOMBSTONE_SYNC_SELECT).lean()
             ]);
             return {
                 members: new Map(members.map(member => [String(member.id), member])),
                 tombstones: new Map(tombstones.map(item => [String(item.id), item]))
             };
         },
-        getMember: id => Member.findOne({ id }).lean(),
-        getTombstone: id => MemberTombstone.findOne({ id }).lean(),
+        getMember: id => Member.findOne({ id }).select(MEMBER_SYNC_SELECT).lean(),
+        getTombstone: id => MemberTombstone.findOne({ id })
+            .select(TOMBSTONE_SYNC_SELECT).lean(),
         async upsertMember(id, fields, meta, isNew) {
             const set = { ...fields, ...meta };
             if (isNew && !set.sheet_source) {
@@ -879,21 +935,31 @@ function createMongoSyncStore(Member, MemberTombstone) {
                     ? 'dData'
                     : 'Data';
             }
-            return Member.findOneAndUpdate(
+            // updateOne thay findOneAndUpdate(new): không cần đọc lại
+            // bản ghi vừa ghi (cache quyết định đã có sẵn).
+            await Member.updateOne(
                 { id },
                 { $set: set },
-                { upsert: true, new: true, runValidators: true }
-            ).lean();
+                { upsert: true, runValidators: true }
+            );
+            return null;
         },
         deleteMember: id => Member.deleteOne({ id }),
-        putTombstone: tombstone => MemberTombstone.findOneAndUpdate(
+        putTombstone: tombstone => MemberTombstone.updateOne(
             { id: tombstone.id },
             { $set: tombstone },
-            { upsert: true, new: true, runValidators: true }
-        ).lean(),
+            { upsert: true, runValidators: true }
+        ),
         deleteTombstone: id => MemberTombstone.deleteOne({ id }),
-        listMembers: () => Member.find().lean(),
-        listTombstones: () => MemberTombstone.find().lean()
+        listMembers: () => Member.find().select(MEMBER_SYNC_SELECT).lean(),
+        listTombstones: () => MemberTombstone.find()
+            .select(TOMBSTONE_SYNC_SELECT).lean(),
+        // Full sync chỉ cần danh sách mã để đếm khớp/lệch, không tải
+        // toàn bộ hồ sơ hai lần.
+        listMemberIds: async () => {
+            const rows = await Member.find().select('id -_id').lean();
+            return rows.map(row => String(row.id));
+        }
     };
 }
 
@@ -961,11 +1027,11 @@ async function sendSyncPayload(payload, options = {}) {
 // --- Hàng đợi thử lại (SyncOutbox) -------------------------------------
 // Gửi sang giaphatree hụt (mạng, 5xx, đầu mối đang ngủ...) thì xếp hàng
 // bền vững trong MongoDB theo từng người + đầu mối, thử lại backoff
-// 30 giây -> 30 phút. Lúc thử lại đọc bản MỚI NHẤT từ Member/tombstone
+// 10 giây -> 30 phút. Lúc thử lại đọc bản MỚI NHẤT từ Member/tombstone
 // nên không gửi bản cũ. Render và Vercel chung MongoDB nên chung hàng
 // đợi; claim nguyên tử bằng next_attempt_at + lock_token chống hai nơi
 // cùng gửi một mục (trùng vẫn vô hại nhờ LWW + sync_event_id).
-const OUTBOX_INITIAL_DELAY_MS = 30000;
+const OUTBOX_INITIAL_DELAY_MS = 10000;
 const OUTBOX_MAX_DELAY_MS = 30 * 60000;
 const OUTBOX_LEASE_MS = 5 * 60000;
 const OUTBOX_BATCH_LIMIT = 500;
@@ -1000,21 +1066,31 @@ function createMemoryOutboxStore() {
     const keyOf = (peerUrl, memberId) => `${peerUrl}\n${memberId}`;
     return {
         rows,
-        async enqueue(peerUrl, entries, error, now = new Date()) {
+        async enqueue(peerUrl, entries, error, now = new Date(),
+            delayMs = OUTBOX_INITIAL_DELAY_MS) {
+            let queued = 0;
             for (const entry of entries) {
                 const key = keyOf(peerUrl, entry.member_id);
                 const previous = rows.get(key);
+                // Không để lần gửi cũ hụt đè mục của lần sửa mới hơn
+                // đã xếp hàng trong lúc gửi.
+                const previousMs = previous?.sync_updated_at
+                    ? new Date(previous.sync_updated_at).getTime() : 0;
+                const entryMs = entry.sync_updated_at
+                    ? new Date(entry.sync_updated_at).getTime() : 0;
+                if (previous && previousMs > entryMs) continue;
                 rows.set(key, {
                     _id: previous?._id || key,
                     peer_url: peerUrl,
                     ...entry,
                     attempts: 0,
-                    next_attempt_at: new Date(now.getTime() + OUTBOX_INITIAL_DELAY_MS),
+                    next_attempt_at: new Date(now.getTime() + delayMs),
                     lock_token: '',
                     last_error: String(error || '').slice(0, 500)
                 });
+                queued += 1;
             }
-            return entries.length;
+            return queued;
         },
         async clear(peerUrl, entries) {
             let cleared = 0;
@@ -1068,6 +1144,22 @@ function createMemoryOutboxStore() {
             }
             return false;
         },
+        async completeMany(entries) {
+            let done = 0;
+            for (const entry of entries) {
+                if (await this.complete(entry)) done += 1;
+            }
+            return done;
+        },
+        async failMany(entries, error, nextAttemptAtOf) {
+            let done = 0;
+            for (const entry of entries) {
+                if (await this.fail(entry, error, nextAttemptAtOf(entry))) {
+                    done += 1;
+                }
+            }
+            return done;
+        },
         count: async () => rows.size
     };
 }
@@ -1075,26 +1167,51 @@ function createMemoryOutboxStore() {
 /** Hàng đợi MongoDB thật từ model SyncOutbox. */
 function createMongoOutboxStore(SyncOutbox) {
     return {
-        async enqueue(peerUrl, entries, error, now = new Date()) {
+        async enqueue(peerUrl, entries, error, now = new Date(),
+            delayMs = OUTBOX_INITIAL_DELAY_MS) {
             if (!entries.length) return 0;
-            const nextAttemptAt = new Date(now.getTime() + OUTBOX_INITIAL_DELAY_MS);
-            await SyncOutbox.bulkWrite(entries.map(entry => ({
-                updateOne: {
-                    filter: { peer_url: peerUrl, member_id: entry.member_id },
-                    update: {
-                        $set: {
-                            kind: entry.kind,
-                            event_id: entry.event_id,
-                            sync_updated_at: entry.sync_updated_at,
-                            attempts: 0,
-                            next_attempt_at: nextAttemptAt,
-                            lock_token: '',
-                            last_error: String(error || '').slice(0, 500)
-                        }
-                    },
-                    upsert: true
-                }
-            })), { ordered: false });
+            const nextAttemptAt = new Date(now.getTime() + delayMs);
+            try {
+                await SyncOutbox.bulkWrite(entries.map(entry => ({
+                    updateOne: {
+                        // Chỉ ghi đè mục cũ hơn/bằng: lần gửi cũ hụt
+                        // không được đè mục của lần sửa mới hơn đã xếp
+                        // hàng trong lúc gửi. Mục mới hơn làm filter
+                        // trượt và upsert chạm unique index (11000) —
+                        // đúng ý muốn giữ mục mới, bỏ qua lỗi trùng đó.
+                        filter: {
+                            peer_url: peerUrl,
+                            member_id: entry.member_id,
+                            $or: [
+                                { sync_updated_at: null },
+                                {
+                                    sync_updated_at: {
+                                        $lte: entry.sync_updated_at
+                                            || new Date(0)
+                                    }
+                                }
+                            ]
+                        },
+                        update: {
+                            $set: {
+                                kind: entry.kind,
+                                event_id: entry.event_id,
+                                sync_updated_at: entry.sync_updated_at,
+                                attempts: 0,
+                                next_attempt_at: nextAttemptAt,
+                                lock_token: '',
+                                last_error: String(error || '').slice(0, 500)
+                            }
+                        },
+                        upsert: true
+                    }
+                })), { ordered: false });
+            } catch (bulkError) {
+                const writeErrors = bulkError.writeErrors || [];
+                const onlyDuplicates = writeErrors.length > 0
+                    && writeErrors.every(item => item.code === 11000);
+                if (!onlyDuplicates) throw bulkError;
+            }
             return entries.length;
         },
         async clear(peerUrl, entries) {
@@ -1119,21 +1236,22 @@ function createMongoOutboxStore(SyncOutbox) {
         },
         async claimDue(now = new Date(), limit = OUTBOX_BATCH_LIMIT) {
             const due = await SyncOutbox.find({ next_attempt_at: { $lte: now } })
-                .sort({ next_attempt_at: 1 }).limit(limit).lean();
+                .select('_id').sort({ next_attempt_at: 1 }).limit(limit).lean();
+            if (!due.length) return [];
             const token = newSyncEventId();
             const leaseUntil = new Date(now.getTime() + OUTBOX_LEASE_MS);
-            const claimed = [];
-            for (const row of due) {
-                // Claim nguyên tử: chỉ nơi đổi được next_attempt_at từ
-                // quá khứ sang hạn thuê mới được xử lý mục này.
-                const updated = await SyncOutbox.findOneAndUpdate(
-                    { _id: row._id, next_attempt_at: { $lte: now } },
-                    { $set: { next_attempt_at: leaseUntil, lock_token: token } },
-                    { new: true }
-                ).lean();
-                if (updated) claimed.push(updated);
-            }
-            return claimed;
+            // Claim hàng loạt nguyên tử từng bản ghi: updateMany chỉ
+            // đổi được mục còn đến hạn; nơi khác claim trước thì mục
+            // đó đã có hạn thuê tương lai nên không bị đổi nữa. Đọc
+            // lại theo lock_token riêng của lần claim này.
+            await SyncOutbox.updateMany(
+                {
+                    _id: { $in: due.map(row => row._id) },
+                    next_attempt_at: { $lte: now }
+                },
+                { $set: { next_attempt_at: leaseUntil, lock_token: token } }
+            );
+            return SyncOutbox.find({ lock_token: token }).lean();
         },
         async complete(entry) {
             const result = await SyncOutbox.deleteOne({
@@ -1160,6 +1278,40 @@ function createMongoOutboxStore(SyncOutbox) {
                 }
             );
             return result.modifiedCount > 0;
+        },
+        async completeMany(entries) {
+            if (!entries.length) return 0;
+            const result = await SyncOutbox.bulkWrite(entries.map(entry => ({
+                deleteOne: {
+                    filter: {
+                        _id: entry._id,
+                        lock_token: entry.lock_token,
+                        event_id: entry.event_id
+                    }
+                }
+            })), { ordered: false });
+            return result.deletedCount || 0;
+        },
+        async failMany(entries, error, nextAttemptAtOf) {
+            if (!entries.length) return 0;
+            const result = await SyncOutbox.bulkWrite(entries.map(entry => ({
+                updateOne: {
+                    filter: {
+                        _id: entry._id,
+                        lock_token: entry.lock_token,
+                        event_id: entry.event_id
+                    },
+                    update: {
+                        $inc: { attempts: 1 },
+                        $set: {
+                            next_attempt_at: nextAttemptAtOf(entry),
+                            lock_token: '',
+                            last_error: String(error || '').slice(0, 500)
+                        }
+                    }
+                }
+            })), { ordered: false });
+            return result.modifiedCount || 0;
         },
         count: () => SyncOutbox.countDocuments()
     };
@@ -1189,6 +1341,45 @@ function resolveMemberStore(options = {}) {
     return createMongoSyncStore(Member, MemberTombstone);
 }
 
+// Hẹn thử lại ngay trong tiến trình khi đến hạn backoff đầu tiên,
+// thay vì chờ worker mỗi phút: hụt thoáng qua tự lành sau ~10 giây.
+// Timer unref + gộp nhiều lần hẹn thành một; không đánh thức Render
+// (chỉ chạy khi tiến trình đang thức; Render ngủ thì worker lúc thức
+// dậy + hàng đợi chung MongoDB vẫn xử lý, Vercel dựa vào Render đó).
+let outboxRetryTimer = null;
+function scheduleOutboxRetry(options = {}, delayMs = OUTBOX_INITIAL_DELAY_MS) {
+    if (options.scheduleRetry === false || outboxRetryTimer) return;
+    outboxRetryTimer = setTimeout(() => {
+        outboxRetryTimer = null;
+        const { onSynced, schedule, ...retryOptions } = options;
+        processSyncOutbox(retryOptions).catch(error => {
+            console.error('Lỗi thử lại đồng bộ theo hẹn:', error.message);
+        });
+    }, delayMs);
+    if (outboxRetryTimer.unref) outboxRetryTimer.unref();
+}
+
+/** Chạy tác vụ nền sau phản hồi: Vercel dùng waitUntil để hàm không
+ *  bị đóng băng giữa chừng; Render tiến trình dài hạn chạy thẳng. */
+function scheduleBackground(task, options = {}) {
+    const guarded = Promise.resolve(task).catch(error => {
+        console.error('Lỗi đồng bộ nền:', error.message);
+    });
+    if (options.schedule) {
+        options.schedule(guarded);
+        return guarded;
+    }
+    if (process.env.VERCEL) {
+        try {
+            require('@vercel/functions').waitUntil(guarded);
+        } catch {
+            // Không có waitUntil: tác vụ vẫn chạy, hàng đợi bền vững
+            // là lưới an toàn nếu tiến trình bị đóng băng.
+        }
+    }
+    return guarded;
+}
+
 /**
  * Gửi gói + xếp hàng thử lại cho đầu mối gửi hụt; đầu mối nhận được thì
  * xóa mục chờ cũ của đúng những người đó. Không throw vì lỗi hàng đợi.
@@ -1213,11 +1404,69 @@ async function sendWithOutbox(payload, options = {}) {
             }
         }
         result.queued = result.queuedCount > 0;
+        if (result.queued) scheduleOutboxRetry(options);
     } catch (error) {
         console.error('Không xếp hàng thử lại đồng bộ được:', error.message);
         result.queueError = error.message;
     }
     return result;
+}
+
+// Xếp hàng trước, gửi nền ngay sau: hạn thử lại dự phòng nếu tiến
+// trình chết trước khi gửi nền xong (worker nơi còn lại nhặt được).
+const QUEUE_FIRST_SAFETY_DELAY_MS = 15000;
+
+/**
+ * Đường sửa một người: xếp hàng bền vững vào sync_outbox TRƯỚC (một
+ * bulkWrite) rồi trả lời ngay, gửi sang giaphatree ở nền ngay lập tức
+ * (không chờ hạn dự phòng). Phản hồi không còn chờ fetch sang đầu mối
+ * (thường vài trăm ms, hụt thì tới timeout 8 giây) + xóa hàng đợi;
+ * không mất sửa vì mục đã nằm trong MongoDB trước khi trả lời, gửi
+ * nền hụt thì backoff thử lại như cũ, tiến trình chết thì worker
+ * Render/Vercel còn lại xử lý mục đến hạn. onSynced chạy khi mọi đầu
+ * mối đã nhận (vd xóa file ảnh cũ). Chưa cấu hình/hàng đợi không dùng
+ * được thì quay về gửi thẳng chờ kết quả như trước.
+ */
+async function queueSyncPayload(payload, options = {}) {
+    const env = options.env || process.env;
+    const peers = options.peers || syncPeerUrls(env);
+    if (!env.IMAGE_SYNC_SECRET || peers.length === 0) {
+        return {
+            ok: false, configured: false, queued: false, queuedCount: 0,
+            background: false, peers: [],
+            error: !env.IMAGE_SYNC_SECRET
+                ? 'Chưa đặt IMAGE_SYNC_SECRET'
+                : 'Chưa cấu hình đầu mối đồng bộ'
+        };
+    }
+    const entries = payloadOutboxEntries(payload);
+    const outbox = entries.length ? resolveOutboxStore(options) : null;
+    if (!outbox) {
+        const result = await sendWithOutbox(payload, options);
+        if (result.ok && options.onSynced) await options.onSynced(result);
+        return { ...result, background: false };
+    }
+    try {
+        await Promise.all(peers.map(url => outbox.enqueue(
+            url, entries, '', new Date(), QUEUE_FIRST_SAFETY_DELAY_MS
+        )));
+    } catch (error) {
+        console.error('Không xếp hàng đồng bộ trước được, gửi thẳng:',
+            error.message);
+        const result = await sendWithOutbox(payload, options);
+        if (result.ok && options.onSynced) await options.onSynced(result);
+        return { ...result, background: false, queueError: error.message };
+    }
+    scheduleBackground((async () => {
+        const result = await sendWithOutbox(payload, options);
+        if (result.ok && options.onSynced) await options.onSynced(result);
+        return result;
+    })(), options);
+    return {
+        ok: false, configured: true, queued: true,
+        queuedCount: entries.length * peers.length,
+        background: true, peers: [], error: null
+    };
 }
 
 /**
@@ -1249,7 +1498,8 @@ async function processSyncOutbox(options = {}) {
         byPeer.get(entry.peer_url).push(entry);
     }
 
-    for (const [peerUrl, entries] of byPeer) {
+    // Các đầu mối độc lập nhau: xử lý song song (thường chỉ giaphatree).
+    await Promise.all([...byPeer].map(async ([peerUrl, entries]) => {
         const ids = entries.map(entry => String(entry.member_id));
         let membersById;
         let tombstonesById;
@@ -1284,11 +1534,15 @@ async function processSyncOutbox(options = {}) {
                 obsolete.push(entry);
             }
         }
-        for (const entry of obsolete) {
-            if (await outbox.complete(entry)) report.skipped += 1;
+        if (obsolete.length) {
+            report.skipped += outbox.completeMany
+                ? await outbox.completeMany(obsolete)
+                : (await Promise.all(
+                    obsolete.map(entry => outbox.complete(entry))
+                )).filter(Boolean).length;
         }
         const active = entries.filter(entry => !obsolete.includes(entry));
-        if (!active.length) continue;
+        if (!active.length) return;
         const payload = buildSyncPayload({
             mode: deletedEntries.length ? 'delete' : 'upsert',
             members: memberEntries,
@@ -1300,25 +1554,30 @@ async function processSyncOutbox(options = {}) {
         });
         const peerResult = sent.peers[0] || { ok: false, error: sent.error };
         if (peerResult.ok) {
-            for (const entry of active) {
-                if (await outbox.complete(entry)) report.sent += 1;
-            }
+            report.sent += outbox.completeMany
+                ? await outbox.completeMany(active)
+                : (await Promise.all(
+                    active.map(entry => outbox.complete(entry))
+                )).filter(Boolean).length;
         } else {
-            for (const entry of active) {
-                const attempts = (entry.attempts || 0) + 1;
-                const nextAttemptAt = new Date(
-                    now.getTime() + outboxBackoffMs(attempts)
-                );
-                if (await outbox.fail(entry, peerResult.error, nextAttemptAt)) {
-                    report.failed += 1;
-                }
-            }
+            const nextAttemptAtOf = entry => new Date(
+                now.getTime() + outboxBackoffMs((entry.attempts || 0) + 1)
+            );
+            report.failed += outbox.failMany
+                ? await outbox.failMany(active, peerResult.error, nextAttemptAtOf)
+                : (await Promise.all(active.map(entry => outbox.fail(
+                    entry, peerResult.error, nextAttemptAtOf(entry)
+                )))).filter(Boolean).length;
+            if (report.failed) scheduleOutboxRetry(options,
+                outboxBackoffMs(Math.min(
+                    ...active.map(entry => (entry.attempts || 0) + 1)
+                )));
         }
         report.peers.push({
             url: peerUrl, ok: peerResult.ok,
             count: active.length, error: peerResult.error || null
         });
-    }
+    }));
     return { ...report, configured: true };
 }
 
@@ -1371,6 +1630,30 @@ async function pushDeleteToPeers(deletedEntry, relatedMembers = [], options = {}
     );
 }
 
+/** Như pushMembersToPeers nhưng xếp hàng trước + gửi nền (đường sửa
+ *  một người): trả lời nhanh, vẫn bền vững nhờ sync_outbox. */
+async function queueMembersToPeers(members, options = {}) {
+    const list = (members || []).filter(Boolean);
+    if (!list.length) return { ok: true, configured: isMemberSyncConfigured(options.env), peers: [], error: null, queued: false, queuedCount: 0, background: false };
+    return queueSyncPayload(
+        buildSyncPayload({ mode: 'upsert', members: list, env: options.env }),
+        options
+    );
+}
+
+/** Như pushDeleteToPeers nhưng xếp hàng trước + gửi nền. */
+async function queueDeleteToPeers(deletedEntry, relatedMembers = [], options = {}) {
+    return queueSyncPayload(
+        buildSyncPayload({
+            mode: 'delete',
+            members: (relatedMembers || []).filter(Boolean),
+            deleted: [deletedEntry],
+            env: options.env
+        }),
+        options
+    );
+}
+
 /** Push toàn bộ (full) từ store: mọi thành viên + bia mộ. Thiếu người ở
  *  phía bên kia không bị xóa (full không phải replace-all). */
 async function pushFullToPeers(store, options = {}) {
@@ -1404,12 +1687,19 @@ async function fullSyncWithPeers(store, options = {}) {
     }
     const peerReports = [];
     for (const url of peers) {
-        const localBefore = await store.listMembers();
-        const localIds = new Set(localBefore.map(member => String(member.id)));
-        const pullSent = await sendSyncPayload(
-            buildSyncPayload({ mode: 'pull', env }),
-            { ...options, peers: [url] }
-        );
+        // Chỉ cần mã người để đếm khớp/lệch; lấy song song với pull
+        // thay vì tải toàn bộ hồ sơ nối tiếp trước đó.
+        const [localIdList, pullSent] = await Promise.all([
+            store.listMemberIds
+                ? store.listMemberIds()
+                : store.listMembers()
+                    .then(rows => rows.map(member => String(member.id))),
+            sendSyncPayload(
+                buildSyncPayload({ mode: 'pull', env }),
+                { ...options, peers: [url] }
+            )
+        ]);
+        const localIds = new Set(localIdList);
         const pullPeer = pullSent.peers[0] || { ok: false, error: pullSent.error };
         const report = {
             url,
@@ -1524,6 +1814,9 @@ module.exports = {
     startSyncOutboxWorker,
     pushMembersToPeers,
     pushDeleteToPeers,
+    queueSyncPayload,
+    queueMembersToPeers,
+    queueDeleteToPeers,
     pushFullToPeers,
     fullSyncWithPeers,
     isValidSyncSecret

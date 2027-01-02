@@ -123,13 +123,20 @@ Cách hoạt động:
   (`POST /api/member-sync`, header `x-sync-secret`); giaphatree sửa thì báo
   ngược lại cùng endpoint này ở family-app. Bên nhận không báo tiếp
   (chống vòng lặp). Lỗi đồng bộ không làm hỏng thao tác chính, chỉ ghi log
-  và trả header `X-Member-Sync` / trường `memberSync`. Gửi sang
-  giaphatree hụt thì mục đó vào hàng đợi bền vững `sync_outbox` trong
-  MongoDB (gộp theo từng người + đầu mối), worker thử lại mỗi phút với
-  backoff 30 giây → tối đa 30 phút, lúc gửi lại đọc bản mới nhất của
-  người đó/bia mộ. Render và Vercel chung MongoDB nên chung hàng đợi;
-  claim nguyên tử chống hai nơi gửi trùng. Header
-  `X-Member-Sync: queued` nghĩa là đã xếp hàng chờ thử lại.
+  và trả header `X-Member-Sync` / trường `memberSync`. Thêm/sửa/xóa
+  một người, đổi ảnh và sửa GPS **xếp hàng bền vững vào `sync_outbox`
+  trước rồi gửi nền ngay** (Vercel dùng `waitUntil`): phản hồi không
+  chờ fetch sang giaphatree, header `X-Member-Sync: queued` nghĩa là
+  đã xếp hàng và đang gửi nền/thử lại — không mất sửa vì mục đã nằm
+  trong MongoDB trước khi trả lời; đổi ảnh trả `imageSynced: 'queued'`
+  tương tự. Gửi hụt thì thử lại backoff 10 giây → tối đa 30 phút
+  (hẹn thử lại ngay trong tiến trình khi còn thức, worker mỗi phút là
+  lưới dự phòng), lúc gửi lại đọc bản mới nhất của người đó/bia mộ.
+  Render và Vercel chung MongoDB nên chung hàng đợi; claim nguyên tử
+  chống hai nơi gửi trùng. Worker không đánh thức Render: Render ngủ
+  sau thời gian không có request như cũ, mục chờ được xử lý khi
+  Render thức dậy hoặc ngay ở lần gửi nền của Vercel. Import/full/gộp
+  vẫn gửi thẳng chờ báo cáo.
 - Xung đột theo **LWW**: bản sửa mới hơn (`sync_updated_at`) thắng; bản cũ
   hơn bị bỏ qua và đếm là conflict; cùng thời gian + cùng `sync_event_id`
   là idempotent. Bản ghi cũ chưa từng đồng bộ được coi như cũ nhất.
