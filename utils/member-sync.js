@@ -17,8 +17,15 @@
 // Member.image_updated_at), độc lập với updatedAt toàn bản ghi: bản ghi
 // cũ hơn toàn cục nhưng ảnh mới hơn thì chỉ áp ảnh; bản ghi mới hơn
 // nhưng ảnh cũ/không rõ mốc thì áp trường khác và giữ ảnh hiện tại.
-// imageUpdatedAt vắng mặt = mốc không rõ (0): chỉ áp ảnh khi ảnh hiện
-// tại rỗng (và chưa có mốc xóa ảnh) hoặc trùng, không đè ảnh khác.
+// imageUpdatedAt vắng mặt = mốc không rõ (0). Mốc đang lưu đã rõ thì
+// thắng ảnh không rõ mốc (kể cả đã xóa ảnh: không hồi sinh). Hai ca
+// không phân định được bằng mốc — mốc bằng nhau nhưng ảnh khác, và cả
+// hai bên cùng không rõ mốc mà ảnh khác — dùng tie-break tất định:
+// URL ảnh lớn hơn theo thứ tự từ điển thắng (rỗng luôn thua ảnh có
+// link, nên xóa ảnh cần mốc mới hơn hẳn mới thắng). Quy tắc chỉ phụ
+// thuộc cặp URL nên hai phía áp cùng quy tắc sẽ hội tụ về một ảnh và
+// các lần full sync sau là no-op, không flip-flop qua lại; phía gửi
+// muốn ảnh của mình thắng chắc chắn thì gửi imageUpdatedAt mới hơn.
 const crypto = require('crypto');
 const { MEMBER_ID_RE, isSyncableImage, safeEqual } = require('./image-sync');
 
@@ -177,6 +184,32 @@ const storedImageTimeMs = member => {
 };
 
 const MAX_IMAGE_FUTURE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Kiểm tra + chuẩn hóa một imageUpdatedAt nhận được (member-sync và
+ * endpoint cũ member-image-sync dùng chung). Vắng mặt/null/mốc epoch
+ * hoặc trước epoch = mốc không rõ (imageMs null). Sai định dạng hoặc ở
+ * tương lai quá 1 ngày = lỗi. Trả { ok, imageMs, message? }.
+ */
+function parseImageUpdatedAt(value, nowMs = Date.now()) {
+    if (value === undefined || value === null) return { ok: true, imageMs: null };
+    const parsedMs = parseSyncTime(value);
+    if (!Number.isFinite(parsedMs)) {
+        return { ok: false, imageMs: null, message: 'imageUpdatedAt phải là thời gian ISO hợp lệ' };
+    }
+    if (parsedMs > nowMs + MAX_IMAGE_FUTURE_MS) {
+        return { ok: false, imageMs: null, message: 'imageUpdatedAt không được ở tương lai quá 1 ngày' };
+    }
+    return { ok: true, imageMs: parsedMs > 0 ? parsedMs : null };
+}
+
+/**
+ * Tie-break tất định khi mốc ảnh không phân định được (bằng nhau, hoặc
+ * cả hai cùng không rõ) mà hai ảnh khác nhau: URL lớn hơn theo thứ tự
+ * từ điển thắng. Chỉ phụ thuộc cặp URL, không phụ thuộc hướng gửi,
+ * nên không flip-flop giữa các lần full sync.
+ */
+const imageTieBreakWins = (incoming, current) => incoming > current;
 
 /**
  * Kiểm tra + chuẩn hóa fields nhận được. Chỉ nhận trường canonical,
@@ -349,20 +382,12 @@ function validateSyncPayload(body) {
             continue;
         }
         // imageUpdatedAt tùy chọn: vắng mặt/null = mốc ảnh không rõ.
-        let imageMs = null;
-        if (raw.imageUpdatedAt !== undefined && raw.imageUpdatedAt !== null) {
-            const parsedImageMs = parseSyncTime(raw.imageUpdatedAt);
-            if (!Number.isFinite(parsedImageMs)) {
-                memberErrors.push({ id, message: 'imageUpdatedAt phải là thời gian ISO hợp lệ' });
-                continue;
-            }
-            if (parsedImageMs > Date.now() + MAX_IMAGE_FUTURE_MS) {
-                memberErrors.push({ id, message: 'imageUpdatedAt không được ở tương lai quá 1 ngày' });
-                continue;
-            }
-            // Mốc epoch/trước epoch coi như không rõ.
-            imageMs = parsedImageMs > 0 ? parsedImageMs : null;
+        const parsedImage = parseImageUpdatedAt(raw.imageUpdatedAt);
+        if (!parsedImage.ok) {
+            memberErrors.push({ id, message: parsedImage.message });
+            continue;
         }
+        const imageMs = parsedImage.imageMs;
         const checked = validateSyncFields(raw.fields, id);
         if (!checked.ok) {
             memberErrors.push({ id, message: checked.errors.join('; ') });
@@ -390,7 +415,11 @@ function validateSyncPayload(body) {
                 : [previous, entry];
             if ('image' in loser.fields
                 && (!('image' in winner.fields)
-                    || (loser.imageMs || 0) > (winner.imageMs || 0))) {
+                    || (loser.imageMs || 0) > (winner.imageMs || 0)
+                    // Mốc ảnh bằng nhau/cùng không rõ: tie-break URL
+                    // như decideImageApply để kết quả tất định.
+                    || ((loser.imageMs || 0) === (winner.imageMs || 0)
+                        && imageTieBreakWins(loser.fields.image, winner.fields.image)))) {
                 winner.fields = { ...winner.fields, image: loser.fields.image };
                 if (loser.imageMs) {
                     winner.imageMs = loser.imageMs;
@@ -530,16 +559,25 @@ function buildSyncPayload({ mode, members = [], deleted = [], eventId, env } = {
 
 /**
  * Quyết định riêng cho trường image của một entry so với bản đang lưu.
- * Trả { apply, stampMs, changed, counted } (counted: tính vào counts.imageApplied):
+ * Trả { apply, stampMs, changed, counted } (counted: tính vào
+ * counts.imageApplied; stampMs null = áp ảnh nhưng không đổi mốc ảnh):
  * - Không có trường image trong entry: không đụng ảnh/mốc ảnh.
  * - Người mới: áp tất cả; mốc = imageUpdatedAt, vắng mặt thì updatedAt.
  * - Ảnh trùng hiện tại: chỉ áp khi mốc ảnh gửi tới mới hơn mốc đang
  *   lưu (ghi lại cùng ảnh + mốc mới để bản ảnh cũ hơn không đè sau này).
- * - Ảnh khác, có mốc: áp khi mốc mới hơn mốc ảnh đang lưu.
- * - Ảnh khác, không rõ mốc: chỉ áp khi ảnh hiện tại rỗng và chưa có
- *   mốc ảnh (chưa từng có/xóa ảnh); mốc ghi = updatedAt của entry.
- *   Ảnh hiện tại rỗng nhưng đã có mốc (đã xóa ảnh) thì không hồi sinh
- *   ảnh không rõ mốc.
+ * - Ảnh khác, có mốc: áp khi mốc mới hơn mốc ảnh đang lưu; mốc cũ hơn
+ *   thì giữ ảnh hiện tại. Mốc BẰNG mốc đang lưu (và đã rõ): tie-break
+ *   URL lớn hơn thắng, mốc giữ nguyên — không kẹt vĩnh viễn, không
+ *   flip-flop vì thắng/thua chỉ phụ thuộc cặp URL.
+ * - Ảnh khác, không rõ mốc gửi tới:
+ *   + Mốc đang lưu đã rõ (> 0): giữ ảnh hiện tại, kể cả ảnh hiện tại
+ *     rỗng do đã xóa (không hồi sinh). Bên gửi muốn thắng phải gửi
+ *     imageUpdatedAt mới hơn mốc đang lưu.
+ *   + Cả hai cùng không rõ mốc: ảnh hiện tại rỗng thì áp ảnh gửi tới,
+ *     mốc ghi = updatedAt của entry; cả hai cùng có ảnh khác nhau thì
+ *     tie-break URL lớn hơn thắng và KHÔNG bịa mốc mới (stampMs null,
+ *     mốc vẫn không rõ) để lần sync sau vẫn phân định tất định như cũ
+ *     thay vì một mốc tự chế chặn ảnh thật mới hơn sau này.
  */
 function decideImageApply(entry, existing) {
     if (!('image' in entry.fields)) return { apply: false };
@@ -559,13 +597,58 @@ function decideImageApply(entry, existing) {
             : { apply: false };
     }
     if (entry.imageMs) {
-        return entry.imageMs > storedMs
-            ? { apply: true, stampMs: entry.imageMs, changed: true, counted: true }
-            : { apply: false };
+        if (entry.imageMs > storedMs) {
+            return { apply: true, stampMs: entry.imageMs, changed: true, counted: true };
+        }
+        if (entry.imageMs === storedMs
+            && imageTieBreakWins(incoming, current)) {
+            return { apply: true, stampMs: entry.imageMs, changed: true, counted: true };
+        }
+        return { apply: false };
     }
-    return current === '' && storedMs === 0
-        ? { apply: true, stampMs: entry.updatedMs, changed: true, counted: true }
+    if (storedMs > 0) return { apply: false };
+    if (current === '') {
+        return { apply: true, stampMs: entry.updatedMs, changed: true, counted: true };
+    }
+    return imageTieBreakWins(incoming, current)
+        ? { apply: true, stampMs: null, changed: true, counted: true }
         : { apply: false };
+}
+
+/**
+ * Quyết định cho endpoint cũ POST /member-image-sync (chỉ một ảnh).
+ * Trả { apply, changed, stampMs, reason }:
+ * - Nhận lại đúng ảnh hiện tại: không áp, KHÔNG bump image_updated_at
+ *   (dù có gửi kèm mốc) — endpoint cũ từng đóng now kể cả khi nhận lại
+ *   ảnh cũ, làm mốc ảnh cũ phình lên chặn ảnh mới thật ở full sync sau.
+ * - Ảnh thật đổi + có imageUpdatedAt gửi kèm: đóng đúng mốc đó, nhưng
+ *   chỉ áp khi mốc mới hơn mốc đang lưu; bằng mốc thì tie-break URL
+ *   như decideImageApply; mốc cũ hơn là bản gửi lại đã lỗi thời, bỏ qua
+ *   để không kéo ảnh/mốc lùi lại.
+ * - Ảnh thật đổi + không có mốc gửi kèm: bump mốc = thời điểm nhận,
+ *   nhưng không bao giờ lùi mốc (max(now, mốc đang lưu + 1ms)) để ảnh
+ *   vừa đổi thắng các bản sync mang mốc cũ hơn.
+ */
+function decideLegacyImageSync({ image, existing, imageMs = null, nowMs = Date.now() }) {
+    const current = String(existing?.image || '').trim();
+    const storedMs = storedImageTimeMs(existing);
+    if (image === current) {
+        return { apply: false, changed: false, stampMs: storedMs || null, reason: 'same-image' };
+    }
+    if (imageMs) {
+        if (imageMs > storedMs) {
+            return { apply: true, changed: true, stampMs: imageMs, reason: 'newer-image-stamp' };
+        }
+        if (imageMs === storedMs && imageTieBreakWins(image, current)) {
+            return { apply: true, changed: true, stampMs: imageMs, reason: 'tie-break' };
+        }
+        return { apply: false, changed: false, stampMs: storedMs || null, reason: 'stale-image-stamp' };
+    }
+    return {
+        apply: true, changed: true,
+        stampMs: Math.max(nowMs, storedMs + 1),
+        reason: 'image-changed-no-stamp'
+    };
 }
 
 /**
@@ -646,8 +729,12 @@ async function applySyncPayload(body, store) {
                 // Bản ghi cũ/bằng toàn cục nhưng ảnh mới hơn: chỉ áp
                 // image + image_updated_at, không đè trường khác và
                 // không đổi sync_updated_at/sync_source/sync_event_id.
+                // stampMs null (tie-break cả hai không rõ mốc): chỉ áp
+                // image, mốc ảnh giữ nguyên không rõ.
                 fieldsToApply = { image: entry.fields.image };
-                meta = { image_updated_at: new Date(imageDecision.stampMs) };
+                meta = imageDecision.stampMs
+                    ? { image_updated_at: new Date(imageDecision.stampMs) }
+                    : {};
             } else {
                 // Bản ghi mới hơn toàn cục: áp trường khác; ảnh chỉ áp
                 // khi mốc ảnh thắng, không thì giữ image + mốc ảnh cũ.
@@ -657,7 +744,9 @@ async function applySyncPayload(body, store) {
                     sync_event_id: entry.eventId
                 };
                 if (imageDecision.apply) {
-                    meta.image_updated_at = new Date(imageDecision.stampMs);
+                    if (imageDecision.stampMs) {
+                        meta.image_updated_at = new Date(imageDecision.stampMs);
+                    }
                 } else if ('image' in entry.fields) {
                     fieldsToApply = { ...entry.fields };
                     delete fieldsToApply.image;
@@ -1416,6 +1505,9 @@ module.exports = {
     isMemberSyncConfigured,
     validateSyncFields,
     validateSyncPayload,
+    parseImageUpdatedAt,
+    decideImageApply,
+    decideLegacyImageSync,
     memberToSyncFields,
     memberToSyncEntry,
     tombstoneToSyncEntry,

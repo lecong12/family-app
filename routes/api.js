@@ -60,6 +60,8 @@ const {
     localSyncStamp,
     localImageStamp,
     stripSyncFields,
+    parseImageUpdatedAt,
+    decideLegacyImageSync,
     createMongoSyncStore,
     pushMembersToPeers,
     pushDeleteToPeers,
@@ -2122,23 +2124,48 @@ router.use('/map', mapRouter);
 // Endpoint cũ chỉ đồng bộ link ảnh, giữ tương thích ngược. Đồng bộ mới
 // dùng POST /member-sync (mọi trường, ảnh nằm trong fields). Endpoint cũ
 // không đổi sync_updated_at toàn cục để không chặn bản upsert đầy đủ sắp
-// tới, nhưng đóng mốc riêng image_updated_at = now cho ảnh vừa nhận.
+// tới. Mốc ảnh (decideLegacyImageSync): nhận imageUpdatedAt tùy chọn từ
+// giaphatree và đóng đúng mốc đó; nhận lại cùng ảnh hiện tại thì không
+// bump image_updated_at; chỉ bump = thời điểm nhận khi ảnh thật đổi mà
+// không có mốc gửi kèm. (Trước đây luôn đóng now kể cả khi nhận lại ảnh
+// cũ, làm mốc ảnh cũ phình lên chặn ảnh mới thật ở lần full sync sau.)
 router.post('/member-image-sync', async (req, res) => {
     const secret = process.env.IMAGE_SYNC_SECRET || '';
     if (!secret) return res.status(501).json({ message: 'Chưa đặt IMAGE_SYNC_SECRET' });
-    if (!safeEqual(req.header('x-image-sync-secret'), secret)) {
+    if (!safeEqual(req.header('x-image-sync-secret'), secret)
+        && !safeEqual(req.header('x-sync-secret'), secret)) {
         return res.status(401).json({ message: 'Sai khóa đồng bộ' });
     }
     const memberId = String(req.body?.memberId || '').trim();
     const image = String(req.body?.image ?? '').trim();
     if (!MEMBER_ID_RE.test(memberId)) return res.status(400).json({ message: 'Mã người không hợp lệ' });
     if (!isSyncableImage(image)) return res.status(400).json({ message: 'Link ảnh không hợp lệ' });
+    // Validate mốc như member-sync: ISO hợp lệ, không tương lai quá
+    // 1 ngày; vắng mặt/null/epoch = không rõ mốc.
+    const parsedImage = parseImageUpdatedAt(
+        req.body?.imageUpdatedAt ?? req.body?.image_updated_at
+    );
+    if (!parsedImage.ok) return res.status(400).json({ message: parsedImage.message });
     try {
         const before = await Member.findOne({ id: memberId }).lean();
         if (!before) return res.status(404).json({ message: 'Không tìm thấy thành viên', memberId });
+        const decision = decideLegacyImageSync({
+            image, existing: before, imageMs: parsedImage.imageMs
+        });
+        if (!decision.apply) {
+            return res.json({
+                ok: true, memberId, source: 'giaphatree',
+                applied: false, changed: false, reason: decision.reason,
+                image: String(before.image || '').trim(),
+                requestedImage: image,
+                imageUpdatedAt: decision.stampMs
+                    ? new Date(decision.stampMs).toISOString()
+                    : null
+            });
+        }
         const updated = await Member.findOneAndUpdate(
             { id: memberId },
-            { $set: { image, ...localImageStamp() } },
+            { $set: { image, image_updated_at: new Date(decision.stampMs) } },
             { new: true, runValidators: true }
         );
         await recordMemberAudit(req, {
@@ -2148,7 +2175,11 @@ router.post('/member-image-sync', async (req, res) => {
             summary: 'Đồng bộ ảnh đại diện từ giaphatree',
             snapshots: [{ member_id: memberId, before, after: updated }]
         });
-        return res.json({ ok: true, memberId, image, source: 'giaphatree' });
+        return res.json({
+            ok: true, memberId, image, source: 'giaphatree',
+            applied: true, changed: true, reason: decision.reason,
+            imageUpdatedAt: new Date(decision.stampMs).toISOString()
+        });
     } catch (error) {
         console.error('Lỗi đồng bộ ảnh từ giaphatree:', error);
         return res.status(500).json({ message: 'Không thể đồng bộ ảnh.' });

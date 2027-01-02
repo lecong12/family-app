@@ -15,7 +15,9 @@ const {
     outboxBackoffMs,
     pushMembersToPeers,
     pushDeleteToPeers,
-    processSyncOutbox
+    processSyncOutbox,
+    parseImageUpdatedAt,
+    decideLegacyImageSync
 } = require('../utils/member-sync');
 
 const T1 = '2027-01-02T01:00:00.000Z';
@@ -606,4 +608,222 @@ test('validate imageUpdatedAt: ISO hợp lệ, không tương lai quá 1 ngày',
     assert.equal(bad.payload.members[0].imageUpdatedAt, T2);
     assert.equal('imageUpdatedAt' in bad.payload.members[1], false,
         'null coi như vắng mặt');
+});
+
+const IMAGE_AAA = 'https://res.cloudinary.com/demo/image/upload/v1/family-app/members/aaa.jpg';
+const IMAGE_ZZZ = 'https://res.cloudinary.com/demo/image/upload/v1/family-app/members/zzz.jpg';
+
+test('ca Sang: ảnh cũ bị bump mốc bởi sync/import, ảnh quân phục mốc mới hơn vẫn áp dù bản ghi cũ hơn toàn cục', async () => {
+    // family-app giữ ảnh cũ nhưng image_updated_at đã bị bump tới
+    // 08:31:42Z (sync/import), sync_updated_at toàn cục 08:33Z
+    // (15:33 giờ VN). giaphatree gửi ảnh quân phục với imageUpdatedAt
+    // 08:40Z — mới hơn mốc bị bump — nhưng updatedAt toàn cục chỉ
+    // 07:00Z, cũ hơn bản family-app.
+    const store = fakeStore([{
+        id: '11', full_name: 'LÊ CÔNG SANG', phone: '090-moi',
+        image: IMAGE_CU,
+        image_updated_at: new Date('2027-01-02T08:31:42.000Z'),
+        sync_updated_at: new Date('2027-01-02T08:33:00.000Z'),
+        sync_source: 'family-app', sync_event_id: 'evt-bump'
+    }]);
+    const payload = upsertPayload([{
+        id: '11',
+        updatedAt: '2027-01-02T07:00:00.000Z',
+        imageUpdatedAt: '2027-01-02T08:40:00.000Z',
+        fields: { full_name: 'LÊ CÔNG SANG', phone: '090-cu', image: IMAGE_QUAN_PHUC }
+    }], 'evt-sang-quan-phuc');
+    const result = await applySyncPayload(payload, store);
+    assert.equal(result.counts.imageApplied, 1);
+    const saved = store.members.get('11');
+    assert.equal(saved.image, IMAGE_QUAN_PHUC, 'ảnh quân phục áp được');
+    assert.equal(saved.image_updated_at.toISOString(), '2027-01-02T08:40:00.000Z');
+    assert.equal(saved.phone, '090-moi', 'trường khác giữ bản mới hơn toàn cục');
+    assert.equal(saved.sync_updated_at.toISOString(), '2027-01-02T08:33:00.000Z');
+
+    // Full sync lặp lại cùng gói: không đổi nữa, không flip-flop.
+    const again = await applySyncPayload(payload, store);
+    assert.equal(again.counts.imageApplied, 0);
+    assert.equal(store.members.get('11').image, IMAGE_QUAN_PHUC);
+    assert.equal(store.members.get('11').image_updated_at.toISOString(),
+        '2027-01-02T08:40:00.000Z');
+});
+
+test('ảnh mốc bằng nhau nhưng khác ảnh: tie-break URL lớn hơn thắng, lặp lại không flip-flop', async () => {
+    // Incoming thắng tie-break (zzz > aaa) dù bản ghi cũ hơn toàn cục.
+    const winStore = fakeStore([{
+        id: '1', full_name: 'A', image: IMAGE_AAA,
+        image_updated_at: new Date(T2),
+        sync_updated_at: new Date(T3), sync_event_id: 'evt-a'
+    }]);
+    const winPayload = upsertPayload([{
+        id: '1', updatedAt: T1, imageUpdatedAt: T2, fields: { image: IMAGE_ZZZ }
+    }], 'evt-tie-win');
+    const win = await applySyncPayload(winPayload, winStore);
+    assert.equal(win.counts.imageApplied, 1);
+    assert.equal(winStore.members.get('1').image, IMAGE_ZZZ);
+    assert.equal(winStore.members.get('1').image_updated_at.toISOString(), T2,
+        'mốc giữ nguyên khi tie-break');
+    const winAgain = await applySyncPayload(winPayload, winStore);
+    assert.equal(winAgain.counts.imageApplied, 0);
+    assert.equal(winStore.members.get('1').image, IMAGE_ZZZ);
+
+    // Incoming thua tie-break (aaa < zzz): giữ ảnh hiện tại mọi lần.
+    const loseStore = fakeStore([{
+        id: '1', full_name: 'A', image: IMAGE_ZZZ,
+        image_updated_at: new Date(T2),
+        sync_updated_at: new Date(T3), sync_event_id: 'evt-a'
+    }]);
+    const losePayload = upsertPayload([{
+        id: '1', updatedAt: T1, imageUpdatedAt: T2, fields: { image: IMAGE_AAA }
+    }], 'evt-tie-lose');
+    for (let round = 0; round < 2; round += 1) {
+        const lose = await applySyncPayload(losePayload, loseStore);
+        assert.equal(lose.counts.imageApplied, 0);
+        assert.equal(loseStore.members.get('1').image, IMAGE_ZZZ,
+            'không flip-flop qua các lần full sync');
+    }
+
+    // Xóa ảnh cùng mốc không thắng ảnh đang có: cần mốc mới hơn hẳn.
+    const deleteEqual = await applySyncPayload(upsertPayload([{
+        id: '1', updatedAt: T1, imageUpdatedAt: T2, fields: { image: '' }
+    }], 'evt-tie-delete'), loseStore);
+    assert.equal(deleteEqual.counts.imageApplied, 0);
+    assert.equal(loseStore.members.get('1').image, IMAGE_ZZZ);
+});
+
+test('ảnh cả hai cùng không rõ mốc: tie-break URL, không bịa mốc, không flip-flop', async () => {
+    const store = fakeStore([{
+        id: '1', full_name: 'A', image: IMAGE_AAA,
+        sync_updated_at: new Date(T3), sync_event_id: 'evt-a'
+    }]);
+    const payload = upsertPayload([{
+        id: '1', updatedAt: T2, fields: { image: IMAGE_ZZZ }
+    }], 'evt-unknown-win');
+    const result = await applySyncPayload(payload, store);
+    assert.equal(result.counts.imageApplied, 1);
+    assert.equal(store.members.get('1').image, IMAGE_ZZZ);
+    assert.equal(store.members.get('1').image_updated_at, undefined,
+        'không bịa mốc ảnh khi cả hai cùng không rõ');
+    assert.equal(store.members.get('1').sync_updated_at.toISOString(), T3);
+    const again = await applySyncPayload(payload, store);
+    assert.equal(again.counts.imageApplied, 0);
+    assert.equal(store.members.get('1').image, IMAGE_ZZZ);
+
+    // Chiều ngược lại: ảnh hiện tại thắng tie-break thì giữ nguyên.
+    const reverse = await applySyncPayload(upsertPayload([{
+        id: '1', updatedAt: T2, fields: { image: IMAGE_AAA }
+    }], 'evt-unknown-lose'), store);
+    assert.equal(reverse.counts.imageApplied, 0);
+    assert.equal(store.members.get('1').image, IMAGE_ZZZ);
+
+    // Bản ghi mới hơn toàn cục + cả hai không rõ mốc: áp trường khác
+    // và ảnh thắng tie-break, vẫn không bịa mốc ảnh.
+    const newerStore = fakeStore([{
+        id: '2', full_name: 'B', image: IMAGE_AAA,
+        sync_updated_at: new Date(T1), sync_event_id: 'evt-b'
+    }]);
+    const newer = await applySyncPayload(upsertPayload([{
+        id: '2', updatedAt: T3, fields: { phone: '093', image: IMAGE_ZZZ }
+    }], 'evt-unknown-newer'), newerStore);
+    assert.equal(newer.counts.imageApplied, 1);
+    assert.equal(newerStore.members.get('2').image, IMAGE_ZZZ);
+    assert.equal(newerStore.members.get('2').phone, '093');
+    assert.equal(newerStore.members.get('2').image_updated_at, undefined);
+});
+
+test('ảnh không rõ mốc không đè mốc đang lưu đã rõ, kể cả khi thắng tie-break', async () => {
+    const store = fakeStore([{
+        id: '1', full_name: 'A', image: IMAGE_AAA,
+        image_updated_at: new Date(T2),
+        sync_updated_at: new Date(T1), sync_event_id: 'evt-a'
+    }]);
+    const result = await applySyncPayload(upsertPayload([{
+        id: '1', updatedAt: T3, fields: { phone: '094', image: IMAGE_ZZZ }
+    }], 'evt-unknown-vs-known'), store);
+    assert.equal(result.counts.imageApplied, 0);
+    assert.equal(store.members.get('1').image, IMAGE_AAA,
+        'mốc đã rõ thắng ảnh không rõ mốc');
+    assert.equal(store.members.get('1').phone, '094', 'trường khác vẫn áp');
+    assert.equal(store.members.get('1').image_updated_at.toISOString(), T2);
+});
+
+test('endpoint cũ member-image-sync: cùng ảnh không bump, có mốc đóng đúng mốc, không mốc mới bump', () => {
+    const existing = { image: IMAGE_CU, image_updated_at: new Date(T2) };
+    const nowMs = Date.parse(T3);
+
+    // Nhận lại cùng ảnh: không áp, không bump — kể cả khi gửi kèm mốc
+    // mới hơn (đây là lỗi cũ làm mốc ảnh cũ phình lên chặn ảnh mới).
+    assert.deepEqual(
+        decideLegacyImageSync({ image: IMAGE_CU, existing, imageMs: nowMs, nowMs }),
+        { apply: false, changed: false, stampMs: Date.parse(T2), reason: 'same-image' });
+    assert.equal(
+        decideLegacyImageSync({ image: IMAGE_CU, existing, nowMs }).apply, false);
+
+    // Ảnh thật đổi + mốc gửi kèm mới hơn: đóng đúng mốc gửi kèm.
+    const stamped = decideLegacyImageSync({
+        image: IMAGE_QUAN_PHUC, existing,
+        imageMs: Date.parse('2027-01-02T02:30:00.000Z'), nowMs
+    });
+    assert.equal(stamped.apply, true);
+    assert.equal(stamped.stampMs, Date.parse('2027-01-02T02:30:00.000Z'));
+
+    // Ảnh thật đổi + mốc gửi kèm cũ hơn: bản gửi lại lỗi thời, bỏ qua.
+    const stale = decideLegacyImageSync({
+        image: IMAGE_QUAN_PHUC, existing, imageMs: Date.parse(T1), nowMs
+    });
+    assert.equal(stale.apply, false);
+    assert.equal(stale.reason, 'stale-image-stamp');
+    assert.equal(stale.stampMs, Date.parse(T2));
+
+    // Bằng mốc: tie-break URL như member-sync.
+    assert.equal(decideLegacyImageSync({
+        image: IMAGE_ZZZ,
+        existing: { image: IMAGE_AAA, image_updated_at: new Date(T2) },
+        imageMs: Date.parse(T2), nowMs
+    }).apply, true);
+    assert.equal(decideLegacyImageSync({
+        image: IMAGE_AAA,
+        existing: { image: IMAGE_ZZZ, image_updated_at: new Date(T2) },
+        imageMs: Date.parse(T2), nowMs
+    }).apply, false);
+
+    // Ảnh thật đổi + không có mốc: bump = thời điểm nhận, không lùi mốc.
+    assert.equal(decideLegacyImageSync({
+        image: IMAGE_QUAN_PHUC, existing, nowMs
+    }).stampMs, nowMs);
+    assert.equal(decideLegacyImageSync({
+        image: IMAGE_QUAN_PHUC,
+        existing: { image: IMAGE_CU, image_updated_at: new Date(nowMs + 60000) },
+        nowMs
+    }).stampMs, nowMs + 60001);
+
+    // Chưa từng có mốc + có mốc gửi kèm: đóng đúng mốc gửi kèm.
+    assert.equal(decideLegacyImageSync({
+        image: IMAGE_QUAN_PHUC, existing: { image: IMAGE_CU },
+        imageMs: Date.parse(T1), nowMs
+    }).stampMs, Date.parse(T1));
+});
+
+test('parseImageUpdatedAt dùng chung cho member-sync và endpoint cũ', () => {
+    assert.deepEqual(parseImageUpdatedAt(undefined), { ok: true, imageMs: null });
+    assert.deepEqual(parseImageUpdatedAt(null), { ok: true, imageMs: null });
+    assert.deepEqual(parseImageUpdatedAt('1970-01-01T00:00:00.000Z'),
+        { ok: true, imageMs: null }, 'epoch = không rõ mốc');
+    assert.equal(parseImageUpdatedAt(T2).imageMs, Date.parse(T2));
+    assert.equal(parseImageUpdatedAt('không phải ngày').ok, false);
+    assert.equal(parseImageUpdatedAt(12345).ok, false);
+    assert.equal(parseImageUpdatedAt(
+        new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString()).ok, false,
+        'tương lai quá 1 ngày bị từ chối');
+});
+
+test('trùng mã trong cùng gói, mốc ảnh bằng nhau: tie-break URL tất định', () => {
+    const checked = validateSyncPayload(upsertPayload([
+        { id: '1', updatedAt: T3, imageUpdatedAt: T2, fields: { full_name: 'A', image: IMAGE_AAA } },
+        { id: '1', updatedAt: T1, imageUpdatedAt: T2, fields: { full_name: 'A', image: IMAGE_ZZZ } }
+    ]));
+    assert.equal(checked.ok, true);
+    assert.equal(checked.payload.members.length, 1);
+    assert.equal(checked.payload.members[0].fields.image, IMAGE_ZZZ);
+    assert.equal(checked.payload.members[0].imageUpdatedAt, T2);
 });

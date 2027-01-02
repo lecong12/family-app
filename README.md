@@ -137,10 +137,18 @@ Cách hoạt động:
   (lưu ở `Member.image_updated_at`), độc lập với `updatedAt` toàn bản
   ghi — bản ghi cũ hơn toàn cục nhưng ảnh mới hơn thì chỉ áp ảnh (không
   đổi `sync_updated_at`), bản ghi mới hơn nhưng ảnh cũ/không rõ mốc
-  (`imageUpdatedAt` vắng mặt) thì áp trường khác và giữ ảnh hiện tại;
-  ảnh không rõ mốc chỉ áp khi ảnh hiện tại rỗng/trùng. Đổi/xóa ảnh ở
-  family-app (kể cả import khi ảnh thật sự đổi) đều đóng mốc ảnh mới;
-  counts nhận đồng bộ có thêm `imageApplied`.
+  (`imageUpdatedAt` vắng mặt) thì áp trường khác và giữ ảnh hiện tại.
+  Mốc ảnh đang lưu đã rõ thắng ảnh không rõ mốc (kể cả đã xóa ảnh thì
+  không hồi sinh); bên gửi muốn ảnh của mình thắng chắc chắn phải gửi
+  `imageUpdatedAt` mới hơn mốc đang lưu. Hai ca mốc không phân định
+  được — mốc bằng nhau nhưng ảnh khác, và cả hai bên cùng không rõ mốc
+  mà ảnh khác — dùng **tie-break tất định**: URL ảnh lớn hơn theo thứ
+  tự từ điển thắng (rỗng luôn thua ảnh có link, nên xóa ảnh cần mốc
+  mới hơn hẳn), mốc giữ nguyên/không bịa mốc mới; quy tắc chỉ phụ
+  thuộc cặp URL nên hai phía cùng áp sẽ hội tụ về một ảnh, full sync
+  lặp lại là no-op, không flip-flop và không kẹt vĩnh viễn. Đổi/xóa
+  ảnh ở family-app (kể cả import khi ảnh thật sự đổi) đều đóng mốc ảnh
+  mới; counts nhận đồng bộ có thêm `imageApplied`.
 - Xóa chỉ áp dụng khi `confirmed: true` và mới hơn bản ghi; xóa cứng kèm
   bia mộ (`member_tombstones`) để bản upsert cũ không hồi sinh người đã xóa.
   Đồng bộ toàn bộ (`full`) thiếu người ở một bên **không** xóa người đó.
@@ -151,9 +159,14 @@ Cách hoạt động:
 - File ảnh Cloudinary cũ chỉ bị xóa sau khi giaphatree đã nhận link mới
   (hoặc khi chưa cấu hình đồng bộ).
 - Endpoint cũ `POST /api/member-image-sync` vẫn giữ tương thích ngược
-  (nhận ảnh thì đóng `image_updated_at` = thời điểm nhận, không đổi
-  `sync_updated_at`), nhưng đồng bộ mới dùng `/api/member-sync`
-  (ảnh nằm trong `fields.image`, mốc ảnh ở `imageUpdatedAt`).
+  (không đổi `sync_updated_at`), nhưng đồng bộ mới dùng
+  `/api/member-sync` (ảnh nằm trong `fields.image`, mốc ảnh ở
+  `imageUpdatedAt`). Endpoint cũ nhận `imageUpdatedAt` tùy chọn và
+  đóng đúng mốc đó (validate như member-sync: ISO hợp lệ, không tương
+  lai quá 1 ngày); nhận lại cùng ảnh hiện tại thì không bump
+  `image_updated_at`; chỉ bump = thời điểm nhận khi ảnh thật đổi mà
+  không có mốc gửi kèm; mốc gửi kèm cũ hơn mốc đang lưu bị bỏ qua
+  (`applied: false`), bằng mốc thì tie-break URL như trên.
 
 Trường đồng bộ hai chiều (canonical, cùng tên ở hai phía):
 
