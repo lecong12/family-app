@@ -423,7 +423,7 @@ document.addEventListener('DOMContentLoaded', () => {
             { target: '#archive-tab', icon: 'bi bi-archive', label: 'Tư liệu', group: 'extended' },
             { target: '#contributions-tab', icon: 'bi bi-inbox', label: 'Đóng góp', group: 'extended' },
             { target: '#family-print-tab', icon: 'bi bi-printer', label: 'In Phả đồ', group: 'main' },
-            { target: '#book-tab', icon: 'bi bi-journal-bookmark', label: 'Phục lục Phụ ý', group: 'main' },
+            { target: '#book-tab', icon: 'bi bi-journal-bookmark', label: 'Phục lục Phó Ý', group: 'main' },
             { target: '#data-management-tab', icon: 'bi bi-shield-check', label: 'Nhật ký & Sao lưu', group: 'extended' },
             { target: '#settings-tab', icon: 'bi bi-gear', label: 'Cài đặt', group: 'main' }
         ];
